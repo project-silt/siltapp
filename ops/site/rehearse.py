@@ -73,7 +73,7 @@ def rehearse(tmp):
     command(rel)
     first = root.joinpath("current").readlink().parts[0]
     config = (HERE / "Caddyfile").read_text()
-    issuer = "\tcert_issuer acme {\n\t\tca https://acme-v02.api.letsencrypt.org/directory\n\t}"
+    issuer = "\tcert_issuer acme {\n\t\tdir https://acme-v02.api.letsencrypt.org/directory\n\t}"
     assert config.count(issuer) == 1
     config = config.replace(issuer, "\tcert_issuer internal\n\tskip_install_trust")
     (tmp / "Caddyfile").write_text(config)
@@ -95,6 +95,9 @@ networks:
     env = dict(os.environ, SILTAPP_PUBLIC_IPV4="127.0.0.1", SILTAPP_SITE_ROOT=str(root))
     spec = json.loads(command(compose + ["config", "--format", "json"], env=env, capture_output=True).stdout)
     site = spec["services"]["website"]
+    command(["docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
+             "--tmpfs", "/data", "--tmpfs", "/config", "-v", str(HERE / "Caddyfile") + ":/etc/caddy/Caddyfile:ro",
+             site["image"], "caddy", "validate", "--config", "/etc/caddy/Caddyfile"])
     assert not site.get("ports") and site["read_only"] and spec["networks"]["default"]["internal"]
     assert set(v["target"] for v in site["volumes"]) == {"/srv", "/etc/caddy/Caddyfile", "/data", "/config"}
     assert all(v["read_only"] for v in site["volumes"] if v["type"] == "bind")
