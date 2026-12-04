@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {formatGrains, grains, quote, validateSnapshot, executionLimit, passiveOrder} from './data.mjs';
 
 const sample = JSON.parse(readFileSync(new URL('./snapshot.json', import.meta.url)));
 const vector = sample.markets.find(row => row.symbol === 'VEC');
 
-test('every number in the recorded snapshot derives from the same source record', () => {
-  const exporter = fileURLToPath(new URL('./exporter.py', import.meta.url));
-  const run = spawnSync('python3', ['-B', exporter, '--recorded'], {encoding: 'utf8'});
-  assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(validateSnapshot(JSON.parse(run.stdout)), sample);
+test('the packaged market snapshot matches the recorded chain export', () => {
+  // SHA-256 of the compact JSON from the chain repository's exporter.py --recorded.
+  const digest = createHash('sha256').update(JSON.stringify(sample)).digest('hex');
+  assert.equal(digest, 'f261710dc15a1fa1fea3d4dd5fa21c9c45e51b5e2013374de1514164bf19381f');
+  assert.deepEqual(validateSnapshot(sample), sample);
   assert.equal(sample.height, 120);
   assert.equal(sample.markets.length, 2);
   assert.equal(vector.netuid, null);

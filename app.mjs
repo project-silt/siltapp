@@ -1,6 +1,7 @@
 import {validateSnapshot, grains, formatGrains, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readBlock, readAccount, MAINNET_GENESIS} from "./live.mjs";
+import {loadNetwork, readBlock, readAccount, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
+import {createSubnetView} from "./subnet-ui.mjs";
 import {createHistoryView, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 import {reviewTrade} from "./wallet-bridge.mjs";
@@ -78,7 +79,7 @@ function renderDirectory() {
   for (const market of matches.slice(state.page * pageSize, (state.page + 1) * pageSize)) {
     const row = element("tr");
     const open = element("a", market.symbol + " / SILT");
-    open.href = "#subnets/" + market.symbol;
+    open.href = "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
     open.setAttribute("aria-label", "View " + market.symbol + " subnet");
     const pair = element("td"); pair.append(open);
     const id = element("td", market.netuid === null ? "—" : "SN" + market.netuid);
@@ -92,7 +93,8 @@ function renderDirectory() {
   }
   if (!matches.length) {
     const row = element("tr");
-    const cell = element("td", query ? "No markets match your search." : "No subnet markets in this snapshot.");
+    const cell = element("td", query ? "No subnets match your search." : state.snapshot?.phase === "pow" ?
+      "Subnet registration opens after the first finalized proof-of-stake block." : "No subnet markets in this snapshot.");
     cell.colSpan = 4; cell.className = "empty"; row.append(cell); rows.append(row);
   }
   byId("market-list").replaceChildren(rows);
@@ -282,8 +284,14 @@ function renderChart() {
   chart.replaceChildren(svg);
 }
 
+let extraMarket = null;
+let extraRequest = null;
+function availableMarket(symbol) {
+  return state.snapshot?.markets.find(item => item.symbol === symbol) ??
+    (extraMarket?.hash === state.snapshot?.hash && extraMarket && extraMarket.row.symbol === symbol ? extraMarket.row : null);
+}
 function selectMarket(symbol) {
-  const market = state.snapshot.markets.find(item => item.symbol === symbol);
+  const market = availableMarket(symbol);
   state.market = market || null;
   byId("workspace").hidden = !market;
   if (!market) return;
@@ -307,6 +315,7 @@ function selectMarket(symbol) {
 const embedded = byId("embedded-silt-snapshot");
 const pages = {explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Alpha Market"};
 const historyView = createHistoryView();
+const showSubnet = createSubnetView({readSubnet,readPosition:readSubnetPosition});
 const blockHash = /^0x[\da-f]{64}$/i;
 let lookupId = 0;
 const localPreview = ["localhost", "127.0.0.1", "[::1]", "project-silt.github.io", "siltnetwork.org"].includes(location.hostname);
@@ -315,6 +324,27 @@ let refreshing = false;
 let lastLiveRead = 0;
 let marketCursors = new Map();
 let paged = false;
+
+async function fetchTradePair(symbol, view) {
+  const key=view.hash + "/" + symbol;
+  if (extraRequest === key) return;
+  extraRequest=key;
+  try {
+    const raw=await readMarket(symbol,view);
+    const row=validateSnapshot({...view,markets:[raw]}).markets[0];
+    const route=routeParts();
+    if (requestedSource!=="live" || state.snapshot?.hash!==view.hash || route.page!=="trade" || route.value!==symbol) return;
+    extraMarket={hash:view.hash,row};
+    if (![...byId("pair").options].some(o=>o.value===row.symbol)) {
+      const option=element("option",row.symbol+" / SILT");option.value=row.symbol;byId("pair").append(option);
+    }
+    selectMarket(symbol);
+    renderRoute(false);
+  } catch (e) {
+    const route=routeParts();
+    if (state.snapshot?.hash===view.hash && route.page==="trade" && route.value===symbol) set("empty-reason","Unable to read this market. "+e.message);
+  } finally { if(extraRequest===key) extraRequest=null; }
+}
 
 function isProvisional(snapshot) {
   return state.source === "live" && snapshot.finalizedHeight < snapshot.height;
@@ -399,24 +429,6 @@ async function lookup(page, value) {
   }
 }
 
-function renderSubnet(value) {
-  const market = state.snapshot?.markets.find(m => m.symbol === value || (m.netuid && "SN" + m.netuid === value));
-  byId("subnet-detail").hidden = !value;
-  if (!value) return;
-  set("subnet-title", market ? market.symbol : "Subnet unavailable");
-  byId("open-market").hidden = !market;
-  const fields = byId("subnet-fields");
-  fields.replaceChildren();
-  if (!market) return;
-  byId("open-market").href = "#trade/" + market.symbol;
-  const bid = market.bids.reduce((total, level) => total + grains(level.total), 0n);
-  const ask = market.asks.reduce((total, level) => total + grains(level.quantity), 0n);
-  fields.append(identityItem("Subnet ID", market.netuid ? "SN" + market.netuid : "Unavailable in this snapshot"),
-    identityItem("Market", market.symbol + " / SILT"),
-    identityItem("Visible funded bids", formatGrains(bid) + " SILT"), identityItem("Visible funded asks", formatGrains(ask) + " " + market.symbol),
-    identityItem("Order lot", formatGrains(BigInt(market.lotGrains)) + " " + market.symbol));
-}
-
 function renderRoute(updateLookup = true, refreshOverview = false) {
   const {page, value, inclusion} = routeParts();
   const section = page === "search" ? "explorer" : page;
@@ -428,13 +440,24 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   set("page-title", pages[page]);
   document.title = pages[page] + " · Siltapp";
   byId("pair-control").hidden = page !== "trade" || !state.snapshot?.markets.length;
-  if (page === "subnets") renderSubnet(value);
+  const subnet = page === "subnets";
+  const recorded = subnet && value === "recorded";
+  byId("network-selector").hidden = byId("source-status").hidden = recorded;
+  byId("recorded-network").hidden = byId("recorded-context").hidden = !recorded;
+  byId("directory").hidden = byId("rehearsal-entry").hidden = subnet && !!value;
+  byId("subnet-detail").hidden = !subnet || !value;
+  byId("refresh-subnet").hidden = !subnet || !value || recorded || requestedSource !== "live";
+  if (recorded) byId("error").hidden = true;
+  void showSubnet({value:subnet ? (recorded ? inclusion || "SN1" : value) : "",recorded,source:requestedSource,view:state.snapshot});
   if (page === "trade" && state.snapshot) {
     const requested = value || state.market?.symbol || state.snapshot.markets[0]?.symbol;
     if (state.market?.symbol !== requested) selectMarket(requested);
     byId("empty-market").hidden = !!state.market;
     set("empty-reason", state.snapshot.markets.length ? "Choose an available trading pair." : state.snapshot.phase === "pow" ?
       "Subnet registration opens after the first finalized proof-of-stake block." : "There are no registered markets in this view.");
+    if (!state.market && value && state.source === "live" && state.snapshot.phase==="npos" && /^[A-Z][A-Z0-9]{1,11}$/.test(value)) {
+      set("empty-reason","Reading the funded order book…");void fetchTradePair(value,state.snapshot);
+    }
     byId("try-demo").hidden = state.source === "demo";
   }
   if (updateLookup) {
@@ -458,7 +481,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     state.market = null;
     byId("workspace").hidden = byId("empty-market").hidden = byId("head-link").hidden = true;
     for (const key of ["head-height", "final-height", "market-total", "consensus"]) set(key, "—");
-    for (const key of ["blocks","identity","market-list","account-fields","block-fields","subnet-fields","proof","bridge-status"]) set(key, "");
+    for (const key of ["blocks","identity","market-list","account-fields","block-fields","proof","bridge-status"]) set(key, "");
     byId("block-detail").hidden = byId("subnet-detail").hidden = true;
     byId("pair").replaceChildren(element("option", "Loading…"));
     byId("pair").disabled = true;
@@ -512,7 +535,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
   } catch (error) {
     if (id !== loadId) return;
     state.fresh = false;
-    byId("error").hidden = false;
+    byId("error").hidden = recordedRoute();
     set("error", error.message);
     set("source-status", state.snapshot ? "Last successful read · block " + state.snapshot.height.toLocaleString("en-US") : (source === "live" ? "Mainnet observer unavailable" : "Snapshot unavailable"));
     if (!state.snapshot) set("account-status", "No network data loaded.");
@@ -557,6 +580,7 @@ byId("review").addEventListener("click", async () => {
   finally {state.busy = false; renderQuote();}
 });
 byId("source").addEventListener("change", e => loadSnapshot(e.target.value));
+byId("refresh-subnet").addEventListener("click",()=>void loadSnapshot());
 byId("refresh").addEventListener("click", () => {
   const {page,value,inclusion} = routeParts();
   historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, true);
@@ -609,13 +633,25 @@ for (const type of ["block","account"]) byId(type + "-search").addEventListener(
     if (type === "block") byId("block-detail").hidden = false;
   }
 });
-window.addEventListener("hashchange", () => renderRoute());
+function recordedRoute() {
+  const route=routeParts(); return route.page === "subnets" && route.value === "recorded";
+}
+const offlineEntry=byId("embedded-subnet-evidence")?.dataset.subnet;
+if (embedded && !location.hash && offlineEntry && /^SN[1-9][0-9]{0,19}$/.test(offlineEntry)) {
+  history.replaceState(null,"","#subnets/recorded/"+offlineEntry);
+}
+let deferredSnapshot = recordedRoute();
+window.addEventListener("hashchange", () => {
+  renderRoute();
+  if (deferredSnapshot && !recordedRoute()) { deferredSnapshot=false; void loadSnapshot(); }
+});
 new ResizeObserver(() => renderChart()).observe(byId("chart"));
 renderRoute();
 if (embedded) {byId("source").querySelector('[value="live"]').disabled = true;}
-void loadSnapshot();
+if (!deferredSnapshot) void loadSnapshot();
 window.setInterval(async () => {
-  if (document.hidden || paged || requestedSource !== "live" || refreshing || state.busy || !state.snapshot) return;
+  const route=routeParts();
+  if (document.hidden || (route.page==="subnets" && route.value) || paged || requestedSource !== "live" || refreshing || state.busy || !state.snapshot) return;
   refreshing = true;
   try {await loadSnapshot();} finally {refreshing = false;}
 }, 15000);

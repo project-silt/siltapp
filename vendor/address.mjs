@@ -788,6 +788,10 @@ var blake2b = /* @__PURE__ */ createOptHasher((opts) => new BLAKE2b(opts));
 
 // tools/siltapp/vendor/address-source.mjs
 var prefix = new TextEncoder().encode("SS58PRE");
+function blake2b128(bytes) {
+  return blake2b(bytes, {dkLen: 16});
+}
+
 function blake2b256(bytes) {
   return blake2b(bytes, { dkLen: 32 });
 }
@@ -808,6 +812,7 @@ function receivingAddress(hex) {
 }
 export {
   accountId,
+  blake2b128,
   blake2b256,
   receivingAddress
 };

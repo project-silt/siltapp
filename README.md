@@ -6,9 +6,13 @@ In **Search the network**, enter a block number, a transaction or block hash, a 
 
 Balances come from the observer at the displayed block. Account activity covers the canonical blocks the history service has indexed. Compare **History through** with the observer height when looking for a recent transaction. During proof of work a different branch can replace a mined block. The original block link keeps its hash and can show an orphaned inclusion. The current account history excludes it. Use **Refresh history** to start at the latest indexed block.
 
-In **Subnets**, search the loaded directory by ticker or subnet number. Select a subnet to see its funded liquidity, order lot and trading pair. **Load more subnets** reads another page at the same block. During PoW, the empty directory is expected. Registration opens after the first finalized NPoS block.
-
 Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout address to see the miner’s history. [History API](history/README.md) · [Run the index](ops/HISTORY.md)
+
+## Follow a subnet
+
+Open **Subnets** to search by ticker or subnet number. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. Until then, [Stocktensor on a recorded localnet](https://siltapp.io/#subnets/recorded/SN1) shows what a working subnet looks like.
+
+In the recording, follow a miner’s forecast to the validator’s score and submitted weights. Then read the settlement for that epoch. Compare the miner’s position, the validator’s position and commission, the staker’s redeemable alpha, and the owner’s free balance at the settlement block and its parent. The page identifies the network and the block used for the amounts. A subnet can keep its underlying work off-chain. Its published grades and epoch payments remain distinct pieces of evidence.
 
 ## Trade alpha
 

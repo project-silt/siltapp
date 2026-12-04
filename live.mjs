@@ -1,4 +1,5 @@
 import {rpc, snapshot, accounts, query, subnetPage, market, tickerBytes} from "./vendor/wallet-network.mjs";
+import {resolveSubnet,subnetDetail,subnetPosition} from "./subnet-read.mjs";
 import {accountId} from "./vendor/address.mjs";
 import {formatGrains, validateSnapshot} from "./data.mjs";
 
@@ -87,6 +88,17 @@ export function createExplorer(network, request = rpc) {
     return {address, freeGrains: String(a.free), bondedGrains: String(a.bonded),
       nominatedGrains: String(a.nominated), immatureGrains: String(a.immature)};
   }
-  return {loadNetwork, readBlock, readAccount};
+  function readMarket(symbol,view) { return marketRow(context(view),symbol); }
+  async function readSubnet(ref,view) {
+    const s=context(view),identity=await resolveSubnet(s,ref);
+    if (!identity) return null;
+    const [detail,book]=await Promise.all([subnetDetail(s,identity),marketRow(s,identity.symbol)]);
+    if(book.netuid!==identity.netuid) throw new Error("Inconsistent subnet ID at this block.");
+    return {...detail,market:book};
+  }
+  async function readSubnetPosition(symbol,holder,validator,view) {
+    return subnetPosition(context(view),symbol,holder,validator);
+  }
+  return {loadNetwork, readBlock, readAccount, readMarket, readSubnet, readSubnetPosition};
 }
-export const {loadNetwork, readBlock, readAccount} = createExplorer(MAINNET);
+export const {loadNetwork, readBlock, readAccount, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);

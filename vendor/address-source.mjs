@@ -3,6 +3,10 @@ import {blake2b} from "@noble/hashes/blake2.js";
 
 const prefix = new TextEncoder().encode("SS58PRE");
 
+export function blake2b128(bytes) {
+  return blake2b(bytes, {dkLen: 16});
+}
+
 export function blake2b256(bytes) {
   return blake2b(bytes, {dkLen: 32});
 }

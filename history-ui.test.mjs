@@ -10,8 +10,10 @@ test("hash searches show typed results on mainnet and keep snapshot block lookup
   assert.equal(searchTarget(hex, [], true), "#search/" + hex);
   assert.equal(searchTarget(hex, [], false), "#explorer/" + hex);
   assert.equal(searchTarget(" 101 ", [], true), "#explorer/101");
-  assert.equal(searchTarget("sn4", [{netuid:"4",symbol:"VEC"}], true), "#subnets/VEC");
-  assert.throws(() => searchTarget("unknown", [], true));
+  assert.equal(searchTarget("sn4", [{netuid:"4",symbol:"VEC"}], true), "#subnets/SN4");
+  assert.equal(searchTarget("SN283", [], true), "#subnets/SN283");
+  assert.equal(searchTarget("fresh", [], true), "#subnets/FRESH");
+  assert.throws(() => searchTarget("bad input", [], true));
 });
 
 test("canonical account paths round-trip hex and checked Silt addresses", () => {

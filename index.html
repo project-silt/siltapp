@@ -17,13 +17,14 @@
     <div class="bar-inner">
       <a class="brand" href="#explorer" aria-label="Siltapp home"><img src="./silt.svg" width="34" height="34" alt="">Silt<span>app</span></a>
       <nav aria-label="Main"><a href="#explorer">Explorer</a><a href="#accounts">Accounts</a><a href="#subnets">Subnets</a><a href="#trade">Trade</a></nav>
-      <label class="source-select"><span class="sr-only">Data source</span><select id="source"><option value="live">Mainnet</option><option value="demo">Recorded localnet</option><option value="file" disabled>Imported snapshot</option></select></label>
+      <span class="recorded-badge" id="recorded-network" hidden>Recorded localnet</span><label class="source-select" id="network-selector"><span class="sr-only">Data source</span><select id="source"><option value="live">Mainnet</option><option value="demo">Recorded localnet</option><option value="file" disabled>Imported snapshot</option></select></label>
     </div>
   </header>
   <main id="content" class="shell" tabindex="-1">
     <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Connecting to the observer…</p></div>
       <div class="pair-control" id="pair-control" hidden><label for="pair">Market</label><div class="select-wrap"><select id="pair" disabled><option>Loading…</option></select></div></div>
     </div>
+    <p id="recorded-context" class="recorded-context" hidden>Recorded localnet · Stocktensor rehearsal</p>
     <div id="error" class="error" role="alert" hidden></div>
     <section data-page="explorer">
       <div class="overview"><div class="block-hero"><span id="head-label">Chain head</span><strong id="head-height">—</strong>
@@ -90,11 +91,16 @@
     </section>
     <section data-page="subnets" hidden>
     <section class="panel directory" id="directory" aria-labelledby="subnets-title">
-      <div class="panel-heading"><h2 id="subnets-title">Subnet markets</h2><label class="search-field"><span class="sr-only">Search markets by ticker or subnet ID</span><input id="market-search" type="search" placeholder="Search ticker or SN" autocomplete="off"></label></div>
+      <div class="panel-heading"><h2 id="subnets-title">Subnet directory</h2><label class="search-field"><span class="sr-only">Search markets by ticker or subnet ID</span><input id="market-search" type="search" placeholder="Search ticker or SN" autocomplete="off"></label></div>
       <table><thead><tr><th scope="col">Trading pair</th><th scope="col">Subnet ID</th><th scope="col">Best bid <small>SILT</small></th><th scope="col">Best ask <small>SILT</small></th></tr></thead><tbody id="market-list"></tbody></table>
       <div class="directory-footer"><p id="market-count" role="status"></p><button type="button" id="more-markets" hidden>Load more subnets</button><div id="pages" hidden><button id="prev-page" type="button">Previous</button><button id="next-page" type="button">Next</button></div></div>
     </section>
-    <section class="panel detail-panel" id="subnet-detail" hidden><div class="panel-heading"><h2 id="subnet-title"></h2><a class="inline-action" id="open-market">Open market ↗</a></div><dl class="detail-list" id="subnet-fields"></dl></section></section>
+    <section class="panel rehearsal-entry" id="rehearsal-entry"><div><h2>Stocktensor on Silt</h2><p>Follow a miner’s forecast through grading and alpha payouts on a recorded localnet.</p></div><a class="inline-action" href="#subnets/recorded/SN1">Explore the rehearsal ↗</a></section>
+    <section id="subnet-detail" hidden aria-live="polite">
+      <div class="subnet-tools"><a href="#subnets" class="inline-action">← Subnet directory</a><button class="compact" id="refresh-subnet" type="button" hidden>Refresh subnet</button></div>
+      <div id="subnet-content"></div>
+    </section>
+    </section>
     <section data-page="explorer" class="panel network" id="network" aria-labelledby="network-title">
       <div class="panel-heading"><h2 id="network-title">Data source</h2><div class="source-actions"><button type="button" id="import">Open snapshot</button><input type="file" accept=".json,application/json" id="file" hidden></div></div>
       <dl class="identity" id="identity"></dl>

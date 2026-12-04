@@ -15,7 +15,9 @@ export function searchTarget(input, markets, live) {
   }
   const symbol = value.toUpperCase();
   const market = markets.find(m => m.symbol === symbol || (m.netuid != null && "SN" + m.netuid === symbol));
-  if (market) return "#subnets/" + market.symbol;
+  if (market) return "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
+  if (live && /^SN[1-9][0-9]{0,19}$/.test(symbol)) return "#subnets/" + symbol;
+  if (live && /^[A-Z][A-Z0-9]{1,11}$/.test(symbol)) return "#subnets/" + symbol;
   throw new Error("Enter a block number, full transaction or block hash, Silt address, or a listed subnet ticker or SN number.");
 }
 
