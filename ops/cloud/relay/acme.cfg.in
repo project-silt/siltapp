@@ -1,0 +1,16 @@
+global
+    maxconn 32
+defaults
+    mode http
+    timeout connect 3s
+    timeout client 10s
+    timeout server 10s
+    timeout http-request 5s
+frontend public_http01
+    bind 0.0.0.0:80
+    acl rpc_host hdr(host) -i rpc.siltnetwork.org rpc.siltnetwork.org:80
+    acl token_path url_reg ^/[.]well-known/acme-challenge/[A-Za-z0-9_-]+$
+    http-request deny unless { method GET } { hdr_cnt(host) eq 1 } rpc_host token_path
+    default_backend private_http01
+backend private_http01
+    server challenge @VPC@:8080

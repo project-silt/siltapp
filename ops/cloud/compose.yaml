@@ -1,0 +1,77 @@
+name: silt-public-observer
+services:
+  observer:
+    image: ${SILT_NODE_IMAGE:?use a verified native Docker image ID}
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 45s
+    init: true
+    # A Linux VM has its own network namespace. Node and index RPC bind only to loopback.
+    network_mode: host
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=32m"]
+    environment:
+      HOME: /state
+    volumes:
+      - type: bind
+        source: ${SILT_RAW_SPEC:?absolute path to verified founding raw specification}
+        target: /chain/silt-mainnet.raw.json
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${SILT_OBSERVER_DATA:?directory owned by uid 10001}
+        target: /state
+        bind: {create_host_path: false}
+    command:
+      - silt-sdk-node
+      - --chain=/chain/silt-mainnet.raw.json
+      - --base-path=/state
+      - --node-key-file=/state/cloud-peer.key
+      - --name=Silt-Cloud-Observer
+      - --database=paritydb
+      - --sync=full
+      - --state-pruning=archive
+      - --blocks-pruning=archive
+      - --no-mdns
+      - --no-telemetry
+      - --no-prometheus
+      - --rpc-port=9944
+      - --rpc-methods=safe
+      - --rpc-cors=https://rpc.siltnetwork.org,https://polkadot.js.org,https://siltapp.io
+      - --listen-addr=/ip4/0.0.0.0/tcp/30334
+      - --public-addr=${SILT_PUBLIC_PEER:?public /ip4/ADDRESS/tcp/30334 or /dns4/NAME/tcp/30334}
+      - --bootnodes=/dns4/boot.siltnetwork.org/tcp/30333/p2p/12D3KooWFCv8UPmcF4LDjoBmJsGJV4589BYq19yYq3GJguwNSQKS
+    logging:
+      options: {max-size: 10m, max-file: "3"}
+  history:
+    image: ${SILT_HISTORY_IMAGE:?local image ID built from this Siltapp checkout}
+    pull_policy: never
+    depends_on: [observer]
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 96
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m"]
+    environment:
+      SILT_HISTORY_RPC: http://127.0.0.1:9944
+      SILT_HISTORY_HOST: 127.0.0.1
+      SILT_HISTORY_PORT: "8796"
+      SILT_HISTORY_DB: /data/history.sqlite
+      SILT_HISTORY_GENESIS: "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b"
+    volumes:
+      - type: volume
+        source: history
+        target: /data
+    logging:
+      options: {max-size: 4m, max-file: "2"}
+volumes:
+  history:
+    name: silt-public-observer-history

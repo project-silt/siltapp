@@ -1,0 +1,18 @@
+spec:
+  name: siltapp
+  static_sites:
+    - name: explorer
+      git:
+        repo_clone_url: https://github.com/project-silt/siltapp.git
+        branch: main
+      environment_slug: html
+      build_command: sh ops/build-static.sh
+      output_dir: siltapp-public
+      index_document: index.html
+  ingress:
+    rules:
+      - match:
+          path:
+            prefix: /
+        component:
+          name: explorer

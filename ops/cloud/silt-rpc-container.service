@@ -1,0 +1,15 @@
+[Unit]
+Description=Silt hybrid TLS gateway in Docker
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+ExecStartPre=/usr/local/sbin/silt-rpc-container check /etc/silt-rpc/gateway.cfg
+ExecStart=/usr/local/sbin/silt-rpc-container start
+ExecReload=/usr/local/sbin/silt-rpc-container reload
+ExecStop=/usr/bin/docker stop -t 15 silt-rpc-gateway
+Restart=on-failure
+RestartSec=3s
+[Install]
+WantedBy=multi-user.target

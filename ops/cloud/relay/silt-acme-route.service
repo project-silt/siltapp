@@ -1,0 +1,17 @@
+[Unit]
+Description=Silt RPC HTTP-01 route to the cloud observer
+After=network-online.target
+Wants=network-online.target
+[Service]
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ExecStartPre=/usr/sbin/haproxy -c -f /etc/silt-relay/rpc-acme.cfg
+ExecStart=/usr/sbin/haproxy -db -f /etc/silt-relay/rpc-acme.cfg
+Restart=on-failure
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+[Install]
+WantedBy=multi-user.target

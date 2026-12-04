@@ -161,7 +161,7 @@ function recordedPage(rec, netuid, offline) {
   if ("SN"+rec.netuid!==netuid) return absent("This subnet does not appear in the recorded work cycle.");
   const rows = recordedRewards(rec);
   const f = document.createDocumentFragment();
-  f.append(hero("Stocktensor",netuid + " · " + rec.ticker + " / SILT",
+  f.append(hero("Stocktensor","Localnet " + netuid + " · " + rec.ticker + " / SILT",
     [["Work","Price forecasts"],["Grading",rec.policy?.mode ?? "On-chain weights"],["Funded book",rec.payout.bids === 0 && rec.payout.asks === 0 ? "Empty" : rec.payout.bids+" bids · "+rec.payout.asks+" asks"]]));
   f.append(recordWork(rec),recordPayout(rec,rows),recordedRedemption(rec));
   const p = panel("Registration and evidence");
@@ -190,7 +190,7 @@ function quietPage(rec) {
   const evidence=panel("Registration and evidence");
   evidence.append(facts([["Registration",height(q.registration.height)],["Grading",q.policy.mode],["Observed at",height(q.height)],
     ["Observed block hash",q.hash],["Registration transaction",q.registration.tx_id],["Localnet genesis",rec.genesis]]),
-    link("View the active Stocktensor subnet","#subnets/recorded/SN"+rec.netuid));
+    link("View the Stocktensor recording","#subnets/recorded/SN"+rec.netuid));
   f.append(p,r,m,evidence);
   return f;
 }

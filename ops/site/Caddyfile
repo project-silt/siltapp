@@ -1,0 +1,22 @@
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+siltapp.io {
+	root * /srv/current
+	encode gzip
+	header {
+		Cache-Control "no-cache"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+	}
+	file_server
+}
+
+www.siltapp.io {
+	redir https://siltapp.io{uri} permanent
+}

@@ -10,7 +10,7 @@ Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout addr
 
 ## Follow a subnet
 
-Open **Subnets** to search by ticker or subnet number. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. Until then, [Stocktensor on a recorded localnet](https://siltapp.io/#subnets/recorded/SN1) shows what a working subnet looks like.
+Open **Subnets** to search by ticker or subnet number. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. The [Stocktensor localnet replay](https://siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
 
 In the recording, follow a miner’s forecast to the validator’s score and submitted weights. Then read the settlement for that epoch. Compare the miner’s position, the validator’s position and commission, the staker’s redeemable alpha, and the owner’s free balance at the settlement block and its parent. The page identifies the network and the block used for the amounts. A subnet can keep its underlying work off-chain. Its published grades and epoch payments remain distinct pieces of evidence.
 
@@ -47,6 +47,10 @@ python3 tools/siltapp/exporter.py --rpc "$SILT_RPC" --genesis "$SILT_GENESIS" --
 ```
 
 A snapshot may have partial market depth. Imported data always stays in preview mode. A public account’s balance requires an observer query.
+
+## Host Siltapp
+
+The website deploys as one static site. Its live block, balance and history views read the public observer and indexer. [DigitalOcean setup and cutover](ops/DIGITALOCEAN.md)
 
 ## Acknowledgments
 

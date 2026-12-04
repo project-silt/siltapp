@@ -1,0 +1,146 @@
+"""Verify both website names with a temporary private CA on an isolated Docker network."""
+import argparse
+import hashlib
+from contextlib import closing
+from http.client import HTTPConnection
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = Path(__file__).resolve().parent
+PROBE_IMAGE = "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
+HOST = "siltapp.io"
+
+
+def request(host, path="/", *, tls=True, method="GET"):
+    sock = socket.create_connection(("127.0.0.1", 443 if tls else 80), timeout=8)
+    fingerprint = None
+    if tls:
+        context = ssl.create_default_context(cafile="/public-ca.crt")
+        sock = context.wrap_socket(sock, server_hostname=host)
+        fingerprint = hashlib.sha256(sock.getpeercert(binary_form=True)).hexdigest()
+    with sock:
+        with closing(HTTPConnection(host)) as connection:
+            connection.sock = sock
+            connection.request(method, path, headers={"Host": host})
+            response = connection.getresponse()
+            return response.status, response.headers, response.read(), fingerprint
+
+
+def probe(digest, evidence_digest):
+    # Docker Desktop can briefly retain the previous symlink in a file-sharing cache.
+    deadline = time.monotonic() + 8
+    while True:
+        status, headers, body, fingerprint = request(HOST)
+        received = hashlib.sha256(body).hexdigest()
+        if status == 200 and received == digest:
+            break
+        assert time.monotonic() < deadline, (status, received, digest)
+        time.sleep(0.15)
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["Cache-Control"] == "no-cache"
+    assert headers["Referrer-Policy"] == "no-referrer"
+    assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+    assert "https://rpc.siltnetwork.org" in headers["Content-Security-Policy"]
+    status, headers, _, _ = request(HOST, "/app.mjs")
+    assert status == 200 and "javascript" in headers["Content-Type"]
+    status, _, evidence, _ = request(HOST, "/evidence/stocktensor.json")
+    assert status == 200 and hashlib.sha256(evidence).hexdigest() == evidence_digest
+    for path in ("/ops/site/Caddyfile", "/history/v1/status", "/not-a-website-file"):
+        assert request(HOST, path)[0] == 404, path
+    assert request(HOST, method="POST")[0] == 405
+    path = "/evidence/stocktensor.json?test=1"
+    for name, tls in ((HOST, False), ("www." + HOST, True)):
+        status, headers, _, _ = request(name, path, tls=tls)
+        assert status in (301, 308) and headers["Location"] == "https://" + HOST + path
+    return fingerprint
+
+
+def command(args, **kwargs):
+    return subprocess.run(args, text=True, check=True, **kwargs)
+
+
+def rehearse(tmp):
+    root = tmp / "web"
+    rel = [sys.executable, str(HERE / "release.py"), str(root)]
+    command(rel)
+    first = root.joinpath("current").readlink().parts[0]
+    config = (HERE / "Caddyfile").read_text().replace("{\n", "{\n\tlocal_certs\n\tskip_install_trust\n", 1)
+    (tmp / "Caddyfile").write_text(config)
+    override = tmp / "compose.yaml"
+    override.write_text("""services:
+  website:
+    ports: !override []
+    volumes:
+      - type: bind
+        source: %s
+        target: /etc/caddy/Caddyfile
+        read_only: true
+networks:
+  default:
+    internal: true
+""" % json.dumps(str(tmp / "Caddyfile")))
+    compose = ["docker", "compose", "-p", "siltapp-web-check-" + secrets.token_hex(6),
+               "-f", str(HERE / "compose.yaml"), "-f", str(override)]
+    env = dict(os.environ, SILTAPP_PUBLIC_IPV4="127.0.0.1", SILTAPP_SITE_ROOT=str(root))
+    spec = json.loads(command(compose + ["config", "--format", "json"], env=env, capture_output=True).stdout)
+    site = spec["services"]["website"]
+    assert not site.get("ports") and site["read_only"] and spec["networks"]["default"]["internal"]
+    assert set(v["target"] for v in site["volumes"]) == {"/srv", "/etc/caddy/Caddyfile", "/data", "/config"}
+    assert all(v["read_only"] for v in site["volumes"] if v["type"] == "bind")
+    try:
+        command(compose + ["up", "-d"], env=env)
+        cid = command(compose + ["ps", "-q", "website"], env=env, capture_output=True).stdout.strip()
+        public_ca = tmp / "ca.crt"
+        for attempt in range(30):
+            copy = subprocess.run(["docker", "cp", cid + ":/data/caddy/pki/authorities/local/root.crt",
+                                   str(public_ca)], capture_output=True)
+            if copy.returncode == 0:
+                break
+            time.sleep(0.3)
+        else:
+            raise RuntimeError("The isolated site did not create its temporary public CA.")
+        def check():
+            digests = [hashlib.sha256((root / "current" / path).read_bytes()).hexdigest()
+                       for path in ("index.html", "evidence/stocktensor.json")]
+            result = command(["docker", "run", "--rm", "--network", "container:" + cid,
+                              "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                              "-v", str(public_ca) + ":/public-ca.crt:ro",
+                              "-v", str(Path(__file__).resolve()) + ":/check.py:ro",
+                              PROBE_IMAGE, "python3", "/check.py", "--probe", *digests], capture_output=True)
+            return result.stdout.strip()
+
+        fingerprint = check()
+        command(rel)
+        with (root / "current" / "index.html").open("a") as changed:
+            changed.write("\n<!-- local rehearsal -->\n")
+        assert check() == fingerprint
+        command(rel + ["--use", first])
+        command(compose + ["restart", "website"], env=env)
+        assert check() == fingerprint
+        print("Verified trusted HTTPS, both redirects, headers, files, isolated services, release rollback and certificate persistence.")
+    except subprocess.CalledProcessError as error:
+        if error.stderr:
+            print(error.stderr, file=sys.stderr)
+        command(compose + ["logs", "--tail", "15", "website"], env=env)
+        raise
+    finally:
+        command(compose + ["down", "--volumes"], env=env)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--probe", nargs=2, metavar=("INDEX_SHA256", "RECORDING_SHA256"), help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.probe:
+        print(probe(*args.probe))
+    else:
+        with tempfile.TemporaryDirectory(prefix="siltapp-https-check-") as temp:
+            rehearse(Path(temp).resolve())
