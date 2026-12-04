@@ -72,7 +72,10 @@ def rehearse(tmp):
     rel = [sys.executable, str(HERE / "release.py"), str(root)]
     command(rel)
     first = root.joinpath("current").readlink().parts[0]
-    config = (HERE / "Caddyfile").read_text().replace("{\n", "{\n\tlocal_certs\n\tskip_install_trust\n", 1)
+    config = (HERE / "Caddyfile").read_text()
+    issuer = "\tcert_issuer acme {\n\t\tca https://acme-v02.api.letsencrypt.org/directory\n\t}"
+    assert config.count(issuer) == 1
+    config = config.replace(issuer, "\tcert_issuer internal\n\tskip_install_trust")
     (tmp / "Caddyfile").write_text(config)
     override = tmp / "compose.yaml"
     override.write_text("""services:

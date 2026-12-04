@@ -1,5 +1,8 @@
 {
 	admin off
+	cert_issuer acme {
+		ca https://acme-v02.api.letsencrypt.org/directory
+	}
 	servers {
 		protocols h1 h2
 	}
