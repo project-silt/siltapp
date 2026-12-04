@@ -1,8 +1,14 @@
 # Siltapp
 
-Siltapp brings the Silt block explorer, account lookup, subnet directory and Alpha Market into one browser tab. It opens on the network explorer. Read the latest mined block during PoW and compare it with the separately reported finalized height. Choose a recent block or enter a height or hash to inspect its header and extrinsic count.
+Siltapp brings the Silt block explorer, account lookup, subnet directory and Alpha Market into one browser tab. The explorer shows the latest mined block during PoW and the separately reported finalized height.
 
-In **Accounts**, enter a public receiving address to see its SILT balances at the displayed block. In **Subnets**, search the loaded directory by ticker or subnet number. Select a subnet to see its funded liquidity, order lot and trading pair. **Load more subnets** reads another page at the same block. During PoW, the empty directory is expected. Registration opens after the first finalized NPoS block.
+In **Search the network**, enter a block number, a transaction or block hash, a public Silt address, or a subnet from the loaded directory. Open a block to see its mining payout and account transaction receipts. Select the payout account to see how much SILT it has mined, how much awaits maturity and the block at which its next reward unlocks. **Accounts** also accepts a 32-byte hex account ID. Filter activity to **Transactions** to find transfers among frequent mining rewards. A receipt links to its block, signer and transfer participants.
+
+Balances come from the observer at the displayed block. Account activity covers the canonical blocks the history service has indexed. Compare **History through** with the observer height when looking for a recent transaction. During proof of work a different branch can replace a mined block. The original block link keeps its hash and can show an orphaned inclusion. The current account history excludes it. Use **Refresh history** to start at the latest indexed block.
+
+In **Subnets**, search the loaded directory by ticker or subnet number. Select a subnet to see its funded liquidity, order lot and trading pair. **Load more subnets** reads another page at the same block. During PoW, the empty directory is expected. Registration opens after the first finalized NPoS block.
+
+Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout address to see the miner’s history. [History API](history/README.md) · [Run the index](ops/HISTORY.md)
 
 ## Trade alpha
 

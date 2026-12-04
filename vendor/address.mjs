@@ -152,34 +152,19 @@ function radix(num) {
 var genBase58 = /* @__NO_SIDE_EFFECTS__ */ (abc) => /* @__PURE__ */ chain(/* @__PURE__ */ radix(58), /* @__PURE__ */ alphabet(abc), /* @__PURE__ */ join(""));
 var base58 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ genBase58("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"));
 
-// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/utils.js
+// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes2(a) {
-  return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
+  return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
-function anumber2(n, title = "") {
-  if (typeof n !== "number") {
-    const prefix2 = title && `"${title}" `;
-    throw new TypeError(`${prefix2}expected number, got ${typeof n}`);
-  }
-  if (!Number.isSafeInteger(n) || n < 0) {
-    const prefix2 = title && `"${title}" `;
-    throw new RangeError(`${prefix2}expected integer >= 0, got ${n}`);
-  }
+function anumber2(n) {
+  if (!Number.isSafeInteger(n) || n < 0)
+    throw new Error("positive integer expected, got " + n);
 }
-function abytes(value, length, title = "") {
-  const bytes = isBytes2(value);
-  const len = value?.length;
-  const needsLen = length !== void 0;
-  if (!bytes || needsLen && len !== length) {
-    const prefix2 = title && `"${title}" `;
-    const ofLen = needsLen ? ` of length ${length}` : "";
-    const got = bytes ? `length=${len}` : `type=${typeof value}`;
-    const message = prefix2 + "expected Uint8Array" + ofLen + ", got " + got;
-    if (!bytes)
-      throw new TypeError(message);
-    throw new RangeError(message);
-  }
-  return value;
+function abytes(b, ...lengths) {
+  if (!isBytes2(b))
+    throw new Error("Uint8Array expected");
+  if (lengths.length > 0 && !lengths.includes(b.length))
+    throw new Error("Uint8Array expected of length " + lengths + ", got length=" + b.length);
 }
 function aexists(instance, checkFinished = true) {
   if (instance.destroyed)
@@ -188,10 +173,10 @@ function aexists(instance, checkFinished = true) {
     throw new Error("Hash#digest() has already been called");
 }
 function aoutput(out, instance) {
-  abytes(out, void 0, "digestInto() output");
+  abytes(out);
   const min = instance.outputLen;
   if (out.length < min) {
-    throw new RangeError('"digestInto() output" expected to be of length >=' + min);
+    throw new Error("digestInto() expects output buffer of length at least " + min);
   }
 }
 function u32(arr) {
@@ -206,7 +191,7 @@ var isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).bu
 function byteSwap(word) {
   return word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
 }
-var swap8IfBE = isLE ? (n) => n : (n) => byteSwap(n) >>> 0;
+var swap8IfBE = isLE ? (n) => n : (n) => byteSwap(n);
 function byteSwap32(arr) {
   for (let i = 0; i < arr.length; i++) {
     arr[i] = byteSwap(arr[i]);
@@ -214,18 +199,29 @@ function byteSwap32(arr) {
   return arr;
 }
 var swap32IfBE = isLE ? (u) => u : byteSwap32;
-function createHasher(hashCons, info = {}) {
-  const hashC = (msg, opts) => hashCons(opts).update(msg).digest();
-  const tmp = hashCons(void 0);
+function utf8ToBytes(str) {
+  if (typeof str !== "string")
+    throw new Error("string expected");
+  return new Uint8Array(new TextEncoder().encode(str));
+}
+function toBytes(data) {
+  if (typeof data === "string")
+    data = utf8ToBytes(data);
+  abytes(data);
+  return data;
+}
+var Hash = class {
+};
+function createOptHasher(hashCons) {
+  const hashC = (msg, opts) => hashCons(opts).update(toBytes(msg)).digest();
+  const tmp = hashCons({});
   hashC.outputLen = tmp.outputLen;
   hashC.blockLen = tmp.blockLen;
-  hashC.canXOF = tmp.canXOF;
   hashC.create = (opts) => hashCons(opts);
-  Object.assign(hashC, info);
-  return Object.freeze(hashC);
+  return hashC;
 }
 
-// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/_blake.js
+// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_blake.js
 var BSIGMA = /* @__PURE__ */ Uint8Array.from([
   0,
   1,
@@ -486,7 +482,7 @@ var BSIGMA = /* @__PURE__ */ Uint8Array.from([
   9
 ]);
 
-// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/_u64.js
+// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_u64.js
 var U32_MASK64 = /* @__PURE__ */ BigInt(2 ** 32 - 1);
 var _32n = /* @__PURE__ */ BigInt(32);
 function fromBig(n, le = false) {
@@ -507,7 +503,7 @@ function add(Ah, Al, Bh, Bl) {
 var add3L = (Al, Bl, Cl) => (Al >>> 0) + (Bl >>> 0) + (Cl >>> 0);
 var add3H = (low, Ah, Bh, Ch) => Ah + Bh + Ch + (low / 2 ** 32 | 0) | 0;
 
-// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/blake2.js
+// tools/silt-wallet/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/blake2.js
 var B2B_IV = /* @__PURE__ */ Uint32Array.from([
   4089235720,
   1779033703,
@@ -567,27 +563,23 @@ function G2b(a, b, c, d, msg, x) {
 }
 function checkBlake2Opts(outputLen, opts = {}, keyLen, saltLen, persLen) {
   anumber2(keyLen);
-  if (outputLen <= 0 || outputLen > keyLen)
+  if (outputLen < 0 || outputLen > keyLen)
     throw new Error("outputLen bigger than keyLen");
   const { key, salt, personalization } = opts;
   if (key !== void 0 && (key.length < 1 || key.length > keyLen))
-    throw new Error('"key" expected to be undefined or of length=1..' + keyLen);
-  if (salt !== void 0)
-    abytes(salt, saltLen, "salt");
-  if (personalization !== void 0)
-    abytes(personalization, persLen, "personalization");
+    throw new Error("key length must be undefined or 1.." + keyLen);
+  if (salt !== void 0 && salt.length !== saltLen)
+    throw new Error("salt must be undefined or " + saltLen);
+  if (personalization !== void 0 && personalization.length !== persLen)
+    throw new Error("personalization must be undefined or " + persLen);
 }
-var _BLAKE2 = class {
-  buffer;
-  buffer32;
-  finished = false;
-  destroyed = false;
-  length = 0;
-  pos = 0;
-  blockLen;
-  outputLen;
-  canXOF = false;
+var BLAKE2 = class extends Hash {
   constructor(blockLen, outputLen) {
+    super();
+    this.finished = false;
+    this.destroyed = false;
+    this.length = 0;
+    this.pos = 0;
     anumber2(blockLen);
     anumber2(outputLen);
     this.blockLen = blockLen;
@@ -597,6 +589,7 @@ var _BLAKE2 = class {
   }
   update(data) {
     aexists(this);
+    data = toBytes(data);
     abytes(data);
     const { blockLen, buffer, buffer32 } = this;
     const len = data.length;
@@ -637,20 +630,8 @@ var _BLAKE2 = class {
     swap32IfBE(buffer32);
     this.compress(buffer32, 0, true);
     swap32IfBE(buffer32);
-    if (out.byteOffset & 3)
-      throw new RangeError('"digestInto() output" expected 4-byte aligned byteOffset, got ' + out.byteOffset);
-    const state = this.get();
     const out32 = u32(out);
-    const full = Math.floor(this.outputLen / 4);
-    for (let i = 0; i < full; i++)
-      out32[i] = swap8IfBE(state[i]);
-    const tail = this.outputLen % 4;
-    if (!tail)
-      return;
-    const off = full * 4;
-    const word = state[full];
-    for (let i = 0; i < tail; i++)
-      out[off + i] = word >>> 8 * i;
+    this.get().forEach((v, i) => out32[i] = swap8IfBE(v));
   }
   digest() {
     const { buffer, outputLen } = this;
@@ -661,7 +642,7 @@ var _BLAKE2 = class {
   }
   _cloneInto(to) {
     const { buffer, length, finished, destroyed, outputLen, pos } = this;
-    to ||= new this.constructor({ dkLen: outputLen });
+    to || (to = new this.constructor({ dkLen: outputLen }));
     to.set(...this.get());
     to.buffer.set(buffer);
     to.destroyed = destroyed;
@@ -675,37 +656,36 @@ var _BLAKE2 = class {
     return this._cloneInto();
   }
 };
-var _BLAKE2b = class extends _BLAKE2 {
-  // Same IV words as SHA-512 / BLAKE2b, encoded as LE u32 low/high halves.
-  v0l = B2B_IV[0] | 0;
-  v0h = B2B_IV[1] | 0;
-  v1l = B2B_IV[2] | 0;
-  v1h = B2B_IV[3] | 0;
-  v2l = B2B_IV[4] | 0;
-  v2h = B2B_IV[5] | 0;
-  v3l = B2B_IV[6] | 0;
-  v3h = B2B_IV[7] | 0;
-  v4l = B2B_IV[8] | 0;
-  v4h = B2B_IV[9] | 0;
-  v5l = B2B_IV[10] | 0;
-  v5h = B2B_IV[11] | 0;
-  v6l = B2B_IV[12] | 0;
-  v6h = B2B_IV[13] | 0;
-  v7l = B2B_IV[14] | 0;
-  v7h = B2B_IV[15] | 0;
+var BLAKE2b = class extends BLAKE2 {
   constructor(opts = {}) {
     const olen = opts.dkLen === void 0 ? 64 : opts.dkLen;
     super(128, olen);
+    this.v0l = B2B_IV[0] | 0;
+    this.v0h = B2B_IV[1] | 0;
+    this.v1l = B2B_IV[2] | 0;
+    this.v1h = B2B_IV[3] | 0;
+    this.v2l = B2B_IV[4] | 0;
+    this.v2h = B2B_IV[5] | 0;
+    this.v3l = B2B_IV[6] | 0;
+    this.v3h = B2B_IV[7] | 0;
+    this.v4l = B2B_IV[8] | 0;
+    this.v4h = B2B_IV[9] | 0;
+    this.v5l = B2B_IV[10] | 0;
+    this.v5h = B2B_IV[11] | 0;
+    this.v6l = B2B_IV[12] | 0;
+    this.v6h = B2B_IV[13] | 0;
+    this.v7l = B2B_IV[14] | 0;
+    this.v7h = B2B_IV[15] | 0;
     checkBlake2Opts(olen, opts, 64, 16, 16);
     let { key, personalization, salt } = opts;
     let keyLength = 0;
     if (key !== void 0) {
-      abytes(key, void 0, "key");
+      key = toBytes(key);
       keyLength = key.length;
     }
     this.v0l ^= this.outputLen | keyLength << 8 | 1 << 16 | 1 << 24;
     if (salt !== void 0) {
-      abytes(salt, void 0, "salt");
+      salt = toBytes(salt);
       const slt = u32(salt);
       this.v4l ^= swap8IfBE(slt[0]);
       this.v4h ^= swap8IfBE(slt[1]);
@@ -713,7 +693,7 @@ var _BLAKE2b = class extends _BLAKE2 {
       this.v5h ^= swap8IfBE(slt[3]);
     }
     if (personalization !== void 0) {
-      abytes(personalization, void 0, "personalization");
+      personalization = toBytes(personalization);
       const pers = u32(personalization);
       this.v6l ^= swap8IfBE(pers[0]);
       this.v6h ^= swap8IfBE(pers[1]);
@@ -804,10 +784,13 @@ var _BLAKE2b = class extends _BLAKE2 {
     this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   }
 };
-var blake2b = /* @__PURE__ */ createHasher((opts) => new _BLAKE2b(opts));
+var blake2b = /* @__PURE__ */ createOptHasher((opts) => new BLAKE2b(opts));
 
 // tools/siltapp/vendor/address-source.mjs
 var prefix = new TextEncoder().encode("SS58PRE");
+function blake2b256(bytes) {
+  return blake2b(bytes, { dkLen: 32 });
+}
 function accountId(address) {
   if (/^0x[0-9a-f]{64}$/i.test(address)) return address.slice(2).toLowerCase();
   if (!/^[1-9A-HJ-NP-Za-km-z]{48}$/.test(address)) throw new Error("Enter a public Silt receiving address.");
@@ -817,11 +800,22 @@ function accountId(address) {
   if (bytes[33] !== digest[0] || bytes[34] !== digest[1]) throw new Error("Address checksum mismatch. Check the receiving address.");
   return Array.from(bytes.subarray(1, 33), (n) => n.toString(16).padStart(2, "0")).join("");
 }
+function receivingAddress(hex) {
+  const digits = accountId(hex);
+  const payload = Uint8Array.from([42, ...digits.match(/../g).map((pair) => Number.parseInt(pair, 16))]);
+  const checksum = blake2b(Uint8Array.from([...prefix, ...payload]));
+  return base58.encode(Uint8Array.from([...payload, ...checksum.subarray(0, 2)]));
+}
 export {
-  accountId
+  accountId,
+  blake2b256,
+  receivingAddress
 };
 /*! Bundled license information:
 
 @scure/base/index.js:
   (*! scure-base - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/hashes/esm/utils.js:
+  (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
 */

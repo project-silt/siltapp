@@ -13,6 +13,7 @@ FILES = {
     "/silt.svg": ("silt.svg", "image/svg+xml"),
     "/app.mjs": ("app.mjs", "text/javascript"),
     "/live.mjs": ("live.mjs", "text/javascript"),
+    "/history-ui.mjs": ("history-ui.mjs", "text/javascript"),
     "/wallet-bridge.mjs": ("wallet-bridge.mjs", "text/javascript"),
     "/data.mjs": ("data.mjs", "text/javascript"),
     "/vendor/address.mjs": ("vendor/address.mjs", "text/javascript"),

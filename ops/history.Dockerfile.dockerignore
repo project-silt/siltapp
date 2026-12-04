@@ -1,0 +1,7 @@
+**
+!history/
+!history/*.mjs
+!vendor/
+!vendor/*.mjs
+!vendor/*.js
+!vendor/*LICENSE*

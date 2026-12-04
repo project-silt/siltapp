@@ -1,6 +1,8 @@
 import {validateSnapshot, grains, formatGrains, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readBlock, readAccount} from "./live.mjs";
+import {loadNetwork, readBlock, readAccount, MAINNET_GENESIS} from "./live.mjs";
+import {createHistoryView, searchTarget} from "./history-ui.mjs";
+import {accountId, receivingAddress} from "./vendor/address.mjs";
 import {reviewTrade} from "./wallet-bridge.mjs";
 
 const byId = id => document.getElementById(id);
@@ -303,7 +305,8 @@ function selectMarket(symbol) {
 }
 
 const embedded = byId("embedded-silt-snapshot");
-const pages = {explorer: "Network explorer", accounts: "Accounts", subnets: "Subnets", trade: "Alpha Market"};
+const pages = {explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Alpha Market"};
+const historyView = createHistoryView();
 const blockHash = /^0x[\da-f]{64}$/i;
 let lookupId = 0;
 const localPreview = ["localhost", "127.0.0.1", "[::1]", "project-silt.github.io", "siltnetwork.org"].includes(location.hostname);
@@ -341,8 +344,8 @@ function renderExplorer() {
 }
 
 function routeParts() {
-  const [rawPage, value = ""] = location.hash.slice(1).split("/");
-  return {page: Object.hasOwn(pages, rawPage) ? rawPage : "explorer", value};
+  const [rawPage, value = "", inclusion = ""] = location.hash.slice(1).split("/");
+  return {page: Object.hasOwn(pages, rawPage) ? rawPage : "explorer", value, inclusion};
 }
 
 async function lookup(page, value) {
@@ -359,13 +362,24 @@ async function lookup(page, value) {
   byId(prefix + "-input").value = value;
   set(prefix + "-status", "Looking up " + (block ? "block" : "account") + "…");
   const snapshot = state.snapshot;
-  if (!snapshot) return;
+  if (!snapshot) {
+    set(prefix + "-status", requestedSource === "live" ? "Waiting for an observer snapshot to read " + (block ? "the header." : "balances.") : "Opening snapshot…");
+    return;
+  }
   try {
     let rows;
     if (block) {
       if (!/^(0|[1-9]\d{0,9})$/.test(value) && !blockHash.test(value)) throw new Error("Enter a block number or a 0x block hash.");
       let result;
-      if (state.source === "live") result = await readBlock(value, snapshot);
+      if (state.source === "live") {
+        result = await readBlock(value, snapshot);
+        if (id !== lookupId) return;
+        if (!blockHash.test(value)) {
+          // A provisional height can change owners during the two independent reads.
+          history.replaceState(null, "", "#explorer/" + result.hash);
+          historyView.show("explorer", result.hash, "", true, MAINNET_GENESIS);
+        }
+      }
       else {
         if (value !== String(snapshot.height) && value.toLowerCase() !== snapshot.hash) throw new Error("This snapshot contains only block " + snapshot.height + ".");
         result = snapshot;
@@ -375,7 +389,7 @@ async function lookup(page, value) {
       if (state.source !== "live") throw new Error("Account balances require the mainnet observer. This snapshot contains order books only.");
       const result = await readAccount(value, snapshot);
       const amount = key => result[key] == null ? undefined : formatGrains(BigInt(result[key])) + " SILT";
-      rows = [["Public address", result.address], ["Free balance", amount("freeGrains")], ["Bonded", amount("bondedGrains")], ["Nominated", amount("nominatedGrains")], ["Mining rewards awaiting maturity", amount("immatureGrains")]];
+      rows = [["Public address", receivingAddress(result.address)], ["Free balance", amount("freeGrains")], ["Bonded", amount("bondedGrains")], ["Nominated", amount("nominatedGrains")], ["Mining rewards awaiting maturity", amount("immatureGrains")]];
     }
     if (lookupId !== id) return;
     fields.replaceChildren(...rows.filter(([, val]) => val != null).map(([label, val]) => identityItem(label, String(val))));
@@ -403,11 +417,12 @@ function renderSubnet(value) {
     identityItem("Order lot", formatGrains(BigInt(market.lotGrains)) + " " + market.symbol));
 }
 
-function renderRoute(updateLookup = true) {
-  const {page, value} = routeParts();
-  for (const panel of document.querySelectorAll("[data-page]")) panel.hidden = panel.dataset.page !== page;
+function renderRoute(updateLookup = true, refreshOverview = false) {
+  const {page, value, inclusion} = routeParts();
+  const section = page === "search" ? "explorer" : page;
+  for (const panel of document.querySelectorAll("[data-page]")) panel.hidden = panel.dataset.page !== section;
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
+    if (link.hash === "#" + (page === "transaction" ? "explorer" : section)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   set("page-title", pages[page]);
@@ -425,14 +440,18 @@ function renderRoute(updateLookup = true) {
   if (updateLookup) {
     lookupId++;
     if (page === "explorer" || page === "accounts") void lookup(page, value);
+    if (page === "search") { byId("block-input").value = value; byId("block-detail").hidden = true; }
     set("bridge-status", "");
   }
+  historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, refreshOverview);
 }
 
 async function loadSnapshot(source = requestedSource, file = null, cursor = null) {
   const id = ++loadId;
   requestedSource = source;
   if (source !== state.source || source === "file") {
+    const route = routeParts();
+    historyView.show(route.page, route.value, route.inclusion, source === "live", MAINNET_GENESIS);
     lookupId++;
     state.fresh = false;
     state.snapshot = null;
@@ -489,7 +508,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
       renderQuote();
     }
     // Account lookups stay at the block shown in their result until refreshed.
-    renderRoute(!previous && !byId("account-fields").childElementCount && !byId("block-fields").childElementCount);
+    renderRoute(!previous && !byId("account-fields").childElementCount && !byId("block-fields").childElementCount, refreshing);
   } catch (error) {
     if (id !== loadId) return;
     state.fresh = false;
@@ -538,7 +557,11 @@ byId("review").addEventListener("click", async () => {
   finally {state.busy = false; renderQuote();}
 });
 byId("source").addEventListener("change", e => loadSnapshot(e.target.value));
-byId("refresh").addEventListener("click", () => loadSnapshot(requestedSource, state.file));
+byId("refresh").addEventListener("click", () => {
+  const {page,value,inclusion} = routeParts();
+  historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, true);
+  void loadSnapshot(requestedSource, state.file);
+});
 byId("try-demo").addEventListener("click", () => {location.hash = "trade"; void loadSnapshot("demo");});
 byId("market-search").addEventListener("input", () => {state.page = 0; renderDirectory();});
 byId("more-markets").addEventListener("click", async () => {
@@ -570,13 +593,21 @@ byId("file").addEventListener("change", e => {
   if (e.target.files[0]) void loadSnapshot("file", e.target.files[0]);
   e.target.value = "";
 });
-for (const [type, page] of [["block","explorer"], ["account","accounts"]]) byId(type + "-search").addEventListener("submit", e => {
+for (const type of ["block","account"]) byId(type + "-search").addEventListener("submit", e => {
   e.preventDefault();
   const value = byId(type + "-input").value.trim();
-  if (!/^[a-zA-Z0-9]+$/.test(value)) {lookupId++; byId(type + "-fields").replaceChildren(); set(type + "-status", "Enter a valid " + (type === "block" ? "block number or hash." : "receiving address.")); if (type === "block") byId("block-detail").hidden = false; return;}
-  const target = "#" + page + "/" + value;
-  if (location.hash === target) renderRoute();
-  else location.hash = target;
+  try {
+    const target = type === "block" ? searchTarget(value, state.snapshot?.markets ?? [], requestedSource === "live") :
+      "#accounts/" + receivingAddress("0x" + accountId(value));
+    if (location.hash === target) { historyView.reset(); renderRoute(); }
+    else location.hash = target;
+  } catch (error) {
+    lookupId++;
+    historyView.reset();
+    byId(type + "-fields").replaceChildren();
+    set(type + "-status", error.message);
+    if (type === "block") byId("block-detail").hidden = false;
+  }
 });
 window.addEventListener("hashchange", () => renderRoute());
 new ResizeObserver(() => renderChart()).observe(byId("chart"));

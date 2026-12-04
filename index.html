@@ -29,13 +29,26 @@
       <div class="overview"><div class="block-hero"><span id="head-label">Chain head</span><strong id="head-height">—</strong>
         <a id="head-link" hidden>Inspect block ↗</a></div>
         <div class="overview-facts"><dl><div><dt>Consensus</dt><dd id="consensus">—</dd></div><div><dt>Finalized height</dt><dd id="final-height">—</dd></div><div><dt>Subnet markets</dt><dd id="market-total">—</dd></div></dl></div></div>
-      <section class="panel lookup"><h2>Find a block</h2><form id="block-search"><label class="sr-only" for="block-input">Block number or hash</label><input id="block-input" autocomplete="off" required maxlength="66" placeholder="Block number or 0x hash"><button>Look up</button></form></section>
+      <section class="panel lookup"><h2>Search the network</h2><form id="block-search"><label class="sr-only" for="block-input">Block, transaction hash, account or subnet</label><input id="block-input" autocomplete="off" spellcheck="false" required maxlength="72" placeholder="Block, transaction, address or subnet"><button>Search</button></form></section>
+      <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
-      <section class="panel block-panel"><div class="panel-heading"><h2>Recent blocks</h2><button class="compact" id="refresh" type="button">Refresh</button></div><div class="block-list" id="blocks"></div></section>
+      <section class="panel detail-panel history-panel" id="block-history" hidden><div class="panel-heading"><h2>Block activity</h2></div><p class="index-note" role="status"></p><div class="history-content"></div></section>
+      <section class="panel block-panel"><div class="panel-heading"><h2>Recent blocks</h2><button class="compact" id="refresh" type="button">Refresh</button></div><p class="index-note" id="index-status" hidden></p><div class="block-list" id="blocks"></div></section>
     </section>
     <section data-page="accounts" hidden>
-      <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label class="sr-only" for="account-input">Silt receiving address</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Public Silt receiving address"><button>Look up</button></form></section>
+      <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label class="sr-only" for="account-input">Silt receiving address or hex account ID</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Receiving address or 0x account ID"><button>Look up</button></form></section>
       <section class="panel detail-panel"><h2>Account balances</h2><p id="account-status" role="status">Enter an address to view its balances.</p><dl class="detail-list" id="account-fields"></dl></section>
+      <section class="panel detail-panel history-panel" id="account-history" hidden>
+        <div class="panel-heading"><h2>Mining and activity</h2><button type="button" class="compact" data-reload>Refresh history</button></div>
+        <p class="index-note" role="status"></p>
+        <label class="activity-filter">Show <select aria-label="Activity type"><option value="">All activity</option><option value="mining">Mining rewards</option><option value="transaction">Transactions</option></select></label>
+        <div class="history-content"></div>
+        <div class="history-pagination" hidden><button type="button" class="compact" data-newer>Newer</button><span></span><button type="button" class="compact" data-older>Older</button></div>
+      </section>
+    </section>
+    <section data-page="transaction" hidden>
+      <a href="#explorer" class="inline-action">Back to explorer</a>
+      <section class="panel detail-panel history-panel" id="transaction-detail"><h2>Transaction receipt</h2><p class="index-note" role="status"></p><div class="history-content"></div></section>
     </section>
     <section data-page="trade" hidden>
     <div class="trade-toolbar"><div class="metrics-toggle" role="group" aria-label="Trading view"><button type="button" id="simple" aria-pressed="true">Simple</button><button type="button" id="advanced" aria-pressed="false">Advanced</button></div></div>
