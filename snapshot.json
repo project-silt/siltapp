@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "source": "recorded",
+  "network": "Recorded localnet",
+  "genesis": "0xc2580f2d96e86d80854e547b232be9db34ff3b304444b4678bf721baa8410340",
+  "hash": "0x331a5e2cbde369128c3dadd1a483e84472cd598f9cbfe436dc08e33fe73d5050",
+  "height": 120,
+  "feeGrains": "1000000",
+  "evidenceUrl": "https://github.com/project-silt/silt/blob/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/tools/market-ui/verified-depth.json",
+  "markets": [
+    {
+      "symbol": "SCI",
+      "netuid": null,
+      "lotGrains": "1000",
+      "bids": [
+        {
+          "price": "1.98",
+          "quantity": "0.001",
+          "total": "0.00198"
+        },
+        {
+          "price": "1.96",
+          "quantity": "0.003",
+          "total": "0.00588"
+        },
+        {
+          "price": "1.94",
+          "quantity": "0.002",
+          "total": "0.00388"
+        }
+      ],
+      "asks": [
+        {
+          "price": "2.02",
+          "quantity": "0.001",
+          "total": "0.00202"
+        },
+        {
+          "price": "2.04",
+          "quantity": "0.003",
+          "total": "0.00612"
+        },
+        {
+          "price": "2.06",
+          "quantity": "0.002",
+          "total": "0.00412"
+        }
+      ],
+      "bidComplete": true,
+      "askComplete": true
+    },
+    {
+      "symbol": "VEC",
+      "netuid": null,
+      "lotGrains": "1000",
+      "bids": [
+        {
+          "price": "0.98",
+          "quantity": "0.001",
+          "total": "0.00098"
+        },
+        {
+          "price": "0.96",
+          "quantity": "0.003",
+          "total": "0.00288"
+        },
+        {
+          "price": "0.94",
+          "quantity": "0.002",
+          "total": "0.00188"
+        }
+      ],
+      "asks": [
+        {
+          "price": "1.02",
+          "quantity": "0.001",
+          "total": "0.00102"
+        },
+        {
+          "price": "1.04",
+          "quantity": "0.003",
+          "total": "0.00312"
+        },
+        {
+          "price": "1.06",
+          "quantity": "0.002",
+          "total": "0.00212"
+        }
+      ],
+      "bidComplete": true,
+      "askComplete": true
+    }
+  ]
+}
