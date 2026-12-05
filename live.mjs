@@ -57,10 +57,10 @@ export function createExplorer(network, request = rpc) {
     }
     return blocks;
   }
-  async function loadNetwork(after = null, previous = null) {
+  async function loadNetwork(after = null, previous = null, includeRecent = true) {
     const s = previous ? context(previous) : await snapshot(network, request);
     const [page, supply, recentBlocks] = await Promise.all([
-      subnetPage(s, after, 8), query(s, 0), previous ? previous.recentBlocks : recent(s),
+      subnetPage(s, after, 8), query(s, 0), previous ? previous.recentBlocks : includeRecent ? recent(s) : [],
     ]);
     const miningIssued = supply.u64(), stakingIssued = supply.u64(), burned = supply.u64();
     supply.take(4 * 8);
@@ -76,6 +76,7 @@ export function createExplorer(network, request = rpc) {
     if (contexts.size > 20) contexts.delete(contexts.keys().next().value);
     return result;
   }
+  function readRecentBlocks(view) { return recent(context(view)); }
   async function readBlock(input, view) {
     const s = context(view);
     const q = String(input).toLowerCase();
@@ -138,6 +139,6 @@ export function createExplorer(network, request = rpc) {
   async function readSubnetPosition(symbol,holder,validator,view) {
     return subnetPosition(context(view),symbol,holder,validator);
   }
-  return {loadNetwork, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition};
+  return {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition};
 }
-export const {loadNetwork, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);
+export const {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);

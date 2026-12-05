@@ -1,6 +1,6 @@
 import {validateSnapshot, grains, formatGrains, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readBlock, readAccount, readFundedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
+import {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
 import {createHistoryView, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
@@ -13,6 +13,7 @@ const evidenceBase = "https://github.com/project-silt/silt/";
 const svgNamespace = "http://www.w3.org/2000/svg";
 const state = {snapshot: null, market: null, side: "buy", chartUnit: "alpha", file: null, page: 0, mode: "simple", source: null, fresh: false, busy: false};
 let loadId = 0;
+let loadError = "";
 
 function element(name, content) {
   const node = document.createElement(name);
@@ -66,40 +67,112 @@ function renderIdentity() {
   }
 }
 
-function renderDirectory() {
-  const query = byId("market-search").value.trim().toUpperCase();
-  const matches = (state.snapshot?.markets ?? []).filter(market => {
-    if (!query || market.symbol.includes(query)) return true;
-    return market.netuid !== null && ("SN" + market.netuid).includes(query.replace(/\s+/g, ""));
+function markToken(mark, symbol) {
+  mark.textContent = symbol.slice(0, 1);
+  mark.dataset.tone = String([...symbol].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 4);
+  return mark;
+}
+
+function tokenMark(symbol) {
+  const mark = element("span");
+  mark.className = "asset-mark";
+  mark.setAttribute("aria-hidden", "true");
+  return markToken(mark, symbol);
+}
+
+function twoSided(market) {
+  return market.bids.length > 0 && market.asks.length > 0;
+}
+
+function spread(market) {
+  return grains(market.asks[0].price) - grains(market.bids[0].price);
+}
+
+let rankedMarkets = null;
+function renderRankings(quoted) {
+  const markets = state.snapshot?.markets;
+  if (markets && markets === rankedMarkets) return;
+  rankedMarkets = markets;
+  set("ranking-scope", state.snapshot?.nextSubnetCursor != null ? "Loaded books · % of best bid" : "Narrowest first · % of best bid");
+  const ranking = quoted.map(m => ({symbol: m.symbol, gap: spread(m), bid: grains(m.bids[0].price)}));
+  ranking.sort((a, b) => {
+    const diff = a.gap * b.bid - b.gap * a.bid;
+    return diff < 0n ? -1 : diff > 0n ? 1 : a.symbol.localeCompare(b.symbol);
   });
+  byId("spread-ranking").replaceChildren(...ranking.slice(0, 5).map(({symbol, gap, bid}) => {
+    const link = element("a", symbol + " / SILT");
+    link.href = "#trade/" + symbol;
+    const hundredths = (gap * 10000n + bid / 2n) / bid;
+    const percent = gap > 0n && hundredths === 0n ? "<0.01%" :
+      String(hundredths / 100n) + "." + String(hundredths % 100n).padStart(2, "0") + "%";
+    const row = element("li");
+    row.append(link, element("span", percent));
+    return row;
+  }));
+  byId("rank-empty").hidden = ranking.length > 0;
+  set("rank-empty", state.snapshot ? "A spread appears when a market has both a bid and an ask." : loadError ? "Market data unavailable." : "Waiting for market data…");
+}
+
+let quotedOnly = false;
+function renderDirectory() {
+  const markets = state.snapshot?.markets ?? [];
+  const quoted = markets.filter(twoSided);
+  const query = byId("market-search").value.trim().toUpperCase().replace(/\s+/g, "");
+  const matches = (quotedOnly ? quoted : markets).filter(market =>
+    market.symbol.includes(query) || (market.netuid != null && ("SN" + market.netuid).includes(query)));
+  set("all-count", state.snapshot ? markets.length : "—");
+  set("quoted-count", state.snapshot ? quoted.length : "—");
+  byId("all-markets").setAttribute("aria-pressed", String(!quotedOnly));
+  byId("quoted-markets").setAttribute("aria-pressed", String(quotedOnly));
+  renderRankings(quoted);
   byId("more-markets").hidden = state.source !== "live" || state.snapshot?.nextSubnetCursor == null;
   const pageSize = 25;
   state.page = Math.min(state.page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
   const rows = document.createDocumentFragment();
   for (const market of matches.slice(state.page * pageSize, (state.page + 1) * pageSize)) {
     const row = element("tr");
-    const open = element("a", market.symbol + " / SILT");
+    const open = element("a");
+    open.className = "catalog-pair";
     open.href = "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
     open.setAttribute("aria-label", "View " + market.symbol + " subnet");
+    const name = element("span");
+    name.append(element("strong", market.symbol), element("small", market.netuid == null ? "/ SILT" : "/ SILT · SN" + market.netuid));
+    open.append(tokenMark(market.symbol), name);
     const pair = element("td"); pair.append(open);
-    const id = element("td", market.netuid === null ? "—" : "SN" + market.netuid);
-    if (market.netuid === null) id.title = "Subnet ID unavailable in this snapshot";
     const bid = element("td", market.bids[0]?.price ?? "—");
     bid.className = "bid";
     const ask = element("td", market.asks[0]?.price ?? "—");
     ask.className = "ask";
-    row.append(pair, id, bid, ask);
+    const gap = element("td", twoSided(market) ? formatGrains(spread(market)) : "—");
+    gap.className = "spread-column";
+    const trade = element("a", "Trade →");
+    trade.className = "trade-pair";
+    trade.href = "#trade/" + market.symbol + "/terminal";
+    trade.setAttribute("aria-label", "Trade " + market.symbol + " against SILT");
+    const action = element("td"); action.append(trade);
+    row.append(pair, bid, ask, gap, action);
     rows.append(row);
   }
   if (!matches.length) {
     const row = element("tr");
-    const cell = element("td", query ? "No subnets match your search." : state.snapshot?.phase === "pow" ?
-      "Subnet registration opens after the first finalized proof-of-stake block." : "No subnet markets in this snapshot.");
-    cell.colSpan = 4; cell.className = "empty"; row.append(cell); rows.append(row);
+    const cell = element("td"); cell.colSpan = 5; cell.className = "catalog-empty";
+    const title = !state.snapshot ? (loadError ? "Market data unavailable" : "Loading markets…") : !markets.length ? "No listed markets" : "No matching markets";
+    cell.append(element("strong", title));
+    if (state.snapshot) {
+      const detail = markets.length ? "Try another ticker or change the filter." : state.snapshot.phase === "pow"
+        ? "Subnet registration opens after the first finalized proof-of-stake block." : "This snapshot contains no registered markets.";
+      cell.append(element("p", detail));
+      if (!markets.length && state.source !== "demo") {
+        const demo = element("button", "Browse recorded markets →");
+        demo.type = "button"; demo.addEventListener("click", () => void loadSnapshot("demo"));
+        cell.append(demo);
+      }
+    }
+    row.append(cell); rows.append(row);
   }
   byId("market-list").replaceChildren(rows);
   const start = state.page * pageSize;
-  set("market-count", state.source === "live" && state.snapshot?.nextSubnetCursor != null ? "Showing " + matches.length + " matches in " + state.snapshot.markets.length + " loaded subnets." : matches.length > pageSize ? (start + 1) + "–" + Math.min(matches.length, start + pageSize) + " of " + matches.length + " markets" : "");
+  set("market-count", state.source === "live" && state.snapshot?.nextSubnetCursor != null ? "Showing " + matches.length + " matches in " + markets.length + " loaded subnets." : matches.length ? (start + 1) + "–" + Math.min(matches.length, start + pageSize) + " of " + matches.length + " markets" : "");
   byId("pages").hidden = matches.length <= pageSize;
   byId("prev-page").disabled = state.page === 0;
   byId("next-page").disabled = start + pageSize >= matches.length;
@@ -121,8 +194,10 @@ function renderQuote() {
   byId("limit-label").hidden = byId("limit-field").hidden = !advanced;
   byId("guard-row").hidden = true;
   set("buy", advanced ? "Bid" : "Buy"); set("sell", advanced ? "Ask" : "Sell");
-  set("quote-title", advanced ? "Limit order" : "Market order");
-  set("quantity-label", (buy ? "Amount to buy" : "Amount to sell") + " in " + market.symbol);
+  set("quote-title", advanced ? "Limit order" : "Swap");
+  set("swap-label", buy ? "You pay · estimated" : "You receive · estimated");
+  set("swap-value", "—");
+  set("quantity-label", advanced ? "Order quantity" : buy ? "You buy" : "You sell");
   set("matched-label", advanced ? "Funds reserved" : "Quantity covered");
   set("value-label", advanced ? "Order value" : (buy ? "Estimated cost" : "Estimated proceeds"));
   set("fee", formatGrains(BigInt(state.snapshot.feeGrains)) + " SILT");
@@ -150,6 +225,7 @@ function renderQuote() {
         } else {
           const guard = executionLimit(market, state.side, quantity);
           set("value", result.total + " SILT");
+          set("swap-value", result.total);
           byId("guard-row").hidden = false;
           set("guard-label", buy ? "Maximum unit price" : "Minimum unit price");
           set("guard", guard + " SILT");
@@ -251,12 +327,15 @@ function axisTick(amount) {
   return (/[1-9]/.test(digits.slice(3)) ? "≈" : "") + mantissa + "e" + (digits.length - 10);
 }
 
+let plottedMarket, plottedUnit, plottedWidth;
 function renderChart() {
   const market = state.market;
-  if (!market) return;
+  if (!market || state.mode !== "advanced" || routeParts().page !== "trade") return;
   const chart = byId("chart");
-  const width = Math.max(200, Math.floor(chart.getBoundingClientRect().width));
-  const height = Math.max(150, Math.min(216, Math.round(width * 0.38)));
+  const width = chart.clientWidth;
+  if (!width || (market === plottedMarket && state.chartUnit === plottedUnit && width === plottedWidth)) return;
+  plottedMarket = market; plottedUnit = state.chartUnit; plottedWidth = width;
+  const height = Math.max(205, Math.min(350, Math.round(width * 0.53)));
   const alpha = state.chartUnit === "alpha";
   set("chart-caption", "Cumulative depth · " + (alpha ? market.symbol : "SILT"));
   set("axis", "Price in SILT per " + market.symbol);
@@ -346,13 +425,28 @@ function selectMarket(symbol) {
   set("spread", bid && ask ? formatGrains(grains(ask.price) - grains(bid.price)) : "—");
   byId("quantity").value = "";
   set("market-base", market.symbol);
+  byId("pair-subnet").hidden = market.netuid == null;
+  if (market.netuid != null) {
+    set("pair-subnet", "SN" + market.netuid);
+    byId("pair-subnet").href = "#subnets/SN" + market.netuid;
+  }
+  markToken(byId("pair-mark"), market.symbol);
   set("unit-alpha", market.symbol);
   set("quantity-unit", market.symbol);
   set("lot-size", "One lot = " + formatGrains(BigInt(market.lotGrains)) + " " + market.symbol);
   set("book-summary", (market.netuid == null ? "" : "SN" + market.netuid + " · ") + market.symbol + " / SILT");
   for (const item of document.querySelectorAll(".unit")) item.textContent = market.symbol;
-  renderBook("bids"); renderBook("asks"); renderNearBook();
-  renderChart(); renderQuote();
+  renderNearBook(); renderQuote(); renderTerminal();
+}
+
+let renderedBook = null;
+function renderTerminal() {
+  if (!state.market || state.mode !== "advanced" || routeParts().page !== "trade") return;
+  if (renderedBook !== state.market) {
+    renderBook("bids"); renderBook("asks");
+    renderedBook = state.market;
+  }
+  renderChart();
 }
 
 const embedded = byId("embedded-silt-snapshot");
@@ -469,6 +563,21 @@ function renderExplorer() {
   const blocks = state.source === "live" && s.recentBlocks?.length ? s.recentBlocks : [s];
   byId("blocks").replaceChildren(...blocks.map(blockLink));
   renderLedger(s);
+}
+
+const loadingBlocks = new WeakSet();
+async function loadExplorerBlocks(view) {
+  if (view.recentBlocks?.length || loadingBlocks.has(view)) return;
+  loadingBlocks.add(view);
+  try {
+    const blocks = await readRecentBlocks(view);
+    if (state.snapshot?.hash === view.hash && state.source === "live" && requestedSource === "live") {
+      state.snapshot.recentBlocks = blocks;
+      if (routeParts().page === "explorer" && !routeParts().value) renderExplorer();
+    }
+  } catch {
+    // The confirmed snapshot head remains available when a parent header cannot be read.
+  } finally { loadingBlocks.delete(view); }
 }
 
 function routeParts() {
@@ -623,27 +732,40 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   set("page-title", title);
   document.title = title + " · Siltapp";
   byId("pair-control").hidden = page !== "trade" || !state.snapshot?.markets.length;
+  byId("sample-books").hidden = true;
   const subnet = page === "subnets";
   const recorded = subnet && value === "recorded";
   byId("block-search").hidden = recorded;
   byId("network-selector").hidden = byId("source-status").hidden = recorded;
   byId("recorded-network").hidden = byId("recorded-context").hidden = !recorded;
-  byId("directory").hidden = byId("rehearsal-entry").hidden = subnet && !!value;
+  byId("directory-layout").hidden = subnet && !!value;
   byId("subnet-detail").hidden = !subnet || !value;
   byId("refresh-subnet").hidden = !subnet || !value || recorded || requestedSource !== "live";
   if (recorded) byId("error").hidden = true;
   void showSubnet({value:subnet ? (recorded ? inclusion || "SN1" : value) : "",recorded,source:requestedSource,view:state.snapshot});
   if (page === "trade" && state.snapshot) {
+    const mode = inclusion === "terminal" ? "advanced" : "simple";
+    if (state.mode !== mode) changeMode(mode);
     const requested = value || state.market?.symbol || state.snapshot.markets[0]?.symbol;
     if (state.market?.symbol !== requested) selectMarket(requested);
     byId("empty-market").hidden = !!state.market;
+    renderTerminal();
+    set("empty-title", state.snapshot.markets.length || value ? "Market unavailable" : "No listed markets yet");
     set("empty-reason", state.snapshot.markets.length ? "Choose an available trading pair." : state.snapshot.phase === "pow" ?
       "Subnet registration opens after the first finalized proof-of-stake block." : "There are no registered markets in this view.");
     if (!state.market && value && state.source === "live" && state.snapshot.phase==="npos" && /^[A-Z][A-Z0-9]{1,11}$/.test(value)) {
       set("empty-reason","Reading the funded order book…");void fetchTradePair(value,state.snapshot);
     }
     byId("try-demo").hidden = state.source === "demo";
+    if (!state.market && !state.snapshot.markets.length && state.source === "live") void showSampleBooks(state.snapshot);
   }
+  if (page === "trade" && !state.snapshot) {
+    byId("empty-market").hidden = false;
+    set("empty-title", loadError ? "Market data unavailable" : "Loading markets…");
+    set("empty-reason", loadError || "Reading the available trading pairs.");
+    byId("try-demo").hidden = requestedSource === "demo";
+  }
+  if (overview && state.source === "live" && requestedSource === "live" && state.snapshot) void loadExplorerBlocks(state.snapshot);
   if (updateLookup) {
     lookupId++;
     if (page === "explorer" || page === "accounts") void lookup(page, value);
@@ -653,9 +775,49 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, refreshOverview);
 }
 
-async function loadSnapshot(source = requestedSource, file = null, cursor = null) {
+async function savedSnapshot() {
+  if (embedded) return JSON.parse(embedded.textContent);
+  const response = await fetch(sourceUrl, {cache: "no-store", credentials: "same-origin"});
+  if (!response.ok) throw new Error("The saved snapshot could not be loaded.");
+  return response.json();
+}
+
+let sampleRequest;
+async function showSampleBooks(view) {
+  const panel = byId("sample-books");
+  try {
+    sampleRequest ??= savedSnapshot().then(validateSnapshot).catch(error => { sampleRequest = null; throw error; });
+    const sample = await sampleRequest;
+    if (view !== state.snapshot || requestedSource !== "live" || routeParts().page !== "trade" || !sample.markets.length) return;
+    const rows = byId("sample-rows");
+    if (!rows.childElementCount) {
+      set("sample-origin", (sample.source === "recorded" ? "Localnet" : "Saved export") + " · Block #" + sample.height.toLocaleString("en-US"));
+      rows.replaceChildren(...sample.markets.slice(0, 4).map(market => {
+        const row = element("div"); row.className = "sample-row";
+        const pair = element("div"); pair.className = "pair-signature";
+        pair.append(tokenMark(market.symbol), element("strong", market.symbol + " / SILT"));
+        const prices = element("dl");
+        prices.append(identityItem("Bid", market.bids[0]?.price ?? "—"), identityItem("Ask", market.asks[0]?.price ?? "—"));
+        const open = element("button", "Open terminal →"); open.type = "button"; open.className = "book-link";
+        open.setAttribute("aria-label", "Open recorded " + market.symbol + " terminal");
+        open.addEventListener("click", () => {
+          location.hash = "trade/" + market.symbol + "/terminal";
+          void loadSnapshot("demo", null, null, sample);
+        });
+        row.append(pair, prices, open);
+        return row;
+      }));
+    }
+    panel.hidden = false;
+  } catch {
+    // The live status and the explicit source selector work without a saved example.
+  }
+}
+
+async function loadSnapshot(source = requestedSource, file = null, cursor = null, saved = null) {
   const id = ++loadId;
   requestedSource = source;
+  loadError = "";
   if (source !== state.source || source === "file") {
     resetFundedAccounts();
     const route = routeParts();
@@ -671,6 +833,8 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     byId("block-detail").hidden = byId("subnet-detail").hidden = true;
     byId("pair").replaceChildren(element("option", "Loading…"));
     byId("pair").disabled = true;
+    state.page = 0;
+    renderDirectory(); renderRoute(false);
     set("source-status", source === "live" ? "Connecting to the mainnet observer…" : "Opening snapshot…");
   }
   byId("source").value = source;
@@ -678,16 +842,11 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
   byId("error").hidden = true;
   try {
     let raw;
-    if (source === "live") raw = await loadNetwork(cursor);
+    if (source === "live") raw = await loadNetwork(cursor, null, false);
     else if (source === "file") {
       if (!file || file.size > 16 * 1024 * 1024) throw new Error("Choose a JSON snapshot smaller than 16 MiB.");
       raw = JSON.parse(await file.text());
-    } else if (embedded) raw = JSON.parse(embedded.textContent);
-    else {
-      const response = await fetch(sourceUrl, {cache: "no-store", credentials: "same-origin"});
-      if (!response.ok) throw new Error("The saved snapshot could not be loaded.");
-      raw = await response.json();
-    }
+    } else raw = saved ?? await savedSnapshot();
     const snapshot = validateSnapshot(raw);
     if (id !== loadId) return;
     // An observer read can return while the trader is still editing.
@@ -725,10 +884,21 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     byId("error").hidden = recordedRoute();
     set("error", error.message);
     set("source-status", state.snapshot ? "Last successful read · block " + state.snapshot.height.toLocaleString("en-US") : (source === "live" ? "Mainnet observer unavailable" : "Snapshot unavailable"));
-    if (!state.snapshot) set("account-status", "No network data loaded.");
+    if (!state.snapshot) {
+      loadError = error.message;
+      set("account-status", "No network data loaded.");
+      renderDirectory(); renderRoute(false);
+    }
     if (!fundedView && source === "live") set("funded-status", "Mainnet balances are unavailable. " + error.message);
     renderQuote();
   }
+}
+
+function navigateTradingMode(mode) {
+  if (!state.market) return;
+  const hash = "#trade/" + state.market.symbol + (mode === "advanced" ? "/terminal" : "");
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  changeMode(mode);
 }
 
 function changeMode(mode) {
@@ -736,7 +906,7 @@ function changeMode(mode) {
   const market = state.market;
   if (market && !byId("limit").value) byId("limit").value = (state.side === "buy" ? market.bids[0] : market.asks[0])?.price ?? "";
   set("bridge-status", "");
-  renderQuote(); renderChart();
+  renderQuote(); renderTerminal();
 }
 
 for (const side of ["buy", "sell"]) byId(side).addEventListener("click", () => {
@@ -746,7 +916,7 @@ for (const side of ["buy", "sell"]) byId(side).addEventListener("click", () => {
   renderNearBook();
 });
 byId("open-terminal").addEventListener("click", () => {
-  changeMode("advanced");
+  navigateTradingMode("advanced");
   byId("advanced").focus();
 });
 byId("near-book").addEventListener("click", event => {
@@ -762,10 +932,10 @@ for (const side of ["bids", "asks"]) byId(side).addEventListener("click", event 
   byId("limit").value = button.dataset.price;
   changeMode("advanced"); renderNearBook(); byId("limit").focus();
 });
-for (const mode of ["simple","advanced"]) byId(mode).addEventListener("click", () => changeMode(mode));
+for (const mode of ["simple","advanced"]) byId(mode).addEventListener("click", () => navigateTradingMode(mode));
 for (const id of ["quantity","limit"]) byId(id).addEventListener("input", () => {set("bridge-status", ""); renderQuote();});
 for (const unit of ["alpha", "silt"]) byId("unit-" + unit).addEventListener("click", () => {state.chartUnit = unit; renderChart();});
-byId("pair").addEventListener("change", event => {location.hash = "trade/" + event.target.value;});
+byId("pair").addEventListener("change", event => {location.hash = "trade/" + event.target.value + (state.mode === "advanced" ? "/terminal" : "");});
 byId("review").addEventListener("click", async () => {
   if (!state.intent || state.source !== "live" || !state.fresh || state.busy) return;
   if (Date.now() - lastLiveRead > 60000) {await loadSnapshot("live", null, marketCursors.get(state.market.symbol)); set("bridge-status", "Book refreshed. Check the quote before continuing."); return;}
@@ -793,6 +963,9 @@ byId("refresh").addEventListener("click", () => {
   void loadSnapshot(requestedSource, state.file);
 });
 byId("try-demo").addEventListener("click", () => {location.hash = "trade"; void loadSnapshot("demo");});
+for (const id of ["all-markets", "quoted-markets"]) byId(id).addEventListener("click", () => {
+  quotedOnly = id === "quoted-markets"; state.page = 0; renderDirectory();
+});
 byId("market-search").addEventListener("input", () => {state.page = 0; renderDirectory();});
 byId("more-markets").addEventListener("click", async () => {
   const button = byId("more-markets");

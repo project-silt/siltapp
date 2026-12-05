@@ -12,7 +12,7 @@ Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout addr
 
 ## Follow a subnet
 
-Open **Subnets** to search by ticker or subnet number. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. The [Stocktensor localnet replay](https://siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
+Open **Subnets** to search by ticker or subnet number. Choose **Two-sided** for books with funded bids and asks. Spreads in the table are in SILT. The sidebar ranks the loaded two-sided books by spread as a percentage of their best bid. Open a ticker for subnet details or choose **Trade** to open its terminal. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. The [Stocktensor localnet replay](https://siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
 
 In the recording, follow a miner’s forecast to the validator’s score and submitted weights. Then read the settlement for that epoch. Compare the miner’s position, the validator’s position and commission, the staker’s redeemable alpha, and the owner’s free balance at the settlement block and its parent. The page identifies the network and the block used for the amounts. A subnet can keep its underlying work off-chain. Its published grades and epoch payments remain distinct pieces of evidence.
 
@@ -20,8 +20,8 @@ In the recording, follow a miner’s forecast to the validator’s score and sub
 
 In **Trade**, select a pair. Prices are SILT per whole alpha. Quantities are in that subnet’s alpha.
 
-* **Simple** quotes a purchase against funded asks, from the cheapest upward. Enter the amount to see the estimated cost, maximum price and network fee. A purchase must fill its entire quantity. A market sale walks funded bids and protects the lowest acceptable price.
-* **Advanced** shows cumulative depth and the individual price levels on each side. Choose **Bid** to reserve SILT or **Ask** to reserve alpha at a chosen price. Equal-price passive offers can coexist. Other traders can fill your orders. You can cancel the unfilled portion.
+* **Swap** quotes a purchase against funded asks, from the cheapest upward. Enter the amount to see the estimated cost, maximum price and network fee. A purchase must fill its entire quantity. A market sale walks funded bids and protects the lowest acceptable price.
+* **Terminal** shows cumulative depth and the individual price levels on each side. Choose **Bid** to reserve SILT or **Ask** to reserve alpha at a chosen price. Equal-price passive offers can coexist. Other traders can fill your orders. You can cancel the unfilled portion.
 * On live data, **Save order for wallet** downloads an unsigned order ticket. In a wallet build supporting order import, open **Markets**, select the same pair, then **Import Siltapp order**. With the GitHub 3.7.2 wallet, enter market buys, bids and asks manually. Immediate market sells require a supporting wallet build or the chain CLI. Review the wallet’s fresh quote, fee and account before signing. A saved ticket never reserves funds. [Silt Wallet](https://github.com/project-silt/wallet/releases/latest)
 
 The depth chart measures outstanding funded orders at one block. Executed volume and historical prices require an index of fills. The viewer makes no historical-price or volume estimates from resting orders.
