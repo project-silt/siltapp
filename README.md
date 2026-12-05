@@ -1,6 +1,8 @@
 # Siltapp
 
-Siltapp brings the Silt block explorer, account lookup, subnet directory and Alpha Market into one browser tab. The explorer shows the latest mined block during PoW and the separately reported finalized height.
+**Mainnet explorer.** Follow live proof-of-work blocks, check mining rewards and look up SILT balances. The explorer reports mined and finalized heights separately. Public subnet registration opens after the first finalized staking block. [Explore mainnet](https://siltapp.io/#explorer)
+
+**Localnet demos.** Follow Stocktensor’s forecast through its payout in test STOCK, or preview swaps against the recorded VEC and SCI order books. These are two separate test runs. [Stocktensor replay](https://localnet.siltapp.io/#subnets/recorded/SN1) · [Trading simulation](https://localnet.siltapp.io/#trade)
 
 Open **Accounts** to browse addresses with a free SILT balance at the displayed block, or select an address to see its balance and activity. The appearance control supports Light, Dark and System.
 
@@ -20,11 +22,11 @@ The Stocktensor walkthrough lets you choose a forecast horizon, compare the sign
 
 ## Trade alpha
 
-In **Trade**, choose a pair to preview a swap. From the pair, select **Terminal** to inspect the full order book. Prices are SILT per whole alpha. Quantities are in that subnet’s alpha. On the localnet recording, **Try a guided trade** compares a small purchase, a purchase that uses two price levels, and a sale of the same quantity. Each step updates the swap form with the quote from recorded orders.
+To try this during mainnet mining, open **Trade** on the localnet demo and choose a recorded pair. From the pair, select **Terminal** to inspect the full order book. Prices are SILT per whole alpha. Quantities are in that subnet’s alpha. On the localnet recording, **Try a guided trade** compares a small purchase, a purchase that uses two price levels, and a sale of the same quantity. Each step updates the swap form with the quote from recorded orders.
 
 * **Swap** quotes a purchase against funded asks, from the cheapest upward. Enter the amount to see the estimated cost, maximum price and network fee. A purchase must fill its entire quantity. A market sale walks funded bids and protects the lowest acceptable price.
-* **Terminal** shows cumulative depth and the individual price levels on each side. Choose **Bid** to reserve SILT or **Ask** to reserve alpha at a chosen price. Equal-price passive offers can coexist. Other traders can fill your orders. You can cancel the unfilled portion.
-* On live data, **Save order for wallet** downloads an unsigned order ticket. In a wallet build supporting order import, open **Markets**, select the same pair, then **Import Siltapp order**. With the GitHub 3.7.2 wallet, enter market buys, bids and asks manually. Immediate market sells require a supporting wallet build or the chain CLI. Review the wallet’s fresh quote, fee and account before signing. A saved ticket never reserves funds. [Silt Wallet](https://github.com/project-silt/wallet/releases/latest)
+* **Terminal** shows cumulative depth and the individual price levels on each side. Choose **Bid** or **Ask** to preview a limit order. On a chain with active markets, submitting the signed order reserves SILT for a bid or alpha for an ask. Other traders can fill it, and the owner can cancel the unfilled portion.
+* Once mainnet has a funded market, **Save order for wallet** downloads an unsigned ticket from a fresh live quote. The localnet demo shows **Preview only**. In Silt Wallet 3.7.7, enter a market buy, limit bid or limit ask manually and review the wallet’s quote before signing. [Signed wallet release](https://github.com/project-silt/wallet/releases/tag/v3.7.7)
 
 The depth chart measures outstanding funded orders at one block. Executed volume and historical prices require an index of fills. The viewer makes no historical-price or volume estimates from resting orders.
 
@@ -44,13 +46,23 @@ For an offline HTML copy, put esbuild on PATH and run:
 python3 offline.py dist/Siltapp.html
 ```
 
-The resulting file opens directly in a browser at the Silt Localnet demo home. **Explorer → Open snapshot** accepts a finalized order-book export from another network. To generate one from the [Silt chain checkout](https://github.com/project-silt/silt), point the matching native `silt-wallet` codec and exporter at your observer and pin the network’s genesis hash:
+The resulting file opens at the localnet demo home. To inspect another snapshot, open **Explorer → Data source → Open snapshot** and select its JSON file. The bundled [snapshot.json](snapshot.json) contains the recorded VEC and SCI books at localnet block 120.
+
+### Export a snapshot from an observer
+
+Run the following commands from the root of the [public Silt chain checkout](https://github.com/project-silt/silt). Use Python 3.9 or later with TLS 1.3 support for the public HTTPS endpoint, and put the matching native `silt-wallet` codec on your PATH (or pass its path with `--wallet`). Set `SILT_RPC` to the observer and `SILT_GENESIS` to the expected block-zero hash from the verified release for that chain. [Mainnet endpoint, genesis and release verification](https://siltnetwork.org/docs/join.html)
 
 ```sh
 python3 tools/siltapp/exporter.py --rpc "$SILT_RPC" --genesis "$SILT_GENESIS" --output silt-observer.json
 ```
 
-A snapshot may have partial market depth. Imported data always stays in preview mode. A public account’s balance requires an observer query.
+The exporter checks genesis and reads the order books at one finalized block. A mainnet export during the mining phase can therefore show height zero and no markets while the live explorer shows new mined blocks. To reproduce the shipped demo snapshot from the checked-in rehearsal data, run this command.
+
+```sh
+python3 tools/siltapp/exporter.py --recorded --output silt-recorded.json
+```
+
+Open either output in Siltapp to preview its contents. Large books can have partial depth. Use the live mainnet explorer for current public balances. [Exporter source](https://github.com/project-silt/silt/blob/main/tools/siltapp/exporter.py)
 
 ## Host Siltapp
 
