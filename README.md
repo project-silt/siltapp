@@ -14,7 +14,7 @@ Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout addr
 
 ## Follow a subnet
 
-Open **Subnets** to search by ticker or subnet number. Choose **Two-sided** for books with funded bids and asks. Spreads in the table are in SILT. The sidebar ranks the loaded two-sided books by spread as a percentage of their best bid. Open a ticker for subnet details or choose **Trade** to open its terminal. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. The [Stocktensor localnet replay](https://siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
+Open **Subnets** to search by ticker or subnet number. Choose **Two-sided** for books with funded bids and asks. Spreads in the table are in SILT. The sidebar ranks the loaded two-sided books by spread as a percentage of their best bid. Open a ticker for subnet details or choose **Trade** to open its terminal. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. The [Stocktensor localnet replay](https://localnet.siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
 
 In the recording, follow a miner’s forecast to the validator’s score and submitted weights. Then read the settlement for that epoch. Compare the miner’s position, the validator’s position and commission, the staker’s redeemable alpha, and the owner’s free balance at the settlement block and its parent. The page identifies the network and the block used for the amounts. A subnet can keep its underlying work off-chain. Its published grades and epoch payments remain distinct pieces of evidence.
 
@@ -36,7 +36,7 @@ From this repository, run:
 python3 serve.py
 ```
 
-Open **http://127.0.0.1:8794/**. The local server opens on the saved localnet data. You may pass a different saved export with `--snapshot path/to/file.json`. Mainnet RPC reads require a host origin accepted by the public observer. To view markets offline or when disconnected, select **Recorded localnet**. VEC and SCI were exported from the same finalized localnet block. **Explorer → Data source** identifies the genesis, block and original record. The recorded books can be used to practice pricing and sizing orders. [Recorded market evidence](https://github.com/project-silt/silt/blob/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/tools/market-ui/verified-depth.json)
+Open **http://127.0.0.1:8794/**. The local server opens the Silt Localnet demo home. You may pass a different saved export with `--snapshot path/to/file.json`. Mainnet RPC reads require a host origin accepted by the public observer. The [Silt Localnet demo](https://localnet.siltapp.io/) plays two separate recorded test runs. Open **Trading simulation** for a read-only quote or **Stocktensor subnet** for the work and payout recording. VEC and SCI were exported from the same finalized localnet block. **Explorer → Data source** identifies the genesis, block and original record. The recorded books can be used to practice pricing and sizing orders. [Recorded market evidence](https://github.com/project-silt/silt/blob/ea35fd27dfb1fecf54b4baabf96f60da111b71f2/tools/market-ui/verified-depth.json)
 
 For an offline HTML copy, put esbuild on PATH and run:
 
@@ -44,7 +44,7 @@ For an offline HTML copy, put esbuild on PATH and run:
 python3 offline.py dist/Siltapp.html
 ```
 
-The resulting file opens directly in a browser with the recorded localnet selected. **Explorer → Open snapshot** accepts a finalized order-book export from another network. To generate one from the [Silt chain checkout](https://github.com/project-silt/silt), point the matching native `silt-wallet` codec and exporter at your observer and pin the network’s genesis hash:
+The resulting file opens directly in a browser at the Silt Localnet demo home. **Explorer → Open snapshot** accepts a finalized order-book export from another network. To generate one from the [Silt chain checkout](https://github.com/project-silt/silt), point the matching native `silt-wallet` codec and exporter at your observer and pin the network’s genesis hash:
 
 ```sh
 python3 tools/siltapp/exporter.py --rpc "$SILT_RPC" --genesis "$SILT_GENESIS" --output silt-observer.json
@@ -54,10 +54,10 @@ A snapshot may have partial market depth. Imported data always stays in preview 
 
 ## Host Siltapp
 
-The website deploys as one static site. Its live block, balance and history views read the public observer and indexer. [DigitalOcean setup and cutover](ops/DIGITALOCEAN.md)
+The same static release serves two origins. On [Siltapp mainnet](https://siltapp.io/), blocks, balances and markets come from the public observer and indexer. [Silt Localnet](https://localnet.siltapp.io/) reads the saved test recordings. [DigitalOcean setup and cutover](ops/DIGITALOCEAN.md)
 
 ## Acknowledgments
 
 Taostats inspired the way blocks, accounts and subnets link together. StellarX inspired the progression from a simple trade to an order-book terminal. Siltapp reads Silt’s native funded order books. [Taostats](https://taostats.io/) · [StellarX](https://www.stellarx.com/) · [Silt Alpha Market guide](https://siltnetwork.org/docs/alpha-markets.html)
 
-Run the local tests with `node --test *.test.mjs`. GitHub Pages and loopback provide the recorded preview by default. The mainnet observer accepts browser reads from `https://siltapp.io`.
+Run the local tests with `node --test *.test.mjs`. Legacy GitHub Pages app links redirect to the localnet demo. Loopback opens the demo locally. The mainnet observer accepts browser reads from `https://siltapp.io`.

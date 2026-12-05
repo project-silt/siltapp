@@ -40,11 +40,11 @@
 .market-landing h2 { font-size: clamp(1.95rem, 3.8vw, 3.7rem); line-height: 1.03; letter-spacing: -.06em }
 .market-landing p { max-width: 27rem; margin-top: 1rem; color: #d4e2da; line-height: 1.55 }
 .landing-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1.4rem; margin-top: 1.7rem }
-.landing-actions button, .replay-copy a {
+.landing-actions .landing-primary, .replay-copy a {
   background: var(--lime); color: #1c321d; border: 0; border-radius: .32rem; font-weight: 650;
-  display: inline-flex; align-items: center; gap: 1rem; padding: .7rem .95rem; font-size: .85rem;
+  display: inline-flex; align-items: center; gap: 1rem; padding: .7rem .95rem; font-size: .85rem; text-decoration: none;
 }
-.landing-actions button:hover, .replay-copy a:hover { background: #e0fba1; text-decoration: none }
+.landing-actions .landing-primary:hover, .replay-copy a:hover { background: #e0fba1; text-decoration: none }
 .landing-actions a { color: #e3efdf; text-decoration: underline; text-underline-offset: .23rem; font-size: .87rem }
 #workspace[data-mode] {
   border: 1px solid var(--desk-line); border-radius: .72rem; overflow: hidden; box-shadow: var(--raised-shadow);
@@ -229,22 +229,4 @@
   #workspace[data-mode="advanced"] .book-sides { grid-template-columns: 1fr }
   .pair-signature { gap: .4rem }.pair-signature .asset-mark { width: 1.9rem; height: 1.9rem; font-size: 1.1rem }
   .market-header .metrics-toggle button { padding: .4rem .52rem }
-}
-.sample-books { margin-top: .85rem; border-color: var(--desk-line); border-radius: .5rem; overflow: hidden }
-.sample-books .panel-heading { padding: 1rem 1.2rem; border-bottom: 1px solid var(--desk-line) }
-.sample-books .rail-caption { margin: 0 }
-.sample-row { display: grid; grid-template-columns: minmax(9rem,1fr) minmax(11rem,1fr) auto; gap: 1rem; align-items: center; padding: .8rem 1.2rem }
-.sample-row + .sample-row { border-top: 1px solid var(--quiet-line) }
-.sample-row .asset-mark { width: 2rem; height: 2rem; font-size: 1rem }
-.sample-row dl { display: flex; gap: clamp(1rem,5vw,4rem) }
-.sample-row dt { font: .64rem/1.35 var(--mono); text-transform: uppercase }
-.sample-row dd { font: .86rem/1.6 var(--mono) }
-.sample-row dl div:first-child dd { color: var(--bid) }.sample-row dl div:last-child dd { color: var(--ask) }
-.sample-row .book-link { margin: 0 }
-@media (max-width: 36rem) {
-  .sample-books .panel-heading { padding: .85rem; flex-wrap: wrap }
-  .sample-row { grid-template-columns: 1fr auto; gap: .5rem; padding: .75rem .85rem }
-  .sample-row dl { grid-row: 2; grid-column: 1; gap: .8rem }
-  .sample-row dl div { display: flex; gap: .3rem; align-items: baseline }
-  .sample-row .book-link { grid-column: 2; grid-row: 1 / span 2 }
 }

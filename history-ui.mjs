@@ -11,6 +11,7 @@ export function searchTarget(input, markets, live) {
   if (HASH.test(value)) return (live ? "#search/" : "#explorer/") + value.toLowerCase();
   if (value.length === 48) {
     accountId(value);
+    if (!live) throw new Error("This recording contains order books. Search a saved block or market ticker.");
     return "#accounts/" + value;
   }
   const symbol = value.toUpperCase();
@@ -18,7 +19,8 @@ export function searchTarget(input, markets, live) {
   if (market) return "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
   if (live && /^SN[1-9][0-9]{0,19}$/.test(symbol)) return "#subnets/" + symbol;
   if (live && /^[A-Z][A-Z0-9]{1,11}$/.test(symbol)) return "#subnets/" + symbol;
-  throw new Error("Enter a block number, full transaction or block hash, Silt address, or a listed subnet ticker or SN number.");
+  throw new Error(live ? "Enter a block number, full transaction or block hash, Silt address, or a listed subnet ticker or SN number."
+    : "Enter the saved block number, its hash, or a ticker in this recording.");
 }
 
 export function indexCoverage(data, asOf = data.indexedHeight) {
@@ -306,7 +308,7 @@ export function createHistoryView() {
       if (page === "transaction") txPanel.querySelector(".index-note").textContent = "Transaction receipts are available on mainnet.";
       if (page === "search") {
         searchPanel.hidden = false;
-        searchPanel.querySelector("p").textContent = "Search a saved snapshot by block number or switch to Mainnet for transaction history.";
+        searchPanel.querySelector("p").textContent = "Search this recording by block number. Mainnet transaction history is available on Siltapp.";
       }
       return;
     }

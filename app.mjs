@@ -5,6 +5,7 @@ import {createSubnetView} from "./subnet-ui.mjs";
 import {createHistoryView, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 import {reviewTrade} from "./wallet-bridge.mjs";
+import {resolveSite} from "./site.mjs";
 
 const byId = id => document.getElementById(id);
 const set = (id, value) => { byId(id).textContent = value; };
@@ -39,7 +40,7 @@ function identityItem(label, value, hash = false) {
 }
 
 function describeSource() {
-  if (state.file) return "Imported snapshot";
+  if (state.source === "file") return "Imported snapshot";
   if (state.source === "live") return "Mainnet observer";
   if (state.snapshot.source === "observer") return "Observer export";
   return "Recorded localnet";
@@ -162,11 +163,7 @@ function renderDirectory() {
       const detail = markets.length ? "Try another ticker or change the filter." : state.snapshot.phase === "pow"
         ? "Subnet registration opens after the first finalized proof-of-stake block." : "This snapshot contains no registered markets.";
       cell.append(element("p", detail));
-      if (!markets.length && state.source !== "demo") {
-        const demo = element("button", "Browse recorded markets →");
-        demo.type = "button"; demo.addEventListener("click", () => void loadSnapshot("demo"));
-        cell.append(demo);
-      }
+
     }
     row.append(cell); rows.append(row);
   }
@@ -450,13 +447,14 @@ function renderTerminal() {
 }
 
 const embedded = byId("embedded-silt-snapshot");
-const pages = {explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Alpha Market"};
+const site = resolveSite(new URL(location.href), document.documentElement.dataset);
+const pages = {localnet: "Silt Localnet", explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Alpha Market"};
 const historyView = createHistoryView();
 const showSubnet = createSubnetView({readSubnet,readPosition:readSubnetPosition});
 const blockHash = /^0x[\da-f]{64}$/i;
 let lookupId = 0;
-const localPreview = ["localhost", "127.0.0.1", "[::1]", "project-silt.github.io", "siltnetwork.org"].includes(location.hostname);
-let requestedSource = embedded || localPreview ? "demo" : "live";
+const serverSnapshot = site.localnet && document.documentElement.hasAttribute("data-server-snapshot");
+let requestedSource = serverSnapshot ? "file" : site.localnet ? "demo" : "live";
 let refreshing = false;
 let lastLiveRead = 0;
 let marketCursors = new Map();
@@ -581,7 +579,8 @@ async function loadExplorerBlocks(view) {
 
 function routeParts() {
   const [rawPage, value = "", inclusion = ""] = location.hash.slice(1).split("/");
-  return {page: Object.hasOwn(pages, rawPage) ? rawPage : "explorer", value, inclusion};
+  const home = site.localnet ? "localnet" : "explorer";
+  return {page: Object.hasOwn(pages, rawPage) ? rawPage : home, value, inclusion};
 }
 
 async function lookup(page, value) {
@@ -840,7 +839,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   const section = page === "search" ? "explorer" : page;
   for (const panel of document.querySelectorAll("[data-page]")) panel.hidden = panel.dataset.page !== section;
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === "#" + (page === "transaction" ? "explorer" : section)) link.setAttribute("aria-current", "page");
+    if (link.hash.split("/")[0] === "#" + (page === "transaction" ? "explorer" : section)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   byId("funded-accounts").hidden = page !== "accounts" || !!value;
@@ -858,18 +857,22 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   byId("back-overview").hidden = section !== "explorer" || overview;
   const title = page === "explorer" && value ? "Block" : page === "search" ? "Search results" : pages[page];
   set("page-title", title);
-  document.title = title + " · Siltapp";
+  document.querySelector(".page-heading").hidden = page === "localnet";
+  document.title = page === "localnet" ? "Silt Localnet · Recorded tests" : title + (site.localnet ? " · Silt Localnet" : " · Siltapp");
   byId("pair-control").hidden = page !== "trade" || !state.snapshot?.markets.length;
-  byId("sample-books").hidden = true;
   const subnet = page === "subnets";
-  const recorded = subnet && value === "recorded";
-  byId("block-search").hidden = recorded;
-  byId("network-selector").hidden = byId("source-status").hidden = recorded;
-  byId("recorded-network").hidden = byId("recorded-context").hidden = !recorded;
+  const recorded = site.localnet && subnet && value === "recorded";
+  byId("block-search").hidden = recorded || page === "localnet";
+  byId("source-status").hidden = recorded;
+  byId("back-subnets").href = recorded ? "#localnet" : "#subnets";
+  set("back-subnets", recorded ? "← All demos" : "← Subnet directory");
+  byId("restore-recording").hidden = requestedSource !== "file";
+  if (site.localnet) set("localnet-source-label", requestedSource === "file" && !recorded && page !== "localnet"
+    ? "Imported snapshot · Preview only" : "Recorded tests · Test tokens");
   byId("directory-layout").hidden = subnet && !!value;
   byId("subnet-detail").hidden = !subnet || !value;
   byId("refresh-subnet").hidden = !subnet || !value || recorded || requestedSource !== "live";
-  if (recorded) byId("error").hidden = true;
+  byId("error").hidden = !loadError || recorded || page === "localnet";
   void showSubnet({value:subnet ? (recorded ? inclusion || "SN1" : value) : "",recorded,source:requestedSource,view:state.snapshot});
   if (page === "trade" && state.snapshot) {
     const mode = inclusion === "terminal" ? "advanced" : "simple";
@@ -884,14 +887,11 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     if (!state.market && value && state.source === "live" && state.snapshot.phase==="npos" && /^[A-Z][A-Z0-9]{1,11}$/.test(value)) {
       set("empty-reason","Reading the funded order book…");void fetchTradePair(value,state.snapshot);
     }
-    byId("try-demo").hidden = state.source === "demo";
-    if (!state.market && !state.snapshot.markets.length && state.source === "live") void showSampleBooks(state.snapshot);
   }
   if (page === "trade" && !state.snapshot) {
     byId("empty-market").hidden = false;
     set("empty-title", loadError ? "Market data unavailable" : "Loading markets…");
     set("empty-reason", loadError || "Reading the available trading pairs.");
-    byId("try-demo").hidden = requestedSource === "demo";
   }
   if (overview && state.source === "live" && requestedSource === "live" && state.snapshot) void loadExplorerBlocks(state.snapshot);
   if (updateLookup) {
@@ -910,39 +910,8 @@ async function savedSnapshot() {
   return response.json();
 }
 
-let sampleRequest;
-async function showSampleBooks(view) {
-  const panel = byId("sample-books");
-  try {
-    sampleRequest ??= savedSnapshot().then(validateSnapshot).catch(error => { sampleRequest = null; throw error; });
-    const sample = await sampleRequest;
-    if (view !== state.snapshot || requestedSource !== "live" || routeParts().page !== "trade" || !sample.markets.length) return;
-    const rows = byId("sample-rows");
-    if (!rows.childElementCount) {
-      set("sample-origin", (sample.source === "recorded" ? "Localnet" : "Saved export") + " · Block #" + sample.height.toLocaleString("en-US"));
-      rows.replaceChildren(...sample.markets.slice(0, 4).map(market => {
-        const row = element("div"); row.className = "sample-row";
-        const pair = element("div"); pair.className = "pair-signature";
-        pair.append(tokenMark(market.symbol), element("strong", market.symbol + " / SILT"));
-        const prices = element("dl");
-        prices.append(identityItem("Bid", market.bids[0]?.price ?? "—"), identityItem("Ask", market.asks[0]?.price ?? "—"));
-        const open = element("button", "Open terminal →"); open.type = "button"; open.className = "book-link";
-        open.setAttribute("aria-label", "Open recorded " + market.symbol + " terminal");
-        open.addEventListener("click", () => {
-          location.hash = "trade/" + market.symbol + "/terminal";
-          void loadSnapshot("demo", null, null, sample);
-        });
-        row.append(pair, prices, open);
-        return row;
-      }));
-    }
-    panel.hidden = false;
-  } catch {
-    // The live status and the explicit source selector work without a saved example.
-  }
-}
-
-async function loadSnapshot(source = requestedSource, file = null, cursor = null, saved = null) {
+async function loadSnapshot(source = requestedSource, file = null, cursor = null) {
+  if (site.localnet ? !["demo", "file"].includes(source) : source !== "live") return;
   const id = ++loadId;
   requestedSource = source;
   loadError = "";
@@ -965,16 +934,21 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     renderDirectory(); renderRoute(false);
     set("source-status", source === "live" ? "Connecting to the mainnet observer…" : "Opening snapshot…");
   }
-  byId("source").value = source;
   byId("more-markets").hidden = true;
   byId("error").hidden = true;
   try {
     let raw;
     if (source === "live") raw = await loadNetwork(cursor, null, false);
     else if (source === "file") {
-      if (!file || file.size > 16 * 1024 * 1024) throw new Error("Choose a JSON snapshot smaller than 16 MiB.");
-      raw = JSON.parse(await file.text());
-    } else raw = saved ?? await savedSnapshot();
+      let selected = file;
+      if (!selected && serverSnapshot) {
+        const response = await fetch(new URL("./selected-snapshot.json", document.baseURI), {cache: "no-store"});
+        if (!response.ok) throw new Error("The selected snapshot could not be opened.");
+        selected = await response.blob();
+      }
+      if (!selected || selected.size > 16 * 1024 * 1024) throw new Error("Choose a JSON snapshot smaller than 16 MiB.");
+      raw = JSON.parse(await selected.text());
+    } else raw = await savedSnapshot();
     const snapshot = validateSnapshot(raw);
     if (id !== loadId) return;
     // An observer read can return while the trader is still editing.
@@ -988,8 +962,6 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     state.fresh = source === "live";
     if (state.fresh) lastLiveRead = Date.now();
     state.file = file;
-    if (source === "demo") byId("source").querySelector('[value="demo"]').textContent =
-      snapshot.source === "recorded" ? "Recorded localnet" : "Saved observer export";
     const selector = byId("pair");
     selector.replaceChildren(...snapshot.markets.map(m => {
       const option = element("option", m.symbol + " / SILT"); option.value = m.symbol; return option;
@@ -997,7 +969,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     selector.disabled = !snapshot.markets.length;
     if (selector.disabled) selector.append(element("option", "No markets"));
     renderIdentity(); renderExplorer(); renderDirectory();
-    const symbol = snapshot.markets.find(m => m.symbol === previous)?.symbol ?? snapshot.markets.find(m => m.symbol === "VEC")?.symbol ?? snapshot.markets[0]?.symbol;
+    const symbol = snapshot.markets.find(m => m.symbol === previous)?.symbol ?? (source === "demo" ? snapshot.markets.find(m => m.symbol === "VEC")?.symbol : null) ?? snapshot.markets[0]?.symbol;
     selectMarket(symbol);
     if (previous === symbol && symbol) {
       byId("quantity").value = quantity;
@@ -1009,11 +981,11 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
   } catch (error) {
     if (id !== loadId) return;
     state.fresh = false;
-    byId("error").hidden = recordedRoute();
+    loadError = error.message;
+    byId("error").hidden = independentDemoPage();
     set("error", error.message);
     set("source-status", state.snapshot ? "Last successful read · block " + state.snapshot.height.toLocaleString("en-US") : (source === "live" ? "Mainnet observer unavailable" : "Snapshot unavailable"));
     if (!state.snapshot) {
-      loadError = error.message;
       set("account-status", "No network data loaded.");
       renderDirectory(); renderRoute(false);
     }
@@ -1083,14 +1055,18 @@ byId("review").addEventListener("click", async () => {
   catch (error) {set("bridge-status", error.message);}
   finally {state.busy = false; renderQuote();}
 });
-byId("source").addEventListener("change", e => loadSnapshot(e.target.value));
+byId("restore-recording").addEventListener("click", () => void loadSnapshot("demo"));
+for (const link of document.querySelectorAll("[data-recording-link]")) link.addEventListener("click", event => {
+  if (requestedSource === "file" && !link.hash.startsWith("#subnets/recorded/") && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    void loadSnapshot("demo");
+  }
+});
 byId("refresh-subnet").addEventListener("click",()=>void loadSnapshot());
 byId("refresh").addEventListener("click", () => {
   const {page,value,inclusion} = routeParts();
   historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, true);
   void loadSnapshot(requestedSource, state.file);
 });
-byId("try-demo").addEventListener("click", () => {location.hash = "trade"; void loadSnapshot("demo");});
 for (const id of ["all-markets", "quoted-markets"]) byId(id).addEventListener("click", () => {
   quotedOnly = id === "quoted-markets"; state.page = 0; renderDirectory();
 });
@@ -1121,7 +1097,7 @@ byId("prev-page").addEventListener("click", () => {state.page--; renderDirectory
 byId("next-page").addEventListener("click", () => {state.page++; renderDirectory();});
 byId("import").addEventListener("click", () => byId("file").click());
 byId("file").addEventListener("change", e => {
-  if (e.target.files[0]) void loadSnapshot("file", e.target.files[0]);
+  if (site.localnet && e.target.files[0]) void loadSnapshot("file", e.target.files[0]);
   e.target.value = "";
 });
 for (const type of ["block","account"]) byId(type + "-search").addEventListener("submit", e => {
@@ -1160,31 +1136,65 @@ window.addEventListener("keydown", event => {
   event.preventDefault();
   byId("block-input").focus();
 });
-function recordedRoute() {
-  const route=routeParts(); return route.page === "subnets" && route.value === "recorded";
+function configureSite() {
+  document.documentElement.dataset.environment = site.localnet ? "localnet" : "mainnet";
+  for (const el of document.querySelectorAll("[data-localnet-only]")) el.hidden = !site.localnet;
+  for (const el of document.querySelectorAll("[data-mainnet-only]")) el.hidden = site.localnet;
+  for (const link of document.querySelectorAll("[data-mainnet-link]")) link.href = site.mainnetUrl + link.hash;
+  for (const link of document.querySelectorAll("[data-localnet-link]")) link.href = site.localnetUrl + link.hash;
+  set("environment-name", site.localnet ? "Localnet demo" : "Mainnet");
+  if (site.localnet) {
+    byId("site-brand").href = "#localnet";
+    byId("site-brand").setAttribute("aria-label", "Silt Localnet home");
+    byId("nav-subnets").href = "#subnets/recorded/SN1";
+    byId("block-input").placeholder = "Search a saved block or market…";
+    document.querySelector('label[for="block-input"]').textContent = "Saved block or market";
+    document.querySelector('meta[name="description"]').content =
+      "Explore recorded Silt localnet tests of order books, subnet forecasts, grading and test token payouts.";
+  } else {
+    document.querySelector('[data-page="localnet"]').remove();
+  }
 }
-const offlineEntry=byId("embedded-subnet-evidence")?.dataset.subnet;
-if (embedded && !location.hash && offlineEntry && /^SN[1-9][0-9]{0,19}$/.test(offlineEntry)) {
-  history.replaceState(null,"","#subnets/recorded/"+offlineEntry);
+
+function independentDemoPage() {
+  const {page, value} = routeParts();
+  return site.localnet && (page === "localnet" || (page === "subnets" && value === "recorded"));
+}
+
+let startedSnapshot = false;
+function openRoute() {
+  const destination = site.redirect(location.hash);
+  if (destination) {
+    location.replace(destination);
+    return;
+  }
+  renderRoute();
+  if (!startedSnapshot && !independentDemoPage()) {
+    startedSnapshot = true;
+    void loadSnapshot();
+  }
+}
+
+configureSite();
+if (serverSnapshot && !location.hash) history.replaceState(null, "", "#explorer");
+const offlineEntry = byId("embedded-subnet-evidence")?.dataset.subnet;
+if (site.localnet && embedded && !location.hash && offlineEntry && /^SN[1-9][0-9]{0,19}$/.test(offlineEntry)) {
+  history.replaceState(null, "", "#subnets/recorded/" + offlineEntry);
 }
 document.querySelector(".skip").addEventListener("click", event => {
   event.preventDefault();
   byId("content").focus({preventScroll: true});
   byId("content").scrollIntoView({behavior: "instant", block: "start"});
 });
-let deferredSnapshot = recordedRoute();
 window.addEventListener("hashchange", () => {
   byId("global-search-error").hidden = true;
   byId("block-input").removeAttribute("aria-invalid");
-  renderRoute();
+  openRoute();
   byId("content").focus({preventScroll: true});
   window.scrollTo({top: 0, left: 0, behavior: "instant"});
-  if (deferredSnapshot && !recordedRoute()) { deferredSnapshot=false; void loadSnapshot(); }
 });
 new ResizeObserver(() => renderChart()).observe(byId("chart"));
-renderRoute();
-if (embedded) {byId("source").querySelector('[value="live"]').disabled = true;}
-if (!deferredSnapshot) void loadSnapshot();
+openRoute();
 window.setInterval(async () => {
   const route=routeParts();
   if (document.hidden || route.page === "accounts" || (route.page==="subnets" && route.value) || paged || requestedSource !== "live" || refreshing || state.busy || !state.snapshot) return;

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent
 FILES = {
     "/": ("index.html", "text/html"),
     "/index.html": ("index.html", "text/html"),
+    "/site.mjs": ("site.mjs", "text/javascript"),
     "/theme.js": ("theme.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/market.css": ("market.css", "text/css"),
@@ -25,6 +26,7 @@ FILES = {
     "/vendor/address.mjs": ("vendor/address.mjs", "text/javascript"),
     "/vendor/wallet-network.mjs": ("vendor/wallet-network.mjs", "text/javascript"),
     "/snapshot.json": ("snapshot.json", "application/json"),
+    "/selected-snapshot.json": ("selected-snapshot.json", "application/json"),
 }
 
 
@@ -49,9 +51,15 @@ class Viewer(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         filename, content_type = item
-        path = self.snapshot if filename == "snapshot.json" else ROOT / filename
+        custom = self.snapshot.resolve() != (ROOT / "snapshot.json").resolve()
+        if filename == "selected-snapshot.json" and not custom:
+            self.send_error(404)
+            return
+        path = self.snapshot if filename == "selected-snapshot.json" else ROOT / filename
         try:
             body = path.read_bytes()
+            if custom and filename == "index.html":
+                body = body.replace(b'<html lang="en">', b'<html lang="en" data-server-snapshot>', 1)
         except OSError:
             self.send_error(503, "Viewer file unavailable")
             return
@@ -61,7 +69,7 @@ class Viewer(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         if send_body:
             self.wfile.write(body)

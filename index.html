@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./market.css">
   <script type="module" src="./app.mjs"></script>
-  <title>Siltapp · Network explorer</title>
+  <title>Siltapp</title>
 </head>
 <body>
   <svg class="market-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -38,11 +38,12 @@
   <a class="skip" href="#content">Skip to content</a>
   <header class="bar">
     <div class="bar-inner">
-      <a class="brand" href="#explorer" aria-label="Siltapp home"><img src="./silt.svg" width="34" height="34" alt="">Silt<span>app</span></a>
+      <a class="brand" id="site-brand" href="#explorer" aria-label="Siltapp home"><img src="./silt.svg" width="34" height="34" alt="">Silt<span>app</span></a>
       <nav class="navigation" aria-label="Main">
+        <a href="#localnet" data-localnet-only hidden><svg class="nav-demo-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M6.5 2.5h7m-5.4 0v4.6L3.7 15a1.6 1.6 0 0 0 1.4 2.5h9.8a1.6 1.6 0 0 0 1.4-2.5l-4.4-7.9V2.5M6.3 11.1h7.4"/></svg>Demos</a>
         <a href="#explorer"><span aria-hidden="true" class="nav-icon icon-explorer"></span>Explorer</a>
-        <a href="#accounts"><span aria-hidden="true" class="nav-icon icon-accounts"></span>Accounts</a>
-        <a href="#subnets"><span aria-hidden="true" class="nav-icon icon-subnets"></span>Subnets</a>
+        <a href="#accounts" data-mainnet-only><span aria-hidden="true" class="nav-icon icon-accounts"></span>Accounts</a>
+        <a href="#subnets" id="nav-subnets"><span aria-hidden="true" class="nav-icon icon-subnets"></span>Subnets</a>
         <a href="#trade"><span aria-hidden="true" class="nav-icon icon-trade"></span>Trade</a>
       </nav>
       <form id="block-search" class="global-search" role="search" aria-label="Search the network">
@@ -66,16 +67,39 @@
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
   </label>
 </fieldset>
-      <span class="recorded-badge" id="recorded-network" hidden>Recorded localnet</span><label class="source-select" id="network-selector"><span class="sr-only">Data source</span><select id="source"><option value="live">Mainnet</option><option value="demo">Recorded localnet</option><option value="file" disabled>Imported snapshot</option></select></label>
+      <span id="environment-name" class="environment-name"></span>
     </div>
+    <div class="localnet-context" id="localnet-context" data-localnet-only hidden><div class="localnet-context-inner">
+      <span id="localnet-source-label">Recorded tests · Test tokens</span><a id="localnet-return" data-mainnet-link href="https://siltapp.io/">Back to mainnet <span aria-hidden="true">↗</span></a>
+    </div></div>
   </header>
   <main id="content" class="shell" tabindex="-1">
     <p id="global-search-error" role="status" hidden></p>
-    <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Connecting to the observer…</p></div>
+    <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Reading network data…</p></div>
       <div class="pair-control" id="pair-control" hidden><label for="pair">Market</label><div class="select-wrap"><select id="pair" disabled><option>Loading…</option></select></div></div>
     </div>
-    <p id="recorded-context" class="recorded-context" hidden>The subnet numbers, balances and payouts shown here belong to a completed test on a separate Silt chain.</p>
     <div id="error" class="error" role="alert" hidden></div>
+    <section data-page="localnet" class="demo-home" aria-labelledby="localnet-title" hidden>
+      <header class="demo-intro">
+        <div class="demo-intro-copy"><h1 id="localnet-title">Silt Localnet</h1>
+          <p>Explore two recordings from separate Silt test runs. Try a trade with test tokens or follow a subnet from forecast to payout.</p>
+        </div>
+        <svg class="demo-terrain" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#market-contours"/></svg>
+      </header>
+      <div class="demo-examples">
+        <article class="panel demo-card" aria-labelledby="demo-market-title">
+          <div class="demo-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h17m-5-5 5 5-5 5M21 17H4m5 5-5-5 5-5"/></svg></div>
+          <div class="demo-card-copy"><h2 id="demo-market-title">Trading simulation</h2><p>Preview a swap or a limit order against the VEC and SCI order books saved at block 120.</p></div>
+          <div class="demo-card-actions"><a href="#trade/VEC/terminal" data-recording-link>VEC terminal <span aria-hidden="true">→</span></a><a href="#trade/SCI/terminal" data-recording-link>SCI terminal <span aria-hidden="true">→</span></a></div>
+          <a class="demo-source-link" href="#explorer" data-recording-link>Explore the saved block <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="panel demo-card" aria-labelledby="demo-subnet-title">
+          <div class="demo-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.5 7.4 6.3 15.6m7.2-8.2 4.2 8.2m-10.2 2.4h9"/></svg></div>
+          <div class="demo-card-copy"><h2 id="demo-subnet-title">Stocktensor subnet</h2><p>Inspect a miner’s forecasts, the validator’s grades and the test-token payouts for subnet SN1.</p></div>
+          <div class="demo-card-actions"><a href="#subnets/recorded/SN1" data-recording-link>Open subnet recording <span aria-hidden="true">→</span></a></div>
+        </article>
+      </div>
+    </section>
     <section data-page="explorer">
       <a id="back-overview" class="inline-action" href="#explorer" hidden>← Network overview</a>
       <div class="overview" id="overview">
@@ -155,13 +179,9 @@
     </section>
     <section data-page="trade" hidden>
     <div class="market-landing" id="empty-market" hidden>
-      <div class="landing-copy"><div class="instrument-label">SILT / ALPHA</div><h2 id="empty-title">Loading markets…</h2><p id="empty-reason"></p><div class="landing-actions"><button id="try-demo" type="button">Explore recorded markets <span aria-hidden="true">→</span></button><a href="#subnets">Subnet directory</a></div></div>
+      <div class="landing-copy"><div class="instrument-label">SILT / ALPHA</div><h2 id="empty-title">Loading markets…</h2><p id="empty-reason"></p><div class="landing-actions"><a class="landing-primary" href="#subnets">Subnet directory <span aria-hidden="true">→</span></a><a id="market-demo-link" data-mainnet-only data-localnet-link href="https://localnet.siltapp.io/#localnet">Visit localnet demos <span aria-hidden="true">↗</span></a></div></div>
       <svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg>
     </div>
-    <section class="sample-books panel" id="sample-books" aria-labelledby="sample-title" hidden>
-      <div class="panel-heading"><h2 id="sample-title">Recorded order books</h2><span class="rail-caption" id="sample-origin"></span></div>
-      <div class="sample-rows" id="sample-rows"></div>
-    </section>
     <div class="workspace" id="workspace" data-mode="simple" hidden>
       <header class="market-header panel">
         <div class="market-pair-row">
@@ -220,20 +240,20 @@
     </section>
     <aside class="market-rail" aria-label="Market information">
       <section class="rank-panel panel"><h2>Order book spreads</h2><p class="rail-caption" id="ranking-scope">Narrowest first · % of best bid</p><ol id="spread-ranking"></ol><p id="rank-empty">Waiting for market data…</p></section>
-      <section class="replay-feature" id="rehearsal-entry"><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">Recorded localnet · SN1</span><h2>Stocktensor</h2><p>Follow a price forecast from submission through grading and payout.</p><a href="#subnets/recorded/SN1">View recording <span aria-hidden="true">↗</span></a></div></section>
+      <section class="replay-feature" id="rehearsal-entry" data-localnet-only hidden><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">Recorded localnet · SN1</span><h2>Stocktensor</h2><p>Follow a price forecast from submission through grading and payout.</p><a href="#subnets/recorded/SN1">View recording <span aria-hidden="true">↗</span></a></div></section>
     </aside></div>
     <section id="subnet-detail" hidden aria-live="polite">
-      <div class="subnet-tools"><a href="#subnets" class="inline-action">← Subnet directory</a><button class="compact" id="refresh-subnet" type="button" hidden>Refresh subnet</button></div>
+      <div class="subnet-tools"><a href="#subnets" id="back-subnets" class="inline-action">← Subnet directory</a><button class="compact" id="refresh-subnet" type="button" hidden>Refresh subnet</button></div>
       <div id="subnet-content"></div>
     </section>
     </section>
     <section data-page="explorer" class="panel network" id="network" aria-labelledby="network-title">
       <details><summary id="network-title">Data source</summary>
-      <div class="source-actions"><button type="button" id="import">Open snapshot</button><input type="file" accept=".json,application/json" id="file" hidden></div>
+      <div class="source-actions" data-localnet-only hidden><button type="button" id="import">Open snapshot</button><button type="button" id="restore-recording" hidden>Restore localnet recording</button><input type="file" accept=".json,application/json" id="file" hidden></div>
       <dl class="identity" id="identity"></dl>
       <p id="proof" class="proof"></p></details>
     </section>
-    <footer><span>Siltapp</span><a href="https://github.com/project-silt/wallet/releases/latest">Silt Wallet</a><a href="https://siltnetwork.org/docs/alpha-markets.html">Alpha Market guide</a><a href="https://github.com/project-silt/silt">Chain source</a></footer>
+    <footer><span>Siltapp</span><a data-localnet-link data-mainnet-only href="https://localnet.siltapp.io/#localnet">Localnet demos <span aria-hidden="true">↗</span></a><a href="https://github.com/project-silt/wallet/releases/latest">Silt Wallet</a><a href="https://siltnetwork.org/docs/alpha-markets.html">Alpha Market guide</a><a href="https://github.com/project-silt/silt">Chain source</a></footer>
     <noscript>Enable JavaScript to explore Silt.</noscript>
   </main>
 </body>

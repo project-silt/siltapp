@@ -8,16 +8,26 @@
 	}
 }
 
-siltapp.io {
+(siltapp_static) {
 	root * /srv/current
 	encode gzip
 	header {
 		Cache-Control "no-cache"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {args[0]}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 	}
 	file_server
+}
+
+siltapp.io {
+	@recordings path /snapshot.json /evidence/*
+	redir @recordings https://localnet.siltapp.io{uri} temporary
+	import siltapp_static "'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org"
+}
+
+localnet.siltapp.io {
+	import siltapp_static "'self'"
 }
 
 www.siltapp.io {

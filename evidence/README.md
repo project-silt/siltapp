@@ -1,6 +1,6 @@
 # Stocktensor subnet record
 
-[View the recorded STOCK subnet](https://siltapp.io/#subnets/recorded/SN1) or download [the public receipt](stocktensor.json). This localnet ran separate miner, validator, staker and owner accounts. A second registered subnet, QUIET, remained open with an empty roster and an empty order book.
+[View the recorded STOCK subnet](https://localnet.siltapp.io/#subnets/recorded/SN1) or download [the public receipt](stocktensor.json). This localnet ran separate miner, validator, staker and owner accounts. A second registered subnet, QUIET, remained open with an empty roster and an empty order book.
 
 The Stocktensor miner signed three NVDA forecasts at different horizons. The validator compared each forecast with deterministic price observations, signed its audit bundle and submitted a normalized weight to Silt. The prices and application clock belong to the rehearsal. The upstream signatures authenticate the responses and the grader’s report. The finalized weight transaction establishes which validator graded which miner. A signature links the subnet’s off-chain audit commitment to that transaction.
 

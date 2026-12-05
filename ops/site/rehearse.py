@@ -1,4 +1,4 @@
-"""Verify both website names with a temporary private CA on an isolated Docker network."""
+"""Verify the mainnet site, localnet demo and www redirect with a temporary private CA on an isolated Docker network."""
 import argparse
 import hashlib
 from contextlib import closing
@@ -17,6 +17,7 @@ import time
 HERE = Path(__file__).resolve().parent
 PROBE_IMAGE = "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
 HOST = "siltapp.io"
+DEMO = "localnet." + HOST
 
 
 def request(host, path="/", *, tls=True, method="GET"):
@@ -35,32 +36,45 @@ def request(host, path="/", *, tls=True, method="GET"):
 
 
 def probe(digest, evidence_digest):
-    # Docker Desktop can briefly retain the previous symlink in a file-sharing cache.
-    deadline = time.monotonic() + 8
-    while True:
-        status, headers, body, fingerprint = request(HOST)
-        received = hashlib.sha256(body).hexdigest()
-        if status == 200 and received == digest:
-            break
-        assert time.monotonic() < deadline, (status, received, digest)
-        time.sleep(0.15)
-    assert headers["X-Content-Type-Options"] == "nosniff"
-    assert headers["Cache-Control"] == "no-cache"
-    assert headers["Referrer-Policy"] == "no-referrer"
-    assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
-    assert "https://rpc.siltnetwork.org" in headers["Content-Security-Policy"]
-    status, headers, _, _ = request(HOST, "/app.mjs")
-    assert status == 200 and "javascript" in headers["Content-Type"]
-    status, _, evidence, _ = request(HOST, "/evidence/stocktensor.json")
+    fingerprints = []
+    for host in (HOST, DEMO):
+        # Docker Desktop can briefly retain the previous symlink in a file-sharing cache.
+        deadline = time.monotonic() + 8
+        while True:
+            status, headers, body, fingerprint = request(host)
+            received = hashlib.sha256(body).hexdigest()
+            if status == 200 and received == digest:
+                break
+            assert time.monotonic() < deadline, (host, status, received, digest)
+            time.sleep(0.15)
+        fingerprints.append(fingerprint)
+        assert headers["X-Content-Type-Options"] == "nosniff"
+        assert headers["Cache-Control"] == "no-cache"
+        assert headers["Referrer-Policy"] == "no-referrer"
+        policy = {directive.strip() for directive in headers["Content-Security-Policy"].split(";")}
+        assert "frame-ancestors 'none'" in policy
+        expected_connect = "connect-src 'self'"
+        if host == HOST:
+            expected_connect += " https://rpc.siltnetwork.org wss://rpc.siltnetwork.org"
+        assert expected_connect in policy
+        for module in ("/app.mjs", "/site.mjs"):
+            status, headers, _, _ = request(host, module)
+            assert status == 200 and "javascript" in headers["Content-Type"], (host, module)
+        for path in ("/ops/site/Caddyfile", "/history/v1/status", "/not-a-website-file"):
+            assert request(host, path)[0] == 404, (host, path)
+        assert request(host, method="POST")[0] == 405
+    for path in ("/snapshot.json", "/evidence/stocktensor.json?download=1"):
+        status, headers, _, _ = request(HOST, path)
+        assert status == 302 and headers["Location"] == "https://" + DEMO + path
+    status, _, evidence, _ = request(DEMO, "/evidence/stocktensor.json")
     assert status == 200 and hashlib.sha256(evidence).hexdigest() == evidence_digest
-    for path in ("/ops/site/Caddyfile", "/history/v1/status", "/not-a-website-file"):
-        assert request(HOST, path)[0] == 404, path
-    assert request(HOST, method="POST")[0] == 405
-    path = "/evidence/stocktensor.json?test=1"
-    for name, tls in ((HOST, False), ("www." + HOST, True)):
+    status, _, snapshot, _ = request(DEMO, "/snapshot.json")
+    assert status == 200 and json.loads(snapshot)["source"] == "recorded"
+    path = "/index.html?test=1"
+    for name, tls, target in ((HOST, False, HOST), (DEMO, False, DEMO), ("www." + HOST, True, HOST)):
         status, headers, _, _ = request(name, path, tls=tls)
-        assert status in (301, 308) and headers["Location"] == "https://" + HOST + path
-    return fingerprint
+        assert status in (301, 308) and headers["Location"] == "https://" + target + path
+    return " ".join(fingerprints)
 
 
 def command(args, **kwargs):
@@ -131,7 +145,7 @@ networks:
         command(rel + ["--use", first])
         command(compose + ["restart", "website"], env=env)
         assert check() == fingerprint
-        print("Verified trusted HTTPS, both redirects, headers, files, isolated services, release rollback and certificate persistence.")
+        print("Verified mainnet and localnet HTTPS, origin policies, redirects, recordings, release rollback and certificate persistence.")
     except subprocess.CalledProcessError as error:
         if error.stderr:
             print(error.stderr, file=sys.stderr)

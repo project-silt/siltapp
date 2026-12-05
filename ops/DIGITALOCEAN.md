@@ -1,6 +1,6 @@
 # Host Siltapp on DigitalOcean
 
-Siltapp has two parts. The website serves the explorer interface and its downloadable Stocktensor recording. The browser gets live blocks, balances and indexed history from `rpc.siltnetwork.org`. Move both the archive observer and the history index to persistent storage on an always-on host so those reads continue when the founder's computer goes offline. A read-only observer follows blocks that other nodes produce. [History service](HISTORY.md)
+The mainnet explorer at `siltapp.io` gets blocks, balances and indexed history from `rpc.siltnetwork.org`. The demo at `localnet.siltapp.io` serves the recorded subnet rehearsal and order books from local test runs. Both websites use the same static release. The demo's browser policy allows data reads from its own origin. A read-only archive observer and the history index provide the mainnet data service. [History service](HISTORY.md)
 
 ## Use the observer Droplet for the website
 
@@ -21,25 +21,33 @@ docker compose -f ops/site/compose.yaml config --quiet
 docker compose -f ops/site/compose.yaml up -d
 ```
 
-The command builds into a new release directory and switches the `current` link atomically. Use an account that can write to `/srv/siltapp/web` and run Docker. Caddy obtains and renews certificates for the apex and www using public ACME validation. Its named volumes retain certificate state across container replacement. [Automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+The command builds into a new release directory and switches the `current` link atomically. Use an account that can write to `/srv/siltapp/web` and run Docker. Caddy obtains and renews certificates for the apex, www and localnet hostnames using public ACME validation. Its named volumes retain certificate state across container replacement. [Automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 
-To rehearse on a workstation with Docker and Compose 2.24.4 or newer, run `python3 ops/site/rehearse.py`. It creates a disposable private certificate authority on an isolated Docker network. It checks both hostnames, the redirects, served files and headers, and a release update and rollback across a server restart.
+To rehearse on a workstation with Docker and Compose 2.24.4 or newer, run `python3 ops/site/rehearse.py`. It creates a disposable private certificate authority on an isolated Docker network. It checks the three hostnames, recording redirects, per-site connection policies, release updates and rollback across a server restart.
 
-### Move the domain
+### Add the demo hostname
 
-1. Save the existing apex and www records and TTLs. If DNS change timing matters, lower the TTL and wait one previous TTL before cutover. Keep the existing website serving through propagation.
-2. At the registrar's DNS provider, replace the four GitHub Pages apex A records with one `@` A record for the new public IPv4. Set `www` to a CNAME pointing to `siltapp.io`. Remove any obsolete website AAAA records unless the new web server actually serves that IPv6 address. Preserve DNSSEC, TXT, mail and unrelated service records. These edits are for **siltapp.io**.
-3. After the new DNS answers appear and Caddy reports a valid certificate for each name, verify both HTTPS routes. First-time certificate issuance can take a few minutes after the domain points to this server.
+For an existing `siltapp.io` deployment, add a `localnet` CNAME pointing to `siltapp.io.` in the authoritative DNS zone. For a new installation, configure the apex A record with the Droplet’s public IPv4 and point both `www` and `localnet` to the apex. Advertise an AAAA record only when the website also serves that IPv6 address.
+
+Use the persistent deployment checkout for the website’s Compose project. Update its Caddyfile and deploy the release containing the two site modes. Recreating the website container picks up the updated bind-mounted Caddyfile even when Git has replaced the file. Set `SILTAPP_PUBLIC_IPV4` to the existing public address before running Compose.
 
 ```sh
-curl --resolve "siltapp.io:443:$SILTAPP_PUBLIC_IPV4" -fsS https://siltapp.io/evidence/stocktensor.json -o /tmp/stocktensor-served.json
-cmp /tmp/stocktensor-served.json /srv/siltapp/web/current/evidence/stocktensor.json
-curl --resolve "www.siltapp.io:443:$SILTAPP_PUBLIC_IPV4" -sSI https://www.siltapp.io/
+python3 ops/site/release.py /srv/siltapp/web
+docker compose -f ops/site/compose.yaml up -d --force-recreate website
 ```
 
-From another internet connection, open [Stocktensor's recorded localnet](https://siltapp.io/#subnets/recorded/SN1), then open [mainnet block 1](https://siltapp.io/#explorer/1) and select its payout address. The first check verifies static content. The second exercises the public observer and history index. Test live block progression independently after moving the observer.
+After DNS propagation and certificate issuance, verify the site and the demo recording.
 
-If the new host fails HTTPS checks, restore the saved A and www records at the DNS provider while the old site is still online. DNS caches can retain either destination until expiry.
+```sh
+curl -fsSI https://siltapp.io/
+curl -fsSI https://localnet.siltapp.io/
+curl -fsS https://localnet.siltapp.io/evidence/stocktensor.json -o /tmp/stocktensor-served.json
+cmp /tmp/stocktensor-served.json /srv/siltapp/web/current/evidence/stocktensor.json
+curl -sSI https://siltapp.io/snapshot.json
+curl -sSI https://www.siltapp.io/
+```
+
+The mainnet snapshot URL redirects to the corresponding demo file. The www hostname redirects to the apex. In a browser, open [mainnet block 1](https://siltapp.io/#explorer/1) and its payout address, then open the [localnet demo](https://localnet.siltapp.io/) and select its [recorded trading terminal](https://localnet.siltapp.io/#trade/VEC/terminal) or [Stocktensor rehearsal](https://localnet.siltapp.io/#subnets/recorded/SN1).
 
 ### Update or roll back a website release
 
@@ -56,9 +64,11 @@ To undo a content change, pass the exact prior release name printed by the prece
 python3 ops/site/release.py /srv/siltapp/web --use release-PRIOR_ID
 ```
 
+For a rollback across the original site split, also restore the matching Caddyfile and recreate the website container. Earlier app versions fetched recordings on the apex origin.
+
 ## Alternative: use App Platform for the website
 
-The single-component template creates one **Static Site**, `explorer`. Review the cost estimate and start on its assigned `ondigitalocean.app` address. Test the recording there by appending `/#subnets/recorded/SN1`. This can run alongside the current public host. [Open the DigitalOcean deploy form](https://cloud.digitalocean.com/apps/new?repo=https://github.com/project-silt/siltapp/tree/main)
+The single-component template creates one **Static Site**, `explorer`. Review the cost estimate and start on its assigned `ondigitalocean.app` address. Use the assigned hostname to review static asset delivery. The production explorer and localnet demo are selected by their configured origins. [Open the DigitalOcean deploy form](https://cloud.digitalocean.com/apps/new?repo=https://github.com/project-silt/siltapp/tree/main)
 
 DigitalOcean documents that App Platform does not support adding DNSSEC-enabled custom domains. For a DNSSEC-signed `siltapp.io`, use the Droplet route above for production. Verify any future provider changes before pointing that domain to App Platform. [Domain requirements](https://docs.digitalocean.com/products/app-platform/how-to/manage-domains/)
 
