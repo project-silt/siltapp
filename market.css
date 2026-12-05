@@ -35,10 +35,15 @@
   padding: clamp(1.4rem, 4vw, 4.5rem);
 }
 .market-landing .contour-art { right: -4%; width: 58%; height: 132%; top: -15%; opacity: .85; mask-image: linear-gradient(to right, transparent, black 19%) }
+.market-landing::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to right, var(--terminal-ink) 53%, transparent 72%);
+}
 .landing-copy { max-width: 53%; padding: 1rem 0; position: relative }
 .instrument-label { color: var(--lime); display: block; margin-bottom: .9rem }
-.market-landing h2 { font-size: clamp(1.95rem, 3.8vw, 3.7rem); line-height: 1.03; letter-spacing: -.06em }
-.market-landing p { max-width: 27rem; margin-top: 1rem; color: #d4e2da; line-height: 1.55 }
+.market-landing .instrument-label { font-size: .75rem }
+.market-landing h2 { font-size: clamp(1.95rem, 3.8vw, 3.7rem); line-height: 1.1; letter-spacing: -.025em }
+.market-landing p { max-width: 27rem; margin-top: 1rem; color: #edf4ef; font-size: 1.0625rem; line-height: 1.55 }
 .landing-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1.4rem; margin-top: 1.7rem }
 .landing-actions .landing-primary, .replay-copy a {
   background: var(--lime); color: #1c321d; border: 0; border-radius: .32rem; font-weight: 650;
@@ -201,6 +206,7 @@
 }
 @media (max-width: 48rem) {
   .market-landing .contour-art { opacity: .42; right: -16% }
+  .market-landing::after { background: linear-gradient(to right, var(--terminal-ink) 65%, transparent 88%) }
   .landing-copy { max-width: 76% }
   #workspace .market-header { flex-direction: column; align-items: stretch; gap: .9rem; padding: 1rem }
   .market-pair-row { justify-content: space-between }.market-stats > div { flex: 1; padding: 0 .8rem }
@@ -215,6 +221,7 @@
 }
 @media (max-width: 35rem) {
   .market-landing { padding: 1.2rem; align-items: end; min-height: 21rem }
+  .market-landing::after { background: linear-gradient(to bottom, transparent, var(--terminal-ink) 6rem) }
   .market-landing .contour-art { width: 100%; height: 60%; right: -20%; top: -11%; opacity: .72; mask-image: linear-gradient(black 55%,transparent) }
   .landing-copy { max-width: 100%; padding-top: 4rem }
   .market-rail { grid-template-columns: 1fr }
