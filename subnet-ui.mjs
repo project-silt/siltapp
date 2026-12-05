@@ -270,7 +270,7 @@ function marketPanel(m, live) {
   const p=panel("Alpha market");
   if (!m.bids.length && !m.asks.length) p.append(el("p","The order book is empty. There are no funded bids or asks at this block."));
   const price = midPrice(m);
-  p.append(facts([["Pair",m.symbol+" / SILT"],["Price",price === null ? "—" : price+" SILT"],["Available to buy",availableToTrade(m,"buy")],["Available to sell",availableToTrade(m,"sell")],["Lot size",quantity(m.lotGrains,m.symbol)]]));
+  p.append(facts([["Pair",m.symbol+" / SILT"],["Price",price === null ? "—" : price+" SILT"],["Buyers want",availableToTrade(m,"sell")],["Sellers offer",availableToTrade(m,"buy")],["Lot size",quantity(m.lotGrains,m.symbol)]]));
   if (live) p.append(link("Open market ↗","#trade/"+m.symbol));
   return p;
 }

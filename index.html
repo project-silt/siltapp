@@ -202,7 +202,7 @@
           <div class="pair-signature"><span class="asset-mark" id="pair-mark" aria-hidden="true"></span><div><span class="market-asset" id="market-base"></span><span class="market-counter"> / SILT</span><a class="pair-denomination" id="pair-subnet" hidden></a></div></div>
           <div class="metrics-toggle" role="group" aria-label="Trading view"><button type="button" id="simple" aria-pressed="true">Swap</button><button type="button" id="advanced" aria-pressed="false">Terminal</button></div>
         </div>
-        <dl class="market-stats"><div><dt>Price</dt><dd><span id="pair-price">—</span> <small id="pair-price-unit"></small></dd></div><div><dt>Available to buy</dt><dd id="pair-buy-quantity">—</dd></div><div><dt>Available to sell</dt><dd id="pair-sell-quantity">—</dd></div></dl>
+        <dl class="market-stats"><div><dt>Price</dt><dd><span id="pair-price">—</span> <small id="pair-price-unit"></small></dd></div><div><dt>Buyers want</dt><dd id="pair-bid-quantity">—</dd></div><div><dt>Sellers offer</dt><dd id="pair-ask-quantity">—</dd></div></dl>
       </header>
       <section class="panel liquidity" aria-labelledby="liquidity-title">
         <div class="panel-heading"><h2 id="liquidity-title">Buy offers</h2></div>
@@ -230,7 +230,7 @@
         <div class="swap-output"><span id="swap-label">Estimated cost before fee</span><div><output for="quantity" id="swap-value">—</output><strong class="asset-chip native-chip">SILT</strong></div></div>
         <p class="lot" id="lot-size"></p>
         <label id="limit-label" class="quantity-label" for="limit">Limit price</label><div class="quantity-field" id="limit-field"><input id="limit" inputmode="decimal" type="text" maxlength="48" autocomplete="off" placeholder="0" aria-describedby="quote-detail"><strong>SILT</strong></div>
-        <dl class="estimate" id="estimate"><div><dt id="matched-label">Available to buy</dt><dd id="matched">—</dd></div><div id="guard-row" hidden><dt id="guard-label"></dt><dd id="guard"></dd></div><div><dt>Network fee</dt><dd id="fee">—</dd></div><div class="value"><dt id="value-label">Purchase value</dt><dd id="value">—</dd></div></dl>
+        <dl class="estimate" id="estimate"><div><dt id="matched-label">Quantity covered</dt><dd id="matched">—</dd></div><div id="guard-row" hidden><dt id="guard-label"></dt><dd id="guard"></dd></div><div><dt>Network fee</dt><dd id="fee">—</dd></div><div class="value"><dt id="value-label">Purchase value</dt><dd id="value">—</dd></div></dl>
         <p class="quote-detail" id="quote-detail" role="status"></p>
         <button type="button" class="primary" id="review" disabled>Review in wallet</button><p role="status" class="bridge-status" id="bridge-status"></p>
         <a class="trade-guide" href="https://siltnetwork.org/docs/alpha-markets.html">How the Alpha Market works ↗</a>
@@ -248,12 +248,11 @@
     <section class="panel directory" id="directory" aria-labelledby="subnets-title">
       <div class="panel-heading"><h2 id="subnets-title">Subnet markets</h2><label class="search-field"><span class="sr-only">Search markets by ticker or subnet ID</span><input id="market-search" type="search" placeholder="Search ticker or SN" autocomplete="off"></label></div>
       <ul id="registered-subnets" class="subnet-list" hidden></ul>
-      <div class="market-table-wrap" id="market-table"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Price <small>SILT</small></th><th scope="col">You can buy</th><th scope="col">You can sell</th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
+      <div class="market-table-wrap" id="market-table"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Price <small>SILT</small></th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
       <div class="directory-footer"><p id="market-count" role="status"></p><button type="button" id="more-markets" hidden>Load more subnets</button><div id="pages" hidden><button id="prev-page" type="button">Previous</button><button id="next-page" type="button">Next</button></div></div>
     </section>
     <aside class="market-rail" aria-label="Market information">
       <section class="price-guide panel"><h2>How to read the price</h2><p>Price is halfway between the highest buy offer and lowest sell offer for one subnet token. A dash means one or both sides have no visible offers. Your quote depends on the orders that fill your quantity.</p>
-        <details><summary>What’s available to trade?</summary><p><strong>You can buy</strong> shows how many tokens sellers are offering. <strong>You can sell</strong> shows how many tokens buyers have offered to purchase. Your wallet balance also limits your order. A ≥ means there are at least that many tokens on that side of the market.</p></details>
       </section>
 
     </aside></div>

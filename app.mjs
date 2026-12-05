@@ -115,14 +115,12 @@ function renderDirectory() {
     const pair = element("td"); pair.append(open);
     const price = element("td", midPrice(market) ?? "—");
     price.className = "catalog-price";
-    const buy = element("td", availableToTrade(market, "buy"));
-    const sell = element("td", availableToTrade(market, "sell"));
     const trade = element("a", state.source === "demo" ? "Preview swap →" : "Trade →");
     trade.className = "trade-pair";
     trade.href = "#trade/" + market.symbol;
     trade.setAttribute("aria-label", state.source === "demo" ? "Preview " + market.symbol + " swap" : "Trade " + market.symbol + " against SILT");
     const action = element("td"); action.append(trade);
-    row.append(pair, price, buy, sell, action);
+    row.append(pair, price, action);
     rows.append(row);
   }
   if (!trading && !matches.length) {
@@ -131,7 +129,7 @@ function renderDirectory() {
   }
   if (trading && !matches.length) {
     const row = element("tr");
-    const cell = element("td"); cell.colSpan = 5; cell.className = "catalog-empty";
+    const cell = element("td"); cell.colSpan = 3; cell.className = "catalog-empty";
     const title = !state.snapshot ? (loadError ? "Market data unavailable" : "Loading markets…") : !markets.length ? "No listed markets" : "No matching markets";
     cell.append(element("strong", title));
     if (state.snapshot) {
@@ -224,8 +222,8 @@ function renderNearBook() {
   const buy = state.side === "buy";
   const side = buy ? "asks" : "bids";
   const levels = market[side];
-  set("liquidity-title", buy ? "Available to buy" : "Available to sell");
-  set("liquidity-note", (buy ? "These are sell offers." : "These are buy offers.") + " Select a quantity to quote the orders through that price.");
+  set("liquidity-title", buy ? "Sell offers" : "Buy orders");
+  set("liquidity-note", "Select a quantity to quote the orders through that price.");
   const rows = document.createDocumentFragment();
   let cumulative = 0n;
   for (const level of levels.slice(0, 5)) {
@@ -398,8 +396,8 @@ function selectMarket(symbol) {
   const price = midPrice(market);
   set("pair-price", price ?? "—");
   set("pair-price-unit", price === null ? "Needs bids and asks" : "SILT per " + market.symbol);
-  set("pair-buy-quantity", availableToTrade(market, "buy"));
-  set("pair-sell-quantity", availableToTrade(market, "sell"));
+  set("pair-ask-quantity", availableToTrade(market, "buy"));
+  set("pair-bid-quantity", availableToTrade(market, "sell"));
   byId("quantity").value = "";
   set("market-base", market.symbol);
   byId("pair-subnet").hidden = market.netuid == null;
