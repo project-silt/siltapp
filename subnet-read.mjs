@@ -248,9 +248,9 @@ function readEpoch(r, mechanism) {
   return epoch;
 }
 
-export async function resolveSubnet(s, ref) {
+export async function resolveSubnet(s, ref, byTicker = false) {
   const val = String(ref);
-  if (/^(?:SN)?(0|[1-9][0-9]{0,19})$/i.test(val)) {
+  if (!byTicker && /^(?:SN)?(0|[1-9][0-9]{0,19})$/i.test(val)) {
     const n = BigInt(val.replace(/^SN/i, ""));
     if (!n || n > 0xffffffffffffffffn) return null;
     const r = await query(s, 23, uint64(n), 24);
@@ -436,7 +436,7 @@ export async function subnetPosition(s, symbol, who, op) {
   const holder = "0x" + accountId(who),
     validator = "0x" + accountId(op),
     asset = tickerBytes(symbol);
-  const id = await resolveSubnet(s, symbol);
+  const id = await resolveSubnet(s, symbol, true);
   check(id, "Subnet is not registered at this block.");
   const poolKey = poolStorageKey(asset, validator);
   const [current, commission, through] = await Promise.all([

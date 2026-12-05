@@ -2,10 +2,20 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {formatGrains, grains, quote, validateSnapshot, executionLimit, passiveOrder} from './data.mjs';
+import {formatGrains, grains, midPrice, quote, validateSnapshot, executionLimit, passiveOrder} from './data.mjs';
 
 const sample = JSON.parse(readFileSync(new URL('./snapshot.json', import.meta.url)));
 const vector = sample.markets.find(row => row.symbol === 'VEC');
+
+test('mid-price uses both best funded levels and preserves half-grain precision', () => {
+  assert.equal(midPrice(vector), '1');
+  assert.equal(midPrice(sample.markets.find(row => row.symbol === 'SCI')), '2');
+  assert.equal(midPrice({...vector, asks: []}), null);
+  assert.equal(midPrice({...vector, bids: []}), null);
+  assert.equal(midPrice({asks: [], bids: []}), null);
+  assert.equal(midPrice({bids: [{price:'1'}], asks: [{price:'1.000000001'}]}), '1.0000000005');
+  assert.equal(midPrice({bids: [{price:'18446744073.709551614'}], asks: [{price:'18446744073.709551615'}]}), '18446744073.7095516145');
+});
 
 test('the packaged market snapshot matches the recorded chain export', () => {
   // SHA-256 of the compact JSON from the chain repository's exporter.py --recorded.

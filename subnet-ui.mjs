@@ -1,4 +1,4 @@
-import {formatGrains} from "./data.mjs";
+import {formatGrains, midPrice} from "./data.mjs";
 import {receivingAddress} from "./vendor/address.mjs";
 
 const HASH = /^0x[0-9a-f]{64}$/i;
@@ -198,7 +198,8 @@ function absent(text) { return panel("Subnet unavailable",text); }
 function marketPanel(m, live) {
   const p=panel("Alpha market");
   if (!m.bids.length && !m.asks.length) p.append(el("p","The order book is empty. There are no funded bids or asks at this block."));
-  p.append(facts([["Pair",m.symbol+" / SILT"],["Best bid",m.bids[0] ? m.bids[0].price+" SILT" : "—"],["Best ask",m.asks[0] ? m.asks[0].price+" SILT" : "—"],["Lot size",quantity(m.lotGrains,m.symbol)]]));
+  const price = midPrice(m);
+  p.append(facts([["Pair",m.symbol+" / SILT"],["Mid-price",price === null ? "—" : price+" SILT"],["Lot size",quantity(m.lotGrains,m.symbol)]]));
   if (live) p.append(link("Open market ↗","#trade/"+m.symbol));
   return p;
 }
@@ -271,8 +272,8 @@ async function loadEvidence() {
 export function createSubnetView({readSubnet,readPosition}) {
   const content=document.getElementById("subnet-content");
   let last="", generation=0, cached;
-  return async function show({value,recorded=false,source,view}) {
-    const key=JSON.stringify([recorded,value,source,recorded ? "" : view?.hash]);
+  return async function show({value,recorded=false,byTicker=false,source,view}) {
+    const key=JSON.stringify([recorded,value,byTicker,source,recorded ? "" : view?.hash]);
     if(key===last) return;
     last=key;
     const id=++generation;
@@ -292,13 +293,15 @@ export function createSubnetView({readSubnet,readPosition}) {
         if (view.phase==="pow") body=absent("Subnet registration opens after the first finalized proof-of-stake block.");
         else {
           content.append(el("p","Reading subnet state at "+height(view.height)+"…","index-note"));
-          const s=await readSubnet(value,view);
+          const s=await readSubnet(value,view,byTicker);
           if (id!==generation) return;
-          if (s && !/^SN[0-9]+$/.test(value)) history.replaceState(null,"","#subnets/SN"+s.netuid);
+          if (s && (byTicker || !/^SN[0-9]+$/.test(value))) history.replaceState(null,"","#subnets/SN"+s.netuid);
           body=s ? livePage(s,view,readPosition) : absent("This subnet is unregistered at "+height(view.height)+".");
         }
       } else {
-        const m=view.markets.find(m=>m.symbol===value || (m.netuid!=null && "SN"+m.netuid===value));
+        const idLookup=!byTicker && /^SN[1-9][0-9]*$/.test(value);
+        const m=(idLookup && view.markets.find(m=>m.netuid!=null && "SN"+m.netuid===value))
+          || view.markets.find(m=>m.symbol===value);
         if(m) {body=panel(m.symbol,"This market snapshot contains funded orders only.");body.append(marketPanel(m,true));}
         else body=absent("This subnet does not appear in the selected market snapshot.");
       }
@@ -306,7 +309,7 @@ export function createSubnetView({readSubnet,readPosition}) {
     } catch(e) {
       if(id!==generation) return;
       retry=el("button","Try again","compact");retry.type="button";
-      retry.addEventListener("click",()=>{last="";void show({value,recorded,source,view});});
+      retry.addEventListener("click",()=>{last="";void show({value,recorded,byTicker,source,view});});
       const p=panel("Subnet data unavailable",e.message);p.append(retry);content.replaceChildren(p);
     }
   };

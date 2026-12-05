@@ -8,7 +8,7 @@
   --lime: #d0ed87;
 }
 .market-symbols { position: absolute; width: 0; height: 0; overflow: hidden }
-.instrument-label, .pair-denomination, .market-stats dt, .market-table-wrap th, .rail-caption {
+.instrument-label, .pair-denomination, .market-stats dt, .market-table-wrap th {
   font: 550 .69rem/1.4 var(--mono);
   letter-spacing: .045em;
 }
@@ -92,8 +92,8 @@
 .market-stats { display: flex; gap: 0 }
 .market-stats > div { border-left: 1px solid #466257; padding: 0 clamp(.7rem,2vw,2rem) }
 .market-stats dt { color: #c2d1ca; font-size: .61rem }
-.market-stats dd { font: 620 1.04rem/1.5 var(--mono); margin-top: .17rem; overflow-wrap: anywhere }
-.market-header .bid { color: #8de6c0 }.market-header .ask { color: #ffb58c }
+.market-stats dd { font: 620 1.3rem/1.4 var(--mono); margin-top: .17rem; overflow-wrap: anywhere }
+.market-stats dd small { color: #c2d1ca; font: .75rem var(--sans) }
 #workspace .panel:not(.market-header), .market-directory .panel { border-color: var(--desk-line); border-radius: .42rem }
 #workspace .quote { grid-area: quote; background: var(--surface); min-width: 0 }
 #workspace .liquidity { grid-area: liquidity; padding: 1.25rem; }
@@ -122,7 +122,7 @@
 .estimate > div { padding: .35rem 0 }
 #workspace .quote-detail { font-size: .8rem; margin: .6rem 0 .85rem; padding-top: 0 }
 #workspace .trade-guide { align-self: flex-start; font-size: .77rem; margin-top: .7rem }
-.market-note, .rail-caption, #rank-empty { color: var(--sub); line-height: 1.5 }
+.market-note { color: var(--sub); line-height: 1.5 }
 .market-note { font-size: .83rem; margin: .55rem 0 1rem }
 .book-link, .catalog-empty button { padding: .55rem .7rem; font-size: .79rem; color: var(--accent); background: var(--surface) }
 .book-link { margin-top: 1rem }
@@ -166,6 +166,7 @@
 #directory th:first-child { width: 35% }#directory th:last-child { width: 12% }
 #directory th { background: var(--second); padding: .67rem .7rem; border-block: 1px solid var(--desk-line); font-size: .64rem }
 #directory td { padding: .72rem .7rem; font-size: .86rem }
+#directory .catalog-price { font-weight: 650; overflow-wrap: anywhere }
 #directory th:first-child, #directory td:first-child { padding-left: 1.2rem }
 #directory th:last-child, #directory td:last-child { padding-right: 1.2rem }
 #directory tr:has(.catalog-pair):hover { background: var(--second) }
@@ -182,15 +183,9 @@
 #directory .directory-footer:has(#market-count:empty):has(#more-markets[hidden]):has(#pages[hidden]) { display: none }
 #directory #market-count { margin: 0 }
 .market-rail { display: grid; gap: .8rem }
-.rank-panel { padding: 1.15rem }
-.rank-panel h2 { font-size: 1.04rem }
-.rail-caption { margin: .35rem 0 .8rem; font-size: .68rem; letter-spacing: 0 }
-#spread-ranking { margin: 0; padding: 0; list-style: none; counter-reset: ranking }
-#spread-ranking li { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; gap: .35rem; border-top: 1px solid var(--quiet-line); padding: .62rem 0; counter-increment: ranking }
-#spread-ranking li::before { content: counter(ranking,decimal-leading-zero); color: var(--sub); font: .66rem var(--mono) }
-#spread-ranking a { font-size: .81rem; font-weight: 650 }
-#spread-ranking li span { font: .8rem var(--mono) }
-#rank-empty { font-size: .82rem }
+.price-guide { padding: 1.15rem }
+.price-guide h2 { font-size: 1.04rem }
+.price-guide p { margin: .55rem 0 0; color: var(--sub); font: .84rem/1.55 var(--sans) }
 .replay-feature { border-radius: .43rem; padding: 5rem 1.15rem 1.2rem }
 .replay-feature .contour-art { top: -4.4rem; right: -23%; width: 122%; height: 12rem; opacity: .8; mask-image: linear-gradient(black 50%, transparent 100%) }
 .replay-copy h2 { font-size: 1.85rem; letter-spacing: -.05em }
@@ -229,7 +224,6 @@
   #directory h2 { font-size: 1.13rem }
   #directory .search-field input { width: 8.2rem }
   .catalog-tabs { padding-inline: .75rem }
-  #directory .spread-column { display: none }
   #directory th:first-child { width: 34% }#directory th:last-child { width: 20% }
   #directory :is(td,th), #directory :is(td,th):first-child, #directory :is(td,th):last-child { padding-inline: .4rem }
   #directory .catalog-pair { gap: .35rem }.catalog-pair .asset-mark { width: 1.65rem; height: 1.65rem; font-size: .9rem }

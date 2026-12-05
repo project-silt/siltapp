@@ -49,8 +49,14 @@
       <form id="block-search" class="global-search" role="search" aria-label="Search the network">
         <label class="sr-only" for="block-input">Block, transaction hash, account or subnet</label>
         <span class="search-glyph" aria-hidden="true"></span>
-        <input id="block-input" autocomplete="off" spellcheck="false" required maxlength="72" placeholder="Search blocks, addresses, subnets…" aria-describedby="global-search-error">
+        <input id="block-input" autocomplete="off" spellcheck="false" enterkeyhint="search" required maxlength="72" placeholder="Search blocks, addresses, subnets…" aria-controls="search-guide" aria-describedby="search-instructions global-search-error">
+        <span id="search-instructions" class="sr-only">Search by block height, subnet ID or ticker, Silt address, or full hash. Enter opens the first match. Use the down arrow to choose a lookup.</span>
         <kbd aria-hidden="true">/</kbd><button type="submit">Search</button>
+        <section id="search-guide" class="search-guide" aria-label="Search suggestions" hidden>
+          <p id="search-guide-title">Search examples</p>
+          <dl id="search-examples"></dl>
+          <ul id="search-choices" aria-label="Choose a lookup" hidden></ul>
+        </section>
       </form>
       <fieldset class="appearance" id="appearance">
   <legend class="sr-only">Appearance</legend>
@@ -122,11 +128,14 @@
           </svg>
           <span id="head-label">Chain head</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a>
         </div>
-        <dl class="overview-facts">
-          <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Consensus</dt><dd id="consensus">—</dd></div>
-          <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized height</dt><dd id="final-height">—</dd></div>
-          <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></svg>Subnet markets</dt><dd id="market-total">—</dd></div>
-        </dl>
+        <div class="overview-facts">
+          <dl>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Consensus</dt><dd id="consensus">—</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized height</dt><dd id="final-height" aria-describedby="finality-note">—</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9v3m0 6v3m7-18v3m0 8v4m7-12v4m0 6v3"/><rect x="3" y="12" width="4" height="6" rx="1"/><rect x="10" y="6" width="4" height="8" rx="1"/><rect x="17" y="10" width="4" height="6" rx="1"/></svg>Subnet markets</dt><dd id="market-total">—</dd></div>
+          </dl>
+          <p id="finality-note"><strong>Finalized height</strong> marks the latest block the network has confirmed as permanent.<span id="mining-finality-note" hidden> During mining, it stays at genesis (block 0).</span></p>
+        </div>
       </div>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
@@ -188,7 +197,7 @@
           <div class="pair-signature"><span class="asset-mark" id="pair-mark" aria-hidden="true"></span><div><span class="market-asset" id="market-base"></span><span class="market-counter"> / SILT</span><a class="pair-denomination" id="pair-subnet" hidden></a></div></div>
           <div class="metrics-toggle" role="group" aria-label="Trading view"><button type="button" id="simple" aria-pressed="true">Swap</button><button type="button" id="advanced" aria-pressed="false">Terminal</button></div>
         </div>
-        <dl class="market-stats"><div><dt>Best bid</dt><dd id="bid" class="bid">—</dd></div><div><dt>Best ask</dt><dd id="ask" class="ask">—</dd></div><div><dt>Spread</dt><dd id="spread">—</dd></div></dl>
+        <dl class="market-stats"><div><dt>Mid-price</dt><dd><span id="pair-price">—</span> <small id="pair-price-unit"></small></dd></div></dl>
       </header>
       <section class="panel liquidity" aria-labelledby="liquidity-title">
         <div class="panel-heading"><h2 id="liquidity-title">Buy offers</h2></div>
@@ -235,11 +244,11 @@
     <section class="panel directory" id="directory" aria-labelledby="subnets-title">
       <div class="panel-heading"><h2 id="subnets-title">Subnet markets</h2><label class="search-field"><span class="sr-only">Search markets by ticker or subnet ID</span><input id="market-search" type="search" placeholder="Search ticker or SN" autocomplete="off"></label></div>
       <div class="catalog-tabs" role="group" aria-label="Filter subnet markets"><button id="all-markets" type="button" aria-pressed="true">All markets <span id="all-count">—</span></button><button id="quoted-markets" type="button" aria-pressed="false">Two-sided <span id="quoted-count">—</span></button></div>
-      <div class="market-table-wrap"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Best bid <small>SILT</small></th><th scope="col">Best ask <small>SILT</small></th><th scope="col" class="spread-column">Spread <small>SILT</small></th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
+      <div class="market-table-wrap"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Mid-price <small>SILT</small></th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
       <div class="directory-footer"><p id="market-count" role="status"></p><button type="button" id="more-markets" hidden>Load more subnets</button><div id="pages" hidden><button id="prev-page" type="button">Previous</button><button id="next-page" type="button">Next</button></div></div>
     </section>
     <aside class="market-rail" aria-label="Market information">
-      <section class="rank-panel panel"><h2>Order book spreads</h2><p class="rail-caption" id="ranking-scope">Narrowest first · % of best bid</p><ol id="spread-ranking"></ol><p id="rank-empty">Waiting for market data…</p></section>
+      <section class="price-guide panel"><h2>How to read the price</h2><p>The mid-price is halfway between the highest funded bid and lowest funded ask for one subnet token. A dash means the book needs orders on both sides to show a price.</p></section>
       <section class="replay-feature" id="rehearsal-entry" data-localnet-only hidden><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">Recorded localnet · SN1</span><h2>Stocktensor</h2><p>Follow a price forecast from submission through grading and payout.</p><a href="#subnets/recorded/SN1">View recording <span aria-hidden="true">↗</span></a></div></section>
     </aside></div>
     <section id="subnet-detail" hidden aria-live="polite">

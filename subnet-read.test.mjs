@@ -150,6 +150,7 @@ test("numeric subnet identities resolve beyond the directory with lossless SCALE
   const { s } = archive();
   assert.deepEqual(await resolveSubnet(s, "SN1"), { symbol: "STOCK", netuid: "1" });
   assert.deepEqual(await resolveSubnet(s, "STOCK"), { symbol: "STOCK", netuid: "1" });
+  assert.deepEqual(await resolveSubnet(s, "SN64", true), { symbol: "SN64", netuid: "1" });
   assert.equal(await resolveSubnet(archive({ missing: true }).s, "1"), null);
   assert.equal(await resolveSubnet(s, "18446744073709551616"), null);
 });

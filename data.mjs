@@ -21,6 +21,15 @@ export function formatGrains(value) {
   return String(value / UNIT) + (tail ? '.' + tail : '');
 }
 
+// Snapshot levels are sorted best first. A midpoint can fall halfway between two grains.
+export function midPrice(market) {
+  if (!market.bids.length || !market.asks.length) return null;
+  const sum = grains(market.bids[0].price) + grains(market.asks[0].price);
+  const wholeGrains = sum / 2n;
+  if (sum % 2n === 0n) return formatGrains(wholeGrains);
+  return String(wholeGrains / UNIT) + '.' + String(wholeGrains % UNIT).padStart(9, '0') + '5';
+}
+
 function unsigned(value, max = U64_MAX) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,19})$/.test(value) && BigInt(value) <= max;
 }

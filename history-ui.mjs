@@ -4,23 +4,50 @@ import {accountId, receivingAddress} from "./vendor/address.mjs";
 const API = "https://rpc.siltnetwork.org/history/v1";
 const HASH = /^0x[0-9a-f]{64}$/i;
 const HEIGHT = /^(0|[1-9]\d{0,9})$/;
+const SUBNET_ID = /^SN([1-9]\d{0,19})$/;
+const CUSTOM_TICKER = /^[A-Z][A-Z0-9]{1,11}$/;
 
-export function searchTarget(input, markets, live) {
+export function searchMatches(input, markets, live, snapshot) {
   const value = input.trim();
-  if (HEIGHT.test(value)) return "#explorer/" + value;
-  if (HASH.test(value)) return (live ? "#search/" : "#explorer/") + value.toLowerCase();
+  const matches = [];
+  const add = (label, detail, href) => matches.push({label, detail, href});
+  if (/^(0|[1-9]\d{0,19})$/.test(value)) {
+    const number = BigInt(value);
+    if (number <= 0xffffffffn && (live || !snapshot || Number(value) === snapshot.height)) add("Block", "#" + value, "#explorer/" + value);
+    if (number > 0n && number <= 0xffffffffffffffffn && (live || markets.some(m => String(m.netuid) === value))) add("Subnet", "SN" + value, "#subnets/SN" + value);
+    return matches;
+  }
+  if (HASH.test(value)) {
+    const hash = value.toLowerCase();
+    if (live) add("Search by hash", "Block, extrinsic, transaction or account ID", "#search/" + hash);
+    else if (!snapshot || snapshot.hash === hash) add("Saved block", "Block hash", "#explorer/" + hash);
+    return matches;
+  }
   if (value.length === 48) {
     accountId(value);
-    if (!live) throw new Error("This recording contains order books. Search a saved block or market ticker.");
-    return "#accounts/" + value;
+    if (live) add("Account", value.slice(0, 8) + "…" + value.slice(-6), "#accounts/" + value);
+    return matches;
   }
-  const symbol = value.toUpperCase();
-  const market = markets.find(m => m.symbol === symbol || (m.netuid != null && "SN" + m.netuid === symbol));
-  if (market) return "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
-  if (live && /^SN[1-9][0-9]{0,19}$/.test(symbol)) return "#subnets/" + symbol;
-  if (live && /^[A-Z][A-Z0-9]{1,11}$/.test(symbol)) return "#subnets/" + symbol;
-  throw new Error(live ? "Enter a block number, full transaction or block hash, Silt address, or a listed subnet ticker or SN number."
-    : "Enter the saved block number, its hash, or a ticker in this recording.");
+  const explicitTicker = /^ticker\s+/i.test(value);
+  const symbol = value.replace(/^ticker\s+/i, "").toUpperCase();
+  const id = SUBNET_ID.exec(symbol);
+  if (!explicitTicker && id && BigInt(id[1]) <= 0xffffffffffffffffn && (live || markets.some(m => String(m.netuid) === id[1]))) {
+    add("Subnet", symbol, "#subnets/" + symbol);
+  }
+  const market = markets.find(m => m.symbol === symbol);
+  if (symbol !== "SILT" && CUSTOM_TICKER.test(symbol) && (live || market)) {
+    const ref = market?.netuid != null ? "SN" + market.netuid : /^SN\d+$/.test(symbol) ? "ticker/" + symbol : symbol;
+    if (!matches.some(match => match.href === "#subnets/" + ref)) add("Subnet ticker", symbol, "#subnets/" + ref);
+  }
+  return matches;
+}
+
+export function searchTarget(input, markets, live, snapshot) {
+  const [first] = searchMatches(input, markets, live, snapshot);
+  if (first) return first.href;
+  throw new Error(live ? "Enter a block number, Silt address, full hash, subnet ticker or subnet ID such as SN64."
+    : snapshot ? "Search block " + snapshot.height + ", its full hash, or a subnet in this recording."
+      : "Enter the saved block number, its hash, or a ticker in this recording.");
 }
 
 export function indexCoverage(data, asOf = data.indexedHeight) {

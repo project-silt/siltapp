@@ -146,8 +146,8 @@ export function createExplorer(network, request = rpc) {
     return {rows, total};
   }
   function readMarket(symbol,view) { return marketRow(context(view),symbol); }
-  async function readSubnet(ref,view) {
-    const s=context(view),identity=await resolveSubnet(s,ref);
+  async function readSubnet(ref,view,byTicker=false) {
+    const s=context(view),identity=await resolveSubnet(s,ref,byTicker);
     if (!identity) return null;
     const [detail,book]=await Promise.all([subnetDetail(s,identity),marketRow(s,identity.symbol)]);
     if(book.netuid!==identity.netuid) throw new Error("Inconsistent subnet ID at this block.");

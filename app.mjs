@@ -1,8 +1,8 @@
-import {validateSnapshot, grains, formatGrains, quote, executionLimit, passiveOrder} from "./data.mjs";
+import {validateSnapshot, grains, formatGrains, midPrice, quote, executionLimit, passiveOrder} from "./data.mjs";
 
 import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
-import {createHistoryView, searchTarget} from "./history-ui.mjs";
+import {createHistoryView, searchMatches, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 import {reviewTrade} from "./wallet-bridge.mjs";
 import {resolveSite} from "./site.mjs";
@@ -85,35 +85,6 @@ function twoSided(market) {
   return market.bids.length > 0 && market.asks.length > 0;
 }
 
-function spread(market) {
-  return grains(market.asks[0].price) - grains(market.bids[0].price);
-}
-
-let rankedMarkets = null;
-function renderRankings(quoted) {
-  const markets = state.snapshot?.markets;
-  if (markets && markets === rankedMarkets) return;
-  rankedMarkets = markets;
-  set("ranking-scope", state.snapshot?.nextSubnetCursor != null ? "Loaded books · % of best bid" : "Narrowest first · % of best bid");
-  const ranking = quoted.map(m => ({symbol: m.symbol, gap: spread(m), bid: grains(m.bids[0].price)}));
-  ranking.sort((a, b) => {
-    const diff = a.gap * b.bid - b.gap * a.bid;
-    return diff < 0n ? -1 : diff > 0n ? 1 : a.symbol.localeCompare(b.symbol);
-  });
-  byId("spread-ranking").replaceChildren(...ranking.slice(0, 5).map(({symbol, gap, bid}) => {
-    const link = element("a", symbol + " / SILT");
-    link.href = "#trade/" + symbol;
-    const hundredths = (gap * 10000n + bid / 2n) / bid;
-    const percent = gap > 0n && hundredths === 0n ? "<0.01%" :
-      String(hundredths / 100n) + "." + String(hundredths % 100n).padStart(2, "0") + "%";
-    const row = element("li");
-    row.append(link, element("span", percent));
-    return row;
-  }));
-  byId("rank-empty").hidden = ranking.length > 0;
-  set("rank-empty", state.snapshot ? "A spread appears when a market has both a bid and an ask." : loadError ? "Market data unavailable." : "Waiting for market data…");
-}
-
 let quotedOnly = false;
 function renderDirectory() {
   const markets = state.snapshot?.markets ?? [];
@@ -125,7 +96,6 @@ function renderDirectory() {
   set("quoted-count", state.snapshot ? quoted.length : "—");
   byId("all-markets").setAttribute("aria-pressed", String(!quotedOnly));
   byId("quoted-markets").setAttribute("aria-pressed", String(quotedOnly));
-  renderRankings(quoted);
   byId("more-markets").hidden = state.source !== "live" || state.snapshot?.nextSubnetCursor == null;
   const pageSize = 25;
   state.page = Math.min(state.page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
@@ -140,23 +110,19 @@ function renderDirectory() {
     name.append(element("strong", market.symbol), element("small", market.netuid == null ? "/ SILT" : "/ SILT · SN" + market.netuid));
     open.append(tokenMark(market.symbol), name);
     const pair = element("td"); pair.append(open);
-    const bid = element("td", market.bids[0]?.price ?? "—");
-    bid.className = "bid";
-    const ask = element("td", market.asks[0]?.price ?? "—");
-    ask.className = "ask";
-    const gap = element("td", twoSided(market) ? formatGrains(spread(market)) : "—");
-    gap.className = "spread-column";
+    const price = element("td", midPrice(market) ?? "—");
+    price.className = "catalog-price";
     const trade = element("a", "Trade →");
     trade.className = "trade-pair";
     trade.href = "#trade/" + market.symbol + "/terminal";
     trade.setAttribute("aria-label", "Trade " + market.symbol + " against SILT");
     const action = element("td"); action.append(trade);
-    row.append(pair, bid, ask, gap, action);
+    row.append(pair, price, action);
     rows.append(row);
   }
   if (!matches.length) {
     const row = element("tr");
-    const cell = element("td"); cell.colSpan = 5; cell.className = "catalog-empty";
+    const cell = element("td"); cell.colSpan = 3; cell.className = "catalog-empty";
     const title = !state.snapshot ? (loadError ? "Market data unavailable" : "Loading markets…") : !markets.length ? "No listed markets" : "No matching markets";
     cell.append(element("strong", title));
     if (state.snapshot) {
@@ -416,10 +382,9 @@ function selectMarket(symbol) {
   byId("limit").value = "";
   byId("pair").value = market.symbol;
   set("bridge-status", "");
-  const bid = market.bids[0], ask = market.asks[0];
-  set("bid", bid?.price ?? "—");
-  set("ask", ask?.price ?? "—");
-  set("spread", bid && ask ? formatGrains(grains(ask.price) - grains(bid.price)) : "—");
+  const price = midPrice(market);
+  set("pair-price", price ?? "—");
+  set("pair-price-unit", price === null ? "Needs bids and asks" : "SILT per " + market.symbol);
   byId("quantity").value = "";
   set("market-base", market.symbol);
   byId("pair-subnet").hidden = market.netuid == null;
@@ -556,6 +521,7 @@ function renderExplorer() {
   byId("head-link").hidden = false;
   set("consensus", s.phase === "pow" ? "Proof of work" : s.phase === "npos" ? "Nominated PoS" : "Unreported");
   set("final-height", (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
+  byId("mining-finality-note").hidden = !(s.phase === "pow" && s.finalizedHeight === 0);
   set("market-total", s.subnetCount != null ? String(s.subnetCount) : s.markets.length.toLocaleString("en-US") + (s.nextSubnetCursor != null ? "+" : ""));
   const blocks = state.source === "live" && s.recentBlocks?.length ? s.recentBlocks : [s];
   byId("blocks").replaceChildren(...blocks.map(blockLink));
@@ -863,6 +829,8 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   const subnet = page === "subnets";
   const recorded = site.localnet && subnet && value === "recorded";
   byId("block-search").hidden = recorded || page === "localnet";
+  if (searchForm.hidden) searchGuide.hidden = true;
+  else if (!searchGuide.hidden && document.activeElement === searchInput) showSearchGuide();
   byId("source-status").hidden = recorded;
   byId("back-subnets").href = recorded ? "#localnet" : "#subnets";
   set("back-subnets", recorded ? "← All demos" : "← Subnet directory");
@@ -873,7 +841,8 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   byId("subnet-detail").hidden = !subnet || !value;
   byId("refresh-subnet").hidden = !subnet || !value || recorded || requestedSource !== "live";
   byId("error").hidden = !loadError || recorded || page === "localnet";
-  void showSubnet({value:subnet ? (recorded ? inclusion || "SN1" : value) : "",recorded,source:requestedSource,view:state.snapshot});
+  const tickerLookup = subnet && value === "ticker" && !!inclusion;
+  void showSubnet({value:subnet ? (recorded ? inclusion || "SN1" : tickerLookup ? inclusion : value) : "",recorded,byTicker:tickerLookup,source:requestedSource,view:state.snapshot});
   if (page === "trade" && state.snapshot) {
     const mode = inclusion === "terminal" ? "advanced" : "simple";
     if (state.mode !== mode) changeMode(mode);
@@ -925,6 +894,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     state.market = null;
     byId("workspace").hidden = byId("empty-market").hidden = byId("head-link").hidden = true;
     for (const key of ["head-height", "final-height", "market-total", "consensus"]) set(key, "—");
+    byId("mining-finality-note").hidden = true;
     for (const key of ["blocks","identity","market-list","account-fields","block-fields","proof","bridge-status"]) set(key, "");
     set("ledger", "");
     byId("block-detail").hidden = byId("subnet-detail").hidden = true;
@@ -1100,13 +1070,90 @@ byId("file").addEventListener("change", e => {
   if (site.localnet && e.target.files[0]) void loadSnapshot("file", e.target.files[0]);
   e.target.value = "";
 });
+const searchForm = byId("block-search");
+const searchInput = byId("block-input");
+const searchGuide = byId("search-guide");
+const searchChoices = byId("search-choices");
+
+function showSearchGuide() {
+  const live = requestedSource === "live";
+  const snapshot = state.snapshot;
+  const markets = snapshot?.markets ?? [];
+  let matches = [];
+  try { matches = searchMatches(searchInput.value, markets, live, snapshot); }
+  catch { /* An incomplete address can fail its checksum while being typed. */ }
+  const examples = byId("search-examples");
+  searchChoices.hidden = !matches.length;
+  examples.hidden = !!matches.length;
+  set("search-guide-title", matches.length ? "Look up" : "Search examples");
+  if (matches.length) {
+    searchChoices.replaceChildren(...matches.map(({label, detail, href}, index) => {
+      const item = element("li");
+      const link = element("a");
+      link.href = href;
+      link.append(element("strong", label), element("span", detail));
+      if (index === 0 && matches.length > 1) {
+        const enter = element("kbd", "Enter");
+        enter.setAttribute("aria-hidden", "true");
+        link.append(enter);
+      }
+      item.append(link);
+      return item;
+    }));
+  } else {
+    const rows = live ? [
+      ["Block", "64 or a full block hash"],
+      ["Address", "5… · 48-character Silt address"],
+      ["Subnet", "SN64 or ticker VECTOR"],
+      ["Extrinsic", "0x… · full extrinsic hash or transaction ID"]
+    ] : [["Saved block", snapshot ? snapshot.height + " or its full hash" : "Block height or full hash"]];
+    if (!live && markets.length) rows.push(["Saved subnet", markets.slice(0, 2).map(m => m.symbol).join(" or ")]);
+    examples.replaceChildren(...rows.flatMap(([label, detail]) => [element("dt", label), element("dd", detail)]));
+  }
+  searchGuide.hidden = false;
+}
+
+searchInput.addEventListener("focus", showSearchGuide);
+searchInput.addEventListener("click", showSearchGuide);
+searchForm.addEventListener("focusout", event => {
+  if (!searchForm.contains(event.relatedTarget)) searchGuide.hidden = true;
+});
+document.addEventListener("pointerdown", event => {
+  if (!searchForm.contains(event.target)) searchGuide.hidden = true;
+});
+searchForm.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !searchGuide.hidden) {
+    event.preventDefault();
+    searchInput.focus();
+    searchGuide.hidden = true;
+    return;
+  }
+  if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+  if (event.target === searchInput) {
+    if (event.key === "ArrowUp") return;
+    showSearchGuide();
+  } else if (!searchChoices.contains(event.target)) return;
+  if (searchChoices.hidden) return;
+  const links = [...searchChoices.querySelectorAll("a")];
+  const index = links.indexOf(event.target);
+  event.preventDefault();
+  (event.key === "ArrowDown" ? links[Math.min(index + 1, links.length - 1)] : links[index - 1] ?? searchInput).focus();
+});
+searchChoices.addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (location.hash === link.hash) byId("content").focus({preventScroll:true});
+  searchGuide.hidden = true;
+});
+
 for (const type of ["block","account"]) byId(type + "-search").addEventListener("submit", e => {
   e.preventDefault();
   const value = byId(type + "-input").value.trim();
   try {
-    const target = type === "block" ? searchTarget(value, state.snapshot?.markets ?? [], requestedSource === "live") :
+    const target = type === "block" ? searchTarget(value, state.snapshot?.markets ?? [], requestedSource === "live", state.snapshot) :
       "#accounts/" + receivingAddress("0x" + accountId(value));
     if (type === "block") {
+      searchGuide.hidden = true;
       byId("block-input").removeAttribute("aria-invalid");
       byId("global-search-error").hidden = true;
     }
@@ -1114,6 +1161,7 @@ for (const type of ["block","account"]) byId(type + "-search").addEventListener(
     else location.hash = target;
   } catch (error) {
     if (type === "block") {
+      searchGuide.hidden = true;
       byId("block-input").setAttribute("aria-invalid", "true");
       set("global-search-error", error.message);
       byId("global-search-error").hidden = false;
@@ -1129,6 +1177,7 @@ for (const type of ["block","account"]) byId(type + "-search").addEventListener(
 byId("block-input").addEventListener("input", () => {
   byId("block-input").removeAttribute("aria-invalid");
   byId("global-search-error").hidden = true;
+  showSearchGuide();
 });
 window.addEventListener("keydown", event => {
   if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
@@ -1149,6 +1198,7 @@ function configureSite() {
     byId("nav-subnets").href = "#subnets/recorded/SN1";
     byId("block-input").placeholder = "Search a saved block or market…";
     document.querySelector('label[for="block-input"]').textContent = "Saved block or market";
+    set("search-instructions", "Search a block or subnet from this recording. Use the down arrow to choose a lookup.");
     document.querySelector('meta[name="description"]').content =
       "Explore recorded Silt localnet tests of order books, subnet forecasts, grading and test token payouts.";
   } else {
@@ -1187,6 +1237,7 @@ document.querySelector(".skip").addEventListener("click", event => {
   byId("content").scrollIntoView({behavior: "instant", block: "start"});
 });
 window.addEventListener("hashchange", () => {
+  searchGuide.hidden = true;
   byId("global-search-error").hidden = true;
   byId("block-input").removeAttribute("aria-invalid");
   openRoute();
