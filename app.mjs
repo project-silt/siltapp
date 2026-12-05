@@ -81,23 +81,13 @@ function tokenMark(symbol) {
   return markToken(mark, symbol);
 }
 
-function twoSided(market) {
-  return market.bids.length > 0 && market.asks.length > 0;
-}
-
-let quotedOnly = false;
 function renderDirectory() {
   const trading = routeParts().page === "trade";
   set("subnets-title", trading ? "Choose a trading pair" : "Subnet markets");
   const markets = state.snapshot?.markets ?? [];
-  const quoted = markets.filter(twoSided);
   const query = byId("market-search").value.trim().toUpperCase().replace(/\s+/g, "");
-  const matches = (quotedOnly ? quoted : markets).filter(market =>
+  const matches = markets.filter(market =>
     market.symbol.includes(query) || (market.netuid != null && ("SN" + market.netuid).includes(query)));
-  set("all-count", state.snapshot ? markets.length : "—");
-  set("quoted-count", state.snapshot ? quoted.length : "—");
-  byId("all-markets").setAttribute("aria-pressed", String(!quotedOnly));
-  byId("quoted-markets").setAttribute("aria-pressed", String(quotedOnly));
   byId("more-markets").hidden = state.source !== "live" || state.snapshot?.nextSubnetCursor == null;
   const pageSize = 25;
   state.page = Math.min(state.page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
@@ -114,28 +104,23 @@ function renderDirectory() {
     const pair = element("td"); pair.append(open);
     const price = element("td", midPrice(market) ?? "—");
     price.className = "catalog-price";
-    const available = element("td");
-    const quantities = element("dl");
-    quantities.className = "catalog-quantities";
-    for (const side of ["buy", "sell"]) {
-      quantities.append(element("dt", side === "buy" ? "Buy" : "Sell"), element("dd", availableToTrade(market, side)));
-    }
-    available.append(quantities);
+    const buy = element("td", availableToTrade(market, "buy"));
+    const sell = element("td", availableToTrade(market, "sell"));
     const trade = element("a", trading && state.source === "demo" ? "Preview swap →" : "Trade →");
     trade.className = "trade-pair";
     trade.href = "#trade/" + market.symbol;
     trade.setAttribute("aria-label", trading && state.source === "demo" ? "Preview " + market.symbol + " swap" : "Trade " + market.symbol + " against SILT");
     const action = element("td"); action.append(trade);
-    row.append(pair, price, available, action);
+    row.append(pair, price, buy, sell, action);
     rows.append(row);
   }
   if (!matches.length) {
     const row = element("tr");
-    const cell = element("td"); cell.colSpan = 4; cell.className = "catalog-empty";
+    const cell = element("td"); cell.colSpan = 5; cell.className = "catalog-empty";
     const title = !state.snapshot ? (loadError ? "Market data unavailable" : "Loading markets…") : !markets.length ? "No listed markets" : "No matching markets";
     cell.append(element("strong", title));
     if (state.snapshot) {
-      const detail = markets.length ? "Try another ticker or change the filter." : state.snapshot.phase === "pow"
+      const detail = markets.length ? "Try another ticker or subnet ID." : state.snapshot.phase === "pow"
         ? "Subnet registration opens after the first finalized proof-of-stake block." : "This snapshot contains no registered markets.";
       cell.append(element("p", detail));
 
@@ -1099,9 +1084,6 @@ byId("refresh").addEventListener("click", () => {
   const {page,value,inclusion} = routeParts();
   historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, true);
   void loadSnapshot(requestedSource, state.file);
-});
-for (const id of ["all-markets", "quoted-markets"]) byId(id).addEventListener("click", () => {
-  quotedOnly = id === "quoted-markets"; state.page = 0; renderDirectory();
 });
 byId("market-search").addEventListener("input", () => {state.page = 0; renderDirectory();});
 byId("more-markets").addEventListener("click", async () => {

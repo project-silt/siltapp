@@ -160,21 +160,14 @@
 #workspace[data-mode="advanced"] .quote .amount-box { padding: .65rem .78rem }
 .market-directory { display: grid; grid-template-columns: minmax(0,1fr) minmax(14.8rem,23%); gap: .9rem; align-items: start }
 #directory { margin: 0; padding: 0; overflow: hidden; box-shadow: var(--raised-shadow) }
-#directory .panel-heading { margin: 0; padding: 1.25rem 1.2rem .6rem }
+#directory .panel-heading { margin: 0; padding: 1.2rem }
 #directory .search-field input { font-size: .82rem; padding: .5rem .65rem }
-.catalog-tabs { display: flex; gap: 1.2rem; padding: 0 1.2rem; margin-top: .2rem }
-.catalog-tabs button { background: transparent; color: var(--sub); border-radius: 0; border: 0; border-bottom: 2px solid transparent; padding: .7rem 0; font-weight: 580; font-size: .83rem }
-.catalog-tabs button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
-.catalog-tabs button span { font: .7rem var(--mono); background: var(--second); padding: .14rem .35rem; border-radius: .3rem; margin-left: .16rem }
 .market-table-wrap { overflow-x: auto }
 #directory th, #directory td { width: auto; }
 #directory th:first-child { width: 28% }
 #directory th { background: var(--second); padding: .67rem .7rem; border-block: 1px solid var(--desk-line); font-size: .64rem }
 #directory td { padding: .72rem .7rem; font-size: .86rem }
 #directory .catalog-price { font-weight: 650; overflow-wrap: anywhere }
-.catalog-quantities { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: .14rem .5rem; text-align: left }
-.catalog-quantities dt { font: .75rem var(--sans); color: var(--sub) }
-.catalog-quantities dd { text-align: right; overflow-wrap: anywhere; margin: 0; font: .77rem var(--mono) }
 #directory th:first-child, #directory td:first-child { padding-left: 1.2rem }
 #directory th:last-child, #directory td:last-child { padding-right: 1.2rem }
 #directory tr:has(.catalog-pair):hover { background: var(--second) }
@@ -229,14 +222,12 @@
   .market-landing .contour-art { width: 100%; height: 60%; right: -20%; top: -11%; opacity: .72; mask-image: linear-gradient(black 55%,transparent) }
   .landing-copy { max-width: 100%; padding-top: 4rem }
   .market-rail { grid-template-columns: 1fr }
-  #directory .panel-heading { padding: 1rem .75rem .35rem; gap: .6rem }
+  #directory .panel-heading { padding: .85rem .75rem; gap: .6rem }
   #directory h2 { font-size: 1.13rem }
   #directory .search-field input { width: 8.2rem }
-  .catalog-tabs { padding-inline: .75rem }
-  #directory th:first-child { width: auto }
+  #directory th:first-child { width: 23% }
+  #directory th:nth-child(2) { width: 14% }
   #directory td .trade-pair { white-space: normal }
-  .catalog-quantities { grid-template-columns: 1fr; gap: .08rem; justify-items: end }
-  .catalog-quantities dt:last-of-type { margin-top: .2rem }
   .market-stats dd { font-size: .98rem }
   .market-stats > div { min-width: 0; padding: 0 .5rem }
   #directory :is(td,th), #directory :is(td,th):first-child, #directory :is(td,th):last-child { padding-inline: .4rem }
@@ -244,4 +235,7 @@
   #workspace[data-mode="advanced"] .book-sides { grid-template-columns: 1fr }
   .pair-signature { gap: .4rem }.pair-signature .asset-mark { width: 1.9rem; height: 1.9rem; font-size: 1.1rem }
   .market-header .metrics-toggle button { padding: .4rem .52rem }
+}
+@media (max-width: 24rem) {
+  #directory .catalog-pair .asset-mark { display: none }
 }
