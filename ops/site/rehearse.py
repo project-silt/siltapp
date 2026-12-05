@@ -35,9 +35,9 @@ def request(host, path="/", *, tls=True, method="GET"):
             return response.status, response.headers, response.read(), fingerprint
 
 
-def probe(digest, evidence_digest):
+def probe(main_digest, demo_digest, evidence_digest):
     fingerprints = []
-    for host in (HOST, DEMO):
+    for host, digest in ((HOST, main_digest), (DEMO, demo_digest)):
         # Docker Desktop can briefly retain the previous symlink in a file-sharing cache.
         deadline = time.monotonic() + 8
         while True:
@@ -47,6 +47,11 @@ def probe(digest, evidence_digest):
                 break
             assert time.monotonic() < deadline, (host, status, received, digest)
             time.sleep(0.15)
+        assert main_digest != demo_digest
+        assert request(host, "/index.html")[2] == body
+        title = "Siltapp · Mainnet explorer" if host == HOST else "Silt Localnet · Recorded demos"
+        assert f"<title>{title}</title>".encode() in body
+        assert f'<meta property="og:title" content="{title}">'.encode() in body
         fingerprints.append(fingerprint)
         assert headers["X-Content-Type-Options"] == "nosniff"
         assert headers["Cache-Control"] == "no-cache"
@@ -129,7 +134,7 @@ networks:
             raise RuntimeError("The isolated site did not create its temporary public CA.")
         def check():
             digests = [hashlib.sha256((root / "current" / path).read_bytes()).hexdigest()
-                       for path in ("index.html", "evidence/stocktensor.json")]
+                       for path in ("index.html", "localnet.html", "evidence/stocktensor.json")]
             result = command(["docker", "run", "--rm", "--network", "container:" + cid,
                               "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                               "-v", str(public_ca) + ":/public-ca.crt:ro",
@@ -157,7 +162,7 @@ networks:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--probe", nargs=2, metavar=("INDEX_SHA256", "RECORDING_SHA256"), help=argparse.SUPPRESS)
+    parser.add_argument("--probe", nargs=3, metavar=("MAIN_SHA256", "DEMO_SHA256", "RECORDING_SHA256"), help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.probe:
         print(probe(*args.probe))

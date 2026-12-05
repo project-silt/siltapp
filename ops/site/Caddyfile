@@ -21,12 +21,18 @@
 }
 
 siltapp.io {
+	redir /localnet.html https://localnet.siltapp.io/ temporary
 	@recordings path /snapshot.json /evidence/*
 	redir @recordings https://localnet.siltapp.io{uri} temporary
 	import siltapp_static "'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org"
 }
 
 localnet.siltapp.io {
+	@entry {
+		path / /index.html
+		file /localnet.html
+	}
+	rewrite @entry /localnet.html
 	import siltapp_static "'self'"
 }
 

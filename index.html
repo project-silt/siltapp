@@ -134,14 +134,14 @@
             <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized height</dt><dd id="final-height" aria-describedby="finality-note">—</dd></div>
             <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9v3m0 6v3m7-18v3m0 8v4m7-12v4m0 6v3"/><rect x="3" y="12" width="4" height="6" rx="1"/><rect x="10" y="6" width="4" height="8" rx="1"/><rect x="17" y="10" width="4" height="6" rx="1"/></svg>Subnet markets</dt><dd id="market-total">—</dd></div>
           </dl>
-          <p id="finality-note"><strong>Finalized height</strong> marks the latest block the network has confirmed as permanent.<span id="mining-finality-note" hidden> During mining, it stays at genesis (block 0).</span></p>
+          <p id="finality-note"><strong>Finalized height</strong> marks the latest block the network has confirmed as permanent.<span id="mining-finality-note" hidden> It stays at zero until validators certify the first mining checkpoint.</span></p>
         </div>
       </div>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
       <section class="panel detail-panel history-panel" id="block-history" hidden><div class="panel-heading"><h2>Block activity</h2></div><p class="index-note" role="status"></p><div class="history-content"></div></section>
       <div class="chain-grid" id="chain-dashboard">
-        <section class="panel block-panel"><div class="panel-heading"><h2>Recent blocks</h2><button class="compact" id="refresh" type="button">Refresh</button></div>
+        <section class="panel block-panel"><div class="panel-heading"><h2 id="blocks-title">Recent blocks</h2><button class="compact" data-mainnet-only id="refresh" type="button">Refresh</button></div>
           <p class="index-note" id="index-status" hidden></p>
           <div class="block-columns" aria-hidden="true"><span>Height</span><span>Block hash</span><span>Time (UTC)</span><span>Status</span></div>
           <div class="block-list" id="blocks"></div>

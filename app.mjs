@@ -528,7 +528,12 @@ function renderLedger(snapshot) {
 
 function renderExplorer() {
   const s = state.snapshot;
-  set("head-label", isProvisional(s) ? "Latest mined block" : "Latest finalized block");
+  if (state.source === "live") {
+    set("head-label", isProvisional(s) ? "Latest mined block" : "Latest finalized block");
+  } else {
+    set("head-label", state.source === "demo" ? "Recorded block" : "Snapshot block");
+    set("blocks-title", state.source === "demo" ? "Block in this recording" : "Block in this snapshot");
+  }
   set("head-height", "#" + s.height.toLocaleString("en-US"));
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
@@ -1262,7 +1267,7 @@ function configureSite() {
     document.querySelector('label[for="block-input"]').textContent = "Saved block or market";
     set("search-instructions", "Search a block or subnet from this recording. Use the down arrow to choose a lookup.");
     document.querySelector('meta[name="description"]').content =
-      "Explore recorded Silt localnet tests of order books, subnet forecasts, grading and test token payouts.";
+      "Explore recorded test runs. Preview an order with test tokens or follow a Stocktensor forecast through grading and payout.";
   } else {
     document.querySelector('[data-page="localnet"]').remove();
   }
