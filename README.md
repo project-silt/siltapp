@@ -6,6 +6,8 @@ Open **Accounts** to browse addresses with spendable SILT at the displayed block
 
 In **Search the network**, enter a block number, a transaction or block hash, a public Silt address, or a subnet from the loaded directory. Open a block to see its mining payout and account transaction receipts. Select the payout account to see how much SILT it has mined, how much awaits maturity and the block at which its next reward unlocks. **Accounts** also accepts a 32-byte hex account ID. Filter activity to **Transactions** to find transfers among frequent mining rewards. A receipt links to its block, signer and transfer participants.
 
+**Accounts** opens with every funded wallet ranked by spendable SILT at one block, largest first. Select the balance heading to reverse the order. Each wallet’s share is its percentage of the total spendable SILT in that list. Open an address for its other balances and activity. **Refresh** reads a new snapshot.
+
 Balances come from the observer at the displayed block. Account activity covers the canonical blocks the history service has indexed. Compare **History through** with the observer height when looking for a recent transaction. During proof of work a different branch can replace a mined block. The original block link keeps its hash and can show an orphaned inclusion. The current account history excludes it. Use **Refresh history** to start at the latest indexed block.
 
 Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout address to see the miner’s history. [History API](history/README.md) · [Run the index](ops/HISTORY.md)

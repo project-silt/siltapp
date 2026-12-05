@@ -79,8 +79,30 @@
     <section data-page="explorer">
       <a id="back-overview" class="inline-action" href="#explorer" hidden>← Network overview</a>
       <div class="overview" id="overview">
-        <div class="block-hero"><svg class="strata" aria-hidden="true" viewBox="0 0 336 260"><path d="M0 42h107l70-42h159v57H177l-70 42H0z M0 142h107l70-42h159v57H177l-70 42H0z M0 242h107l70-42h159v57H177l-70 42H0z"/></svg><span id="head-label">Chain head</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a></div>
-        <dl class="overview-facts"><div><dt>Consensus</dt><dd id="consensus">—</dd></div><div><dt>Finalized height</dt><dd id="final-height">—</dd></div><div><dt>Subnet markets</dt><dd id="market-total">—</dd></div></dl>
+        <div class="block-hero">
+          <svg class="head-formation" aria-hidden="true" focusable="false" viewBox="0 0 258 172">
+            <defs>
+              <linearGradient id="stone-top" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#f0f6bc"/><stop offset="1" stop-color="#b3d991"/></linearGradient>
+              <linearGradient id="stone-edge" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#478e70"/><stop offset=".53" stop-color="#bbd794"/><stop offset=".54" stop-color="#91b979"/><stop offset="1" stop-color="#4c8162"/></linearGradient>
+              <pattern id="survey-grid" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="matrix(1 -.44 .98 .43 12 5)"><path d="M24 0H0V24" fill="none" stroke="#a8c99c" stroke-width=".8"/></pattern>
+              <g id="block-stratum"><path d="m46 84 87-39 88 39v8l-88 39-87-39z" fill="url(#stone-edge)"/><path d="m46 84 87-39 88 39-88 39z" fill="currentColor"/><path d="m46 84 87 39 88-39" fill="none" stroke="#e8f7c5" stroke-opacity=".65"/></g>
+            </defs>
+            <rect width="258" height="172" fill="url(#survey-grid)" opacity=".2"/>
+            <path d="m37 116 96-43 98 43-98 43z" fill="#051e19" opacity=".65"/>
+            <use href="#block-stratum" y="17" color="#467d63"/>
+            <use href="#block-stratum" y="0" color="#71a984"/>
+            <use href="#block-stratum" y="-17" color="#9bbf82"/>
+            <g transform="translate(0 -34)"><use href="#block-stratum"/><path d="m46 84 87-39 88 39-88 39z" fill="url(#stone-top)"/>
+              <path transform="matrix(.191 -.085 .184 .082 37 85)" d="M88 149h107l70-42h159v57H265l-70 42H88z M88 249h107l70-42h159v57H265l-70 42H88z M88 349h107l70-42h159v57H265l-70 42H88z" fill="#457657"/>
+            </g>
+          </svg>
+          <span id="head-label">Chain head</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a>
+        </div>
+        <dl class="overview-facts">
+          <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Consensus</dt><dd id="consensus">—</dd></div>
+          <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized height</dt><dd id="final-height">—</dd></div>
+          <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></svg>Subnet markets</dt><dd id="market-total">—</dd></div>
+        </dl>
       </div>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
@@ -98,14 +120,27 @@
     </section>
     <section data-page="accounts" hidden>
       <a id="back-accounts" class="inline-action" href="#accounts" hidden>← Account directory</a>
-      <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label class="sr-only" for="account-input">Silt receiving address or hex account ID</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Receiving address or 0x account ID"><button>Look up</button></form></section>
-      <section class="panel directory funded-accounts" id="funded-accounts" aria-labelledby="funded-title">
-        <div class="panel-heading"><h2 id="funded-title">Accounts with spendable SILT</h2><button type="button" id="refresh-funded" class="compact">Refresh</button></div>
-        <p class="index-note" id="funded-status" role="status"></p>
-        <table id="funded-table" hidden><thead><tr><th scope="col">Address</th><th scope="col">Spendable SILT</th></tr></thead><tbody id="funded-list"></tbody></table>
-        <div class="directory-footer"><button type="button" id="more-funded" class="compact" hidden>Load more accounts</button></div>
-      </section>
-      <section id="account-balances" class="panel detail-panel" hidden><h2>Account balances</h2><p id="account-status" role="status">Enter an address to view its balances.</p><dl class="detail-list" id="account-fields"></dl></section>
+      <div class="accounts-layout">
+        <section class="panel funded-accounts" id="funded-accounts" aria-labelledby="funded-title">
+          <div class="holder-heading">
+            <div class="panel-heading"><h2 id="funded-title">Balance rankings</h2><button type="button" id="refresh-funded" class="compact">Refresh</button></div>
+            <dl class="holder-summary" id="funded-summary" hidden>
+              <div><dt>Funded accounts</dt><dd id="holders-total">—</dd></div>
+              <div><dt>Total spendable balance</dt><dd><span id="holders-spendable">—</span> <small>SILT</small></dd></div>
+            </dl>
+          </div>
+          <p class="index-note" id="funded-status" role="status"></p>
+          <table id="funded-table" hidden>
+            <thead><tr><th class="holder-rank" scope="col">Rank</th><th class="holder-address" scope="col">Account</th><th class="holder-balance" scope="col" aria-sort="descending"><button id="balance-sort" type="button">Spendable SILT <span aria-hidden="true" id="balance-direction">↓</span></button></th><th class="holder-share" scope="col">Share of spendable SILT</th></tr></thead><tbody id="funded-list"></tbody>
+          </table>
+          <p class="index-note" id="funded-copy-status" role="status" hidden></p>
+          <div class="directory-footer" id="funded-pages" hidden>
+            <span id="funded-range" role="status"></span><div class="holder-page-actions"><button type="button" id="prev-funded" class="compact">Previous</button><button type="button" id="more-funded" class="compact">Next</button></div>
+          </div>
+        </section>
+        <section id="account-balances" class="panel detail-panel" hidden><h2>Account balances</h2><p id="account-status" role="status">Enter an address to view its balances.</p><dl class="detail-list" id="account-fields"></dl></section>
+        <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label for="account-input">Receiving address or hex account ID</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Enter an address"><button>Look up <span aria-hidden="true">→</span></button></form></section>
+      </div>
       <section class="panel detail-panel history-panel" id="account-history" hidden>
         <div class="panel-heading"><h2>Mining and activity</h2><button type="button" class="compact" data-reload>Refresh history</button></div>
         <p class="index-note" role="status"></p>

@@ -1,6 +1,6 @@
 import {validateSnapshot, grains, formatGrains, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
+import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
 import {createHistoryView, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
@@ -527,14 +527,13 @@ function renderLedger(snapshot) {
   }
   set("ledger-title", "SILT issuance");
   const issued = BigInt(snapshot.issuance.mining) + BigInt(snapshot.issuance.staking);
-  const quantity = value => formatGrains(value).replace(/^\d+/, whole => BigInt(whole).toLocaleString("en-US"));
-  const total = element("p", quantity(issued));
+  const total = element("p", groupedGrains(issued));
   total.className = "issued-total";
   total.append(element("small", " SILT"));
   const facts = element("dl");
-  facts.append(identityItem("Mining", quantity(BigInt(snapshot.issuance.mining))),
-    identityItem("Staking", quantity(BigInt(snapshot.issuance.staking))),
-    identityItem("Burned", quantity(BigInt(snapshot.issuance.burned))));
+  facts.append(identityItem("Mining", groupedGrains(BigInt(snapshot.issuance.mining))),
+    identityItem("Staking", groupedGrains(BigInt(snapshot.issuance.staking))),
+    identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
   ledger.append(total, facts);
   if (snapshot.phase === "pow" && snapshot.genesis === MAINNET_GENESIS) {
     const note = element("div");
@@ -651,66 +650,189 @@ async function lookup(page, value) {
   }
 }
 
+const holderPageSize = 25;
 let fundedView = null;
-let fundedCursor = null;
-let fundedRequest = 0;
+let fundedRanking = null;
+let fundedRead = null;
+let fundedPage = 0;
+let largestFirst = true;
+let refreshingFunded = false;
+
+function groupedGrains(value) {
+  return formatGrains(value).replace(/^\d+/, whole => BigInt(whole).toLocaleString("en-US"));
+}
+
+function holderIcon(id) {
+  const icon = svgElement("svg", {viewBox: "0 0 7 7", "aria-hidden": "true", class: "holder-icon"});
+  const bytes = id.slice(2).match(/../g).map(pair => parseInt(pair, 16));
+  icon.dataset.tone = String(bytes[31] % 6);
+  const cells = [];
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 3; x++) {
+      if ((bytes[3 * y + x] & 1) || (x === 2 && y === 2)) {
+        cells.push("M" + (x + 1) + " " + (y + 1) + "h1v1h-1z");
+        if (x < 2) cells.push("M" + (5 - x) + " " + (y + 1) + "h1v1h-1z");
+      }
+    }
+  }
+  icon.append(svgElement("path", {d: cells.join(""), fill: "currentColor"}));
+  return icon;
+}
+
+function holderRow(holder, rank, total) {
+  const address = receivingAddress(holder.id);
+  const link = element("a");
+  link.className = "holder-id";
+  link.href = "#accounts/" + address;
+  link.title = address;
+  link.setAttribute("aria-label", "View account " + address);
+  const full = element("span", address); full.className = "address-full";
+  const short = element("span"); short.className = "address-short";
+  const prefix = element("span", address.slice(0, 7)); prefix.className = "address-prefix";
+  const suffix = element("span", "…" + address.slice(-7)); suffix.className = "address-suffix";
+  short.append(prefix, suffix);
+  link.append(holderIcon(holder.id), full, short);
+  const copy = element("button");
+  copy.type = "button"; copy.className = "holder-copy"; copy.dataset.address = address;
+  copy.title = "Copy address"; copy.setAttribute("aria-label", "Copy address " + address);
+  const icon = svgElement("svg", {viewBox:"0 0 16 16", width:14, height:14, fill:"none", stroke:"currentColor", "aria-hidden":"true"});
+  icon.append(svgElement("rect", {x:5, y:5, width:8, height:9, rx:1.4}),
+    svgElement("path", {d:"M10 3V2.5H2.5V11H3"}));
+  copy.append(icon);
+  const identity = element("div"); identity.className = "holder-identity"; identity.append(link, copy);
+  const number = element("td", String(rank)); number.className = "holder-rank";
+  const account = element("td"); account.className = "holder-address"; account.append(identity);
+  const amount = element("td", groupedGrains(holder.free)); amount.className = "holder-balance";
+  const basisPoints = (holder.free * 10000n + total / 2n) / total;
+  const share = element("td", basisPoints === 0n ? "<0.01%" :
+    String(basisPoints / 100n) + "." + String(basisPoints % 100n).padStart(2, "0") + "%");
+  share.className = "holder-share";
+  share.style.setProperty("--holder-weight", (Number(basisPoints) / 100) + "%");
+  const row = element("tr");
+  row.append(number, account, amount, share);
+  return row;
+}
+
+function renderFundedPage() {
+  if (!fundedRanking) return;
+  const {rows, total} = fundedRanking;
+  const start = fundedPage * holderPageSize;
+  const end = Math.min(start + holderPageSize, rows.length);
+  const fragment = document.createDocumentFragment();
+  for (let i = start; i < end; i++) {
+    const index = largestFirst ? i : rows.length - 1 - i;
+    fragment.append(holderRow(rows[index], index + 1, total));
+  }
+  byId("funded-list").replaceChildren(fragment);
+  byId("funded-table").hidden = !rows.length;
+  byId("funded-summary").hidden = false;
+  set("holders-total", rows.length.toLocaleString("en-US"));
+  set("holders-spendable", groupedGrains(total));
+  byId("balance-sort").closest("th").setAttribute("aria-sort", largestFirst ? "descending" : "ascending");
+  set("balance-direction", largestFirst ? "↓" : "↑");
+  byId("funded-pages").hidden = rows.length <= holderPageSize;
+  set("funded-range", rows.length ? (start + 1) + "–" + end + " of " + rows.length.toLocaleString("en-US") : "");
+  byId("prev-funded").disabled = fundedPage === 0;
+  byId("more-funded").disabled = end === rows.length;
+  byId("funded-copy-status").hidden = true;
+}
+
+function cancelFundedRead() {
+  fundedRead?.abort();
+  fundedRead = null;
+}
 
 function resetFundedAccounts() {
-  fundedRequest++;
-  fundedView = fundedCursor = null;
+  cancelFundedRead();
+  fundedView = fundedRanking = null;
+  fundedPage = 0;
+  largestFirst = true;
   byId("funded-list").replaceChildren();
-  byId("funded-table").hidden = byId("more-funded").hidden = true;
+  for (const key of ["funded-table", "funded-pages", "funded-summary", "funded-copy-status"]) byId(key).hidden = true;
   byId("refresh-funded").disabled = requestedSource !== "live";
   set("funded-status", requestedSource === "live" ? "Waiting for the mainnet observer…" :
     "The account directory requires mainnet. Recorded snapshots contain order books.");
 }
 
-async function showFundedAccounts(more = false) {
-  if (requestedSource !== "live" || state.source !== "live" || !state.snapshot) return;
-  if (more ? !fundedCursor : !!fundedView) return;
-  fundedView ??= state.snapshot;
-  const view = fundedView;
-  const id = ++fundedRequest;
-  const list = byId("funded-list");
-  const button = byId("more-funded");
-  button.disabled = true;
-  set("funded-status", "Reading spendable balances at block #" + view.height.toLocaleString("en-US") + "…");
+function showFundedBlock() {
+  const at = element("a", "#" + fundedView.height.toLocaleString("en-US"));
+  at.href = "#explorer/" + fundedView.hash;
+  at.className = "history-link";
+  byId("funded-status").replaceChildren(fundedRanking.rows.length ? "At block " : "No accounts with spendable SILT at block ",
+    at, isProvisional(fundedView) ? " · provisional" : " · finalized");
+}
+
+async function showFundedAccounts(force = false) {
+  if (requestedSource !== "live" || state.source !== "live" || !state.snapshot || fundedRead || (fundedView && !force)) return;
+  const view = state.snapshot;
+  const read = new AbortController();
+  fundedRead = read;
+  byId("refresh-funded").disabled = true;
+  set("funded-status", "Ranking spendable balances at block #" + view.height.toLocaleString("en-US") + "…");
   try {
-    const {rows, next} = await readFundedAccounts(view, fundedCursor);
-    if (id !== fundedRequest) return;
-    for (const {id: account, free} of rows) {
-      const address = receivingAddress(account);
-      const link = element("a", address);
-      link.href = "#accounts/" + address;
-      link.className = "history-link";
-      const cell = element("td");
-      cell.append(link);
-      const row = element("tr");
-      row.append(cell, element("td", formatGrains(free)));
-      list.append(row);
-    }
-    fundedCursor = next;
-    button.hidden = !next;
-    byId("funded-table").hidden = !list.rows.length;
-    const coverage = "At block #" + view.height.toLocaleString("en-US") + (isProvisional(view) ? " · provisional" : " · finalized");
-    set("funded-status", (list.rows.length ? list.rows.length.toLocaleString("en-US") + " accounts shown" :
-      next ? "No spendable balances on this page" : "No accounts with spendable SILT") + " · " + coverage);
+    const ranking = await readRankedAccounts(view, read.signal);
+    if (read.signal.aborted) return;
+    fundedView = view;
+    fundedRanking = ranking;
+    fundedPage = 0;
+    renderFundedPage(); showFundedBlock();
   } catch (error) {
-    if (id !== fundedRequest) return;
-    set("funded-status", "Could not load account balances. " + error.message);
-    if (!more) fundedView = null;
+    if (read.signal.aborted) return;
+    if (fundedView) {
+      showFundedBlock();
+      byId("funded-status").append(" · Refresh failed. " + error.message);
+    } else set("funded-status", "Could not rank accounts. " + error.message);
   } finally {
-    if (id === fundedRequest) button.disabled = false;
+    if (fundedRead === read) {
+      fundedRead = null;
+      byId("refresh-funded").disabled = requestedSource !== "live";
+    }
   }
 }
 
-byId("more-funded").addEventListener("click", () => void showFundedAccounts(true));
+byId("more-funded").addEventListener("click", () => { fundedPage++; renderFundedPage(); });
+byId("prev-funded").addEventListener("click", () => { fundedPage--; renderFundedPage(); });
+byId("balance-sort").addEventListener("click", () => {
+  largestFirst = !largestFirst;
+  fundedPage = 0;
+  renderFundedPage();
+});
+byId("funded-list").addEventListener("click", async event => {
+  const button = event.target.closest(".holder-copy");
+  if (!button) return;
+  const status = byId("funded-copy-status");
+  try {
+    await navigator.clipboard.writeText(button.dataset.address);
+    if (!button.isConnected) return;
+    status.textContent = "Address copied."; status.hidden = false;
+  } catch {
+    if (!button.isConnected) return;
+    const address = element("code", button.dataset.address);
+    status.replaceChildren("Select and copy the full address. ", address); status.hidden = false;
+    const range = document.createRange();
+    range.selectNodeContents(address);
+    const selection = window.getSelection();
+    selection.removeAllRanges(); selection.addRange(range);
+  }
+});
 byId("refresh-funded").addEventListener("click", async () => {
-  resetFundedAccounts();
+  if (fundedRead || refreshingFunded || requestedSource !== "live") return;
+  refreshingFunded = true;
   const button = byId("refresh-funded");
   button.disabled = true;
-  try { await loadSnapshot(); }
-  finally { button.disabled = requestedSource !== "live"; }
+  try {
+    await loadSnapshot();
+    const {page, value} = routeParts();
+    if (page !== "accounts" || value || requestedSource !== "live") return;
+    if (state.fresh) await showFundedAccounts(true);
+    else if (fundedView) {
+      showFundedBlock();
+      byId("funded-status").append(" · Refresh failed.");
+    }
+  } finally {
+    refreshingFunded = false;
+    button.disabled = requestedSource !== "live" || !!fundedRead;
+  }
 });
 
 function renderRoute(updateLookup = true, refreshOverview = false) {
@@ -724,7 +846,13 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   byId("funded-accounts").hidden = page !== "accounts" || !!value;
   byId("account-balances").hidden = page !== "accounts" || !value;
   byId("back-accounts").hidden = page !== "accounts" || !value;
-  if (page === "accounts" && !value) void showFundedAccounts();
+  if (page === "accounts" && !value) {
+    if (!refreshingFunded) void showFundedAccounts();
+  } else if (fundedRead) {
+    cancelFundedRead();
+    if (fundedView) showFundedBlock();
+    byId("refresh-funded").disabled = requestedSource !== "live";
+  }
   const overview = page === "explorer" && !value;
   byId("overview").hidden = byId("chain-dashboard").hidden = !overview;
   byId("back-overview").hidden = section !== "explorer" || overview;
@@ -1039,11 +1167,18 @@ const offlineEntry=byId("embedded-subnet-evidence")?.dataset.subnet;
 if (embedded && !location.hash && offlineEntry && /^SN[1-9][0-9]{0,19}$/.test(offlineEntry)) {
   history.replaceState(null,"","#subnets/recorded/"+offlineEntry);
 }
+document.querySelector(".skip").addEventListener("click", event => {
+  event.preventDefault();
+  byId("content").focus({preventScroll: true});
+  byId("content").scrollIntoView({behavior: "instant", block: "start"});
+});
 let deferredSnapshot = recordedRoute();
 window.addEventListener("hashchange", () => {
   byId("global-search-error").hidden = true;
   byId("block-input").removeAttribute("aria-invalid");
   renderRoute();
+  byId("content").focus({preventScroll: true});
+  window.scrollTo({top: 0, left: 0, behavior: "instant"});
   if (deferredSnapshot && !recordedRoute()) { deferredSnapshot=false; void loadSnapshot(); }
 });
 new ResizeObserver(() => renderChart()).observe(byId("chart"));

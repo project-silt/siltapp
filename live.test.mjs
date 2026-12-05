@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {createExplorer} from "./live.mjs";
 
-test("market snapshots can skip ancestry and Explorer later reads the same pinned head", async () => {
-  const block = height => "0x" + height.toString(16).padStart(64, "0");
+const block = height => "0x" + height.toString(16).padStart(64, "0");
+
+function testNetwork(storage = {}) {
   let best = 10;
   const headers = [];
   async function observer(_endpoint, method, ...params) {
+    if (Object.hasOwn(storage, method)) return storage[method](...params);
     switch (method) {
       case "chain_getBlockHash": return block(params[0] ?? best);
       case "system_chain": return "Test network";
@@ -26,11 +28,52 @@ test("market snapshots can skip ancestry and Explorer later reads the same pinne
   }
 
   const explorer = createExplorer({endpoint: "test", genesis: block(0)}, observer);
+  return {explorer, headers, advance() { best++; }};
+}
+
+test("market snapshots can skip ancestry and Explorer later reads the same pinned head", async () => {
+  const {explorer, headers, advance} = testNetwork();
   const view = await explorer.loadNetwork(null, null, false);
   assert.deepEqual(headers, [0, 10]);
   assert.deepEqual(view.recentBlocks, []);
-  best++;
+  advance();
   const recent = await explorer.readRecentBlocks(view);
   assert.deepEqual(recent.map(row => row.hash), [10, 9, 8, 7, 6].map(block));
   assert.deepEqual(headers, [0, 10, 10, 9, 8, 7, 6]);
+});
+
+test("funded ranks include later storage pages, skip zeroes and preserve u64 precision", async () => {
+  const max = (1n << 64n) - 1n;
+  const balances = Array.from({length: 140}, (_, i) => BigInt(i));
+  balances[138] = max; balances[139] = max; balances[6] = max - 1n;
+  const cursors = [];
+  const keyFor = (prefix, i) => prefix + "0".repeat(32) + block(i).slice(2);
+  let failLast = false;
+  const {explorer} = testNetwork({
+    state_getKeysPaged(prefix, count, cursor, at) {
+      assert.equal(at, block(10));
+      cursors.push(cursor);
+      const start = cursor ? Number(BigInt("0x" + cursor.slice(-64))) + 1 : 0;
+      if (failLast && cursor) throw new Error("Last storage page unavailable");
+      return balances.slice(start, start + count).map((_, i) => keyFor(prefix, start + i));
+    },
+    state_queryStorageAt(keys, at) {
+      assert.equal(at, block(10));
+      const changes = keys.map(key => {
+        const bytes = Buffer.alloc(8);
+        bytes.writeBigUInt64LE(balances[Number(BigInt("0x" + key.slice(-64)))]);
+        return [key, "0x" + bytes.toString("hex")];
+      });
+      return [{block: at, changes: changes.reverse()}];
+    },
+  });
+  const view = await explorer.loadNetwork(null, null, false);
+  const {rows, total} = await explorer.readRankedAccounts(view);
+  assert.equal(rows.length, balances.length - 1);
+  assert.ok(cursors.length > 1);
+  assert.deepEqual(rows.slice(0, 3).map(r => r.id), [138, 139, 6].map(block));
+  assert.ok(rows.every((r, i) => r.free > 0n && (i === 0 || rows[i - 1].free >= r.free)));
+  assert.equal(total, balances.reduce((sum, n) => sum + n, 0n));
+  failLast = true;
+  await assert.rejects(explorer.readRankedAccounts(view), /Last storage page unavailable/);
 });

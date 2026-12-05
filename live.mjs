@@ -101,7 +101,7 @@ export function createExplorer(network, request = rpc) {
     const s = context(view);
     // Silt.Free uses Blake2_128Concat on the 32-byte account ID.
     const prefix = "0x0934b225d29c10c315cd2a2b1fea992b8706b3fd1947e099ac3e314b0d215d82";
-    const pageSize = 32;
+    const pageSize = 128;
     const keys = await call("state_getKeysPaged", prefix, pageSize, cursor, s.at);
     if (!Array.isArray(keys) || keys.length > pageSize || keys.some((key, i) =>
       typeof key !== "string" || !key.startsWith(prefix) || !/^[0-9a-f]{96}$/.test(key.slice(prefix.length)) ||
@@ -128,6 +128,23 @@ export function createExplorer(network, request = rpc) {
     }
     return {rows, next: keys.length === pageSize ? keys.at(-1) : null};
   }
+  async function readRankedAccounts(view, signal) {
+    const rows = [];
+    let total = 0n, cursor = null;
+    do {
+      signal?.throwIfAborted();
+      const page = await readFundedAccounts(view, cursor);
+      for (const row of page.rows) {
+        rows.push(row);
+        total += row.free;
+      }
+      cursor = page.next;
+    } while (cursor !== null);
+    signal?.throwIfAborted();
+    // Rank the complete balance map at this block. RPC pages follow hashed storage-key order.
+    rows.sort((a, b) => a.free === b.free ? a.id.localeCompare(b.id) : a.free > b.free ? -1 : 1);
+    return {rows, total};
+  }
   function readMarket(symbol,view) { return marketRow(context(view),symbol); }
   async function readSubnet(ref,view) {
     const s=context(view),identity=await resolveSubnet(s,ref);
@@ -139,6 +156,6 @@ export function createExplorer(network, request = rpc) {
   async function readSubnetPosition(symbol,holder,validator,view) {
     return subnetPosition(context(view),symbol,holder,validator);
   }
-  return {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition};
+  return {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition};
 }
-export const {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);
+export const {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);
