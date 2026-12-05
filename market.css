@@ -1,0 +1,182 @@
+/* Pair and executable prices stay visible in both trading views. */
+.market-header {
+  grid-area: pair;
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) minmax(18rem, 1.05fr);
+  align-items: center;
+  gap: 1.4rem;
+  padding: 1.1rem 1.35rem;
+}
+.market-pair-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.3rem;
+}
+.market-asset {
+  font-size: 1.52rem;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+}
+.market-counter {
+  color: var(--sub);
+  font-size: 1.07rem;
+}
+.market-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.market-stats div {
+  border-left: 1px solid var(--line);
+  padding-left: 0.9rem;
+}
+.market-stats dt {
+  font-size: 0.74rem;
+}
+.market-stats dd {
+  font: 540 1.12rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+  margin-top: 0.18rem;
+}
+.market-header .metrics-toggle button {
+  padding: 0.45rem 0.68rem;
+}
+#workspace[data-mode] {
+  display: grid;
+  max-width: none;
+  margin: 0;
+  gap: 0.85rem;
+}
+#workspace[data-mode="simple"] {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  grid-template-areas: "pair pair" "quote liquidity";
+  align-items: start;
+}
+#workspace[data-mode="advanced"] {
+  grid-template-columns: minmax(0, 1.5fr) minmax(18.5rem, 0.85fr);
+  grid-template-areas: "pair pair" "depth quote" "book quote";
+  align-items: start;
+}
+#workspace .quote {
+  grid-area: quote;
+  background: var(--surface);
+}
+#workspace .depth {
+  grid-area: depth;
+}
+#workspace .book {
+  grid-area: book;
+}
+#workspace .liquidity {
+  grid-area: liquidity;
+  min-width: 0;
+  padding: 1.35rem 1.5rem;
+}
+#workspace[data-mode="simple"] .depth,
+#workspace[data-mode="simple"] .book,
+#workspace[data-mode="advanced"] .liquidity {
+  display: none;
+}
+.market-note {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--sub);
+  margin: 0.6rem 0 1.15rem;
+}
+.liquidity .book-link {
+  margin-top: 1.25rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.84rem;
+  color: var(--accent);
+}
+.level-pick {
+  border: 0;
+  border-radius: 0.22rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0.28rem 0.2rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.27em;
+}
+.level-pick:hover,
+.level-pick:focus-visible {
+  color: var(--text);
+  background: var(--second);
+}
+#near-book .level-pick {
+  color: var(--accent);
+}
+#workspace .book-sides {
+  gap: 1.1rem;
+}
+#workspace .book-side td {
+  padding: 0.28rem 0.3rem;
+}
+#workspace .depth-box {
+  margin-top: 1.05rem;
+}
+#workspace .side-toggle {
+  margin: 1.05rem 0 1.25rem;
+}
+#workspace .quote > .primary {
+  min-height: 2.7rem;
+  margin-top: 0.15rem;
+}
+#workspace .trade-guide {
+  align-self: flex-start;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 62rem) {
+  .market-header {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .market-pair-row {
+    justify-content: space-between;
+  }
+  .market-stats {
+    border-top: 1px solid var(--quiet-line);
+    padding-top: 0.75rem;
+  }
+  .market-stats div:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+  #workspace[data-mode="advanced"] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 1fr);
+  }
+  #workspace .book-sides {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 48rem) {
+  #workspace[data-mode="simple"],
+  #workspace[data-mode="advanced"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #workspace[data-mode="simple"] {
+    grid-template-areas: "pair" "quote" "liquidity";
+  }
+  #workspace[data-mode="advanced"] {
+    grid-template-areas: "pair" "quote" "depth" "book";
+  }
+  #workspace .market-header,
+  #workspace .liquidity {
+    padding: 1rem;
+  }
+  #workspace .market-stats {
+    gap: 0.35rem;
+  }
+  #workspace .market-stats div {
+    padding-left: 0.6rem;
+  }
+  #workspace .market-stats dd {
+    font-size: 1rem;
+  }
+  .market-pair-row {
+    gap: 0.55rem;
+  }
+}

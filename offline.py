@@ -19,8 +19,11 @@ def build(esbuild, recorded_subnet=None):
     html = (ROOT / "index.html").read_text()
     icon = "data:image/svg+xml;base64," + base64.b64encode((ROOT / "silt.svg").read_bytes()).decode("ascii")
     html = html.replace('"./silt.svg"', '"' + icon + '"')
-    html = inline(html, '<link rel="stylesheet" href="./style.css">',
-                  "<style>" + (ROOT / "style.css").read_text() + "</style>")
+    html = inline(html, '<script src="./theme.js"></script>',
+                  "<script>" + (ROOT / "theme.js").read_text() + "</script>")
+    for name in ("style.css", "market.css"):
+        html = inline(html, f'<link rel="stylesheet" href="./{name}">',
+                      "<style>" + (ROOT / name).read_text() + "</style>")
     result = subprocess.run([esbuild, "app.mjs", "--bundle", "--format=esm",
                              "--target=es2022", "--legal-comments=inline"], cwd=ROOT,
                             capture_output=True, text=True, check=True)

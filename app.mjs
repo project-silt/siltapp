@@ -1,6 +1,6 @@
 import {validateSnapshot, grains, formatGrains, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readBlock, readAccount, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
+import {loadNetwork, readBlock, readAccount, readFundedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
 import {createHistoryView, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
@@ -119,16 +119,18 @@ function renderQuote() {
   byId("buy").setAttribute("aria-pressed", String(buy));
   byId("sell").setAttribute("aria-pressed", String(!buy));
   byId("limit-label").hidden = byId("limit-field").hidden = !advanced;
+  byId("guard-row").hidden = true;
   set("buy", advanced ? "Bid" : "Buy"); set("sell", advanced ? "Ask" : "Sell");
-  set("quote-title", advanced ? "Place a limit order" : "Market order");
-  set("matched-label", advanced ? "Funds reserved" : (buy ? "Available to buy" : "Available to sell"));
+  set("quote-title", advanced ? "Limit order" : "Market order");
+  set("quantity-label", (buy ? "Amount to buy" : "Amount to sell") + " in " + market.symbol);
+  set("matched-label", advanced ? "Funds reserved" : "Quantity covered");
   set("value-label", advanced ? "Order value" : (buy ? "Estimated cost" : "Estimated proceeds"));
   set("fee", formatGrains(BigInt(state.snapshot.feeGrains)) + " SILT");
   set("matched", "—"); set("value", "—");
   const input = byId("quantity");
   const quantity = input.value.trim();
   const limit = byId("limit").value.trim();
-  let message = "Enter the amount of " + market.symbol + " to trade.";
+  let message = advanced ? "Unfilled orders stay on the book until filled or cancelled." : "The full quantity must be available to execute.";
   if (quantity) {
     try {
       if (advanced) {
@@ -140,30 +142,65 @@ function renderQuote() {
         state.intent = {operation: buy ? "bid" : "ask", quantity, limit};
       } else {
         const result = quote(market, state.side, quantity);
-        set("matched", result.filled + " " + market.symbol); set("value", result.total + " SILT");
+        set("matched", result.filled + " " + market.symbol);
         if (!result.complete) {
           const fullBook = buy ? market.askComplete : market.bidComplete;
           message = fullBook && result.filled === "0" ? "No funded " + (buy ? "asks" : "bids") + " at this block."
-            : result.remaining + " " + market.symbol + " exceeds the displayed depth.";
+            : "The displayed orders are short by " + result.remaining + " " + market.symbol + ". Reduce the quantity for a full quote.";
         } else {
           const guard = executionLimit(market, state.side, quantity);
+          set("value", result.total + " SILT");
+          byId("guard-row").hidden = false;
+          set("guard-label", buy ? "Maximum unit price" : "Minimum unit price");
+          set("guard", guard + " SILT");
           const limitValue = grains(quantity) * grains(guard) / 1_000_000_000n;
           if (buy) {
             const maxSpend = limitValue + BigInt(state.snapshot.feeGrains);
-            message = "Maximum price " + guard + " SILT per " + market.symbol + ". Up to " + formatGrains(maxSpend) + " SILT including the displayed fee.";
-          } else message = "Minimum price " + guard + " SILT per " + market.symbol + ". At least " + formatGrains(limitValue) + " SILT before the displayed fee.";
+            message = "Spend at most " + formatGrains(maxSpend) + " SILT at this limit, including the fee shown.";
+          } else message = "Receive at least " + formatGrains(limitValue) + " SILT at this limit, before the fee shown.";
           state.intent = {operation: state.side, quantity, limit: guard};
         }
       }
-      input.removeAttribute("aria-invalid");
     } catch (error) {
       message = error.message;
     }
   }
   set("quote-detail", message);
   const live = state.source === "live" && state.fresh;
-  set("review", live ? "Save order for wallet" : "Preview only");
+  set("review", live ? "Save order for wallet" : state.source === "live" ? "Waiting for a fresh quote" : "Preview only");
   review.disabled = !live || state.busy || !state.intent;
+}
+
+function renderNearBook() {
+  const market = state.market;
+  const buy = state.side === "buy";
+  const side = buy ? "asks" : "bids";
+  const levels = market[side];
+  set("liquidity-title", buy ? "Available to buy" : "Available to sell");
+  set("liquidity-note", "Choose a cumulative quantity to preview " + (buy ? "a purchase" : "a sale") + " through that price.");
+  const rows = document.createDocumentFragment();
+  let cumulative = 0n;
+  for (const level of levels.slice(0, 5)) {
+    cumulative += grains(level.quantity);
+    const amount = formatGrains(cumulative);
+    const pick = element("button", amount);
+    pick.className = "level-pick";
+    pick.type = "button";
+    pick.dataset.quantity = amount;
+    pick.setAttribute("aria-label", "Quote " + (buy ? "buying " : "selling ") + amount + " " + market.symbol + " through " + level.price + " SILT");
+    const cell = element("td"); cell.append(pick);
+    const row = element("tr");
+    const price = element("td", level.price); price.className = buy ? "ask" : "bid";
+    row.append(price, element("td", level.quantity), cell);
+    rows.append(row);
+  }
+  if (!levels.length) {
+    const row = element("tr");
+    const cell = element("td", (buy ? market.askComplete : market.bidComplete) ? "No funded " + side : "No " + side + " in this snapshot");
+    cell.colSpan = 3; cell.className = "empty"; row.append(cell); rows.append(row);
+    set("liquidity-note", buy ? "A market buy needs a funded ask." : "A market sell needs a funded bid.");
+  }
+  byId("near-book").replaceChildren(rows);
 }
 
 function renderBook(side) {
@@ -187,7 +224,12 @@ function renderBook(side) {
   for (const level of levels) {
     const row = element("tr");
     row.style.setProperty("--level-size", String(grains(level.quantity) * 100n / maximum) + "%");
-    row.append(element("td", level.price), element("td", level.quantity), element("td", level.total));
+    const pick = element("button", level.price);
+    pick.type = "button"; pick.className = "level-pick";
+    pick.dataset.price = level.price;
+    pick.setAttribute("aria-label", "Set " + (side === "bids" ? "bid" : "ask") + " price to " + level.price + " SILT");
+    const price = element("td"); price.append(pick);
+    row.append(price, element("td", level.quantity), element("td", level.total));
     rows.append(row);
   }
   body.replaceChildren(rows);
@@ -220,7 +262,7 @@ function renderChart() {
   set("axis", "Price in SILT per " + market.symbol);
   byId("unit-alpha").setAttribute("aria-pressed", String(alpha));
   byId("unit-silt").setAttribute("aria-pressed", String(!alpha));
-  const colors = {bids: "#a8df9c", asks: "#f0ad9a"};
+  const colors = {bids: "var(--bid)", asks: "var(--ask)"};
   const quantities = {};
   const sums = {};
   let min = null, max = null;
@@ -257,8 +299,8 @@ function renderChart() {
   const marks = [...new Set(labels.map(index => biggest * BigInt(index) / last))];
   for (const tick of marks) {
     const yy = y(tick);
-    svg.append(svgElement("line", {x1:x0,x2:end,y1:yy,y2:yy,stroke:"#424e40","stroke-dasharray":tick === 0n ? "" : "2 5"}));
-    svg.append(svgElement("text", {x:end + 7,y:yy + 4,fill:"#b2beab"}, axisTick(tick)));
+    svg.append(svgElement("line", {x1:x0,x2:end,y1:yy,y2:yy,stroke:"var(--line)","stroke-dasharray":tick === 0n ? "" : "2 5"}));
+    svg.append(svgElement("text", {x:end + 7,y:yy + 4,fill:"var(--sub)"}, axisTick(tick)));
   }
   for (const side of ["bids", "asks"]) {
     const points = quantities[side];
@@ -278,7 +320,7 @@ function renderChart() {
   const labelsX = min === max ? [min] : width >= 410 && middle > min && middle < max ? [min,middle,max] : [min,max];
   for (let i = 0; i < labelsX.length; ++i) {
     const tick = labelsX[i];
-    svg.append(svgElement("text", {x:x(tick),y:height - 6,fill:"#b2beab",
+    svg.append(svgElement("text", {x:x(tick),y:height - 6,fill:"var(--sub)",
       "text-anchor":labelsX.length === 1 ? "middle" : i === 0 ? "start" : i === labelsX.length - 1 ? "end" : "middle"}, axisTick(tick)));
   }
   chart.replaceChildren(svg);
@@ -302,13 +344,14 @@ function selectMarket(symbol) {
   set("bid", bid?.price ?? "—");
   set("ask", ask?.price ?? "—");
   set("spread", bid && ask ? formatGrains(grains(ask.price) - grains(bid.price)) : "—");
-  byId("quantity").value = (state.side === "buy" ? ask : bid)?.quantity ?? "";
+  byId("quantity").value = "";
+  set("market-base", market.symbol);
   set("unit-alpha", market.symbol);
   set("quantity-unit", market.symbol);
   set("lot-size", "One lot = " + formatGrains(BigInt(market.lotGrains)) + " " + market.symbol);
   set("book-summary", (market.netuid == null ? "" : "SN" + market.netuid + " · ") + market.symbol + " / SILT");
   for (const item of document.querySelectorAll(".unit")) item.textContent = market.symbol;
-  renderBook("bids"); renderBook("asks");
+  renderBook("bids"); renderBook("asks"); renderNearBook();
   renderChart(); renderQuote();
 }
 
@@ -347,7 +390,7 @@ async function fetchTradePair(symbol, view) {
 }
 
 function isProvisional(snapshot) {
-  return state.source === "live" && snapshot.finalizedHeight < snapshot.height;
+  return Number.isInteger(snapshot.finalizedHeight) && snapshot.finalizedHeight < snapshot.height;
 }
 
 function blockLink(block) {
@@ -355,9 +398,63 @@ function blockLink(block) {
   row.className = "block-row";
   row.href = "#explorer/" + block.hash;
   const height = element("strong", "#" + block.height.toLocaleString("en-US"));
-  const status = state.source === "live" && state.snapshot.finalizedHeight < block.height ? "Mined" : "Finalized";
-  row.append(height, element("code", block.hash), element("span", status));
+  const provisional = Number.isInteger(state.snapshot.finalizedHeight) && state.snapshot.finalizedHeight < block.height;
+  const status = element("span", provisional ? "Mined" : "Finalized");
+  status.className = "block-state " + (provisional ? "provisional" : "finalized");
+  const time = element("time", "—");
+  if (Number.isSafeInteger(block.timestampMs) && block.timestampMs <= 8640000000000000) {
+    const iso = new Date(block.timestampMs).toISOString();
+    time.dateTime = iso;
+    time.textContent = iso.slice(11, 19);
+    time.title = iso;
+  }
+  const hash = element("code", block.hash);
+  hash.title = block.hash;
+  row.append(height, hash, time, status);
   return row;
+}
+
+function renderLedger(snapshot) {
+  const ledger = byId("ledger");
+  ledger.replaceChildren();
+  if (state.source !== "live") {
+    set("ledger-title", "Snapshot coverage");
+    const facts = element("dl");
+    facts.append(identityItem("Trading pairs", String(snapshot.markets.length)),
+      identityItem("Block", "#" + snapshot.height.toLocaleString("en-US")));
+    ledger.append(facts);
+    if (snapshot.markets.length) {
+      const open = element("a", "Explore order books");
+      open.href = "#trade";
+      open.className = "inline-action";
+      ledger.append(open);
+    }
+    return;
+  }
+  set("ledger-title", "SILT issuance");
+  const issued = BigInt(snapshot.issuance.mining) + BigInt(snapshot.issuance.staking);
+  const quantity = value => formatGrains(value).replace(/^\d+/, whole => BigInt(whole).toLocaleString("en-US"));
+  const total = element("p", quantity(issued));
+  total.className = "issued-total";
+  total.append(element("small", " SILT"));
+  const facts = element("dl");
+  facts.append(identityItem("Mining", quantity(BigInt(snapshot.issuance.mining))),
+    identityItem("Staking", quantity(BigInt(snapshot.issuance.staking))),
+    identityItem("Burned", quantity(BigInt(snapshot.issuance.burned))));
+  ledger.append(total, facts);
+  if (snapshot.phase === "pow" && snapshot.genesis === MAINNET_GENESIS) {
+    const note = element("div");
+    note.className = "handoff-progress";
+    const label = element("label", "Earliest end of mining");
+    label.htmlFor = "mining-progress";
+    label.append(element("strong", "#400,000"));
+    const meter = element("progress");
+    meter.id = "mining-progress";
+    meter.max = 400000;
+    meter.value = Math.min(snapshot.height, meter.max);
+    note.append(label, meter, element("p", "The handoff also requires four funded, elected validators."));
+    ledger.append(note);
+  }
 }
 
 function renderExplorer() {
@@ -371,6 +468,7 @@ function renderExplorer() {
   set("market-total", s.subnetCount != null ? String(s.subnetCount) : s.markets.length.toLocaleString("en-US") + (s.nextSubnetCursor != null ? "+" : ""));
   const blocks = state.source === "live" && s.recentBlocks?.length ? s.recentBlocks : [s];
   byId("blocks").replaceChildren(...blocks.map(blockLink));
+  renderLedger(s);
 }
 
 function routeParts() {
@@ -389,7 +487,7 @@ async function lookup(page, value) {
     set(prefix + "-status", block ? "" : "Enter an address to view its balances.");
     return;
   }
-  byId(prefix + "-input").value = value;
+  if (!block) byId("account-input").value = value;
   set(prefix + "-status", "Looking up " + (block ? "block" : "account") + "…");
   const snapshot = state.snapshot;
   if (!snapshot) {
@@ -422,12 +520,89 @@ async function lookup(page, value) {
       rows = [["Public address", receivingAddress(result.address)], ["Free balance", amount("freeGrains")], ["Bonded", amount("bondedGrains")], ["Nominated", amount("nominatedGrains")], ["Mining rewards awaiting maturity", amount("immatureGrains")]];
     }
     if (lookupId !== id) return;
-    fields.replaceChildren(...rows.filter(([, val]) => val != null).map(([label, val]) => identityItem(label, String(val))));
-    set(prefix + "-status", block ? "" : "At block " + snapshot.height.toLocaleString("en-US") + (isProvisional(snapshot) ? " · provisional" : " · finalized"));
+    fields.replaceChildren(...rows.filter(([, val]) => val != null).map(([label, val]) => {
+      const item = identityItem(label, String(val));
+      if (block && label === "Parent hash" && state.source === "live" && blockHash.test(val) && !/^0x0{64}$/.test(val)) {
+        const parent = element("a", val);
+        parent.href = "#explorer/" + val;
+        parent.className = "history-link";
+        item.querySelector("dd").replaceChildren(parent);
+      }
+      return item;
+    }));
+    if (block) set("block-status", "");
+    else {
+      const at = element("a", "#" + snapshot.height.toLocaleString("en-US"));
+      at.href = "#explorer/" + snapshot.hash;
+      at.className = "history-link";
+      byId("account-status").replaceChildren("Balances at block ", at, isProvisional(snapshot) ? " · provisional" : " · finalized");
+    }
   } catch (error) {
     if (lookupId === id) set(prefix + "-status", error.message);
   }
 }
+
+let fundedView = null;
+let fundedCursor = null;
+let fundedRequest = 0;
+
+function resetFundedAccounts() {
+  fundedRequest++;
+  fundedView = fundedCursor = null;
+  byId("funded-list").replaceChildren();
+  byId("funded-table").hidden = byId("more-funded").hidden = true;
+  byId("refresh-funded").disabled = requestedSource !== "live";
+  set("funded-status", requestedSource === "live" ? "Waiting for the mainnet observer…" :
+    "The account directory requires mainnet. Recorded snapshots contain order books.");
+}
+
+async function showFundedAccounts(more = false) {
+  if (requestedSource !== "live" || state.source !== "live" || !state.snapshot) return;
+  if (more ? !fundedCursor : !!fundedView) return;
+  fundedView ??= state.snapshot;
+  const view = fundedView;
+  const id = ++fundedRequest;
+  const list = byId("funded-list");
+  const button = byId("more-funded");
+  button.disabled = true;
+  set("funded-status", "Reading spendable balances at block #" + view.height.toLocaleString("en-US") + "…");
+  try {
+    const {rows, next} = await readFundedAccounts(view, fundedCursor);
+    if (id !== fundedRequest) return;
+    for (const {id: account, free} of rows) {
+      const address = receivingAddress(account);
+      const link = element("a", address);
+      link.href = "#accounts/" + address;
+      link.className = "history-link";
+      const cell = element("td");
+      cell.append(link);
+      const row = element("tr");
+      row.append(cell, element("td", formatGrains(free)));
+      list.append(row);
+    }
+    fundedCursor = next;
+    button.hidden = !next;
+    byId("funded-table").hidden = !list.rows.length;
+    const coverage = "At block #" + view.height.toLocaleString("en-US") + (isProvisional(view) ? " · provisional" : " · finalized");
+    set("funded-status", (list.rows.length ? list.rows.length.toLocaleString("en-US") + " accounts shown" :
+      next ? "No spendable balances on this page" : "No accounts with spendable SILT") + " · " + coverage);
+  } catch (error) {
+    if (id !== fundedRequest) return;
+    set("funded-status", "Could not load account balances. " + error.message);
+    if (!more) fundedView = null;
+  } finally {
+    if (id === fundedRequest) button.disabled = false;
+  }
+}
+
+byId("more-funded").addEventListener("click", () => void showFundedAccounts(true));
+byId("refresh-funded").addEventListener("click", async () => {
+  resetFundedAccounts();
+  const button = byId("refresh-funded");
+  button.disabled = true;
+  try { await loadSnapshot(); }
+  finally { button.disabled = requestedSource !== "live"; }
+});
 
 function renderRoute(updateLookup = true, refreshOverview = false) {
   const {page, value, inclusion} = routeParts();
@@ -437,11 +612,20 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     if (link.hash === "#" + (page === "transaction" ? "explorer" : section)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  set("page-title", pages[page]);
-  document.title = pages[page] + " · Siltapp";
+  byId("funded-accounts").hidden = page !== "accounts" || !!value;
+  byId("account-balances").hidden = page !== "accounts" || !value;
+  byId("back-accounts").hidden = page !== "accounts" || !value;
+  if (page === "accounts" && !value) void showFundedAccounts();
+  const overview = page === "explorer" && !value;
+  byId("overview").hidden = byId("chain-dashboard").hidden = !overview;
+  byId("back-overview").hidden = section !== "explorer" || overview;
+  const title = page === "explorer" && value ? "Block" : page === "search" ? "Search results" : pages[page];
+  set("page-title", title);
+  document.title = title + " · Siltapp";
   byId("pair-control").hidden = page !== "trade" || !state.snapshot?.markets.length;
   const subnet = page === "subnets";
   const recorded = subnet && value === "recorded";
+  byId("block-search").hidden = recorded;
   byId("network-selector").hidden = byId("source-status").hidden = recorded;
   byId("recorded-network").hidden = byId("recorded-context").hidden = !recorded;
   byId("directory").hidden = byId("rehearsal-entry").hidden = subnet && !!value;
@@ -463,7 +647,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   if (updateLookup) {
     lookupId++;
     if (page === "explorer" || page === "accounts") void lookup(page, value);
-    if (page === "search") { byId("block-input").value = value; byId("block-detail").hidden = true; }
+    if (page === "search") byId("block-detail").hidden = true;
     set("bridge-status", "");
   }
   historyView.show(page, value, inclusion, requestedSource === "live", MAINNET_GENESIS, refreshOverview);
@@ -473,6 +657,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
   const id = ++loadId;
   requestedSource = source;
   if (source !== state.source || source === "file") {
+    resetFundedAccounts();
     const route = routeParts();
     historyView.show(route.page, route.value, route.inclusion, source === "live", MAINNET_GENESIS);
     lookupId++;
@@ -482,6 +667,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     byId("workspace").hidden = byId("empty-market").hidden = byId("head-link").hidden = true;
     for (const key of ["head-height", "final-height", "market-total", "consensus"]) set(key, "—");
     for (const key of ["blocks","identity","market-list","account-fields","block-fields","proof","bridge-status"]) set(key, "");
+    set("ledger", "");
     byId("block-detail").hidden = byId("subnet-detail").hidden = true;
     byId("pair").replaceChildren(element("option", "Loading…"));
     byId("pair").disabled = true;
@@ -490,9 +676,6 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
   byId("source").value = source;
   byId("more-markets").hidden = true;
   byId("error").hidden = true;
-  const previous = state.market?.symbol;
-  const quantity = byId("quantity").value;
-  const limit = byId("limit").value;
   try {
     let raw;
     if (source === "live") raw = await loadNetwork(cursor);
@@ -507,6 +690,10 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     }
     const snapshot = validateSnapshot(raw);
     if (id !== loadId) return;
+    // An observer read can return while the trader is still editing.
+    const previous = state.market?.symbol;
+    const quantity = byId("quantity").value;
+    const limit = byId("limit").value;
     state.snapshot = snapshot;
     paged = cursor != null;
     marketCursors = new Map(snapshot.markets.map(m => [m.symbol, cursor]));
@@ -539,6 +726,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     set("error", error.message);
     set("source-status", state.snapshot ? "Last successful read · block " + state.snapshot.height.toLocaleString("en-US") : (source === "live" ? "Mainnet observer unavailable" : "Snapshot unavailable"));
     if (!state.snapshot) set("account-status", "No network data loaded.");
+    if (!fundedView && source === "live") set("funded-status", "Mainnet balances are unavailable. " + error.message);
     renderQuote();
   }
 }
@@ -555,6 +743,24 @@ for (const side of ["buy", "sell"]) byId(side).addEventListener("click", () => {
   state.side = side;
   byId("limit").value = "";
   changeMode(state.mode);
+  renderNearBook();
+});
+byId("open-terminal").addEventListener("click", () => {
+  changeMode("advanced");
+  byId("advanced").focus();
+});
+byId("near-book").addEventListener("click", event => {
+  const button = event.target.closest("button[data-quantity]");
+  if (!button) return;
+  byId("quantity").value = button.dataset.quantity;
+  set("bridge-status", ""); renderQuote(); byId("quantity").focus();
+});
+for (const side of ["bids", "asks"]) byId(side).addEventListener("click", event => {
+  const button = event.target.closest("button[data-price]");
+  if (!button) return;
+  state.side = side === "bids" ? "buy" : "sell";
+  byId("limit").value = button.dataset.price;
+  changeMode("advanced"); renderNearBook(); byId("limit").focus();
 });
 for (const mode of ["simple","advanced"]) byId(mode).addEventListener("click", () => changeMode(mode));
 for (const id of ["quantity","limit"]) byId(id).addEventListener("input", () => {set("bridge-status", ""); renderQuote();});
@@ -570,7 +776,7 @@ byId("review").addEventListener("click", async () => {
     const receipt = await reviewTrade(intent);
     const fallback = intent.operation === "sell"
       ? "Immediate sell requires a wallet with Sell now or the chain CLI."
-      : "For the GitHub 3.7.2 wallet, enter " + intent.quantity + " " + intent.ticker + " under " +
+      : "For manual entry, enter " + intent.quantity + " " + intent.ticker + " under " +
         ({buy:"Buy now",bid:"Place bid",ask:"Place ask"})[intent.operation] +
         (intent.operation === "buy" ? ". Confirm the maximum price is at most " : " at ") + intent.limit + " SILT per " + intent.ticker + ".";
     set("bridge-status", receipt.message + " In a wallet with order import, open Markets, select " + intent.ticker +
@@ -623,15 +829,35 @@ for (const type of ["block","account"]) byId(type + "-search").addEventListener(
   try {
     const target = type === "block" ? searchTarget(value, state.snapshot?.markets ?? [], requestedSource === "live") :
       "#accounts/" + receivingAddress("0x" + accountId(value));
+    if (type === "block") {
+      byId("block-input").removeAttribute("aria-invalid");
+      byId("global-search-error").hidden = true;
+    }
     if (location.hash === target) { historyView.reset(); renderRoute(); }
     else location.hash = target;
   } catch (error) {
+    if (type === "block") {
+      byId("block-input").setAttribute("aria-invalid", "true");
+      set("global-search-error", error.message);
+      byId("global-search-error").hidden = false;
+      return;
+    }
     lookupId++;
     historyView.reset();
     byId(type + "-fields").replaceChildren();
     set(type + "-status", error.message);
     if (type === "block") byId("block-detail").hidden = false;
   }
+});
+byId("block-input").addEventListener("input", () => {
+  byId("block-input").removeAttribute("aria-invalid");
+  byId("global-search-error").hidden = true;
+});
+window.addEventListener("keydown", event => {
+  if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
+      byId("block-search").hidden || event.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
+  event.preventDefault();
+  byId("block-input").focus();
 });
 function recordedRoute() {
   const route=routeParts(); return route.page === "subnets" && route.value === "recorded";
@@ -642,6 +868,8 @@ if (embedded && !location.hash && offlineEntry && /^SN[1-9][0-9]{0,19}$/.test(of
 }
 let deferredSnapshot = recordedRoute();
 window.addEventListener("hashchange", () => {
+  byId("global-search-error").hidden = true;
+  byId("block-input").removeAttribute("aria-invalid");
   renderRoute();
   if (deferredSnapshot && !recordedRoute()) { deferredSnapshot=false; void loadSnapshot(); }
 });
@@ -651,7 +879,7 @@ if (embedded) {byId("source").querySelector('[value="live"]').disabled = true;}
 if (!deferredSnapshot) void loadSnapshot();
 window.setInterval(async () => {
   const route=routeParts();
-  if (document.hidden || (route.page==="subnets" && route.value) || paged || requestedSource !== "live" || refreshing || state.busy || !state.snapshot) return;
+  if (document.hidden || route.page === "accounts" || (route.page==="subnets" && route.value) || paged || requestedSource !== "live" || refreshing || state.busy || !state.snapshot) return;
   refreshing = true;
   try {await loadSnapshot();} finally {refreshing = false;}
 }, 15000);

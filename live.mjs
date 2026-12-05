@@ -1,7 +1,8 @@
-import {rpc, snapshot, accounts, query, subnetPage, market, tickerBytes} from "./vendor/wallet-network.mjs";
+import {Reader, rpc, snapshot, accounts, query, subnetPage, market, tickerBytes} from "./vendor/wallet-network.mjs";
 import {resolveSubnet,subnetDetail,subnetPosition} from "./subnet-read.mjs";
 import {accountId} from "./vendor/address.mjs";
 import {formatGrains, validateSnapshot} from "./data.mjs";
+import {miningTimestamp} from "./block-clock.mjs";
 
 const MAINNET = {
   endpoint: "https://rpc.siltnetwork.org/",
@@ -46,7 +47,12 @@ export function createExplorer(network, request = rpc) {
     for (let n = s.height; n >= 0 && blocks.length < 5; n--) {
       const header = await call("chain_getHeader", parent);
       if (height(header) !== n) throw new Error("Observer returned inconsistent block ancestry.");
-      blocks.push({height: n, hash: parent});
+      const block = {height: n, hash: parent};
+      if (n > 0 && !s.pos) {
+        try { block.timestampMs = miningTimestamp(header.digest?.logs ?? []); }
+        catch { /* A header can still be inspected when its mining clock is unavailable. */ }
+      }
+      blocks.push(block);
       parent = hash(header.parentHash);
     }
     return blocks;
@@ -56,13 +62,15 @@ export function createExplorer(network, request = rpc) {
     const [page, supply, recentBlocks] = await Promise.all([
       subnetPage(s, after, 8), query(s, 0), previous ? previous.recentBlocks : recent(s),
     ]);
-    supply.take(7 * 8);
+    const miningIssued = supply.u64(), stakingIssued = supply.u64(), burned = supply.u64();
+    supply.take(4 * 8);
     supply.opt(() => supply.u64());
     const feeGrains = String(supply.u64());
     supply.done();
     const markets = await Promise.all(page.tickers.map(symbol => marketRow(s, symbol)));
     const result = validateSnapshot({schema: 1, source: "observer", network: s.name, genesis: s.genesis,
       height: s.height, hash: s.at, feeGrains, markets, evidenceUrl: null,
+      issuance: {mining: String(miningIssued), staking: String(stakingIssued), burned: String(burned)},
       phase: s.pos ? "npos" : "pow", finalizedHeight: s.finalHeight, recentBlocks, nextSubnetCursor: page.next});
     contexts.set(s.at, s);
     if (contexts.size > 20) contexts.delete(contexts.keys().next().value);
@@ -88,6 +96,37 @@ export function createExplorer(network, request = rpc) {
     return {address, freeGrains: String(a.free), bondedGrains: String(a.bonded),
       nominatedGrains: String(a.nominated), immatureGrains: String(a.immature)};
   }
+  async function readFundedAccounts(view, cursor = null) {
+    const s = context(view);
+    // Silt.Free uses Blake2_128Concat on the 32-byte account ID.
+    const prefix = "0x0934b225d29c10c315cd2a2b1fea992b8706b3fd1947e099ac3e314b0d215d82";
+    const pageSize = 32;
+    const keys = await call("state_getKeysPaged", prefix, pageSize, cursor, s.at);
+    if (!Array.isArray(keys) || keys.length > pageSize || keys.some((key, i) =>
+      typeof key !== "string" || !key.startsWith(prefix) || !/^[0-9a-f]{96}$/.test(key.slice(prefix.length)) ||
+      key <= ((i > 0 ? keys[i - 1] : cursor) ?? ""))) {
+      throw new Error("Observer returned an invalid account page.");
+    }
+    if (!keys.length) return {rows: [], next: null};
+
+    const sets = await call("state_queryStorageAt", keys, s.at);
+    const changes = sets?.[0]?.changes;
+    if (sets?.length !== 1 || sets[0].block !== s.at || !Array.isArray(changes) || changes.length !== keys.length ||
+        changes.some(row => !Array.isArray(row) || row.length !== 2)) {
+      throw new Error("Incomplete account balances at this block.");
+    }
+    const values = new Map(changes);
+    const rows = [];
+    for (const key of keys) {
+      const balance = values.get(key);
+      if (typeof balance !== "string" || !/^0x[0-9a-f]{16}$/.test(balance)) {
+        throw new Error("Observer returned an invalid SILT balance.");
+      }
+      const free = new Reader(balance).u64();
+      if (free > 0n) rows.push({id: "0x" + key.slice(-64), free});
+    }
+    return {rows, next: keys.length === pageSize ? keys.at(-1) : null};
+  }
   function readMarket(symbol,view) { return marketRow(context(view),symbol); }
   async function readSubnet(ref,view) {
     const s=context(view),identity=await resolveSubnet(s,ref);
@@ -99,6 +138,6 @@ export function createExplorer(network, request = rpc) {
   async function readSubnetPosition(symbol,holder,validator,view) {
     return subnetPosition(context(view),symbol,holder,validator);
   }
-  return {loadNetwork, readBlock, readAccount, readMarket, readSubnet, readSubnetPosition};
+  return {loadNetwork, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition};
 }
-export const {loadNetwork, readBlock, readAccount, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);
+export const {loadNetwork, readBlock, readAccount, readFundedAccounts, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);

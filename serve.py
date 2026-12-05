@@ -9,9 +9,12 @@ ROOT = Path(__file__).resolve().parent
 FILES = {
     "/": ("index.html", "text/html"),
     "/index.html": ("index.html", "text/html"),
+    "/theme.js": ("theme.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
+    "/market.css": ("market.css", "text/css"),
     "/silt.svg": ("silt.svg", "image/svg+xml"),
     "/app.mjs": ("app.mjs", "text/javascript"),
+    "/block-clock.mjs": ("block-clock.mjs", "text/javascript"),
     "/subnet-read.mjs": ("subnet-read.mjs", "text/javascript"),
     "/subnet-ui.mjs": ("subnet-ui.mjs", "text/javascript"),
     "/evidence/stocktensor.json": ("evidence/stocktensor.json", "application/json"),

@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#101610">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f5f5">
   <meta name="description" content="Explore Silt blocks, accounts and subnets. Trade alpha tokens against SILT on the native order book.">
   <link rel="icon" href="./silt.svg" type="image/svg+xml">
+  <script src="./theme.js"></script>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./market.css">
   <script type="module" src="./app.mjs"></script>
   <title>Siltapp · Network explorer</title>
 </head>
@@ -16,29 +18,73 @@
   <header class="bar">
     <div class="bar-inner">
       <a class="brand" href="#explorer" aria-label="Siltapp home"><img src="./silt.svg" width="34" height="34" alt="">Silt<span>app</span></a>
-      <nav aria-label="Main"><a href="#explorer">Explorer</a><a href="#accounts">Accounts</a><a href="#subnets">Subnets</a><a href="#trade">Trade</a></nav>
+      <nav class="navigation" aria-label="Main">
+        <a href="#explorer"><span aria-hidden="true" class="nav-icon icon-explorer"></span>Explorer</a>
+        <a href="#accounts"><span aria-hidden="true" class="nav-icon icon-accounts"></span>Accounts</a>
+        <a href="#subnets"><span aria-hidden="true" class="nav-icon icon-subnets"></span>Subnets</a>
+        <a href="#trade"><span aria-hidden="true" class="nav-icon icon-trade"></span>Trade</a>
+      </nav>
+      <form id="block-search" class="global-search" role="search" aria-label="Search the network">
+        <label class="sr-only" for="block-input">Block, transaction hash, account or subnet</label>
+        <span class="search-glyph" aria-hidden="true"></span>
+        <input id="block-input" autocomplete="off" spellcheck="false" required maxlength="72" placeholder="Search blocks, addresses, subnets…" aria-describedby="global-search-error">
+        <kbd aria-hidden="true">/</kbd><button type="submit">Search</button>
+      </form>
+      <fieldset class="appearance" id="appearance">
+  <legend class="sr-only">Appearance</legend>
+  <label class="theme-option" title="Light">
+    <input type="radio" name="appearance" value="light" aria-label="Light">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  </label>
+  <label class="theme-option" title="Dark">
+    <input type="radio" name="appearance" value="dark" aria-label="Dark">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 13.2A8.9 8.9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z"/></svg>
+  </label>
+  <label class="theme-option" title="System">
+    <input type="radio" name="appearance" value="system" aria-label="System" checked>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+  </label>
+</fieldset>
       <span class="recorded-badge" id="recorded-network" hidden>Recorded localnet</span><label class="source-select" id="network-selector"><span class="sr-only">Data source</span><select id="source"><option value="live">Mainnet</option><option value="demo">Recorded localnet</option><option value="file" disabled>Imported snapshot</option></select></label>
     </div>
   </header>
   <main id="content" class="shell" tabindex="-1">
+    <p id="global-search-error" role="status" hidden></p>
     <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Connecting to the observer…</p></div>
       <div class="pair-control" id="pair-control" hidden><label for="pair">Market</label><div class="select-wrap"><select id="pair" disabled><option>Loading…</option></select></div></div>
     </div>
     <p id="recorded-context" class="recorded-context" hidden>The subnet numbers, balances and payouts shown here belong to a completed test on a separate Silt chain.</p>
     <div id="error" class="error" role="alert" hidden></div>
     <section data-page="explorer">
-      <div class="overview"><div class="block-hero"><span id="head-label">Chain head</span><strong id="head-height">—</strong>
-        <a id="head-link" hidden>Inspect block ↗</a></div>
-        <div class="overview-facts"><dl><div><dt>Consensus</dt><dd id="consensus">—</dd></div><div><dt>Finalized height</dt><dd id="final-height">—</dd></div><div><dt>Subnet markets</dt><dd id="market-total">—</dd></div></dl></div></div>
-      <section class="panel lookup"><h2>Search the network</h2><form id="block-search"><label class="sr-only" for="block-input">Block, transaction hash, account or subnet</label><input id="block-input" autocomplete="off" spellcheck="false" required maxlength="72" placeholder="Block, transaction, address or subnet"><button>Search</button></form></section>
+      <a id="back-overview" class="inline-action" href="#explorer" hidden>← Network overview</a>
+      <div class="overview" id="overview">
+        <div class="block-hero"><svg class="strata" aria-hidden="true" viewBox="0 0 336 260"><path d="M0 42h107l70-42h159v57H177l-70 42H0z M0 142h107l70-42h159v57H177l-70 42H0z M0 242h107l70-42h159v57H177l-70 42H0z"/></svg><span id="head-label">Chain head</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a></div>
+        <dl class="overview-facts"><div><dt>Consensus</dt><dd id="consensus">—</dd></div><div><dt>Finalized height</dt><dd id="final-height">—</dd></div><div><dt>Subnet markets</dt><dd id="market-total">—</dd></div></dl>
+      </div>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
       <section class="panel detail-panel history-panel" id="block-history" hidden><div class="panel-heading"><h2>Block activity</h2></div><p class="index-note" role="status"></p><div class="history-content"></div></section>
-      <section class="panel block-panel"><div class="panel-heading"><h2>Recent blocks</h2><button class="compact" id="refresh" type="button">Refresh</button></div><p class="index-note" id="index-status" hidden></p><div class="block-list" id="blocks"></div></section>
+      <div class="chain-grid" id="chain-dashboard">
+        <section class="panel block-panel"><div class="panel-heading"><h2>Recent blocks</h2><button class="compact" id="refresh" type="button">Refresh</button></div>
+          <p class="index-note" id="index-status" hidden></p>
+          <div class="block-columns" aria-hidden="true"><span>Height</span><span>Block hash</span><span>Time (UTC)</span><span>Status</span></div>
+          <div class="block-list" id="blocks"></div>
+        </section>
+        <section class="panel ledger-panel" aria-labelledby="ledger-title">
+          <h2 id="ledger-title">SILT issuance</h2><div id="ledger"></div>
+        </section>
+      </div>
     </section>
     <section data-page="accounts" hidden>
+      <a id="back-accounts" class="inline-action" href="#accounts" hidden>← Account directory</a>
       <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label class="sr-only" for="account-input">Silt receiving address or hex account ID</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Receiving address or 0x account ID"><button>Look up</button></form></section>
-      <section class="panel detail-panel"><h2>Account balances</h2><p id="account-status" role="status">Enter an address to view its balances.</p><dl class="detail-list" id="account-fields"></dl></section>
+      <section class="panel directory funded-accounts" id="funded-accounts" aria-labelledby="funded-title">
+        <div class="panel-heading"><h2 id="funded-title">Accounts with spendable SILT</h2><button type="button" id="refresh-funded" class="compact">Refresh</button></div>
+        <p class="index-note" id="funded-status" role="status"></p>
+        <table id="funded-table" hidden><thead><tr><th scope="col">Address</th><th scope="col">Spendable SILT</th></tr></thead><tbody id="funded-list"></tbody></table>
+        <div class="directory-footer"><button type="button" id="more-funded" class="compact" hidden>Load more accounts</button></div>
+      </section>
+      <section id="account-balances" class="panel detail-panel" hidden><h2>Account balances</h2><p id="account-status" role="status">Enter an address to view its balances.</p><dl class="detail-list" id="account-fields"></dl></section>
       <section class="panel detail-panel history-panel" id="account-history" hidden>
         <div class="panel-heading"><h2>Mining and activity</h2><button type="button" class="compact" data-reload>Refresh history</button></div>
         <p class="index-note" role="status"></p>
@@ -52,16 +98,27 @@
       <section class="panel detail-panel history-panel" id="transaction-detail"><h2>Transaction receipt</h2><p class="index-note" role="status"></p><div class="history-content"></div></section>
     </section>
     <section data-page="trade" hidden>
-    <div class="trade-toolbar"><div class="metrics-toggle" role="group" aria-label="Trading view"><button type="button" id="simple" aria-pressed="true">Simple</button><button type="button" id="advanced" aria-pressed="false">Advanced</button></div></div>
     <div class="panel empty-market" id="empty-market" hidden><h2>No alpha markets yet</h2><p id="empty-reason"></p><button id="try-demo" type="button">Explore recorded markets</button></div>
     <div class="workspace" id="workspace" data-mode="simple" hidden>
+      <header class="market-header panel">
+        <div class="market-pair-row">
+          <div><span class="market-asset" id="market-base"></span><span class="market-counter"> / SILT</span></div>
+          <div class="metrics-toggle" role="group" aria-label="Trading view"><button type="button" id="simple" aria-pressed="true">Simple</button><button type="button" id="advanced" aria-pressed="false">Advanced</button></div>
+        </div>
+        <dl class="market-stats"><div><dt>Best bid</dt><dd id="bid" class="bid">—</dd></div><div><dt>Best ask</dt><dd id="ask" class="ask">—</dd></div><div><dt>Spread</dt><dd id="spread">—</dd></div></dl>
+      </header>
+      <section class="panel liquidity" aria-labelledby="liquidity-title">
+        <div class="panel-heading"><h2 id="liquidity-title">Buy offers</h2></div>
+        <p id="liquidity-note" class="market-note"></p>
+        <table><thead><tr><th scope="col">Price <small>SILT</small></th><th scope="col">Size <small class="unit"></small></th><th scope="col">Through level <small class="unit"></small></th></tr></thead><tbody id="near-book"></tbody></table>
+        <button id="open-terminal" type="button" class="book-link">Open full order book →</button>
+      </section>
       <section class="panel depth" aria-labelledby="depth-title">
         <div class="panel-heading"><h2 id="depth-title">Market depth</h2>
           <div class="metrics-toggle" role="group" aria-label="Chart quantity unit">
             <button type="button" id="unit-alpha" aria-pressed="true">Alpha</button><button type="button" id="unit-silt" aria-pressed="false">SILT</button>
           </div>
         </div>
-        <dl class="tickers"><div><dt>Best bid</dt><dd id="bid" class="bid">—</dd></div><div><dt>Best ask</dt><dd id="ask" class="ask">—</dd></div><div><dt>Spread</dt><dd id="spread">—</dd></div></dl>
         <div class="depth-box">
           <div class="plot-labels"><span id="chart-caption">Cumulative depth</span><div class="legend"><span class="bid">Bids</span><span class="ask">Asks</span></div></div>
           <div id="chart" role="img" aria-label="Market depth. Exact levels appear in the order book."></div>
@@ -71,14 +128,14 @@
       <section class="panel quote" aria-labelledby="quote-title">
         <div class="panel-heading"><h2 id="quote-title">Trade</h2></div>
         <div class="side-toggle" role="group" aria-label="Preview side"><button type="button" id="buy" aria-pressed="true">Buy</button><button type="button" id="sell" aria-pressed="false">Sell</button></div>
-        <label for="quantity" class="quantity-label">Quantity</label>
-        <div class="quantity-field"><input id="quantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="48" aria-describedby="lot-size"><strong id="quantity-unit"></strong></div>
+        <label for="quantity" id="quantity-label" class="quantity-label">Quantity</label>
+        <div class="quantity-field"><input id="quantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="48" aria-describedby="lot-size quote-detail"><strong id="quantity-unit"></strong></div>
         <p class="lot" id="lot-size"></p>
-        <label id="limit-label" class="quantity-label" for="limit">Limit price</label><div class="quantity-field" id="limit-field"><input id="limit" inputmode="decimal" type="text" maxlength="48" autocomplete="off" placeholder="0"><strong>SILT</strong></div>
-        <dl class="estimate" id="estimate"><div><dt id="matched-label">Available to buy</dt><dd id="matched">—</dd></div><div><dt>Network fee</dt><dd id="fee">—</dd></div><div class="value"><dt id="value-label">Purchase value</dt><dd id="value">—</dd></div></dl>
+        <label id="limit-label" class="quantity-label" for="limit">Limit price</label><div class="quantity-field" id="limit-field"><input id="limit" inputmode="decimal" type="text" maxlength="48" autocomplete="off" placeholder="0" aria-describedby="quote-detail"><strong>SILT</strong></div>
+        <dl class="estimate" id="estimate"><div><dt id="matched-label">Available to buy</dt><dd id="matched">—</dd></div><div id="guard-row" hidden><dt id="guard-label"></dt><dd id="guard"></dd></div><div><dt>Network fee</dt><dd id="fee">—</dd></div><div class="value"><dt id="value-label">Purchase value</dt><dd id="value">—</dd></div></dl>
         <p class="quote-detail" id="quote-detail" role="status"></p>
         <button type="button" class="primary" id="review" disabled>Review in wallet</button><p role="status" class="bridge-status" id="bridge-status"></p>
-        <a class="trade-guide" href="https://project-silt.github.io/docs/browser-wallet.html#read-the-portfolio">Trading in Silt Wallet</a>
+        <a class="trade-guide" href="https://siltnetwork.org/docs/alpha-markets.html">How the Alpha Market works ↗</a>
       </section>
       <section class="panel book" aria-labelledby="book-title">
         <div class="panel-heading"><h2 id="book-title">Order book</h2><span id="book-summary" class="secondary"></span></div>
@@ -102,11 +159,12 @@
     </section>
     </section>
     <section data-page="explorer" class="panel network" id="network" aria-labelledby="network-title">
-      <div class="panel-heading"><h2 id="network-title">Data source</h2><div class="source-actions"><button type="button" id="import">Open snapshot</button><input type="file" accept=".json,application/json" id="file" hidden></div></div>
+      <details><summary id="network-title">Data source</summary>
+      <div class="source-actions"><button type="button" id="import">Open snapshot</button><input type="file" accept=".json,application/json" id="file" hidden></div>
       <dl class="identity" id="identity"></dl>
-      <p id="proof" class="proof"></p>
+      <p id="proof" class="proof"></p></details>
     </section>
-    <footer><span>Siltapp</span><a href="https://github.com/project-silt/wallet/releases/latest">Silt Wallet</a><a href="https://project-silt.github.io/docs/alpha-markets.html">Alpha Market guide</a><a href="https://github.com/project-silt/silt">Chain source</a></footer>
+    <footer><span>Siltapp</span><a href="https://github.com/project-silt/wallet/releases/latest">Silt Wallet</a><a href="https://siltnetwork.org/docs/alpha-markets.html">Alpha Market guide</a><a href="https://github.com/project-silt/silt">Chain source</a></footer>
     <noscript>Enable JavaScript to explore Silt.</noscript>
   </main>
 </body>

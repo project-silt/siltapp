@@ -2,6 +2,8 @@
 
 Siltapp brings the Silt block explorer, account lookup, subnet directory and Alpha Market into one browser tab. The explorer shows the latest mined block during PoW and the separately reported finalized height.
 
+Open **Accounts** to browse addresses with spendable SILT at the displayed block, or select an address to see its balance and activity. The appearance control supports Light, Dark and System.
+
 In **Search the network**, enter a block number, a transaction or block hash, a public Silt address, or a subnet from the loaded directory. Open a block to see its mining payout and account transaction receipts. Select the payout account to see how much SILT it has mined, how much awaits maturity and the block at which its next reward unlocks. **Accounts** also accepts a 32-byte hex account ID. Filter activity to **Transactions** to find transfers among frequent mining rewards. A receipt links to its block, signer and transfer participants.
 
 Balances come from the observer at the displayed block. Account activity covers the canonical blocks the history service has indexed. Compare **History through** with the observer height when looking for a recent transaction. During proof of work a different branch can replace a mined block. The original block link keeps its hash and can show an orphaned inclusion. The current account history excludes it. Use **Refresh history** to start at the latest indexed block.
@@ -54,6 +56,6 @@ The website deploys as one static site. Its live block, balance and history view
 
 ## Acknowledgments
 
-Taostats inspired the way blocks, accounts and subnets link together. StellarX inspired the progression from a simple trade to an order-book terminal. Siltapp reads Silt’s native funded order books. [Taostats](https://taostats.io/) · [StellarX](https://www.stellarx.com/) · [Silt Alpha Market guide](https://project-silt.github.io/docs/alpha-markets.html)
+Taostats inspired the way blocks, accounts and subnets link together. StellarX inspired the progression from a simple trade to an order-book terminal. Siltapp reads Silt’s native funded order books. [Taostats](https://taostats.io/) · [StellarX](https://www.stellarx.com/) · [Silt Alpha Market guide](https://siltnetwork.org/docs/alpha-markets.html)
 
 Run the local tests with `node --test *.test.mjs`. GitHub Pages and loopback provide the recorded preview by default. The mainnet observer accepts browser reads from `https://siltapp.io`.
