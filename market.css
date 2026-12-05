@@ -238,3 +238,14 @@
 @media (max-width: 24rem) {
   #directory .catalog-pair .asset-mark { display: none }
 }
+
+.market-directory.subnet-directory { grid-template-columns: minmax(0,1fr) }
+.subnet-list { list-style: none; margin: 0; padding: 0 1.2rem }
+.subnet-list li { border-top: 1px solid var(--line); padding: 1rem 0 }
+.subnet-list a { display: flex; align-items: center; gap: .8rem; color: var(--text); flex-wrap: wrap }
+.subnet-list small { margin-left: auto; color: var(--accent) }
+.recording-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap: 1rem; margin-top: 1rem }
+.recording-grid .replay-feature, .quiet-recording { padding: clamp(1.25rem,3vw,2.5rem); border-radius: .75rem }
+.recording-grid .contour-art { opacity: .2 }
+.recording-grid p { max-width: 40ch; line-height: 1.5; margin: .7rem 0 1.3rem }
+.quiet-recording .instrument-label { display: block; color: var(--sub); margin-bottom: .35rem }

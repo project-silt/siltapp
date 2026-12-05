@@ -247,16 +247,24 @@
     <div class="market-directory" id="directory-layout" hidden>
     <section class="panel directory" id="directory" aria-labelledby="subnets-title">
       <div class="panel-heading"><h2 id="subnets-title">Subnet markets</h2><label class="search-field"><span class="sr-only">Search markets by ticker or subnet ID</span><input id="market-search" type="search" placeholder="Search ticker or SN" autocomplete="off"></label></div>
-      <div class="market-table-wrap"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Price <small>SILT</small></th><th scope="col">You can buy</th><th scope="col">You can sell</th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
+      <ul id="registered-subnets" class="subnet-list" hidden></ul>
+      <div class="market-table-wrap" id="market-table"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Price <small>SILT</small></th><th scope="col">You can buy</th><th scope="col">You can sell</th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
       <div class="directory-footer"><p id="market-count" role="status"></p><button type="button" id="more-markets" hidden>Load more subnets</button><div id="pages" hidden><button id="prev-page" type="button">Previous</button><button id="next-page" type="button">Next</button></div></div>
     </section>
     <aside class="market-rail" aria-label="Market information">
       <section class="price-guide panel"><h2>How to read the price</h2><p>Price is halfway between the highest buy offer and lowest sell offer for one subnet token. A dash means one or both sides have no visible offers. Your quote depends on the orders that fill your quantity.</p>
         <details><summary>What’s available to trade?</summary><p><strong>You can buy</strong> shows how many tokens sellers are offering. <strong>You can sell</strong> shows how many tokens buyers have offered to purchase. Your wallet balance also limits your order. A ≥ means there are at least that many tokens on that side of the market.</p></details>
       </section>
-      <section class="replay-feature" id="rehearsal-entry" data-localnet-only hidden><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">Subnet recording · SN1</span><h2>Stocktensor</h2><p>In a separate test run, a miner forecast NVIDIA’s stock price. See how a validator scored it and how Silt paid out STOCK.</p><a href="#subnets/recorded/SN1">Explore the recording <span aria-hidden="true">→</span></a></div></section>
+
     </aside></div>
     <section data-page="subnets" hidden>
+    <section id="subnet-recordings" hidden aria-label="Recorded subnets">
+      <h2>Subnet recordings</h2>
+      <div class="recording-grid">
+        <article class="replay-feature"><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">SN1 · STOCK</span><h2>Stocktensor</h2><p>Follow a miner’s NVIDIA forecast through validator grading to the payout in test STOCK.</p><a href="#subnets/recorded/SN1">Explore the walkthrough →</a></div></article>
+        <article class="panel quiet-recording"><span class="instrument-label">SN2 · QUIET</span><h2>Inactive subnet</h2><p>Inspect a registered subnet that recorded no participant payouts in the same test run.</p><a class="inline-action" href="#subnets/recorded/SN2">Inspect QUIET →</a></article>
+      </div>
+    </section>
     <section id="subnet-detail" hidden aria-live="polite">
       <div class="subnet-tools"><a href="#subnets" id="back-subnets" class="inline-action">← Subnet directory</a><button class="compact" id="refresh-subnet" type="button" hidden>Refresh subnet</button></div>
       <div id="subnet-content"></div>

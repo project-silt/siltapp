@@ -83,7 +83,7 @@ function tokenMark(symbol) {
 
 function renderDirectory() {
   const trading = routeParts().page === "trade";
-  set("subnets-title", trading ? "Choose a trading pair" : "Subnet markets");
+  set("subnets-title", trading ? "Choose a trading pair" : "Registered subnets");
   const markets = state.snapshot?.markets ?? [];
   const query = byId("market-search").value.trim().toUpperCase().replace(/\s+/g, "");
   const matches = markets.filter(market =>
@@ -93,11 +93,22 @@ function renderDirectory() {
   state.page = Math.min(state.page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
   const rows = document.createDocumentFragment();
   for (const market of matches.slice(state.page * pageSize, (state.page + 1) * pageSize)) {
+    if (!trading) {
+      const item = element("li");
+      const link = element("a");
+      link.href = "#subnets/" + (market.netuid == null ? (/^SN[0-9]+$/.test(market.symbol) ? "ticker/" : "") + market.symbol : "SN" + market.netuid);
+      link.append(tokenMark(market.symbol), element("strong", market.symbol));
+      if (market.netuid != null) link.append(element("span", "SN" + market.netuid));
+      link.append(element("small", "View subnet →"));
+      item.append(link);
+      rows.append(item);
+      continue;
+    }
     const row = element("tr");
     const open = element("a");
     open.className = "catalog-pair";
-    open.href = trading ? "#trade/" + market.symbol : "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
-    open.setAttribute("aria-label", trading ? "Preview a swap for " + market.symbol : "View " + market.symbol + " subnet");
+    open.href = "#trade/" + market.symbol;
+    open.setAttribute("aria-label", "Preview a swap for " + market.symbol);
     const name = element("span");
     name.append(element("strong", market.symbol), element("small", market.netuid == null ? "/ SILT" : "/ SILT · SN" + market.netuid));
     open.append(tokenMark(market.symbol), name);
@@ -106,15 +117,19 @@ function renderDirectory() {
     price.className = "catalog-price";
     const buy = element("td", availableToTrade(market, "buy"));
     const sell = element("td", availableToTrade(market, "sell"));
-    const trade = element("a", trading && state.source === "demo" ? "Preview swap →" : "Trade →");
+    const trade = element("a", state.source === "demo" ? "Preview swap →" : "Trade →");
     trade.className = "trade-pair";
     trade.href = "#trade/" + market.symbol;
-    trade.setAttribute("aria-label", trading && state.source === "demo" ? "Preview " + market.symbol + " swap" : "Trade " + market.symbol + " against SILT");
+    trade.setAttribute("aria-label", state.source === "demo" ? "Preview " + market.symbol + " swap" : "Trade " + market.symbol + " against SILT");
     const action = element("td"); action.append(trade);
     row.append(pair, price, buy, sell, action);
     rows.append(row);
   }
-  if (!matches.length) {
+  if (!trading && !matches.length) {
+    const message = !state.snapshot ? (loadError || "Loading subnets…") : markets.length ? "No matching subnets. Try another ticker or subnet ID." : state.snapshot.phase === "pow" ? "Subnet registration opens after the first finalized proof-of-stake block." : "No subnets in this snapshot.";
+    rows.append(element("li", message));
+  }
+  if (trading && !matches.length) {
     const row = element("tr");
     const cell = element("td"); cell.colSpan = 5; cell.className = "catalog-empty";
     const title = !state.snapshot ? (loadError ? "Market data unavailable" : "Loading markets…") : !markets.length ? "No listed markets" : "No matching markets";
@@ -127,9 +142,9 @@ function renderDirectory() {
     }
     row.append(cell); rows.append(row);
   }
-  byId("market-list").replaceChildren(rows);
+  byId(trading ? "market-list" : "registered-subnets").replaceChildren(rows);
   const start = state.page * pageSize;
-  set("market-count", state.source === "live" && state.snapshot?.nextSubnetCursor != null ? "Showing " + matches.length + " matches in " + markets.length + " loaded subnets." : matches.length ? (start + 1) + "–" + Math.min(matches.length, start + pageSize) + " of " + matches.length + " markets" : "");
+  set("market-count", state.source === "live" && state.snapshot?.nextSubnetCursor != null ? "Showing " + matches.length + " matches in " + markets.length + " loaded subnets." : matches.length ? (start + 1) + "–" + Math.min(matches.length, start + pageSize) + " of " + matches.length + (trading ? " markets" : " subnets") : "");
   byId("pages").hidden = matches.length <= pageSize;
   byId("prev-page").disabled = state.page === 0;
   byId("next-page").disabled = start + pageSize >= matches.length;
@@ -830,16 +845,21 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   byId("back-markets").hidden = page !== "trade" || !value;
   const subnet = page === "subnets";
   const recorded = site.localnet && subnet && value === "recorded";
-  byId("block-search").hidden = recorded || page === "localnet";
+  const recordings = site.localnet && requestedSource === "demo" && subnet && !value;
+  byId("block-search").hidden = recorded || recordings || page === "localnet";
   if (searchForm.hidden) searchGuide.hidden = true;
   else if (!searchGuide.hidden && document.activeElement === searchInput) showSearchGuide();
-  byId("source-status").hidden = recorded;
+  byId("source-status").hidden = recorded || recordings;
   byId("restore-recording").hidden = requestedSource !== "file";
   if (site.localnet) set("localnet-source-label", requestedSource === "file" && !recorded && page !== "localnet"
     ? "Imported snapshot · Preview only" : "Recorded tests · Test tokens");
   const tradeList = page === "trade" && !value && !!state.snapshot?.markets.length;
-  byId("directory-layout").hidden = !(tradeList || (subnet && !value));
-  byId("rehearsal-entry").hidden = !site.localnet || !subnet || !!value;
+  byId("directory-layout").hidden = !(tradeList || (subnet && !value && !recordings));
+  byId("subnet-recordings").hidden = !recordings;
+  byId("directory-layout").classList.toggle("subnet-directory", subnet);
+  byId("registered-subnets").hidden = !subnet;
+  byId("market-table").hidden = subnet;
+  document.querySelector(".market-rail").hidden = subnet;
   if (!byId("directory-layout").hidden) renderDirectory();
   byId("subnet-detail").hidden = !subnet || !value;
   byId("refresh-subnet").hidden = !subnet || !value || recorded || requestedSource !== "live";
@@ -1252,7 +1272,7 @@ function configureSite() {
 
 function independentDemoPage() {
   const {page, value} = routeParts();
-  return site.localnet && (page === "localnet" || (page === "subnets" && value === "recorded"));
+  return site.localnet && (page === "localnet" || (page === "subnets" && (value === "recorded" || (!value && requestedSource === "demo"))));
 }
 
 let startedSnapshot = false;
