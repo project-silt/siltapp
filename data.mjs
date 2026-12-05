@@ -30,6 +30,15 @@ export function midPrice(market) {
   return String(wholeGrains / UNIT) + '.' + String(wholeGrains % UNIT).padStart(9, '0') + '5';
 }
 
+export function availableToTrade(market, side) {
+  const buy = side === 'buy';
+  const levels = buy ? market.asks : market.bids;
+  const complete = buy ? market.askComplete : market.bidComplete;
+  if (!complete && !levels.length) return 'Unknown';
+  const total = levels.reduce((sum, level) => sum + grains(level.quantity), 0n);
+  return (complete ? '' : '≥') + formatGrains(total) + ' ' + market.symbol;
+}
+
 function unsigned(value, max = U64_MAX) {
   return typeof value === 'string' && /^(0|[1-9]\d{0,19})$/.test(value) && BigInt(value) <= max;
 }

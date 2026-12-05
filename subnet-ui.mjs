@@ -1,4 +1,4 @@
-import {formatGrains, midPrice} from "./data.mjs";
+import {formatGrains, midPrice, availableToTrade} from "./data.mjs";
 import {receivingAddress} from "./vendor/address.mjs";
 
 const HASH = /^0x[0-9a-f]{64}$/i;
@@ -155,15 +155,86 @@ function recordedRedemption(rec) {
   return p;
 }
 
+function stockWalkthrough(rec) {
+  const guide = panel("Follow the recording");
+  guide.classList.add("stock-walkthrough");
+  const steps = el("fieldset", null, "stock-steps");
+  steps.append(el("legend", "Recording step", "sr-only"));
+  const content = el("div", null, "stock-step-content");
+  const titles = ["Forecast", "Grade", "Payout"];
+  const inputs = titles.map((title, i) => {
+    const label = el("label");
+    const input = el("input");
+    input.type = "radio";
+    input.name = "stock-recording-step";
+    input.checked = i === 0;
+    input.addEventListener("change", () => showStep(i));
+    label.append(input, el("span", String(i+1), "stock-step-number"), title);
+    steps.append(label);
+    return input;
+  });
+  const periods = {"1h":"1 hour", "1d":"1 day", "1w":"1 week"};
+  const tasks = rec.upstream.bundle.tasks;
+  const horizon = el("select");
+  horizon.id = "stock-forecast-horizon";
+  for (const key of Object.keys(periods)) {
+    const task = tasks.find(t => t.horizon === key);
+    if (!task) continue;
+    const option = el("option", periods[key]);
+    option.value = key;
+    horizon.append(option);
+  }
+  const horizonLabel = el("label", "Forecast horizon", "stock-horizon");
+  horizonLabel.htmlFor = horizon.id;
+  horizonLabel.append(horizon);
+  const metrics = el("div");
+  function showForecast(graded) {
+    const task = tasks.find(t => t.horizon === horizon.value);
+    const price = task.responses.find(r => r.miner === rec.upstream.miner_hotkey).forecast.point;
+    const values = graded ? [
+      ["Miner’s forecast", "$"+price], ["Test feed after "+periods[task.horizon], "$"+task.realised.answer],
+      ["Validator’s score", task.scores[rec.upstream.miner_hotkey]]
+    ] : [["Price at submission", "$"+task.reference.answer], ["Miner’s forecast", "$"+price]];
+    metrics.replaceChildren(facts(values));
+  }
+  horizon.addEventListener("change", () => showForecast(inputs[1].checked));
+  function showStep(i) {
+    content.replaceChildren();
+    if (i === 2) {
+      const payout = rec.payout, unit = rec.ticker;
+      content.append(el("h3", "Who earned the subnet tokens?"),
+        el("p", "At block "+height(payout.height)+", Silt issued "+quantity(payout.issued,unit)+" for the scoring period. The validator shared its dividend with the staker who backed it."),
+        facts([["Miner’s stake",quantity(payout.minerAward,unit)],["Validator and staker",quantity(payout.grossValidatorDividend,unit)],["Owner’s free balance",quantity(payout.ownerAward,unit)]]));
+      return;
+    }
+    const graded = i === 1;
+    content.append(el("h3", graded ? "How did the validator grade it?" : "What did the miner predict?"),
+      el("p", graded ? "The validator compared each forecast with the later test-feed price and scored it off-chain. It gave this test’s only miner the full weight in Silt block "+height(rec.receipts.grade.height)+"."
+        : "The miner signed price forecasts for NVIDIA (NVDA). Choose a horizon to see the starting price and the miner’s prediction for that time."),
+      horizonLabel, metrics);
+    showForecast(graded);
+    const next = el("button", graded ? "See the payout →" : "See the grade →", "stock-next");
+    next.type = "button";
+    next.addEventListener("click", () => { inputs[i+1].click(); inputs[i+1].focus({preventScroll:true}); });
+    content.append(next);
+  }
+  guide.append(steps,content);
+  showStep(0);
+  return guide;
+}
+
 function recordedPage(rec, netuid, offline) {
   if (!HASH.test(rec.genesis) || !SYMBOL.test(rec.ticker) || !Array.isArray(rec.upstream?.bundle?.tasks)) throw new Error("Invalid Stocktensor rehearsal record.");
   if (rec.quietSubnet && "SN"+rec.quietSubnet.netuid===netuid) return quietPage(rec);
   if ("SN"+rec.netuid!==netuid) return absent("This subnet does not appear in the recorded work cycle.");
   const rows = recordedRewards(rec);
   const f = document.createDocumentFragment();
-  f.append(hero("Stocktensor","Localnet " + netuid + " · " + rec.ticker + " / SILT",
-    [["Work","Price forecasts"],["Grading",rec.policy?.mode ?? "On-chain weights"],["Funded book",rec.payout.bids === 0 && rec.payout.asks === 0 ? "Empty" : rec.payout.bids+" bids · "+rec.payout.asks+" asks"]]));
-  f.append(recordWork(rec),recordPayout(rec,rows),recordedRedemption(rec));
+  const header = el("header", null, "subnet-hero stock-intro");
+  header.append(el("span","Recorded localnet · "+netuid+" · "+rec.ticker,"subnet-label"), el("h2","Stocktensor"),
+    el("p","Stocktensor miners forecast stock prices. In this local test, a validator grades NVIDIA forecasts using a simulated price feed, then Silt pays out STOCK, the subnet’s test token."));
+  f.append(header, stockWalkthrough(rec));
+  const record = el("details", null, "panel stock-full-record");
+  record.append(el("summary", "Inspect the full recording and receipts"), recordWork(rec), recordPayout(rec,rows), recordedRedemption(rec));
   const p = panel("Registration and evidence");
   const config=rec.policy;
   if(config) p.append(facts([["Grading",config.mode],["Epoch length",config.tempo+" blocks"],
@@ -178,7 +249,7 @@ function recordedPage(rec, netuid, offline) {
   if (rec.preGrade) p.append(details("Before the first grade",facts([["Finalized block",height(rec.preGrade.height)],
     ["Registered participants",String(rec.preGrade.memberCount)],["Published weight rows",String(rec.preGrade.gradedRows)],["Funded orders",rec.preGrade.bids+" bids · "+rec.preGrade.asks+" asks"],["Block hash",rec.preGrade.hash]])));
   if(rec.quietSubnet) p.append(el("p","Also in this rehearsal"),link("SN"+rec.quietSubnet.netuid+" · "+rec.quietSubnet.ticker+" (inactive subnet)","#subnets/recorded/SN"+rec.quietSubnet.netuid));
-  f.append(p);return f;
+  record.append(p);f.append(record);return f;
 }
 function quietPage(rec) {
   const q=rec.quietSubnet;
@@ -199,7 +270,7 @@ function marketPanel(m, live) {
   const p=panel("Alpha market");
   if (!m.bids.length && !m.asks.length) p.append(el("p","The order book is empty. There are no funded bids or asks at this block."));
   const price = midPrice(m);
-  p.append(facts([["Pair",m.symbol+" / SILT"],["Mid-price",price === null ? "—" : price+" SILT"],["Lot size",quantity(m.lotGrains,m.symbol)]]));
+  p.append(facts([["Pair",m.symbol+" / SILT"],["Price",price === null ? "—" : price+" SILT"],["Available to buy",availableToTrade(m,"buy")],["Available to sell",availableToTrade(m,"sell")],["Lot size",quantity(m.lotGrains,m.symbol)]]));
   if (live) p.append(link("Open market ↗","#trade/"+m.symbol));
   return p;
 }

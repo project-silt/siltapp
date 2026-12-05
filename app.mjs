@@ -1,4 +1,4 @@
-import {validateSnapshot, grains, formatGrains, midPrice, quote, executionLimit, passiveOrder} from "./data.mjs";
+import {validateSnapshot, grains, formatGrains, midPrice, availableToTrade, quote, executionLimit, passiveOrder} from "./data.mjs";
 
 import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
@@ -87,6 +87,8 @@ function twoSided(market) {
 
 let quotedOnly = false;
 function renderDirectory() {
+  const trading = routeParts().page === "trade";
+  set("subnets-title", trading ? "Choose a trading pair" : "Subnet markets");
   const markets = state.snapshot?.markets ?? [];
   const quoted = markets.filter(twoSided);
   const query = byId("market-search").value.trim().toUpperCase().replace(/\s+/g, "");
@@ -104,25 +106,32 @@ function renderDirectory() {
     const row = element("tr");
     const open = element("a");
     open.className = "catalog-pair";
-    open.href = "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
-    open.setAttribute("aria-label", "View " + market.symbol + " subnet");
+    open.href = trading ? "#trade/" + market.symbol : "#subnets/" + (market.netuid == null ? market.symbol : "SN" + market.netuid);
+    open.setAttribute("aria-label", trading ? "Preview a swap for " + market.symbol : "View " + market.symbol + " subnet");
     const name = element("span");
     name.append(element("strong", market.symbol), element("small", market.netuid == null ? "/ SILT" : "/ SILT · SN" + market.netuid));
     open.append(tokenMark(market.symbol), name);
     const pair = element("td"); pair.append(open);
     const price = element("td", midPrice(market) ?? "—");
     price.className = "catalog-price";
-    const trade = element("a", "Trade →");
+    const available = element("td");
+    const quantities = element("dl");
+    quantities.className = "catalog-quantities";
+    for (const side of ["buy", "sell"]) {
+      quantities.append(element("dt", side === "buy" ? "Buy" : "Sell"), element("dd", availableToTrade(market, side)));
+    }
+    available.append(quantities);
+    const trade = element("a", trading && state.source === "demo" ? "Preview swap →" : "Trade →");
     trade.className = "trade-pair";
-    trade.href = "#trade/" + market.symbol + "/terminal";
-    trade.setAttribute("aria-label", "Trade " + market.symbol + " against SILT");
+    trade.href = "#trade/" + market.symbol;
+    trade.setAttribute("aria-label", trading && state.source === "demo" ? "Preview " + market.symbol + " swap" : "Trade " + market.symbol + " against SILT");
     const action = element("td"); action.append(trade);
-    row.append(pair, price, action);
+    row.append(pair, price, available, action);
     rows.append(row);
   }
   if (!matches.length) {
     const row = element("tr");
-    const cell = element("td"); cell.colSpan = 3; cell.className = "catalog-empty";
+    const cell = element("td"); cell.colSpan = 4; cell.className = "catalog-empty";
     const title = !state.snapshot ? (loadError ? "Market data unavailable" : "Loading markets…") : !markets.length ? "No listed markets" : "No matching markets";
     cell.append(element("strong", title));
     if (state.snapshot) {
@@ -158,7 +167,7 @@ function renderQuote() {
   byId("guard-row").hidden = true;
   set("buy", advanced ? "Bid" : "Buy"); set("sell", advanced ? "Ask" : "Sell");
   set("quote-title", advanced ? "Limit order" : "Swap");
-  set("swap-label", buy ? "You pay · estimated" : "You receive · estimated");
+  set("swap-label", buy ? "Estimated cost before fee" : "Estimated proceeds before fee");
   set("swap-value", "—");
   set("quantity-label", advanced ? "Order quantity" : buy ? "You buy" : "You sell");
   set("matched-label", advanced ? "Funds reserved" : "Quantity covered");
@@ -216,7 +225,7 @@ function renderNearBook() {
   const side = buy ? "asks" : "bids";
   const levels = market[side];
   set("liquidity-title", buy ? "Available to buy" : "Available to sell");
-  set("liquidity-note", "Choose a cumulative quantity to preview " + (buy ? "a purchase" : "a sale") + " through that price.");
+  set("liquidity-note", (buy ? "These are sell offers." : "These are buy offers.") + " Select a quantity to quote the orders through that price.");
   const rows = document.createDocumentFragment();
   let cumulative = 0n;
   for (const level of levels.slice(0, 5)) {
@@ -376,7 +385,11 @@ function availableMarket(symbol) {
 }
 function selectMarket(symbol) {
   const market = availableMarket(symbol);
+  if (market && state.market?.symbol !== market.symbol) {
+    state.side = !market.asks.length && market.bids.length ? "sell" : "buy";
+  }
   state.market = market || null;
+  resetTradeLesson();
   byId("workspace").hidden = !market;
   if (!market) return;
   byId("limit").value = "";
@@ -385,6 +398,8 @@ function selectMarket(symbol) {
   const price = midPrice(market);
   set("pair-price", price ?? "—");
   set("pair-price-unit", price === null ? "Needs bids and asks" : "SILT per " + market.symbol);
+  set("pair-buy-quantity", availableToTrade(market, "buy"));
+  set("pair-sell-quantity", availableToTrade(market, "sell"));
   byId("quantity").value = "";
   set("market-base", market.symbol);
   byId("pair-subnet").hidden = market.netuid == null;
@@ -413,7 +428,7 @@ function renderTerminal() {
 
 const embedded = byId("embedded-silt-snapshot");
 const site = resolveSite(new URL(location.href), document.documentElement.dataset);
-const pages = {localnet: "Silt Localnet", explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Alpha Market"};
+const pages = {localnet: "Silt Localnet", explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Trade"};
 const historyView = createHistoryView();
 const showSubnet = createSubnetView({readSubnet,readPosition:readSubnetPosition});
 const blockHash = /^0x[\da-f]{64}$/i;
@@ -723,7 +738,7 @@ function showFundedBlock() {
   const at = element("a", "#" + fundedView.height.toLocaleString("en-US"));
   at.href = "#explorer/" + fundedView.hash;
   at.className = "history-link";
-  byId("funded-status").replaceChildren(fundedRanking.rows.length ? "At block " : "No accounts with spendable SILT at block ",
+  byId("funded-status").replaceChildren(fundedRanking.rows.length ? "At block " : "No accounts with a positive free balance at block ",
     at, isProvisional(fundedView) ? " · provisional" : " · finalized");
 }
 
@@ -733,7 +748,7 @@ async function showFundedAccounts(force = false) {
   const read = new AbortController();
   fundedRead = read;
   byId("refresh-funded").disabled = true;
-  set("funded-status", "Ranking spendable balances at block #" + view.height.toLocaleString("en-US") + "…");
+  set("funded-status", "Ranking free balances at block #" + view.height.toLocaleString("en-US") + "…");
   try {
     const ranking = await readRankedAccounts(view, read.signal);
     if (read.signal.aborted) return;
@@ -821,23 +836,26 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   const overview = page === "explorer" && !value;
   byId("overview").hidden = byId("chain-dashboard").hidden = !overview;
   byId("back-overview").hidden = section !== "explorer" || overview;
-  const title = page === "explorer" && value ? "Block" : page === "search" ? "Search results" : pages[page];
+  const title = page === "explorer" && value ? "Block" : page === "search" ? "Search results" :
+    page === "trade" && requestedSource === "demo" ? "Trading simulation" : pages[page];
   set("page-title", title);
   document.querySelector(".page-heading").hidden = page === "localnet";
   document.title = page === "localnet" ? "Silt Localnet · Recorded tests" : title + (site.localnet ? " · Silt Localnet" : " · Siltapp");
-  byId("pair-control").hidden = page !== "trade" || !state.snapshot?.markets.length;
+  byId("pair-control").hidden = page !== "trade" || !value || !state.snapshot?.markets.length;
+  byId("back-markets").hidden = page !== "trade" || !value;
   const subnet = page === "subnets";
   const recorded = site.localnet && subnet && value === "recorded";
   byId("block-search").hidden = recorded || page === "localnet";
   if (searchForm.hidden) searchGuide.hidden = true;
   else if (!searchGuide.hidden && document.activeElement === searchInput) showSearchGuide();
   byId("source-status").hidden = recorded;
-  byId("back-subnets").href = recorded ? "#localnet" : "#subnets";
-  set("back-subnets", recorded ? "← All demos" : "← Subnet directory");
   byId("restore-recording").hidden = requestedSource !== "file";
   if (site.localnet) set("localnet-source-label", requestedSource === "file" && !recorded && page !== "localnet"
     ? "Imported snapshot · Preview only" : "Recorded tests · Test tokens");
-  byId("directory-layout").hidden = subnet && !!value;
+  const tradeList = page === "trade" && !value && !!state.snapshot?.markets.length;
+  byId("directory-layout").hidden = !(tradeList || (subnet && !value));
+  byId("rehearsal-entry").hidden = !site.localnet || !subnet || !!value;
+  if (!byId("directory-layout").hidden) renderDirectory();
   byId("subnet-detail").hidden = !subnet || !value;
   byId("refresh-subnet").hidden = !subnet || !value || recorded || requestedSource !== "live";
   byId("error").hidden = !loadError || recorded || page === "localnet";
@@ -846,9 +864,8 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   if (page === "trade" && state.snapshot) {
     const mode = inclusion === "terminal" ? "advanced" : "simple";
     if (state.mode !== mode) changeMode(mode);
-    const requested = value || state.market?.symbol || state.snapshot.markets[0]?.symbol;
-    if (state.market?.symbol !== requested) selectMarket(requested);
-    byId("empty-market").hidden = !!state.market;
+    if ((state.market?.symbol ?? "") !== value) selectMarket(value);
+    byId("empty-market").hidden = !!state.market || tradeList;
     renderTerminal();
     set("empty-title", state.snapshot.markets.length || value ? "Market unavailable" : "No listed markets yet");
     set("empty-reason", state.snapshot.markets.length ? "Choose an available trading pair." : state.snapshot.phase === "pow" ?
@@ -862,6 +879,10 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     set("empty-title", loadError ? "Market data unavailable" : "Loading markets…");
     set("empty-reason", loadError || "Reading the available trading pairs.");
   }
+  const showLesson = page === "trade" && !!value && state.source === "demo" && state.mode === "simple" &&
+    state.market?.asks.length >= 2 && state.market.bids.length >= 1;
+  byId("trade-walkthrough").hidden = !showLesson;
+  if (!showLesson && byId("trade-walkthrough").open) resetTradeLesson();
   if (overview && state.source === "live" && requestedSource === "live" && state.snapshot) void loadExplorerBlocks(state.snapshot);
   if (updateLookup) {
     lookupId++;
@@ -939,7 +960,8 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     selector.disabled = !snapshot.markets.length;
     if (selector.disabled) selector.append(element("option", "No markets"));
     renderIdentity(); renderExplorer(); renderDirectory();
-    const symbol = snapshot.markets.find(m => m.symbol === previous)?.symbol ?? (source === "demo" ? snapshot.markets.find(m => m.symbol === "VEC")?.symbol : null) ?? snapshot.markets[0]?.symbol;
+    const route = routeParts();
+    const symbol = route.page === "trade" ? route.value : "";
     selectMarket(symbol);
     if (previous === symbol && symbol) {
       byId("quantity").value = quantity;
@@ -969,6 +991,7 @@ function navigateTradingMode(mode) {
   const hash = "#trade/" + state.market.symbol + (mode === "advanced" ? "/terminal" : "");
   if (location.hash !== hash) history.pushState(null, "", hash);
   changeMode(mode);
+  renderRoute(false);
 }
 
 function changeMode(mode) {
@@ -978,6 +1001,46 @@ function changeMode(mode) {
   set("bridge-status", "");
   renderQuote(); renderTerminal();
 }
+
+let lessonStep = 0;
+function resetTradeLesson() {
+  lessonStep = 0;
+  byId("trade-walkthrough").open = false;
+  set("trade-lesson", "Preview a small buy, buy across two prices, then see what sellers receive for the same quantity. Each example fills in the swap form using recorded orders.");
+  set("trade-lesson-next", "Preview a small buy");
+}
+
+byId("trade-lesson-next").addEventListener("click", () => {
+  const market = state.market;
+  if (!market || state.source !== "demo" || state.mode !== "simple") return;
+  if (lessonStep === 3) {
+    resetTradeLesson();
+    byId("trade-walkthrough").querySelector("summary").focus();
+    return;
+  }
+  lessonStep++;
+  const first = market.asks[0], second = market.asks[1];
+  const quantity = lessonStep === 1 ? first.quantity : formatGrains(grains(first.quantity) + grains(second.quantity));
+  const side = lessonStep === 3 ? "sell" : "buy";
+  state.side = side;
+  byId("quantity").value = quantity;
+  renderNearBook();
+  renderQuote();
+  const total = byId("swap-value").textContent;
+  const unit = " " + market.symbol;
+  const explanation = lessonStep === 1 ? "The lowest sell offer covers all " + quantity + unit + " at " + first.price + " SILT per token."
+    : lessonStep === 2 ? "The first seller offers " + first.quantity + unit + ". The next " + second.quantity + unit + " cost " + second.price + " SILT each."
+    : "Selling the same " + quantity + unit + " uses the buyers’ prices.";
+  const amount = total === "—" ? " The recorded orders cannot fill this quantity." :
+    (side === "buy" ? " The cost is " : " The proceeds are ") + total + " SILT before the network fee.";
+  set("trade-lesson", "Step " + lessonStep + " of 3. " + explanation + amount);
+  set("trade-lesson-next", ["", "Try a larger buy", "Compare a sale", "Finish walkthrough"][lessonStep]);
+});
+
+byId("workspace").addEventListener("input", resetTradeLesson);
+byId("workspace").addEventListener("click", event => {
+  if (event.target.closest("button") && byId("trade-walkthrough").open) resetTradeLesson();
+});
 
 for (const side of ["buy", "sell"]) byId(side).addEventListener("click", () => {
   state.side = side;
@@ -1195,7 +1258,6 @@ function configureSite() {
   if (site.localnet) {
     byId("site-brand").href = "#localnet";
     byId("site-brand").setAttribute("aria-label", "Silt Localnet home");
-    byId("nav-subnets").href = "#subnets/recorded/SN1";
     byId("block-input").placeholder = "Search a saved block or market…";
     document.querySelector('label[for="block-input"]').textContent = "Saved block or market";
     set("search-instructions", "Search a block or subnet from this recording. Use the down arrow to choose a lookup.");

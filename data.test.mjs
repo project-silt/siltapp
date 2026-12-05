@@ -2,10 +2,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {formatGrains, grains, midPrice, quote, validateSnapshot, executionLimit, passiveOrder} from './data.mjs';
+import {formatGrains, grains, midPrice, availableToTrade, quote, validateSnapshot, executionLimit, passiveOrder} from './data.mjs';
 
 const sample = JSON.parse(readFileSync(new URL('./snapshot.json', import.meta.url)));
 const vector = sample.markets.find(row => row.symbol === 'VEC');
+
+test('market availability sums token quantities on the opposite side and identifies partial books', () => {
+  const book = {...vector, bids: [{quantity:'9007199.254740993'}, {quantity:'0.000000001'}], askComplete:false};
+  assert.equal(availableToTrade(book, 'sell'), '9007199.254740994 VEC');
+  assert.equal(availableToTrade(book, 'buy'), '≥0.006 VEC');
+  assert.equal(availableToTrade({...book, asks: []}, 'buy'), 'Unknown');
+  assert.equal(availableToTrade({...book, bids: []}, 'sell'), '0 VEC');
+});
 
 test('mid-price uses both best funded levels and preserves half-grain precision', () => {
   assert.equal(midPrice(vector), '1');

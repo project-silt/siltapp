@@ -1,5 +1,5 @@
 /* Market surfaces share one price scale and one set of bid and ask colors. */
-[data-page="trade"], [data-page="subnets"] {
+[data-page="trade"], [data-page="subnets"], .market-directory {
   --desk: light-dark(#e6ede6, #14211b);
   --desk-line: light-dark(#c8d5cd, #344740);
   --bid: light-dark(#007059, #6ce0b8);
@@ -94,6 +94,11 @@
 .market-stats dt { color: #c2d1ca; font-size: .61rem }
 .market-stats dd { font: 620 1.3rem/1.4 var(--mono); margin-top: .17rem; overflow-wrap: anywhere }
 .market-stats dd small { color: #c2d1ca; font: .75rem var(--sans) }
+.market-back { display: inline-block; margin-bottom: .85rem }
+.trade-walkthrough { margin: 0 0 .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); padding: .7rem 1rem }
+.trade-walkthrough summary, .price-guide summary { color: var(--accent); cursor: pointer; font-weight: 600; font-size: .85rem }
+.walkthrough-example { display: flex; align-items: center; gap: .8rem 1.4rem; flex-wrap: wrap; margin-top: .6rem }
+.walkthrough-example p { flex: 1 1 22rem; color: var(--sub); font-size: .88rem; line-height: 1.5 }
 #workspace .panel:not(.market-header), .market-directory .panel { border-color: var(--desk-line); border-radius: .42rem }
 #workspace .quote { grid-area: quote; background: var(--surface); min-width: 0 }
 #workspace .liquidity { grid-area: liquidity; padding: 1.25rem; }
@@ -163,10 +168,13 @@
 .catalog-tabs button span { font: .7rem var(--mono); background: var(--second); padding: .14rem .35rem; border-radius: .3rem; margin-left: .16rem }
 .market-table-wrap { overflow-x: auto }
 #directory th, #directory td { width: auto; }
-#directory th:first-child { width: 35% }#directory th:last-child { width: 12% }
+#directory th:first-child { width: 28% }
 #directory th { background: var(--second); padding: .67rem .7rem; border-block: 1px solid var(--desk-line); font-size: .64rem }
 #directory td { padding: .72rem .7rem; font-size: .86rem }
 #directory .catalog-price { font-weight: 650; overflow-wrap: anywhere }
+.catalog-quantities { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: .14rem .5rem; text-align: left }
+.catalog-quantities dt { font: .75rem var(--sans); color: var(--sub) }
+.catalog-quantities dd { text-align: right; overflow-wrap: anywhere; margin: 0; font: .77rem var(--mono) }
 #directory th:first-child, #directory td:first-child { padding-left: 1.2rem }
 #directory th:last-child, #directory td:last-child { padding-right: 1.2rem }
 #directory tr:has(.catalog-pair):hover { background: var(--second) }
@@ -186,6 +194,7 @@
 .price-guide { padding: 1.15rem }
 .price-guide h2 { font-size: 1.04rem }
 .price-guide p { margin: .55rem 0 0; color: var(--sub); font: .84rem/1.55 var(--sans) }
+.price-guide details { margin-top: .8rem; padding-top: .7rem; border-top: 1px solid var(--line) }
 .replay-feature { border-radius: .43rem; padding: 5rem 1.15rem 1.2rem }
 .replay-feature .contour-art { top: -4.4rem; right: -23%; width: 122%; height: 12rem; opacity: .8; mask-image: linear-gradient(black 50%, transparent 100%) }
 .replay-copy h2 { font-size: 1.85rem; letter-spacing: -.05em }
@@ -224,7 +233,12 @@
   #directory h2 { font-size: 1.13rem }
   #directory .search-field input { width: 8.2rem }
   .catalog-tabs { padding-inline: .75rem }
-  #directory th:first-child { width: 34% }#directory th:last-child { width: 20% }
+  #directory th:first-child { width: auto }
+  #directory td .trade-pair { white-space: normal }
+  .catalog-quantities { grid-template-columns: 1fr; gap: .08rem; justify-items: end }
+  .catalog-quantities dt:last-of-type { margin-top: .2rem }
+  .market-stats dd { font-size: .98rem }
+  .market-stats > div { min-width: 0; padding: 0 .5rem }
   #directory :is(td,th), #directory :is(td,th):first-child, #directory :is(td,th):last-child { padding-inline: .4rem }
   #directory .catalog-pair { gap: .35rem }.catalog-pair .asset-mark { width: 1.65rem; height: 1.65rem; font-size: .9rem }
   #workspace[data-mode="advanced"] .book-sides { grid-template-columns: 1fr }

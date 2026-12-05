@@ -95,14 +95,14 @@
       <div class="demo-examples">
         <article class="panel demo-card" aria-labelledby="demo-market-title">
           <div class="demo-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h17m-5-5 5 5-5 5M21 17H4m5 5-5-5 5-5"/></svg></div>
-          <div class="demo-card-copy"><h2 id="demo-market-title">Trading simulation</h2><p>Preview a swap or a limit order against the VEC and SCI order books saved at block 120.</p></div>
-          <div class="demo-card-actions"><a href="#trade/VEC/terminal" data-recording-link>VEC terminal <span aria-hidden="true">→</span></a><a href="#trade/SCI/terminal" data-recording-link>SCI terminal <span aria-hidden="true">→</span></a></div>
+          <div class="demo-card-copy"><h2 id="demo-market-title">Trading simulation</h2><p>Choose a test token and see how much SILT you would pay or receive using orders saved at block 120.</p></div>
+          <div class="demo-card-actions"><a href="#trade" data-recording-link>Explore test markets <span aria-hidden="true">→</span></a></div>
           <a class="demo-source-link" href="#explorer" data-recording-link>Explore the saved block <span aria-hidden="true">→</span></a>
         </article>
         <article class="panel demo-card" aria-labelledby="demo-subnet-title">
           <div class="demo-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.5 7.4 6.3 15.6m7.2-8.2 4.2 8.2m-10.2 2.4h9"/></svg></div>
-          <div class="demo-card-copy"><h2 id="demo-subnet-title">Stocktensor subnet</h2><p>Inspect a miner’s forecasts, the validator’s grades and the test-token payouts for subnet SN1.</p></div>
-          <div class="demo-card-actions"><a href="#subnets/recorded/SN1" data-recording-link>Open subnet recording <span aria-hidden="true">→</span></a></div>
+          <div class="demo-card-copy"><h2 id="demo-subnet-title">Stocktensor subnet</h2><p>Stocktensor rewards miners for forecasting stock prices. Follow a forecast for NVIDIA shares from the miner’s prediction to a payout in test STOCK tokens.</p></div>
+          <div class="demo-card-actions"><a href="#subnets/recorded/SN1" data-recording-link>Explore the forecast walkthrough <span aria-hidden="true">→</span></a></div>
         </article>
       </div>
     </section>
@@ -159,12 +159,12 @@
             <div class="panel-heading"><h2 id="funded-title">Balance rankings</h2><button type="button" id="refresh-funded" class="compact">Refresh</button></div>
             <dl class="holder-summary" id="funded-summary" hidden>
               <div><dt>Funded accounts</dt><dd id="holders-total">—</dd></div>
-              <div><dt>Total spendable balance</dt><dd><span id="holders-spendable">—</span> <small>SILT</small></dd></div>
+              <div><dt>Total free balance</dt><dd><span id="holders-spendable">—</span> <small>SILT</small></dd></div>
             </dl>
           </div>
           <p class="index-note" id="funded-status" role="status"></p>
           <table id="funded-table" hidden>
-            <thead><tr><th class="holder-rank" scope="col">Rank</th><th class="holder-address" scope="col">Account</th><th class="holder-balance" scope="col" aria-sort="descending"><button id="balance-sort" type="button">Spendable SILT <span aria-hidden="true" id="balance-direction">↓</span></button></th><th class="holder-share" scope="col">Share of spendable SILT</th></tr></thead><tbody id="funded-list"></tbody>
+            <thead><tr><th class="holder-rank" scope="col">Rank</th><th class="holder-address" scope="col">Account</th><th class="holder-balance" scope="col" aria-sort="descending"><button id="balance-sort" type="button">Free balance (SILT) <span aria-hidden="true" id="balance-direction">↓</span></button></th><th class="holder-share" scope="col">Share of total free balance</th></tr></thead><tbody id="funded-list"></tbody>
           </table>
           <p class="index-note" id="funded-copy-status" role="status" hidden></p>
           <div class="directory-footer" id="funded-pages" hidden>
@@ -187,17 +187,22 @@
       <section class="panel detail-panel history-panel" id="transaction-detail"><h2>Transaction receipt</h2><p class="index-note" role="status"></p><div class="history-content"></div></section>
     </section>
     <section data-page="trade" hidden>
+    <a class="inline-action market-back" id="back-markets" href="#trade" hidden>← All trading pairs</a>
     <div class="market-landing" id="empty-market" hidden>
       <div class="landing-copy"><div class="instrument-label">SILT / ALPHA</div><h2 id="empty-title">Loading markets…</h2><p id="empty-reason"></p><div class="landing-actions"><a class="landing-primary" href="#subnets">Subnet directory <span aria-hidden="true">→</span></a><a id="market-demo-link" data-mainnet-only data-localnet-link href="https://localnet.siltapp.io/#localnet">Visit localnet demos <span aria-hidden="true">↗</span></a></div></div>
       <svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg>
     </div>
+    <details class="trade-walkthrough" id="trade-walkthrough" hidden>
+      <summary>Try a guided trade</summary>
+      <div class="walkthrough-example"><p id="trade-lesson" aria-live="polite"></p><button class="compact" id="trade-lesson-next" type="button">Preview a small buy</button></div>
+    </details>
     <div class="workspace" id="workspace" data-mode="simple" hidden>
       <header class="market-header panel">
         <div class="market-pair-row">
           <div class="pair-signature"><span class="asset-mark" id="pair-mark" aria-hidden="true"></span><div><span class="market-asset" id="market-base"></span><span class="market-counter"> / SILT</span><a class="pair-denomination" id="pair-subnet" hidden></a></div></div>
           <div class="metrics-toggle" role="group" aria-label="Trading view"><button type="button" id="simple" aria-pressed="true">Swap</button><button type="button" id="advanced" aria-pressed="false">Terminal</button></div>
         </div>
-        <dl class="market-stats"><div><dt>Mid-price</dt><dd><span id="pair-price">—</span> <small id="pair-price-unit"></small></dd></div></dl>
+        <dl class="market-stats"><div><dt>Price</dt><dd><span id="pair-price">—</span> <small id="pair-price-unit"></small></dd></div><div><dt>Available to buy</dt><dd id="pair-buy-quantity">—</dd></div><div><dt>Available to sell</dt><dd id="pair-sell-quantity">—</dd></div></dl>
       </header>
       <section class="panel liquidity" aria-labelledby="liquidity-title">
         <div class="panel-heading"><h2 id="liquidity-title">Buy offers</h2></div>
@@ -222,7 +227,7 @@
         <div class="side-toggle" role="group" aria-label="Preview side"><button type="button" id="buy" aria-pressed="true">Buy</button><button type="button" id="sell" aria-pressed="false">Sell</button></div>
         <div class="amount-box"><label for="quantity" id="quantity-label" class="quantity-label">Quantity</label>
         <div class="quantity-field"><input id="quantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="48" aria-describedby="lot-size quote-detail"><strong class="asset-chip" id="quantity-unit"></strong></div></div>
-        <div class="swap-output"><span id="swap-label">Estimated cost</span><div><output for="quantity" id="swap-value">—</output><strong class="asset-chip native-chip">SILT</strong></div></div>
+        <div class="swap-output"><span id="swap-label">Estimated cost before fee</span><div><output for="quantity" id="swap-value">—</output><strong class="asset-chip native-chip">SILT</strong></div></div>
         <p class="lot" id="lot-size"></p>
         <label id="limit-label" class="quantity-label" for="limit">Limit price</label><div class="quantity-field" id="limit-field"><input id="limit" inputmode="decimal" type="text" maxlength="48" autocomplete="off" placeholder="0" aria-describedby="quote-detail"><strong>SILT</strong></div>
         <dl class="estimate" id="estimate"><div><dt id="matched-label">Available to buy</dt><dd id="matched">—</dd></div><div id="guard-row" hidden><dt id="guard-label"></dt><dd id="guard"></dd></div><div><dt>Network fee</dt><dd id="fee">—</dd></div><div class="value"><dt id="value-label">Purchase value</dt><dd id="value">—</dd></div></dl>
@@ -239,18 +244,20 @@
       </section>
     </div>
     </section>
-    <section data-page="subnets" hidden>
-    <div class="market-directory" id="directory-layout">
+    <div class="market-directory" id="directory-layout" hidden>
     <section class="panel directory" id="directory" aria-labelledby="subnets-title">
       <div class="panel-heading"><h2 id="subnets-title">Subnet markets</h2><label class="search-field"><span class="sr-only">Search markets by ticker or subnet ID</span><input id="market-search" type="search" placeholder="Search ticker or SN" autocomplete="off"></label></div>
-      <div class="catalog-tabs" role="group" aria-label="Filter subnet markets"><button id="all-markets" type="button" aria-pressed="true">All markets <span id="all-count">—</span></button><button id="quoted-markets" type="button" aria-pressed="false">Two-sided <span id="quoted-count">—</span></button></div>
-      <div class="market-table-wrap"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Mid-price <small>SILT</small></th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
+      <div class="catalog-tabs" role="group" aria-label="Filter subnet markets"><button id="all-markets" type="button" aria-pressed="true">All pairs <span id="all-count">—</span></button><button id="quoted-markets" type="button" aria-pressed="false">With buyers and sellers <span id="quoted-count">—</span></button></div>
+      <div class="market-table-wrap"><table><thead><tr><th scope="col">Pair / subnet</th><th scope="col">Price <small>SILT</small></th><th scope="col">Available quantity</th><th scope="col"><span class="sr-only">Open trading pair</span></th></tr></thead><tbody id="market-list"></tbody></table></div>
       <div class="directory-footer"><p id="market-count" role="status"></p><button type="button" id="more-markets" hidden>Load more subnets</button><div id="pages" hidden><button id="prev-page" type="button">Previous</button><button id="next-page" type="button">Next</button></div></div>
     </section>
     <aside class="market-rail" aria-label="Market information">
-      <section class="price-guide panel"><h2>How to read the price</h2><p>The mid-price is halfway between the highest funded bid and lowest funded ask for one subnet token. A dash means the book needs orders on both sides to show a price.</p></section>
-      <section class="replay-feature" id="rehearsal-entry" data-localnet-only hidden><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">Recorded localnet · SN1</span><h2>Stocktensor</h2><p>Follow a price forecast from submission through grading and payout.</p><a href="#subnets/recorded/SN1">View recording <span aria-hidden="true">↗</span></a></div></section>
+      <section class="price-guide panel"><h2>How to read the price</h2><p>Price is halfway between the highest buy offer and lowest sell offer for one subnet token. A dash means one or both sides have no visible offers. Your quote depends on the orders that fill your quantity.</p>
+        <details><summary>What’s available to trade?</summary><p><strong>Buy</strong> is how many tokens sellers are offering. <strong>Sell</strong> is how many tokens buyers have funded orders for. These quantities come from the order book. Your wallet balance also limits your order. A ≥ marks the amount visible in a partial book.</p></details>
+      </section>
+      <section class="replay-feature" id="rehearsal-entry" data-localnet-only hidden><svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg><div class="replay-copy"><span class="instrument-label">Subnet recording · SN1</span><h2>Stocktensor</h2><p>In a separate test run, a miner forecast NVIDIA’s stock price. See how a validator scored it and how Silt paid out STOCK.</p><a href="#subnets/recorded/SN1">Explore the recording <span aria-hidden="true">→</span></a></div></section>
     </aside></div>
+    <section data-page="subnets" hidden>
     <section id="subnet-detail" hidden aria-live="polite">
       <div class="subnet-tools"><a href="#subnets" id="back-subnets" class="inline-action">← Subnet directory</a><button class="compact" id="refresh-subnet" type="button" hidden>Refresh subnet</button></div>
       <div id="subnet-content"></div>
