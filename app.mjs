@@ -1320,6 +1320,13 @@ document.querySelector(".skip").addEventListener("click", event => {
   byId("content").focus({preventScroll: true});
   byId("content").scrollIntoView({behavior: "auto", block: "start"});
 });
+// Keep links and controls out of keyboard navigation while a disclosure animates closed.
+document.addEventListener("toggle", ({target}) => {
+  if (target instanceof HTMLDetailsElement) {
+    const body = target.querySelector(":scope > .disclosure-body");
+    if (body) body.inert = !target.open;
+  }
+}, true);
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 let routeEntrance;
 window.addEventListener("hashchange", () => {

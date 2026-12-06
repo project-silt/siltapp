@@ -981,11 +981,18 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
     details::details-content {
       display: grid;
       grid-template-rows: 0fr;
+      /* Let the grid finish collapsing before WebKit hides the native contents. */
+      content-visibility: visible;
+      visibility: hidden;
       opacity: 0;
-      transition: grid-template-rows 270ms var(--ease-settle), opacity 170ms ease,
-                  content-visibility 270ms allow-discrete;
+      transition: grid-template-rows 270ms var(--ease-settle), opacity 170ms ease, visibility 0s 270ms;
     }
-    details[open]::details-content { grid-template-rows: 1fr; opacity: 1 }
+    details[open]::details-content {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      opacity: 1;
+      transition-delay: 0s;
+    }
     details > .disclosure-body { min-height: 0; overflow: clip; overflow-clip-margin: 3px }
   }
 
