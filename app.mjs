@@ -64,6 +64,9 @@ function renderIdentity() {
   if (snapshot.evidenceUrl && snapshot.evidenceUrl.startsWith(evidenceBase)) {
     const link = element("a", "View source record");
     link.href = snapshot.evidenceUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.setAttribute("aria-description", "Opens in a new tab");
     proof.append(link);
   }
 }
