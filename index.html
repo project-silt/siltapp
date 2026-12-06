@@ -150,11 +150,11 @@
           <h2 id="ledger-title">SILT issuance</h2><div id="ledger"></div>
           <section class="handoff-progress" data-mainnet-only hidden aria-labelledby="handoff-title">
             <h3 id="handoff-title">Planned switch to SCP</h3>
-            <p>SILT’s planned mainnet upgrade makes block 400,000 the final mined block. Block 400,001 and every block after it require the Stellar Consensus Protocol (SCP), regardless of validator count.</p>
-            <div id="mining-progress-row" hidden><label for="mining-progress">Final mining block under the plan <strong>#400,000</strong></label><progress id="mining-progress" max="400000"></progress></div>
+            <p>Starting at block 400,001, Silt plans to use a consensus mechanism based on the Stellar Consensus Protocol (SCP).</p>
+            <div id="mining-progress-row" hidden><label for="mining-progress">Handoff after block <strong>#400,000</strong></label><progress id="mining-progress" max="400000"></progress></div>
             <details><summary>How validators and rewards work</summary>
-              <p>A single validator can finalize blocks if the network is configured to trust it alone. If too few trusted validators can sign, the chain waits until a quorum returns. Mining stays off.</p>
-              <p>Anyone can permanently bond 10 SILT per account to participate. Bonded accounts that sign valid participation receipts on time share the full reward for that block equally. The initial reward is 0.25 SILT per block. Trust determines whose agreement finalizes a block.</p>
+              <p>Each validator chooses whose agreement it needs to confirm a block.</p>
+              <p>To earn rewards, run a node and permanently bond 10 SILT per account. Accounts that submit a valid signature on time split the full block reward equally. The initial reward is 0.25 SILT per block.</p>
               <a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html">Consensus and reward schedule</a>
             </details>
           </section>
