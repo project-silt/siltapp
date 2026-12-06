@@ -124,7 +124,7 @@ function renderDirectory() {
     rows.append(row);
   }
   if (!trading && !matches.length) {
-    const message = !state.snapshot ? (loadError || "Loading subnets…") : markets.length ? "No matching subnets. Try another ticker or subnet ID." : state.snapshot.phase === "pow" ? "Subnet registration is closed during mining." : "No subnets in this snapshot.";
+    const message = !state.snapshot ? (loadError || "Loading subnets…") : markets.length ? "No matching subnets. Try another ticker or subnet ID." : state.snapshot.phase === "pow" ? "Subnet registration isn’t live yet." : "No subnets in this snapshot.";
     rows.append(element("li", message));
   }
   if (trading && !matches.length) {
@@ -134,7 +134,7 @@ function renderDirectory() {
     cell.append(element("strong", title));
     if (state.snapshot) {
       const detail = markets.length ? "Try another ticker or subnet ID." : state.snapshot.phase === "pow"
-        ? "Subnet registration is closed during mining." : "This snapshot contains no registered markets.";
+        ? "Subnet registration isn’t live yet." : "This snapshot contains no registered markets.";
       cell.append(element("p", detail));
 
     }
@@ -887,7 +887,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     renderTerminal();
     set("empty-title", state.snapshot.markets.length || value ? "Market unavailable" : "No listed markets yet");
     set("empty-reason", state.snapshot.markets.length ? "Choose an available trading pair." : state.snapshot.phase === "pow" ?
-      "Subnet registration is closed during mining." : "There are no registered markets in this view.");
+      "Subnet registration isn’t live yet." : "There are no registered markets in this view.");
     if (!state.market && value && state.source === "live" && state.snapshot.phase==="npos" && /^[A-Z][A-Z0-9]{1,11}$/.test(value)) {
       set("empty-reason","Reading the funded order book…");void fetchTradePair(value,state.snapshot);
     }

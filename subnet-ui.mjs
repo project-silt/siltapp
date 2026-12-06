@@ -364,7 +364,7 @@ export function createSubnetView({readSubnet,readPosition}) {
       } else if (!view) {
         body=el("p","Waiting for a network snapshot…","index-note");
       } else if (source==="live") {
-        if (view.phase==="pow") body=absent("Subnet registration is closed during mining.");
+        if (view.phase==="pow") body=absent("Subnet registration isn’t live yet.");
         else {
           content.append(el("p","Reading subnet state at "+height(view.height)+"…","index-note"));
           const s=await readSubnet(value,view,byTicker);
