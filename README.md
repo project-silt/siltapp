@@ -16,7 +16,7 @@ Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout addr
 
 ## Planned mainnet consensus upgrade
 
-Mining runs through block 400,000 under the proposed mainnet upgrade. Starting at block 400,001, Silt validators would finalize blocks using a consensus mechanism based on the Stellar Consensus Protocol (SCP). The cutoff applies regardless of validator count. One configured validator can finalize alone if it is the entire quorum. When a quorum is unavailable, the chain waits and mining stays off.
+Mining runs through block 400,000 under the proposed mainnet upgrade. The proposed Silt Consensus Protocol would start at block 400,001. It uses the Stellar Consensus Protocol (SCP) for agreement on blocks and Silt’s own rules for participation rewards. The cutoff applies regardless of validator count. One configured validator can finalize alone if it is the entire quorum. When a quorum is unavailable, the chain waits and mining stays off.
 
 Anyone can permanently bond 10 SILT per account. Accounts with timely, valid signatures for a block share its full reward equally, starting at 0.25 SILT per block. The trust configuration determines which validators can finalize blocks together. The explorer’s live consensus indicator reports the phase observed on-chain. [Consensus and reward schedule](https://siltnetwork.org/docs/tokenomics.html)
 
