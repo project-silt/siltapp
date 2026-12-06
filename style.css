@@ -1006,3 +1006,16 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
     @keyframes hero-scroll { from { translate: 0 0 } to { translate: 0 1.7rem } }
   }
 }
+
+/* Fade the previous palette over the fully painted new one. */
+::view-transition { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) { animation-duration: 420ms; }
+  ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: fade-previous-theme 420ms cubic-bezier(.42, 0, .24, 1) both;
+  }
+}
+@keyframes fade-previous-theme { from { opacity: 1; } to { opacity: 0; } }
