@@ -810,6 +810,23 @@ byId("refresh-funded").addEventListener("click", async () => {
   }
 });
 
+const navigation = document.querySelector(".navigation");
+function positionCurrentTab() {
+  const tab = navigation.querySelector("[aria-current]");
+  if (!tab) {
+    navigation.removeAttribute("data-positioned");
+    return;
+  }
+  navigation.style.setProperty("--tab-left", tab.offsetLeft + "px");
+  navigation.style.setProperty("--tab-top", tab.offsetTop + "px");
+  navigation.style.setProperty("--tab-width", tab.offsetWidth + "px");
+  navigation.style.setProperty("--tab-height", tab.offsetHeight + "px");
+  navigation.setAttribute("data-positioned", "");
+}
+const navSize = new ResizeObserver(positionCurrentTab);
+navSize.observe(navigation);
+for (const link of navigation.querySelectorAll("a")) navSize.observe(link);
+
 function renderRoute(updateLookup = true, refreshOverview = false) {
   const {page, value, inclusion} = routeParts();
   const section = page === "search" ? "explorer" : page;
@@ -818,6 +835,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     if (link.hash.split("/")[0] === "#" + (page === "transaction" ? "explorer" : section)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  positionCurrentTab();
   byId("funded-accounts").hidden = page !== "accounts" || !!value;
   byId("account-balances").hidden = page !== "accounts" || !value;
   byId("back-accounts").hidden = page !== "accounts" || !value;
@@ -842,7 +860,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   const recorded = site.localnet && subnet && value === "recorded";
   const recordings = site.localnet && requestedSource === "demo" && subnet && !value;
   byId("block-search").hidden = recorded || recordings || page === "localnet";
-  if (searchForm.hidden) searchGuide.hidden = true;
+  if (searchForm.hidden) setSearchGuideOpen(false);
   else if (!searchGuide.hidden && document.activeElement === searchInput) showSearchGuide();
   byId("source-status").hidden = recorded || recordings;
   byId("restore-recording").hidden = requestedSource !== "file";
@@ -1136,6 +1154,12 @@ const searchInput = byId("block-input");
 const searchGuide = byId("search-guide");
 const searchChoices = byId("search-choices");
 
+function setSearchGuideOpen(open) {
+  // Remove closing suggestions from keyboard and pointer navigation immediately.
+  searchGuide.inert = !open;
+  searchGuide.hidden = !open;
+}
+
 function showSearchGuide() {
   const live = requestedSource === "live";
   const snapshot = state.snapshot;
@@ -1171,22 +1195,22 @@ function showSearchGuide() {
     if (!live && markets.length) rows.push(["Saved subnet", markets.slice(0, 2).map(m => m.symbol).join(" or ")]);
     examples.replaceChildren(...rows.flatMap(([label, detail]) => [element("dt", label), element("dd", detail)]));
   }
-  searchGuide.hidden = false;
+  setSearchGuideOpen(true);
 }
 
 searchInput.addEventListener("focus", showSearchGuide);
 searchInput.addEventListener("click", showSearchGuide);
 searchForm.addEventListener("focusout", event => {
-  if (!searchForm.contains(event.relatedTarget)) searchGuide.hidden = true;
+  if (!searchForm.contains(event.relatedTarget)) setSearchGuideOpen(false);
 });
 document.addEventListener("pointerdown", event => {
-  if (!searchForm.contains(event.target)) searchGuide.hidden = true;
+  if (!searchForm.contains(event.target)) setSearchGuideOpen(false);
 });
 searchForm.addEventListener("keydown", event => {
   if (event.key === "Escape" && !searchGuide.hidden) {
     event.preventDefault();
     searchInput.focus();
-    searchGuide.hidden = true;
+    setSearchGuideOpen(false);
     return;
   }
   if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
@@ -1204,7 +1228,7 @@ searchChoices.addEventListener("click", event => {
   const link = event.target.closest("a");
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   if (location.hash === link.hash) byId("content").focus({preventScroll:true});
-  searchGuide.hidden = true;
+  setSearchGuideOpen(false);
 });
 
 for (const type of ["block","account"]) byId(type + "-search").addEventListener("submit", e => {
@@ -1214,7 +1238,7 @@ for (const type of ["block","account"]) byId(type + "-search").addEventListener(
     const target = type === "block" ? searchTarget(value, state.snapshot?.markets ?? [], requestedSource === "live", state.snapshot) :
       "#accounts/" + receivingAddress("0x" + accountId(value));
     if (type === "block") {
-      searchGuide.hidden = true;
+      setSearchGuideOpen(false);
       byId("block-input").removeAttribute("aria-invalid");
       byId("global-search-error").hidden = true;
     }
@@ -1222,7 +1246,7 @@ for (const type of ["block","account"]) byId(type + "-search").addEventListener(
     else location.hash = target;
   } catch (error) {
     if (type === "block") {
-      searchGuide.hidden = true;
+      setSearchGuideOpen(false);
       byId("block-input").setAttribute("aria-invalid", "true");
       set("global-search-error", error.message);
       byId("global-search-error").hidden = false;
@@ -1294,15 +1318,25 @@ if (site.localnet && embedded && !location.hash && offlineEntry && /^SN[1-9][0-9
 document.querySelector(".skip").addEventListener("click", event => {
   event.preventDefault();
   byId("content").focus({preventScroll: true});
-  byId("content").scrollIntoView({behavior: "instant", block: "start"});
+  byId("content").scrollIntoView({behavior: "auto", block: "start"});
 });
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+let routeEntrance;
 window.addEventListener("hashchange", () => {
-  searchGuide.hidden = true;
+  setSearchGuideOpen(false);
   byId("global-search-error").hidden = true;
   byId("block-input").removeAttribute("aria-invalid");
   openRoute();
-  byId("content").focus({preventScroll: true});
-  window.scrollTo({top: 0, left: 0, behavior: "instant"});
+  const content = byId("content");
+  content.focus({preventScroll: true});
+  routeEntrance?.cancel();
+  if (!motionPreference.matches) {
+    routeEntrance = content.animate(
+      [{opacity: 0.68, transform: "translateY(7px)"}, {opacity: 1, transform: "none"}],
+      {duration: 260, easing: "cubic-bezier(.22, 1, .36, 1)"}
+    );
+  }
+  window.scrollTo({top: 0, left: 0, behavior: "auto"});
 });
 new ResizeObserver(() => renderChart()).observe(byId("chart"));
 openRoute();

@@ -16,8 +16,10 @@ function link(text, href) {
   e.href = href;
   return e;
 }
-function details(label, body) {
+function details(label, ...children) {
   const e = el("details", null, "subnet-details");
+  const body = el("div", null, "disclosure-body");
+  body.append(...children);
   e.append(el("summary", label), body);
   return e;
 }
@@ -233,8 +235,6 @@ function recordedPage(rec, netuid, offline) {
   header.append(el("span","Recorded localnet · "+netuid+" · "+rec.ticker,"subnet-label"), el("h2","Stocktensor"),
     el("p","Stocktensor miners forecast stock prices. In this local test, a validator grades NVIDIA forecasts using a simulated price feed, then Silt pays out STOCK, the subnet’s test token."));
   f.append(header, stockWalkthrough(rec));
-  const record = el("details", null, "panel stock-full-record");
-  record.append(el("summary", "Inspect the full recording and receipts"), recordWork(rec), recordPayout(rec,rows), recordedRedemption(rec));
   const p = panel("Registration and evidence");
   const config=rec.policy;
   if(config) p.append(facts([["Grading",config.mode],["Epoch length",config.tempo+" blocks"],
@@ -249,7 +249,10 @@ function recordedPage(rec, netuid, offline) {
   if (rec.preGrade) p.append(details("Before the first grade",facts([["Finalized block",height(rec.preGrade.height)],
     ["Registered participants",String(rec.preGrade.memberCount)],["Published weight rows",String(rec.preGrade.gradedRows)],["Funded orders",rec.preGrade.bids+" bids · "+rec.preGrade.asks+" asks"],["Block hash",rec.preGrade.hash]])));
   if(rec.quietSubnet) p.append(el("p","Also in this rehearsal"),link("SN"+rec.quietSubnet.netuid+" · "+rec.quietSubnet.ticker+" (inactive subnet)","#subnets/recorded/SN"+rec.quietSubnet.netuid));
-  record.append(p);f.append(record);return f;
+  const record = details("Inspect the full recording and receipts", recordWork(rec), recordPayout(rec,rows), recordedRedemption(rec), p);
+  record.className = "panel stock-full-record";
+  f.append(record);
+  return f;
 }
 function quietPage(rec) {
   const q=rec.quietSubnet;

@@ -221,7 +221,7 @@ footer{padding:1.4rem .1rem 2.6rem;display:flex;align-items:center;gap:1.4rem;fo
 .stock-full-record { margin-top: 1rem }
 .stock-full-record > summary { padding: 1rem 1.4rem; font-weight: 600; color: var(--accent); cursor: pointer }
 .stock-full-record > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .5rem }
-.stock-full-record > .subnet-panel { margin: 0; border: 0; border-top: 1px solid var(--quiet-line); border-radius: 0; box-shadow: none }
+.stock-full-record > .disclosure-body > .subnet-panel { margin: 0; border: 0; border-top: 1px solid var(--quiet-line); border-radius: 0; box-shadow: none }
 @media (min-width: 56rem) {
   .stock-walkthrough { display: grid; grid-template-columns: minmax(11rem, .43fr) minmax(0,1.57fr); grid-template-rows: auto 1fr; column-gap: 1.8rem }
   .stock-walkthrough h2 { grid-area: 1 / 1; align-self: start }
@@ -381,11 +381,11 @@ footer{padding:1.4rem .1rem 2.6rem;display:flex;align-items:center;gap:1.4rem;fo
   padding: 0.95rem 1.25rem;
   cursor: pointer;
 }
-.network details[open] {
-  padding: 0 1.25rem 1.2rem;
+.network .disclosure-body > * {
+  margin-inline: 1.25rem;
 }
-.network details[open] summary {
-  margin: 0 -1.25rem 0.55rem;
+.network .disclosure-body > :last-child {
+  margin-bottom: 1.2rem;
 }
 .network .source-actions {
   justify-content: flex-end;
@@ -431,6 +431,8 @@ html:not([data-environment]) main > :not(noscript) { display: none }
 .brand span { font-weight: 450 }
 .brand:hover, .navigation a:hover { text-decoration: none }
 .navigation {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: .17rem;
@@ -893,4 +895,107 @@ html[data-environment="localnet"] .navigation a[aria-current] {
   .demo-card-icon { width: 2.1rem; height: 2.1rem }
   .demo-card-actions, .demo-source-link { grid-column: 1/-1 }
   .demo-card-actions a { padding: .52rem .58rem; gap: .4rem }
+}
+
+/* Keep the active route in the same place as its link at either navigation size. */
+.navigation[data-positioned]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: var(--tab-width);
+  height: var(--tab-height);
+  transform: translate(var(--tab-left), var(--tab-top));
+  border: 1px solid var(--demo-line, var(--line));
+  border-radius: .55rem;
+  background: var(--demo-wash, var(--mint));
+  box-shadow: inset 0 1px 0 var(--edge-light);
+  pointer-events: none;
+}
+html[data-environment] .navigation[data-positioned] a[aria-current] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+@media (width > 68rem) {
+  .bar { position: sticky; top: 0; z-index: 6 }
+  html { scroll-padding-top: 5.3rem }
+  html[data-environment="localnet"] { scroll-padding-top: 7.5rem }
+  @supports (backdrop-filter: blur(1px)) {
+    .bar { background: color-mix(in srgb, var(--surface) 91%, transparent); backdrop-filter: saturate(1.15) blur(14px) }
+  }
+}
+@media (width <= 68rem) {
+  @supports (backdrop-filter: blur(1px)) {
+    .navigation { background: color-mix(in srgb, var(--surface) 91%, transparent); backdrop-filter: saturate(1.15) blur(14px) }
+  }
+}
+
+details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .9rem;
+  list-style: none;
+}
+details > summary::-webkit-details-marker { display: none }
+details > summary::after {
+  content: "";
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  margin-inline: .2rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+details[open] > summary::after { transform: rotate(225deg) translate(-1px, -1px) }
+details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .2rem }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-settle: cubic-bezier(.22, 1, .36, 1) }
+
+  .navigation[data-positioned]::before {
+    transition: transform 300ms var(--ease-settle), width 300ms var(--ease-settle), height 300ms var(--ease-settle);
+  }
+  .navigation a, .search-guide a, .theme-option svg, .metrics-toggle button, .side-toggle button {
+    transition: color 150ms, background-color 150ms;
+  }
+  .demo-card-actions a span, .landing-actions a span { display: inline-block; transition: transform 180ms var(--ease-settle) }
+  @media (hover: hover) {
+    :is(.demo-card-actions, .landing-actions) a:hover span { transform: translateX(.18rem) }
+  }
+
+  .search-guide {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transform-origin: top center;
+    transition: opacity 150ms ease, transform 210ms var(--ease-settle), display 210ms allow-discrete;
+  }
+  .search-guide[hidden] { opacity: 0; transform: translateY(-5px) scale(.99); pointer-events: none }
+  @starting-style { .search-guide:not([hidden]) { opacity: 0; transform: translateY(-6px) scale(.985) } }
+
+  details > summary::after { transition: transform 230ms var(--ease-settle) }
+  @supports (transition-behavior: allow-discrete) and selector(details::details-content) {
+    details::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 270ms var(--ease-settle), opacity 170ms ease,
+                  content-visibility 270ms allow-discrete;
+    }
+    details[open]::details-content { grid-template-rows: 1fr; opacity: 1 }
+    details > .disclosure-body { min-height: 0; overflow: clip; overflow-clip-margin: 3px }
+  }
+
+  @supports (animation-timeline: view()) {
+    :is(.block-hero, .demo-intro, .market-landing, .replay-feature) { view-timeline-name: --hero-scroll }
+    :is(.head-formation, .demo-terrain, .market-landing .contour-art, .replay-feature .contour-art) {
+      animation: hero-scroll linear both;
+      animation-timeline: --hero-scroll;
+      animation-range: exit 0% exit 100%;
+    }
+    @keyframes hero-scroll { from { translate: 0 0 } to { translate: 0 1.7rem } }
+  }
 }

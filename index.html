@@ -153,9 +153,11 @@
             <p>Starting at block 400,001, Silt plans to use a consensus mechanism based on the Stellar Consensus Protocol (SCP).</p>
             <div id="mining-progress-row" hidden><label for="mining-progress">Handoff after block <strong>#400,000</strong></label><progress id="mining-progress" max="400000"></progress></div>
             <details><summary>How validators and rewards work</summary>
+              <div class="disclosure-body">
               <p>Each validator chooses whose agreement it needs to confirm a block.</p>
               <p>To earn rewards, run a node and permanently bond 10 SILT per account. Accounts that submit a valid signature on time split the full block reward equally. The initial reward is 0.25 SILT per block.</p>
               <a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html">Consensus and reward schedule</a>
+              </div>
             </details>
           </section>
         </section>
@@ -204,7 +206,7 @@
     </div>
     <details class="trade-walkthrough" id="trade-walkthrough" hidden>
       <summary>Try a guided trade</summary>
-      <div class="walkthrough-example"><p id="trade-lesson" aria-live="polite"></p><button class="compact" id="trade-lesson-next" type="button">Preview a small buy</button></div>
+      <div class="disclosure-body"><div class="walkthrough-example"><p id="trade-lesson" aria-live="polite"></p><button class="compact" id="trade-lesson-next" type="button">Preview a small buy</button></div></div>
     </details>
     <div class="workspace" id="workspace" data-mode="simple" hidden>
       <header class="market-header panel">
@@ -281,9 +283,10 @@
     </section>
     <section data-page="explorer" class="panel network" id="network" aria-labelledby="network-title">
       <details><summary id="network-title">Data source</summary>
+      <div class="disclosure-body">
       <div class="source-actions" data-localnet-only hidden><button type="button" id="import">Open snapshot</button><button type="button" id="restore-recording" hidden>Restore localnet recording</button><input type="file" accept=".json,application/json" id="file" hidden></div>
       <dl class="identity" id="identity"></dl>
-      <p id="proof" class="proof"></p></details>
+      <p id="proof" class="proof"></p></div></details>
     </section>
     <footer><span>Siltapp</span><a data-localnet-link data-mainnet-only href="https://localnet.siltapp.io/#localnet">Localnet demos <span aria-hidden="true">↗</span></a><a href="https://github.com/project-silt/wallet/releases/latest">Silt Wallet</a><a data-mainnet-only href="https://siltnetwork.org/docs/siltcli.html">Mac CLI (Apple Silicon)</a><a href="https://siltnetwork.org/docs/alpha-markets.html">Alpha Market guide</a><a href="https://github.com/project-silt/silt">Chain source</a></footer>
     <noscript>Enable JavaScript to explore Silt.</noscript>
