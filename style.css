@@ -334,6 +334,10 @@ footer{padding:1.4rem .1rem 2.6rem;display:flex;align-items:center;gap:1.4rem;fo
   padding-top: 0.9rem;
   margin-top: 0.55rem;
 }
+.handoff-progress h3 { font-size: .94rem }
+.handoff-progress > p, .handoff-progress details p { margin: .45rem 0 }
+.handoff-progress summary { cursor: pointer; font-size: .83rem; font-weight: 550; color: var(--accent) }
+#mining-progress-row { margin-block: .75rem }
 .handoff-progress label {
   display: flex;
   justify-content: space-between;

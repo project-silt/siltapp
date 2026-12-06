@@ -1,6 +1,6 @@
 # Run an independent Silt archive observer
 
-Run the observer and its index on one persistent Linux machine. The observer verifies blocks from peers. The index reads the observer over loopback and stores public account and block history in SQLite. Once synchronized, these services can answer historical queries while the founding machine is offline. To see new blocks during PoW, at least one connected miner must keep producing them. After the handoff, block production requires an elected validator quorum.
+Run the observer and its index on one persistent Linux machine. The observer verifies blocks from peers. The index reads the observer over loopback and stores public account and block history in SQLite. Once synchronized, these services can answer historical queries while the founding machine is offline. To see new blocks during PoW, at least one connected miner must keep producing them. Under the planned SCP upgrade, block 400,000 ends mining permanently. From block 400,001, a configured quorum of trusted validators must be available to finalize blocks.
 
 ## Prepare the Linux host
 

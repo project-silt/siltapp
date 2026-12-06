@@ -124,7 +124,7 @@ function renderDirectory() {
     rows.append(row);
   }
   if (!trading && !matches.length) {
-    const message = !state.snapshot ? (loadError || "Loading subnets…") : markets.length ? "No matching subnets. Try another ticker or subnet ID." : state.snapshot.phase === "pow" ? "Subnet registration opens after the first finalized proof-of-stake block." : "No subnets in this snapshot.";
+    const message = !state.snapshot ? (loadError || "Loading subnets…") : markets.length ? "No matching subnets. Try another ticker or subnet ID." : state.snapshot.phase === "pow" ? "Subnet registration is closed during mining." : "No subnets in this snapshot.";
     rows.append(element("li", message));
   }
   if (trading && !matches.length) {
@@ -134,7 +134,7 @@ function renderDirectory() {
     cell.append(element("strong", title));
     if (state.snapshot) {
       const detail = markets.length ? "Try another ticker or subnet ID." : state.snapshot.phase === "pow"
-        ? "Subnet registration opens after the first finalized proof-of-stake block." : "This snapshot contains no registered markets.";
+        ? "Subnet registration is closed during mining." : "This snapshot contains no registered markets.";
       cell.append(element("p", detail));
 
     }
@@ -487,6 +487,11 @@ function blockLink(block) {
 function renderLedger(snapshot) {
   const ledger = byId("ledger");
   ledger.replaceChildren();
+  const meter = byId("mining-progress");
+  const showMiningProgress = state.source === "live" && snapshot.genesis === MAINNET_GENESIS &&
+    snapshot.phase === "pow" && snapshot.height <= meter.max;
+  byId("mining-progress-row").hidden = !showMiningProgress;
+  if (showMiningProgress) meter.value = snapshot.height;
   if (state.source !== "live") {
     set("ledger-title", "Snapshot coverage");
     const facts = element("dl");
@@ -511,19 +516,6 @@ function renderLedger(snapshot) {
     identityItem("Staking", groupedGrains(BigInt(snapshot.issuance.staking))),
     identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
   ledger.append(total, facts);
-  if (snapshot.phase === "pow" && snapshot.genesis === MAINNET_GENESIS) {
-    const note = element("div");
-    note.className = "handoff-progress";
-    const label = element("label", "Earliest end of mining");
-    label.htmlFor = "mining-progress";
-    label.append(element("strong", "#400,000"));
-    const meter = element("progress");
-    meter.id = "mining-progress";
-    meter.max = 400000;
-    meter.value = Math.min(snapshot.height, meter.max);
-    note.append(label, meter, element("p", "The handoff also requires four funded, elected validators."));
-    ledger.append(note);
-  }
 }
 
 function renderExplorer() {
@@ -877,7 +869,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     renderTerminal();
     set("empty-title", state.snapshot.markets.length || value ? "Market unavailable" : "No listed markets yet");
     set("empty-reason", state.snapshot.markets.length ? "Choose an available trading pair." : state.snapshot.phase === "pow" ?
-      "Subnet registration opens after the first finalized proof-of-stake block." : "There are no registered markets in this view.");
+      "Subnet registration is closed during mining." : "There are no registered markets in this view.");
     if (!state.market && value && state.source === "live" && state.snapshot.phase==="npos" && /^[A-Z][A-Z0-9]{1,11}$/.test(value)) {
       set("empty-reason","Reading the funded order book…");void fetchTradePair(value,state.snapshot);
     }
@@ -926,6 +918,7 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     byId("mining-finality-note").hidden = true;
     for (const key of ["blocks","identity","market-list","account-fields","block-fields","proof","bridge-status"]) set(key, "");
     set("ledger", "");
+    byId("mining-progress-row").hidden = true;
     byId("block-detail").hidden = byId("subnet-detail").hidden = true;
     byId("pair").replaceChildren(element("option", "Loading…"));
     byId("pair").disabled = true;

@@ -1,6 +1,6 @@
 # Siltapp
 
-**Mainnet explorer.** Follow live proof-of-work blocks, check mining rewards and look up SILT balances. The explorer reports mined and finalized heights separately. Public subnet registration opens after the first finalized staking block. [Explore mainnet](https://siltapp.io/#explorer)
+**Mainnet explorer.** Follow live proof-of-work blocks, check mining rewards and look up SILT balances. The explorer reports mined and finalized heights separately. Subnet registration is closed during mining. [Explore mainnet](https://siltapp.io/#explorer)
 
 **Localnet demos.** Follow Stocktensor’s forecast through its payout in test STOCK, or preview swaps against the recorded VEC and SCI order books. These are two separate test runs. [Stocktensor replay](https://localnet.siltapp.io/#subnets/recorded/SN1) · [Trading simulation](https://localnet.siltapp.io/#trade)
 
@@ -14,9 +14,15 @@ Balances come from the observer at the displayed block. Account activity covers 
 
 Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout address to see the miner’s history. [History API](history/README.md) · [Run the index](ops/HISTORY.md)
 
+## Planned mainnet consensus upgrade
+
+Mining runs through block 400,000 under the proposed mainnet upgrade. Block 400,001 and every later block require the Stellar Consensus Protocol (SCP), regardless of validator count. One configured validator can finalize alone if it is the entire quorum. When a quorum is unavailable, the chain waits and mining stays off.
+
+Anyone can permanently bond 10 SILT per account. Accounts with timely, valid signatures for a block share its full reward equally, starting at 0.25 SILT per block. The trust configuration determines which validators can finalize blocks together. The explorer’s live consensus indicator reports the phase observed on-chain. [Consensus and reward schedule](https://siltnetwork.org/docs/tokenomics.html)
+
 ## Follow a subnet
 
-Open **Subnets** on mainnet to browse registered subnet IDs and tickers. Localnet opens the Stocktensor and QUIET recordings. Open **Trade** to compare pairs, available quantities and reference prices. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Registration opens after Silt finalizes its first NPoS block. The [Stocktensor localnet replay](https://localnet.siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
+Open **Subnets** on mainnet to browse registered subnet IDs and tickers. Localnet opens the Stocktensor and QUIET recordings. Open **Trade** to compare pairs, available quantities and reference prices. A mainnet link such as `#subnets/SN1` identifies the subnet by number. Subnet registration is closed during mining. The [Stocktensor localnet replay](https://localnet.siltapp.io/#subnets/recorded/SN1) shows the forecasts, grades and payouts from a completed test on a separate chain. SN1 is its number on that test chain.
 
 The Stocktensor walkthrough lets you choose a forecast horizon, compare the signed NVIDIA forecast with the simulated price feed, and follow the on-chain payout. Open the full recording for the validator’s published weights and settlement receipts. Compare the miner’s position, the validator’s position and commission, the staker’s redeemable alpha, and the owner’s free balance at the settlement block and its parent. The page identifies the network and the block used for the amounts. A subnet can keep its underlying work off-chain. Its published grades and epoch payments remain distinct pieces of evidence.
 
