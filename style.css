@@ -568,8 +568,9 @@ footer { font-size: .8rem; flex-wrap: wrap }
 footer a { color: var(--sub) }
 .skip { z-index: 10 }
 @media (max-width: 68rem) {
-  body { padding-bottom: calc(4.4rem + env(safe-area-inset-bottom)) }
-  html { scroll-padding-bottom: calc(4.4rem + env(safe-area-inset-bottom)) }
+  /* --nav-height is the fixed tab bar's measured height (app.mjs), safe area included. */
+  body { padding-bottom: calc(var(--nav-height, calc(4.4rem + env(safe-area-inset-bottom))) + 1rem) }
+  html { scroll-padding-bottom: calc(var(--nav-height, calc(4.4rem + env(safe-area-inset-bottom))) + 1rem) }
   .navigation {
     position: fixed;
     z-index: 5;

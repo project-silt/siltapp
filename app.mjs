@@ -661,8 +661,9 @@ function renderLedger(snapshot) {
   else facts.append(identityItem("Issued", groupedGrains(issued)));
   if (staking) facts.append(identityItem("Staking", groupedGrains(staking)));
   facts.append(identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
-  const reward = element("p", snapshot.phase === "pow" ? "0.25 SILT per block. Supply cap 21 million; the reward halves every 42 million blocks." :
-    "Each hour’s block rewards and fees are split equally among the active seats.");
+  const reward = element("p", snapshot.phase === "pow"
+    ? "Miners earn 0.25 SILT per block until block 400,000, about 100,000 SILT in all, and then mining stops for good. New SILT resumes only under Silt v2, paid to seats instead of miners. If v2 isn’t live at block 400,001, no new SILT is issued until it is."
+    : "Each hour’s block rewards and fees are split equally among the active seats.");
   reward.className = "panel-note";
   ledger.append(facts, reward);
 }
@@ -1525,6 +1526,12 @@ window.addEventListener("hashchange", () => {
   window.scrollTo({top: 0, left: 0, behavior: "auto"});
 });
 new ResizeObserver(() => renderChart()).observe(byId("chart"));
+// Keep page content clear of the fixed phone tab bar, whatever its rendered height.
+const navigationBar = document.querySelector(".navigation");
+new ResizeObserver(() => {
+  const fixed = getComputedStyle(navigationBar).position === "fixed";
+  document.documentElement.style.setProperty("--nav-height", fixed ? navigationBar.getBoundingClientRect().height + "px" : "0px");
+}).observe(navigationBar);
 openRoute();
 window.setInterval(tickCountdowns, 1000);
 window.setInterval(async () => {
