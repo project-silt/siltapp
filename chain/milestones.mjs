@@ -7,7 +7,7 @@ export function milestoneEstimates(height, avgBlockMs, nowMs = Date.now()) {
     {key: "bridge", height: MILESTONES.bridge, title: "v47 rules install",
       detail: "Nodes on v46 or older stop following the chain. Founding seats open: bond 10 SILT for a seat that carries over to Silt v2."},
     {key: "lastMined", height: MILESTONES.lastMined, title: "Last mined block",
-      detail: "Mining ends after about 100,000 SILT. Silt v2 takes over at block 400,001."},
+      detail: "Mining ends after about 100,000 SILT. Silt v2 takes over from block 400,001. If it isn’t live by then, the founding validator finalizes blocks as a bridge, with no block reward paid until it is."},
   ];
   return rows.map(row => {
     const remaining = Math.max(0, row.height - height);
