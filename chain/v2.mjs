@@ -110,7 +110,7 @@ export function createV2(config = V2, {request = rpc} = {}) {
         const header = block?.header ?? await call("chain_getHeader", hash);
         const {seat, timestampMs} = stamp(header);
         row = {height: show(number(header)), hash, parentHash: header.parentHash, timestampMs,
-          producer: seat == null ? null : "Seat " + seat, txCount: block ? signedCount(block.extrinsics ?? []) : row?.txCount ?? null};
+          producer: seat == null ? null : "Validator " + seat, txCount: block ? signedCount(block.extrinsics ?? []) : row?.txCount ?? null};
         seen.set(hash, row);
       }
       row = {...row, status: row.height <= view.finalizedHeight ? "finalized" : "provisional"};
@@ -130,7 +130,7 @@ export function createV2(config = V2, {request = rpc} = {}) {
     const avg = ends.length > 1 ? (ends[0].timestampMs - ends.at(-1).timestampMs) / (ends[0].height - ends.at(-1).height) : null;
     const eligible = Number(await u(KEYS.eligible, view.hash, 4).catch(() => 0n));
     return {era: "v2", avgBlockMs: avg, avgWindow: tail.length, estimateBlockMs: avg, recent,
-      producers: {...distribution(counts), window: tail.length, label: "seat", eligible},
+      producers: {...distribution(counts), window: tail.length, label: "validator", eligible},
       supply: {minedGrains: null, issuedGrains: view.issuance.total, burnedGrains: "0"}};
   }
 

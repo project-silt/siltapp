@@ -52,7 +52,7 @@ function fakeV2() {
   };
 }
 
-test("v2 adapter reads height, seats, block time and issuance", async () => {
+test("v2 adapter reads height, validators, block time and issuance", async () => {
   const v2 = createV2({name: "Silt v2", endpoint: "https://v2.example/", genesis: H(0), slotMs: 3000, heightOffset: null}, {request: fakeV2()});
   const view = await v2.loadNetwork();
   assert.equal(view.height, 20);
@@ -60,7 +60,8 @@ test("v2 adapter reads height, seats, block time and issuance", async () => {
   assert.equal(view.issuance.total, "10000000000");
   const stats = await v2.readNetworkStats(view);
   assert.equal(stats.avgBlockMs, 3000);
-  assert.equal(stats.recent[0].producer, "Seat 2");
+  assert.equal(stats.recent[0].producer, "Validator 2");
+  assert.equal(stats.producers.label, "validator");
   assert.equal(stats.recent[0].txCount, 1);
   assert.equal(stats.recent[0].status, "provisional");
   assert.equal(stats.recent[2].status, "finalized");
