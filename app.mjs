@@ -1,6 +1,7 @@
 import {validateSnapshot, grains, formatGrains, midPrice, availableToTrade, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS} from "./live.mjs";
+import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS,
+  readNetworkStats, milestoneEstimates, countdownParts, minedShareBps, MINED_SUPPLY_GRAINS} from "./chain/index.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
 import {createHistoryView, searchMatches, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
@@ -481,20 +482,147 @@ function blockLink(block) {
     time.textContent = iso.slice(11, 19);
     time.title = iso;
   }
-  const hash = element("code", block.hash);
-  hash.title = block.hash;
-  row.append(height, hash, time, status);
+  const producer = element("span");
+  producer.className = "block-producer";
+  if (block.producer) {
+    const isAccount = /^0x[0-9a-f]{64}$/.test(block.producer);
+    const label = isAccount ? receivingAddress(block.producer) : block.producer;
+    if (isAccount) producer.append(holderIcon(block.producer));
+    const name = element("code", isAccount ? shortAddress(label) : label);
+    name.title = label;
+    producer.append(name);
+  } else {
+    const hash = element("code", block.hash.slice(0, 10) + "…" + block.hash.slice(-6));
+    hash.title = block.hash;
+    producer.append(hash);
+  }
+  const txs = element("span", block.txCount == null ? "—" : String(block.txCount));
+  txs.className = "block-txs";
+  txs.title = block.txCount == null ? "" : block.txCount + (block.txCount === 1 ? " transaction" : " transactions");
+  row.title = "Block " + block.height.toLocaleString("en-US") + " · " + block.hash;
+  row.append(height, producer, txs, time, status);
   return row;
+}
+
+function shortAddress(address) {
+  return address.length > 18 ? address.slice(0, 8) + "…" + address.slice(-6) : address;
+}
+
+function plural(n, word) { return n.toLocaleString("en-US") + " " + word + (n === 1 ? "" : "s"); }
+
+function formatDuration(ms) {
+  const {days, hours, minutes} = countdownParts(ms);
+  if (days) return days + "d " + hours + "h";
+  if (hours) return hours + "h " + minutes + "m";
+  return minutes + "m";
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short"});
+
+function renderMilestones() {
+  const s = state.snapshot, stats = state.stats;
+  const section = byId("milestones");
+  const show = state.source === "live" && s?.genesis === MAINNET_GENESIS && s.phase === "pow";
+  section.hidden = !show;
+  if (!show) return;
+  for (const m of milestoneEstimates(s.height, stats?.estimateBlockMs)) {
+    const card = section.querySelector(`[data-milestone="${m.key}"]`);
+    card.classList.toggle("reached", m.reached);
+    const head = element("div"); head.className = "milestone-head";
+    const label = element("span", "Block " + m.height.toLocaleString("en-US")); label.className = "eyebrow";
+    head.append(label, element("h2", m.title));
+    const clock = element("p"); clock.className = "countdown";
+    clock.dataset.eta = String(m.etaMs);
+    clock.setAttribute("aria-label", m.reached ? "Reached" : "About " + formatDuration(m.etaMs - Date.now()) + " to go");
+    if (m.reached) clock.append(element("strong", "Reached"));
+    else for (const unit of ["days", "hours", "minutes", "seconds"]) {
+      const part = element("span"); part.dataset.unit = unit;
+      part.append(element("strong", "0"), element("small", unit.slice(0, unit === "minutes" ? 3 : 1)));
+      clock.append(part);
+    }
+    const bar = element("div"); bar.className = "meter";
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", String(m.height)); bar.setAttribute("aria-valuenow", String(Math.min(s.height, m.height)));
+    bar.setAttribute("aria-label", "Blocks mined toward " + m.height.toLocaleString("en-US"));
+    const fill = element("span"); fill.style.width = (m.progress * 100).toFixed(2) + "%"; bar.append(fill);
+    const facts = element("dl"); facts.className = "milestone-facts";
+    facts.append(identityItem("Blocks to go", m.remaining.toLocaleString("en-US")),
+      identityItem("Estimated", m.reached ? "—" : dateFormat.format(new Date(m.etaMs))));
+    const detail = element("p", m.detail); detail.className = "panel-note";
+    card.replaceChildren(head, clock, bar, facts, detail);
+  }
+  tickCountdowns();
+}
+
+function tickCountdowns() {
+  const now = Date.now();
+  for (const clock of document.querySelectorAll(".countdown[data-eta]")) {
+    const parts = countdownParts(Number(clock.dataset.eta) - now);
+    for (const span of clock.querySelectorAll("[data-unit]")) {
+      const value = parts[span.dataset.unit];
+      span.firstChild.textContent = span.dataset.unit === "days" ? String(value) : String(value).padStart(2, "0");
+    }
+  }
+}
+
+function renderProducers() {
+  const stats = state.stats, panel = byId("producers");
+  const p = stats?.producers;
+  panel.hidden = !(state.source === "live" && p && p.total);
+  const seat = p?.label === "seat";
+  set("producers-label", seat ? "Active seats" : "Active miners");
+  set("producer-column", seat ? "Seat" : "Miner");
+  if (panel.hidden) return;
+  set("producers-title", seat ? "Block producers" : "Miner distribution");
+  set("producers-window", "Last " + plural(p.window, "block"));
+  const list = byId("producer-list");
+  const rows = p.rows.map(row => {
+    const item = element("li");
+    const share = row.blocks / p.total;
+    const isAccount = /^0x[0-9a-f]{64}$/.test(row.account);
+    const who = element(isAccount ? "a" : "span"); who.className = "share-name";
+    if (isAccount) {
+      const address = receivingAddress(row.account);
+      who.href = "#accounts/" + address; who.title = address;
+      who.append(holderIcon(row.account), element("code", shortAddress(address)));
+    } else who.append(element("code", row.account));
+    const bar = element("span"); bar.className = "share-bar"; bar.setAttribute("aria-hidden", "true");
+    const fill = element("span"); fill.style.width = Math.max(1.5, share * 100).toFixed(2) + "%"; bar.append(fill);
+    const value = element("span", (share * 100).toFixed(share < .1 ? 1 : 0) + "%"); value.className = "share-value";
+    value.title = plural(row.blocks, "block");
+    item.title = plural(row.blocks, "block") + " of " + p.total.toLocaleString("en-US");
+    item.append(who, bar, value);
+    return item;
+  });
+  if (p.others) {
+    const item = element("li"); item.className = "share-others";
+    const share = p.others.blocks / p.total;
+    const bar = element("span"); bar.className = "share-bar"; bar.setAttribute("aria-hidden", "true");
+    const fill = element("span"); fill.style.width = (share * 100).toFixed(2) + "%"; bar.append(fill);
+    item.append(element("span", plural(p.others.accounts, "other")), bar, element("span", (share * 100).toFixed(1) + "%"));
+    rows.push(item);
+  }
+  list.replaceChildren(...rows);
+  const top = p.rows[0];
+  set("producers-note", top ? (p.active === 1 ? "One " + (seat ? "seat" : "miner") + " produced every block in this window." :
+    "The largest " + (seat ? "seat" : "miner") + " produced " + Math.round(100 * top.blocks / p.total) + "% of these blocks.") : "");
+}
+
+function renderStats() {
+  const stats = state.stats, s = state.snapshot;
+  const live = state.source === "live" && stats;
+  set("avg-block", live && stats.avgBlockMs ? (stats.avgBlockMs / 1000).toFixed(2) + " s" : "—");
+  set("avg-block-note", live && stats.avgBlockMs ? "Last " + plural(stats.avgWindow, "block") + " · target 3 s" : "");
+  set("active-producers", live && stats.producers ? stats.producers.active.toLocaleString("en-US") : "—");
+  set("active-producers-note", live && stats.producers ? (stats.producers.eligible != null ? stats.producers.eligible.toLocaleString("en-US") + " eligible · " : "") + "last " + plural(stats.producers.window, "block") : "");
+  renderMilestones();
+  renderProducers();
+  if (s) renderLedger(s);
 }
 
 function renderLedger(snapshot) {
   const ledger = byId("ledger");
   ledger.replaceChildren();
-  const meter = byId("mining-progress");
-  const showMiningProgress = state.source === "live" && snapshot.genesis === MAINNET_GENESIS &&
-    snapshot.phase === "pow" && snapshot.height <= meter.max;
-  byId("mining-progress-row").hidden = !showMiningProgress;
-  if (showMiningProgress) meter.value = snapshot.height;
   if (state.source !== "live") {
     set("ledger-title", "Snapshot coverage");
     const facts = element("dl");
@@ -509,16 +637,34 @@ function renderLedger(snapshot) {
     }
     return;
   }
-  set("ledger-title", "SILT issuance");
-  const issued = BigInt(snapshot.issuance.mining) + BigInt(snapshot.issuance.staking);
+  set("ledger-title", "SILT supply");
+  const mined = BigInt(snapshot.issuance.mining), staking = BigInt(snapshot.issuance.staking);
+  const issued = snapshot.issuance.total != null ? BigInt(snapshot.issuance.total) : mined + staking;
   const total = element("p", groupedGrains(issued));
   total.className = "issued-total";
   total.append(element("small", " SILT"));
+  ledger.append(total);
+  if (snapshot.phase === "pow") {
+    const bps = minedShareBps(mined);
+    const cap = groupedGrains(MINED_SUPPLY_GRAINS);
+    const bar = element("div"); bar.className = "meter supply-meter";
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-label", "SILT mined out of " + cap);
+    bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", (bps / 100).toFixed(2));
+    const fill = element("span"); fill.style.width = (bps / 100).toFixed(2) + "%"; bar.append(fill);
+    const scale = element("p"); scale.className = "meter-scale";
+    scale.append(element("span", (bps / 100).toFixed(1) + "% mined"), element("span", "of " + cap + " SILT by block 400,000"));
+    ledger.append(bar, scale);
+  }
   const facts = element("dl");
-  facts.append(identityItem("Mining", groupedGrains(BigInt(snapshot.issuance.mining))),
-    identityItem("Staking", groupedGrains(BigInt(snapshot.issuance.staking))),
-    identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
-  ledger.append(total, facts);
+  if (snapshot.phase === "pow") facts.append(identityItem("Mined", groupedGrains(mined)), identityItem("Left to mine", groupedGrains(MINED_SUPPLY_GRAINS > mined ? MINED_SUPPLY_GRAINS - mined : 0n)));
+  else facts.append(identityItem("Issued", groupedGrains(issued)));
+  if (staking) facts.append(identityItem("Staking", groupedGrains(staking)));
+  facts.append(identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
+  const reward = element("p", snapshot.phase === "pow" ? "0.25 SILT per block. Supply cap 21 million; the reward halves every 42 million blocks." :
+    "Each hour’s block rewards and fees are split equally among the active seats.");
+  reward.className = "panel-note";
+  ledger.append(facts, reward);
 }
 
 function renderExplorer() {
@@ -532,13 +678,37 @@ function renderExplorer() {
   set("head-height", "#" + s.height.toLocaleString("en-US"));
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
-  set("consensus", s.phase === "pow" ? "Proof of work" : s.phase === "npos" ? "Nominated PoS" : "Unreported");
+  set("consensus", s.phase === "pow" ? "Proof of work" : s.phase === "v2" ? "Silt v2 seats" : s.phase === "npos" ? "Nominated PoS" : "Unreported");
+  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Mining until #400,000" : s.phase === "v2" ? "101 of 150 to finalize" : "");
+  set("final-note", state.source === "live" && s.phase === "pow" ? "Final from Silt v2" : "");
   set("final-height", (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
   byId("mining-finality-note").hidden = !(s.phase === "pow" && s.finalizedHeight === 0);
-  set("market-total", s.subnetCount != null ? String(s.subnetCount) : s.markets.length.toLocaleString("en-US") + (s.nextSubnetCursor != null ? "+" : ""));
-  const blocks = state.source === "live" && s.recentBlocks?.length ? s.recentBlocks : [s];
+  // Statistics from the previous read stay on screen until the next one arrives.
+  const fresh = state.stats?.recent?.length ? state.stats.recent : null;
+  const blocks = state.source === "live" ? fresh ?? (s.recentBlocks?.length ? s.recentBlocks : [s]) : [s];
   byId("blocks").replaceChildren(...blocks.map(blockLink));
-  renderLedger(s);
+  renderStats();
+}
+
+let statsRead = null;
+async function loadExplorerStats(view) {
+  if (statsRead?.view === view) return;
+  const read = {view};
+  statsRead = read;
+  try {
+    const stats = await readNetworkStats(view);
+    if (statsRead !== read || state.snapshot?.hash !== view.hash || state.source !== "live") return;
+    state.stats = {...stats, hash: view.hash};
+    // Merge newly mined heads the stats read has not seen yet.
+    const newest = stats.recent?.[0]?.height ?? Infinity;
+    if (stats.recent && view.recentBlocks?.length) {
+      const extra = view.recentBlocks.filter(b => b.height > newest);
+      state.stats.recent = [...extra, ...stats.recent].slice(0, stats.recent.length);
+    }
+    if (routeParts().page === "explorer") renderExplorer(); else renderStats();
+  } catch {
+    // The overview keeps the observer head when statistics are unavailable.
+  }
 }
 
 const loadingBlocks = new WeakSet();
@@ -851,6 +1021,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   }
   const overview = page === "explorer" && !value;
   byId("overview").hidden = byId("chain-dashboard").hidden = !overview;
+  document.body.classList.toggle("explorer-detail", !overview);
   byId("back-overview").hidden = section !== "explorer" || overview;
   const title = page === "explorer" && value ? "Block" : page === "search" ? "Search results" :
     page === "trade" && requestedSource === "demo" ? "Trading simulation" : pages[page];
@@ -904,7 +1075,10 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
     state.market?.asks.length >= 2 && state.market.bids.length >= 1;
   byId("trade-walkthrough").hidden = !showLesson;
   if (!showLesson && byId("trade-walkthrough").open) resetTradeLesson();
-  if (overview && state.source === "live" && requestedSource === "live" && state.snapshot) void loadExplorerBlocks(state.snapshot);
+  if (overview && state.source === "live" && requestedSource === "live" && state.snapshot) {
+    void loadExplorerBlocks(state.snapshot);
+    void loadExplorerStats(state.snapshot);
+  }
   if (updateLookup) {
     lookupId++;
     if (page === "explorer" || page === "accounts") void lookup(page, value);
@@ -935,11 +1109,13 @@ async function loadSnapshot(source = requestedSource, file = null, cursor = null
     state.snapshot = null;
     state.market = null;
     byId("workspace").hidden = byId("empty-market").hidden = byId("head-link").hidden = true;
-    for (const key of ["head-height", "final-height", "market-total", "consensus"]) set(key, "—");
+    for (const key of ["head-height", "final-height", "consensus", "avg-block", "active-producers"]) set(key, "—");
+    for (const key of ["consensus-note", "final-note", "avg-block-note", "active-producers-note"]) set(key, "");
+    state.stats = null;
+    byId("milestones").hidden = byId("producers").hidden = true;
     byId("mining-finality-note").hidden = true;
     for (const key of ["blocks","identity","market-list","account-fields","block-fields","proof","bridge-status"]) set(key, "");
     set("ledger", "");
-    byId("mining-progress-row").hidden = true;
     byId("block-detail").hidden = byId("subnet-detail").hidden = true;
     byId("pair").replaceChildren(element("option", "Loading…"));
     byId("pair").disabled = true;
@@ -1350,6 +1526,7 @@ window.addEventListener("hashchange", () => {
 });
 new ResizeObserver(() => renderChart()).observe(byId("chart"));
 openRoute();
+window.setInterval(tickCountdowns, 1000);
 window.setInterval(async () => {
   const route=routeParts();
   if (document.hidden || route.page === "accounts" || (route.page==="subnets" && route.value) || paged || requestedSource !== "live" || refreshing || state.busy || !state.snapshot) return;

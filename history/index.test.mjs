@@ -73,6 +73,12 @@ test("restart midway through backfill, failure with observer offline, resume wit
   assert.equal(acct.activity.find(row=>row.height===1).matured,true);
   assert.equal(acct.activity.find(row=>row.height===2).matured,false);
   assert.equal(acct.finalizedHeight,2);
+  const overview=get(db,"overview?blocks=2");
+  assert.equal(overview.recent[0].height,db.tip().height);
+  assert.equal(overview.recent[0].transactions,0);
+  assert.equal(overview.producers.window,2);
+  assert.equal(overview.producers.counts.reduce((n,row)=>n+row.blocks,0),2);
+  assert.throws(()=>get(db,"overview?blocks=9999"),e=>e.status===400);
   assert.equal(db.meta().stale,false);
   await node.sync(db);
   assert.deepEqual({...get(db,"accounts/"+alice).mining},{...acct.mining});

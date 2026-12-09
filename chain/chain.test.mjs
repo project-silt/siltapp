@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {twox128, storageKey, siltPreDigest, signedCount, createV2} from "./v2.mjs";
+import {milestoneEstimates, countdownParts, minedShareBps, averageBlockMs, distribution} from "./milestones.mjs";
+import {createChain} from "./index.mjs";
+import {createLegacy} from "./legacy.mjs";
+
+const H = n => "0x" + n.toString(16).padStart(64, "0");
+const le = (n, bytes) => BigInt(n).toString(16).padStart(bytes * 2, "0").match(/../g).reverse().join("");
+
+test("twox128 matches Substrate storage prefixes", () => {
+  assert.equal(twox128("System"), "26aa394eea5630e07c48ae0c9558cef7");
+  assert.equal(twox128("Account"), "b99d880ec681799c0cf30e8886371da9");
+  assert.equal(storageKey("Balances", "TotalIssuance"), "0xc2261276cc9d1f8598ea4b6a74b15c2f57c875e4cff74148e4628f264b974c80");
+});
+
+test("milestones, countdowns and supply share", () => {
+  const [bridge, last] = milestoneEstimates(100_000, 3000, 0);
+  assert.equal(bridge.remaining, 200_000);
+  assert.equal(bridge.etaMs, 600_000_000);
+  assert.equal(last.remaining, 300_000);
+  assert.equal(milestoneEstimates(400_123, 3000, 0)[1].reached, true);
+  assert.deepEqual(countdownParts(90_061_000), {days: 1, hours: 1, minutes: 1, seconds: 1});
+  assert.equal(minedShareBps("25000000000000"), 2500);
+  assert.equal(minedShareBps("200000000000000"), 10000);
+  assert.equal(averageBlockMs({height: 100, timestampMs: 400_000}, {height: 0, timestampMs: 100_000}), 3000);
+  assert.equal(averageBlockMs({height: 1, timestampMs: 1}, {height: 1, timestampMs: 0}), null);
+  const d = distribution(new Map([["a", 5], ["b", 3], ["c", 1], ["d", 1]]), 2);
+  assert.deepEqual(d, {total: 10, active: 4, rows: [{account: "a", blocks: 5}, {account: "b", blocks: 3}], others: {accounts: 2, blocks: 2}});
+});
+
+test("v2 slot digest and signed extrinsic count", () => {
+  // slot 1000, seat 7, key generation 2
+  const log = "0x0653494c5438" + "e803000000000000" + "07000000" + "0200";
+  assert.deepEqual(siltPreDigest(["0x0442414245", log]), {slot: 1000n, seat: 7, keyGen: 2});
+  assert.equal(siltPreDigest(["0x0653494c5430" + "00".repeat(12)]), null); // A PoW time digest is not a slot digest.
+  assert.equal(signedCount(["0x1004" + "00".repeat(3), "0x1084" + "00".repeat(3)]), 1);
+});
+
+function fakeV2() {
+  const headers = new Map();
+  for (let n = 0; n <= 20; n++) headers.set(H(n), {number: "0x" + n.toString(16), parentHash: n ? H(n - 1) : H(0),
+    stateRoot: H(1), extrinsicsRoot: H(2),
+    digest: {logs: n ? ["0x0653494c5438" + le(1000 + n, 8) + le(n % 3, 4) + le(0, 2)] : []}});
+  return async (endpoint, method, ...args) => {
+    if (method === "chain_getBlockHash") return args.length ? H(args[0]) : H(20);
+    if (method === "chain_getFinalizedHead") return H(18);
+    if (method === "chain_getHeader") return headers.get(args[0]);
+    if (method === "chain_getBlock") return {block: {header: headers.get(args[0]), extrinsics: ["0x1004000000", "0x1084000000"]}};
+    if (method === "state_getStorage") return args[0].endsWith("4c80") ? "0x00e40b5402000000" : "0x03000000";
+    throw new Error("unexpected " + method);
+  };
+}
+
+test("v2 adapter reads height, seats, block time and issuance", async () => {
+  const v2 = createV2({name: "Silt v2", endpoint: "https://v2.example/", genesis: H(0), slotMs: 3000, heightOffset: null}, {request: fakeV2()});
+  const view = await v2.loadNetwork();
+  assert.equal(view.height, 20);
+  assert.equal(view.finalizedHeight, 18);
+  assert.equal(view.issuance.total, "10000000000");
+  const stats = await v2.readNetworkStats(view);
+  assert.equal(stats.avgBlockMs, 3000);
+  assert.equal(stats.recent[0].producer, "Seat 2");
+  assert.equal(stats.recent[0].txCount, 1);
+  assert.equal(stats.recent[0].status, "provisional");
+  assert.equal(stats.recent[2].status, "finalized");
+  assert.equal(stats.producers.active, 3);
+  assert.equal(stats.producers.eligible, 3);
+  await assert.rejects(v2.readAccount("x"), /isn’t available on Silt v2/);
+});
+
+test("the chain stays on proof of work until v2 serves its genesis, then switches", async () => {
+  const legacy = {era: "pow", loadNetwork: async () => ({height: 5, era: "pow"}), readBlock: async () => "pow block"};
+  let live = false;
+  const v2 = {era: "v2", configured: true, loadNetwork: async () => { if (!live) throw new Error("down"); return {height: 3}; },
+    readBlock: async () => "v2 block"};
+  const chain = createChain({legacy, v2});
+  assert.equal((await chain.loadNetwork()).era, "pow");
+  assert.equal(chain.era(), "pow");
+  assert.equal(await chain.readBlock(1), "pow block");
+  live = true;
+  assert.equal((await chain.loadNetwork()).height, 3);
+  assert.equal(chain.era(), "v2");
+  assert.equal(await chain.readBlock(1), "v2 block");
+  const unset = createChain({legacy, v2: {configured: false}});
+  assert.equal((await unset.loadNetwork()).era, "pow");
+});
+
+test("legacy stats fall back to per-block history reads when /overview is missing", async () => {
+  const miner = n => H(n % 2 ? 0xa : 0xb);
+  const history = async path => {
+    if (path.startsWith("/overview")) throw Object.assign(new Error("Unknown history endpoint."), {status: 404});
+    if (path === "/status") return {indexedHeight: 70};
+    const h = Number(path.split("/")[2]);
+    return {block: {height: h, hash: H(h), status: "provisional", timestampMs: h * 3000, reward: {account: miner(h)}, transactions: h === 70 ? [{}] : []}};
+  };
+  const request = async (endpoint, method, ...args) => {
+    if (method === "chain_getBlockHash") return H(args[0]);
+    const n = Number(BigInt(args[0]));
+    const millis = BigInt(n * 3000).toString(16).padStart(16, "0").match(/../g).reverse().join("");
+    return {digest: {logs: ["0x0653494c5430" + millis + "01000000"]}};
+  };
+  const legacy = createLegacy(undefined, {request, history});
+  const stats = await legacy.readNetworkStats({height: 70, hash: H(70), issuance: {mining: "17500000000", staking: "0", burned: "0"}});
+  assert.equal(stats.recent.length, 12);
+  assert.equal(stats.recent[0].producer, H(0xb));
+  assert.equal(stats.recent[0].txCount, 1);
+  assert.equal(stats.producers.window, 60);
+  assert.equal(stats.producers.active, 2);
+  assert.equal(stats.avgBlockMs, 3000);
+});

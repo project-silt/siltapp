@@ -9,6 +9,7 @@ Use GET under `/history/v1`.
 | Path | Result |
 | --- | --- |
 | `/status` | Indexed tip and hash, observed best height, indexed finalized height, stale flag, and eight recent canonical blocks |
+| `/overview?blocks=N` | The 12 latest canonical blocks with miner, time and transaction count, and how many of the last N blocks (1 to 2400, default 1200) each miner produced |
 | `/search?q=...` | Exact matches for a height, block hash, signed transaction ID, outer extrinsic hash, or Silt receiving address |
 | `/blocks/{height-or-hash}` | Block, parent, mining credit and indexed economic transactions. A height follows the canonical chain. A known hash remains accessible after a fork. |
 | `/transactions/{id}` | The signed transaction receipt, fee, direct transfers and inclusion status. Accepts either transaction hash. `?block={hash}` selects a specific inclusion. |
