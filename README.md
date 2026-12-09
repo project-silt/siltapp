@@ -14,11 +14,16 @@ Balances come from the observer at the displayed block. Account activity covers 
 
 Try it with [Silt block 1](https://siltapp.io/#explorer/1). Open its payout address to see the miner’s history. [History API](history/README.md) · [Run the index](ops/HISTORY.md)
 
-## Planned mainnet consensus upgrade
+## Countdowns and Silt v2
 
-Mining runs through block 400,000 under the proposed mainnet upgrade. The proposed Silt Consensus Protocol would start at block 400,001. It uses the Stellar Consensus Protocol (SCP) for agreement on blocks and Silt’s own rules for participation rewards. The cutoff applies regardless of validator count. One configured validator can finalize alone if it is the entire quorum. When a quorum is unavailable, the chain waits and mining stays off.
+The explorer shows the latest block, average block time, active miners and their share of recent blocks, recent blocks with miner and transaction count, and SILT mined out of the 100,000 SILT that mining issues. Two countdowns estimate when the chain reaches the next milestones, using the average block time over the last day.
 
-Anyone can permanently bond 10 SILT per account. Accounts with timely, valid signatures for a block share its full reward equally, starting at 0.25 SILT per block. The trust configuration determines which validators can finalize blocks together. The explorer’s live consensus indicator reports the phase observed on-chain. [Consensus and reward schedule](https://siltnetwork.org/docs/tokenomics.html)
+* **Block 300,000.** The chain installs the v47 rules. Nodes on v46 or older stop following it. From here, any account can bond 10 SILT for a founding seat that carries over to Silt v2.
+* **Block 400,000.** The last mined block, after about 100,000 SILT. From block 400,001, Silt v2, a fork of Bittensor’s Subtensor, takes over. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them when 101 agree. Each hour’s block rewards and fees are split equally among the active seats. If Silt v2 isn’t live at 400,001, the founding validator finalizes blocks as a bridge with no block reward paid until it is. [Silt v2 consensus](https://siltnetwork.org/docs/silt-consensus.html) · [SILT supply](https://siltnetwork.org/docs/tokenomics.html)
+
+All chain reads go through [`chain/`](chain/). `chain/legacy.mjs` reads the proof-of-work chain and its history index. `chain/v2.mjs` reads the Subtensor-based v2 chain: block producers come from Silt slot digests, supply from `Balances.TotalIssuance` and eligible seats from `Seats.EligibleCount`. To switch the site to v2, set `V2.endpoint` and the signed `V2.genesis` in [`chain/config.mjs`](chain/config.mjs) and release. Siltapp keeps reading the proof-of-work chain until the v2 observer answers with that genesis, then moves every read to v2. Account, subnet and market pages report that they aren’t available on v2 yet until their v2 readers land.
+
+The history index serves `/history/v1/overview?blocks=N` (recent blocks, miner counts over the last N blocks). Until the index is updated, the explorer falls back to reading the last 60 blocks one by one.
 
 ## Follow a subnet
 

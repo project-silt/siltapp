@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f4f5f5">
+  <meta name="theme-color" content="#f4f5f5" media="(prefers-color-scheme: light)">
   <meta name="description" content="Explore Silt blocks, accounts and subnets. Trade alpha tokens against SILT on the native order book.">
+  <meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./silt.svg" type="image/svg+xml">
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./style.css">
@@ -130,38 +131,58 @@
         </div>
         <div class="overview-facts">
           <dl>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Consensus</dt><dd id="consensus">—</dd></div>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized height</dt><dd id="final-height" aria-describedby="finality-note">—</dd></div>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9v3m0 6v3m7-18v3m0 8v4m7-12v4m0 6v3"/><rect x="3" y="12" width="4" height="6" rx="1"/><rect x="10" y="6" width="4" height="8" rx="1"/><rect x="17" y="10" width="4" height="6" rx="1"/></svg>Subnet markets</dt><dd id="market-total">—</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Consensus</dt><dd id="consensus">—</dd><dd class="fact-note" id="consensus-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>Average block</dt><dd id="avg-block">—</dd><dd class="fact-note" id="avg-block-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6c2.5.2 4 1.9 4.5 4.6"/></svg><span id="producers-label">Active miners</span></dt><dd id="active-producers">—</dd><dd class="fact-note" id="active-producers-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized</dt><dd id="final-height" aria-describedby="finality-note">—</dd><dd class="fact-note" id="final-note"></dd></div>
           </dl>
-          <p id="finality-note"><strong>Finalized height</strong> marks the latest block the network has confirmed as permanent.<span id="mining-finality-note" hidden> It stays at zero until validators certify the first mining checkpoint.</span></p>
+          <p id="finality-note"><strong>Finalized</strong> is the latest block confirmed as permanent.<span id="mining-finality-note" hidden> During mining it stays at 0, so a recent block can still be replaced by a longer branch.</span></p>
         </div>
       </div>
+      <section class="milestones" id="milestones" hidden aria-label="Upcoming network milestones">
+        <article class="milestone" data-milestone="bridge"></article>
+        <article class="milestone" data-milestone="lastMined"></article>
+      </section>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
       <section class="panel detail-panel history-panel" id="block-history" hidden><div class="panel-heading"><h2>Block activity</h2></div><p class="index-note" role="status"></p><div class="history-content"></div></section>
       <div class="chain-grid" id="chain-dashboard">
         <section class="panel block-panel"><div class="panel-heading"><h2 id="blocks-title">Recent blocks</h2><button class="compact" data-mainnet-only id="refresh" type="button">Refresh</button></div>
           <p class="index-note" id="index-status" hidden></p>
-          <div class="block-columns" aria-hidden="true"><span>Height</span><span>Block hash</span><span>Time (UTC)</span><span>Status</span></div>
+          <div class="block-columns" aria-hidden="true"><span>Height</span><span id="producer-column">Miner</span><span>Txs</span><span>Time (UTC)</span><span>Status</span></div>
           <div class="block-list" id="blocks"></div>
         </section>
-        <section class="panel ledger-panel" aria-labelledby="ledger-title">
-          <h2 id="ledger-title">SILT issuance</h2><div id="ledger"></div>
-          <section class="handoff-progress" data-mainnet-only hidden aria-labelledby="handoff-title">
-            <h3 id="handoff-title">Planned Silt Consensus Protocol</h3>
-            <p>From block 400,001, validators would use the Stellar Consensus Protocol (SCP) to agree on blocks. Silt would pay rewards for verified participation.</p>
-            <div id="mining-progress-row" hidden><label for="mining-progress">Handoff after block <strong>#400,000</strong></label><progress id="mining-progress" max="400000"></progress></div>
-            <details><summary>How validators and rewards work</summary>
-              <div class="disclosure-body">
-              <p>Each validator chooses whose agreement it needs to confirm a block.</p>
-              <p>To earn rewards, run a node and permanently bond 10 SILT per account. Accounts that submit a valid signature on time split the full block reward equally. The initial reward is 0.25 SILT per block.</p>
-              <a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Consensus and reward schedule</a>
-              </div>
-            </details>
+        <div class="side-stack">
+          <section class="panel ledger-panel" aria-labelledby="ledger-title">
+            <h2 id="ledger-title">SILT supply</h2><div id="ledger"></div>
           </section>
-        </section>
+          <section class="panel producers-panel" id="producers" hidden aria-labelledby="producers-title">
+            <div class="panel-heading"><h2 id="producers-title">Miner distribution</h2><span class="secondary" id="producers-window"></span></div>
+            <ol class="share-list" id="producer-list"></ol>
+            <p class="panel-note" id="producers-note"></p>
+          </section>
+        </div>
       </div>
+      <section class="panel v2-panel" data-mainnet-only hidden aria-labelledby="v2-title">
+        <div class="v2-copy">
+          <span class="eyebrow">From block 400,001</span>
+          <h2 id="v2-title">Silt v2 takes over from mining</h2>
+          <p>Silt v2 is a fork of Bittensor’s Subtensor. Anyone can permanently bond 10 SILT for a seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them when 101 agree. If Silt v2 isn’t live at block 400,001, the founding validator finalizes blocks as a bridge with no block reward paid until it is.</p>
+        </div>
+        <dl class="v2-facts">
+          <div><dt>Seat bond</dt><dd>10 SILT, permanent</dd></div>
+          <div><dt>Finality</dt><dd>101 of 150 seats</dd></div>
+          <div><dt>Rewards</dt><dd>Split equally each hour</dd></div>
+          <div><dt>Signatures</dt><dd>Post-quantum (ML-DSA-65)</dd></div>
+        </dl>
+        <details><summary>Founding seats and the bridge</summary>
+          <div class="disclosure-body">
+          <p>From block 300,000, any account can bond 10 SILT for a founding seat. It gives no vote under v47, but it carries over to Silt v2 as an eligible seat, so v2 starts with many independent seats.</p>
+          <p>During the bridge, supply stays at about 100,000 SILT until Silt v2 is live.</p>
+          <p class="v2-links"><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How seats work</a><a class="inline-action" href="https://siltnetwork.org/docs/join.html#bond-a-founding-seat-from-block-300000" target="_blank" rel="noopener" aria-description="Opens in a new tab">Bond a founding seat</a><a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">SILT supply</a></p>
+          </div>
+        </details>
+      </section>
     </section>
     <section data-page="accounts" hidden>
       <a id="back-accounts" class="inline-action" href="#accounts" hidden>← Account directory</a>

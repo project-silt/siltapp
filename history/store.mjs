@@ -131,6 +131,18 @@ export class Store {
       }
     }
   }
+  // Recent canonical blocks and who mined the last `window` of them.
+  overview(window) {
+    this.ensureReady();
+    const tip=this.tip();
+    const recent=this.all(`SELECT b.height,b.hash,b.timestampMs,b.miner,b.status,
+      (SELECT COUNT(*) FROM transactions t WHERE t.blockHash=b.hash) transactions
+      FROM block_status b WHERE b.canonical=1 ORDER BY b.height DESC LIMIT 12`).map(r=>({...r,transactions:Number(r.transactions)}));
+    const from=Math.max(0,tip.height-window+1);
+    const counts=this.all(`SELECT miner account,COUNT(*) blocks FROM blocks WHERE canonical=1 AND height>=? AND miner IS NOT NULL
+      GROUP BY miner ORDER BY blocks DESC,miner`,from).map(r=>({account:r.account,blocks:Number(r.blocks)}));
+    return {...this.meta(),recent,producers:{window:tip.height-from+1,from,to:tip.height,counts}};
+  }
   ensureReady() { if (!this.tip()) throw new HttpError(503,"Indexing genesis. Try again shortly."); }
   block(id) {
     this.ensureReady();

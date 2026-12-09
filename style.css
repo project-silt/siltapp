@@ -329,54 +329,6 @@ footer{padding:1.4rem .1rem 2.6rem;display:flex;align-items:center;gap:1.4rem;fo
   display: inline-block;
   margin-top: 0.7rem;
 }
-.handoff-progress {
-  border-top: 1px solid var(--line);
-  padding-top: 0.9rem;
-  margin-top: 0.55rem;
-}
-.handoff-progress h3 { font-size: .94rem }
-.handoff-progress > p, .handoff-progress details p { margin: .45rem 0 }
-.handoff-progress summary { cursor: pointer; font-size: .83rem; font-weight: 550; color: var(--accent) }
-#mining-progress-row { margin-block: .75rem }
-.handoff-progress label {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.65rem;
-  align-items: baseline;
-  font-size: 0.77rem;
-  color: var(--sub);
-}
-.handoff-progress label strong {
-  font: 500 0.81rem var(--mono);
-  color: var(--text);
-}
-.handoff-progress progress {
-  appearance: none;
-  display: block;
-  width: 100%;
-  border: 0;
-  border-radius: 1rem;
-  overflow: hidden;
-  height: 0.32rem;
-  margin: 0.62rem 0;
-  background: var(--quiet-line);
-  color: var(--accent);
-}
-.handoff-progress progress::-webkit-progress-bar {
-  background: var(--quiet-line);
-}
-.handoff-progress progress::-webkit-progress-value {
-  background: var(--accent);
-}
-.handoff-progress progress::-moz-progress-bar {
-  background: var(--accent);
-}
-.handoff-progress p {
-  font-size: 0.77rem;
-  line-height: 1.45;
-  color: var(--sub);
-}
-
 .network summary {
   padding: 0.95rem 1.25rem;
   cursor: pointer;
@@ -564,7 +516,7 @@ h1 { font-size: clamp(2.1rem, 3.7vw, 3.4rem); font-weight: 600; letter-spacing: 
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--surface-shadow);
 }
 .overview-facts dl {
-  flex: 1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  flex: 1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
   align-content: center; padding-block: 1rem;
 }
 .overview-facts dl > div { min-width: 0; padding: 0 clamp(.8rem,1.7vw,1.55rem); }
@@ -575,6 +527,7 @@ h1 { font-size: clamp(2.1rem, 3.7vw, 3.4rem); font-weight: 600; letter-spacing: 
   color: var(--accent); background: var(--mint);
   stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none;
 }
+.overview-facts dd:not(.fact-note) { font-variant-numeric: tabular-nums }
 .overview-facts dd { margin-top: .5rem; font-size: clamp(1.2rem,2vw,1.88rem); font-weight: 600; line-height: 1.13; letter-spacing: -.045em; overflow-wrap: anywhere }
 #finality-note { padding: .65rem clamp(.8rem,1.7vw,1.55rem); border-top: 1px solid var(--quiet-line); background: var(--sheet-tint); color: var(--sub); font-size: .82rem; line-height: 1.5 }
 #finality-note strong { color: var(--text); font-weight: 600 }
@@ -595,7 +548,7 @@ h1 { font-size: clamp(2.1rem, 3.7vw, 3.4rem); font-weight: 600; letter-spacing: 
 .block-columns, .block-row {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(5rem, .8fr) minmax(0, 3fr) minmax(5.5rem, .9fr) minmax(4.5rem,.65fr);
+  grid-template-columns: minmax(5rem, .85fr) minmax(0, 2.2fr) minmax(2.2rem, .4fr) minmax(5rem, .8fr) minmax(4.8rem,.7fr);
   gap: 1rem;
   padding: .7rem .85rem;
 }
@@ -615,8 +568,9 @@ footer { font-size: .8rem; flex-wrap: wrap }
 footer a { color: var(--sub) }
 .skip { z-index: 10 }
 @media (max-width: 68rem) {
-  body { padding-bottom: calc(4.4rem + env(safe-area-inset-bottom)) }
-  html { scroll-padding-bottom: calc(4.4rem + env(safe-area-inset-bottom)) }
+  /* --nav-height is the fixed tab bar's measured height (app.mjs), safe area included. */
+  body { padding-bottom: calc(var(--nav-height, calc(4.4rem + env(safe-area-inset-bottom))) + 1rem) }
+  html { scroll-padding-bottom: calc(var(--nav-height, calc(4.4rem + env(safe-area-inset-bottom))) + 1rem) }
   .navigation {
     position: fixed;
     z-index: 5;
@@ -1019,3 +973,85 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
   }
 }
 @keyframes fade-previous-theme { from { opacity: 1; } to { opacity: 0; } }
+
+/* Network overview additions: facts, milestones, supply, producers, Silt v2. */
+.overview-facts .fact-note { margin-top: .3rem; font: 400 .72rem/1.35 var(--sans); letter-spacing: 0; color: var(--sub) }
+.eyebrow { font: 500 .68rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent) }
+.panel-note { margin-top: .75rem; color: var(--sub); font-size: .78rem; line-height: 1.5 }
+.meter { position: relative; height: .5rem; border-radius: 1rem; background: var(--quiet-line); overflow: hidden }
+.meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, light-dark(#2f8f6d,#4fb08a), var(--accent)); transition: width .6s cubic-bezier(.22,1,.36,1) }
+.milestones { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .85rem; margin-top: .85rem }
+.milestone { padding: 1.15rem 1.3rem 1.05rem; border: 1px solid var(--line); border-radius: .78rem; background: linear-gradient(160deg, var(--sheet-tint), var(--surface) 55%); box-shadow: var(--surface-shadow); min-width: 0 }
+.milestone-head { display: flex; flex-direction: column; gap: .2rem }
+.milestone h2 { font-size: 1.08rem; letter-spacing: -.03em }
+.countdown { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .85rem; margin: .8rem 0 .85rem }
+.countdown span { display: inline-flex; align-items: baseline; gap: .18rem }
+.countdown strong { font-size: clamp(1.55rem, 2.6vw, 2.15rem); font-weight: 580; letter-spacing: -.05em; font-variant-numeric: tabular-nums; line-height: 1 }
+.countdown small { font: .7rem var(--mono); color: var(--sub) }
+.milestone.reached .countdown strong { color: var(--accent) }
+.milestone-facts { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1.4rem; margin-top: .75rem }
+.milestone-facts dd { margin-top: .15rem; font: 500 .82rem/1.35 var(--mono); overflow-wrap: anywhere }
+.milestone .panel-note { margin-top: .6rem }
+.side-stack { display: flex; flex-direction: column; gap: .85rem; min-width: 0 }
+.side-stack > .panel { padding: 1.2rem 1.3rem }
+.supply-meter { margin-top: .9rem }
+.meter-scale { display: flex; justify-content: space-between; gap: .6rem; margin: .45rem 0 .35rem; font: .7rem/1.35 var(--mono); color: var(--sub) }
+.meter-scale span:first-child { color: var(--accent); font-weight: 600 }
+.producers-panel .panel-heading .secondary { font: .7rem var(--mono) }
+.share-list { list-style: none; margin: .85rem 0 0; padding: 0; display: grid; gap: .1rem }
+.share-list li { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3rem, 1fr) 3rem; align-items: center; gap: .7rem; padding: .32rem 0; font-size: .8rem }
+.share-name { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--text) }
+.share-name code { font: .78rem var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.share-name .holder-icon { width: 1.3rem; height: 1.3rem; border-radius: .32rem }
+.share-bar { position: relative; height: .42rem; border-radius: 1rem; background: var(--quiet-line); overflow: hidden }
+.share-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent) }
+.share-list li > :last-child { text-align: right; font: 500 .78rem var(--mono); font-variant-numeric: tabular-nums }
+.share-others { color: var(--sub) }
+.share-others .share-bar > span { background: var(--sub); opacity: .55 }
+.block-producer { display: flex; align-items: center; gap: .5rem; min-width: 0 }
+.block-producer code { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.block-producer .holder-icon { width: 1.2rem; height: 1.2rem; border-radius: .3rem }
+.block-txs { text-align: center; font-variant-numeric: tabular-nums }
+.block-columns span:nth-child(3) { text-align: center }
+.block-list { min-height: 8rem }
+.v2-panel { margin-top: .85rem; padding: 1.35rem 1.5rem; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: .9rem 2rem; align-items: start }
+.v2-copy h2 { margin-top: .3rem }
+.v2-copy p { margin-top: .55rem; color: var(--sub); font-size: .88rem; line-height: 1.55; max-width: 38rem }
+.v2-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .9rem 1.2rem; padding: .95rem 1.1rem; border-radius: .6rem; background: var(--sheet-tint); border: 1px solid var(--quiet-line) }
+.v2-facts dt { font: 500 .66rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .055em }
+.v2-facts dd { margin-top: .2rem; font-size: .9rem; font-weight: 580; letter-spacing: -.01em }
+.v2-panel details { grid-column: 1/-1; border-top: 1px solid var(--quiet-line); padding-top: .8rem }
+.v2-panel summary { cursor: pointer; font-size: .85rem; font-weight: 560; color: var(--accent) }
+.v2-panel .disclosure-body p { margin-top: .55rem; color: var(--sub); font-size: .84rem; line-height: 1.55; max-width: 52rem }
+.v2-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem }
+@media (max-width: 68rem) {
+  .overview-facts dl { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 1rem }
+  .overview-facts dl > div:nth-child(3) { border-left: 0 }
+  .chain-grid { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr) }
+}
+@media (max-width: 52rem) {
+  .chain-grid { grid-template-columns: 1fr }
+  .v2-panel { grid-template-columns: 1fr }
+}
+@media (max-width: 42rem) {
+  .overview-facts dl { row-gap: .85rem }
+  .overview-facts .fact-note { font-size: .66rem }
+  .milestones { grid-template-columns: 1fr; gap: .65rem; margin-top: .65rem }
+  .milestone { padding: 1rem }
+  .milestone-facts { gap: 1rem }
+  .side-stack { gap: .65rem }
+  .side-stack > .panel, .v2-panel { padding: 1rem }
+  .v2-panel { margin-top: .65rem }
+  .block-columns, .block-row { grid-template-columns: minmax(4.4rem,.9fr) minmax(0,1.6fr) 1.8rem 4.3rem; gap: .45rem }
+  .block-columns span:nth-child(4), .block-row time { display: none }
+  .block-producer .holder-icon { display: none }
+  .share-list li { grid-template-columns: minmax(0,1.3fr) minmax(2.5rem,1fr) 2.8rem; gap: .5rem }
+}
+.overview-facts dd:not(.fact-note) { font-size: clamp(1.15rem, 1.75vw, 1.7rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.milestone-facts dt { font: 500 .66rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .055em }
+.milestone-facts dd { margin-top: .25rem }
+@media (max-width: 42rem) {
+  .overview-facts dd:not(.fact-note) { font-size: clamp(1rem, 4.4vw, 1.25rem) }
+  .block-row:nth-child(n+9) { display: none }
+}
+body.explorer-detail :is(#milestones, .v2-panel) { display: none !important }

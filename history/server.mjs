@@ -22,6 +22,11 @@ export function route(store, req) {
     if (!q || q.length > 100) throw new HttpError(400,"Enter a block height, hash, transaction ID or receiving address.");
     return store.search(q);
   }
+  if (path === "overview") {
+    const blocks=query.get("blocks") ?? "1200";
+    if (!/^[1-9]\d{0,3}$/.test(blocks) || Number(blocks)>2400) throw new HttpError(400,"Use a window between 1 and 2400 blocks.");
+    return store.overview(Number(blocks));
+  }
   const parts=path.split("/");
   if (parts.length !== 2 || !parts[1]) throw new HttpError(404,"Unknown history endpoint.");
   const [resource,id] = parts;
