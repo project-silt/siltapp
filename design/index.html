@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>siltapp v2 portal · wireframes</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+</head>
+<body>
+<div class="legend-bar">Wireframes for Lee (task E1). Static pages, made-up numbers. Yellow boxes are notes, not part of the design. Spec: <a href="../PORTAL.md">PORTAL.md</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html">Trade</a><a href="stake.html">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <a href="connect.html"><button class="connect">Connect Silt Wallet</button></a>
+</div></header>
+<main>
+  <div class="page-head"><div><h1>siltapp v2 portal: wireframes</h1><p class="sub">A window onto Silt’s on-chain order book and staking. siltapp never holds keys; Silt Wallet signs everything.</p></div></div>
+  <div class="grid cols-3">
+    <a class="panel" href="markets.html"><h2>1 · Markets</h2><p class="sub small">Every SILT/alpha pair: price, 24 h change and volume, spread, depth, market cap. Search, favourites, sort.</p></a>
+    <a class="panel" href="trade.html"><h2>2 · Trade: swap</h2><p class="sub small">“You pay / You get”, live estimate from the book, price impact, max-price guard, one button.</p></a>
+    <a class="panel" href="trade-advanced.html"><h2>3 · Trade: advanced</h2><p class="sub small">Candles, order book with depth bars, order form, recent trades, depth chart, my orders.</p></a>
+    <a class="panel" href="stake.html"><h2>4 · Stake</h2><p class="sub small">Validators, nominate, rewards per era, instant unstake, auto-buy settings.</p></a>
+    <a class="panel" href="subnets.html"><h2>5 · Subnets</h2><p class="sub small">List, subnet page, register a subnet at the current burn price.</p></a>
+    <a class="panel" href="portfolio.html"><h2>6 · Portfolio</h2><p class="sub small">SILT and alpha (free and staked), value in SILT, open orders, staking.</p></a>
+    <a class="panel" href="activity.html"><h2>7 · Activity</h2><p class="sub small">Your transactions with block and finality status.</p></a>
+    <a class="panel" href="connect.html"><h2>8 · Connect Silt Wallet</h2><p class="sub small">Connect, pick an account, sign and follow status (submitted → in block → final).</p></a>
+    <a class="panel" href="mobile.html"><h2>9 · Phone</h2><p class="sub small">The same pages on a phone: bottom tab bar, swap first.</p></a>
+  </div>
+  <p class="note">Look and feel: siltapp.io’s own palette, type and panels (mint green accent, bid green / ask rose). The model is StellarX’s idea (an interface to a public on-chain market, no custody); no StellarX branding, layout assets or code are used.</p>
+  <p class="note">Explorer pages (blocks, accounts, supply, countdowns) stay as they are today and move to the v2 data layer at block 400,001. The portal adds the six new pages next to them.</p>
+</main>
+</body>
+</html>

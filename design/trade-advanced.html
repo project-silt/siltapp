@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade (advanced) · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+  <style>
+    .adv { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) 17rem 18rem; grid-template-areas: "chart book form" "chart book trades" "orders orders orders" }
+    .adv > .panel { padding: .8rem .9rem }
+    @media (max-width: 1100px) { .adv { grid-template-columns: 1fr 1fr; grid-template-areas: "chart chart" "book form" "trades form" "orders orders" } }
+  </style>
+</head>
+<body>
+<div class="legend-bar">Wireframe 3 · Trade, advanced mode. <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html" aria-current="page">Trade</a><a href="stake.html">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <span class="connected"><span class="chip ok">●</span>5Fh3…q9Lm · 412.6 SILT</span>
+</div></header>
+<main style="width:min(96rem, calc(100% - 1.5rem))">
+  <div class="panel row wrap" style="gap:1.6rem;margin-bottom:.75rem;padding:.7rem 1rem">
+    <button class="row"><span class="glyph">α</span><b>STOCK / SILT</b> ▾</button>
+    <div class="stat"><dl><dt>Last</dt><dd>0.05120</dd></dl></div>
+    <div class="stat"><dl><dt>24 h</dt><dd class="bid">+4.2%</dd></dl></div>
+    <div class="stat"><dl><dt>24 h high / low</dt><dd>0.05190 / 0.04870</dd></dl></div>
+    <div class="stat"><dl><dt>24 h volume</dt><dd>6,940 SILT</dd></dl></div>
+    <div class="stat"><dl><dt>TWAP 24 h</dt><dd>0.05031</dd></dl></div>
+    <span style="margin-left:auto" class="tabs"><a href="trade.html"><span>Swap</span></a><span class="on">Advanced</span></span>
+  </div>
+  <div class="adv">
+    <section class="panel" style="grid-area:chart">
+      <div class="row between"><span class="tabs"><span>5m</span><span class="on">1h</span><span>4h</span><span>1d</span></span><span class="tabs"><span class="on">Candles</span><span>Depth</span></span></div>
+      <div class="box" style="height:24rem;margin-top:.6rem">Candle chart + volume bars<br><span class="small">TradingView Lightweight Charts (Apache-2.0), served from siltapp, credited in the footer</span></div>
+      <p class="note">Candles come from the indexer (E9). If the indexer is behind, a line from recent trades is shown with a “candles catching up” label. Depth tab: cumulative bids/asks from the live book.</p>
+    </section>
+    <section class="panel" style="grid-area:book">
+      <div class="row between"><h3>Order book</h3><span class="chip">group 0.0001 ▾</span></div>
+      <table class="book" style="margin-top:.4rem">
+        <thead><tr><th>Price</th><th>STOCK</th><th>Total SILT</th></tr></thead>
+        <tbody>
+          <tr class="a" style="--w:22%"><td class="ask">0.05190</td><td>310.0</td><td>16.09</td></tr>
+          <tr class="a" style="--w:48%"><td class="ask">0.05160</td><td>702.4</td><td>36.24</td></tr>
+          <tr class="a" style="--w:35%"><td class="ask">0.05140</td><td>512.0</td><td>26.32</td></tr>
+          <tr class="a" style="--w:15%"><td class="ask">0.05120</td><td>218.9</td><td>11.21</td></tr>
+          <tr><td colspan="3" class="spread">0.05120 <span class="small sub">spread 0.4%</span></td></tr>
+          <tr class="b" style="--w:30%"><td class="bid">0.05100</td><td>420.0</td><td>21.42</td></tr>
+          <tr class="b" style="--w:62%"><td class="bid">0.05080</td><td>880.1</td><td>44.71</td></tr>
+          <tr class="b" style="--w:18%"><td class="bid">0.05050</td><td>250.0</td><td>12.63</td></tr>
+          <tr class="b" style="--w:40%"><td class="bid">0.05000</td><td>600.0</td><td>30.00</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Snapshot on open, then per-block diffs. Click a level to put its price (and size up to it) into the form. Your own orders are marked with a dot.</p>
+    </section>
+    <section class="panel" style="grid-area:form">
+      <div class="row"><span class="tabs" style="flex:1"><span class="on" style="flex:1;text-align:center;background:var(--bid);color:var(--on-accent)">Buy</span><span style="flex:1;text-align:center">Sell</span></span></div>
+      <div class="row" style="margin:.7rem 0"><span class="tabs"><span class="on">Limit</span><span>Market</span></span></div>
+      <p class="small sub">Price (SILT per STOCK)</p><div class="input"><span class="mono">0.05080</span></div>
+      <p class="small sub" style="margin-top:.5rem">Amount (STOCK)</p><div class="input"><span class="mono">400</span></div>
+      <div class="row" style="margin:.5rem 0"><button>25%</button><button>50%</button><button>75%</button><button>100%</button></div>
+      <dl class="grid small" style="gap:.3rem;margin:.5rem 0"><div class="row between"><dt>Total</dt><dd class="mono">20.32 SILT</dd></div><div class="row between"><dt>Deposit (refunded)</dt><dd class="mono">0.01 SILT</dd></div><div class="row between"><dt>Fee</dt><dd class="mono">≈ 0.0031 SILT</dd></div><div class="row between"><dt>Alpha goes to</dt><dd>Staked ▾</dd></div></dl>
+      <button class="btn-wide btn-buy">Place buy order</button>
+      <p class="note">Limit = <code>place_offer</code> with <code>on_limit: Rest</code>: crosses what it can, the rest rests on the book with a refundable deposit. Market = limit at the guard price with <code>Cancel</code> (same as Swap).</p>
+    </section>
+    <section class="panel" style="grid-area:trades">
+      <h3>Recent trades</h3>
+      <table class="book" style="margin-top:.3rem"><thead><tr><th>Price</th><th>STOCK</th><th>Block</th></tr></thead><tbody>
+        <tr><td class="bid">0.05120</td><td>48.0</td><td class="sub">412,880</td></tr>
+        <tr><td class="ask">0.05100</td><td>120.5</td><td class="sub">412,877</td></tr>
+        <tr><td class="bid">0.05120</td><td>9.1</td><td class="sub">412,871</td></tr>
+      </tbody></table>
+    </section>
+    <section class="panel" style="grid-area:orders">
+      <div class="row between"><span class="tabs"><span class="on">Open orders (2)</span><span>Order history</span><span>My trades</span></span><button>Cancel all</button></div>
+      <table style="margin-top:.5rem"><thead><tr><th>Pair</th><th>Side</th><th>Price</th><th>Amount</th><th>Filled</th><th>Placed</th><th></th></tr></thead><tbody>
+        <tr><td>STOCK / SILT</td><td class="bid">Buy</td><td class="num">0.05000</td><td class="num">600.0</td><td class="num">0%</td><td class="sub">block 412,602</td><td><button>Edit</button> <button>Cancel</button></td></tr>
+        <tr><td>VEC / SILT</td><td class="ask">Sell</td><td class="num">0.01990</td><td class="num">1,000.0</td><td class="num">35%</td><td class="sub">block 411,950</td><td><button>Edit</button> <button>Cancel</button></td></tr>
+      </tbody></table>
+      <p class="note">Open orders read live from <code>OrderBookRuntimeApi.offers_of</code>. Edit = <code>update_offer</code> (a lower amount at the same price keeps its place in the queue). History and my trades come from the indexer.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

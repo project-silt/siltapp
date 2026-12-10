@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade (swap) · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+</head>
+<body>
+<div class="legend-bar">Wireframe 2 · Trade, simple mode (swap). <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html" aria-current="page">Trade</a><a href="stake.html">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <span class="connected"><span class="chip ok">●</span>5Fh3…q9Lm · 412.6 SILT</span>
+</div></header>
+<main>
+  <div class="page-head">
+    <div><h1>Trade</h1><p class="sub">Swap SILT and subnet alpha on the on-chain order book.</p></div>
+    <span class="tabs"><span class="on">Swap</span><a href="trade-advanced.html"><span>Advanced</span></a></span>
+  </div>
+  <div class="grid" style="grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); align-items: start">
+    <section class="panel">
+      <div class="row between"><h2>Swap</h2><span class="chip">Max price +1% ⚙</span></div>
+      <p class="small sub" style="margin:.9rem 0 .35rem">You pay</p>
+      <div class="input"><span class="big">25</span><button class="row"><span class="glyph">S</span>SILT ▾</button></div>
+      <p class="small sub" style="text-align:right;margin-top:.3rem">Balance 412.6 · <u>Max</u></p>
+      <div style="text-align:center;margin:.2rem 0"><button title="Swap direction">⇅</button></div>
+      <p class="small sub" style="margin-bottom:.35rem">You get (estimate)</p>
+      <div class="input"><span class="big">486.21</span><button class="row"><span class="glyph">α</span>STOCK ▾</button></div>
+      <dl style="margin:1rem 0;font-size:.86rem" class="grid">
+        <div class="row between"><dt>Average price</dt><dd class="mono">0.05142 SILT</dd></div>
+        <div class="row between"><dt>Best price now</dt><dd class="mono">0.05120 SILT</dd></div>
+        <div class="row between"><dt>Price impact</dt><dd class="mono bid">0.43%</dd></div>
+        <div class="row between"><dt>Max price (guard)</dt><dd class="mono">0.05171 SILT</dd></div>
+        <div class="row between"><dt>Bought alpha goes to</dt><dd>Staked · validator Silt-One ▾</dd></div>
+        <div class="row between"><dt>Network fee</dt><dd class="mono">≈ 0.0031 SILT</dd></div>
+      </dl>
+      <button class="btn-wide btn-buy">Buy 486.21 STOCK</button>
+      <p class="notice" style="margin-top:.8rem">siltapp is an interface to the on-chain order book; your wallet signs every order.</p>
+      <p class="note"><span class="n">1</span>Under the hood: one <code>OrderBook.place_offer</code>, side Buy, at the guard price, <code>on_limit: Cancel</code>. It fills against the asks up to the guard and refunds the rest. Nothing rests on the book.</p>
+      <p class="note"><span class="n">2</span>Estimate re-quotes on every new block (book diff over WebSocket). If the book moves past the guard before the block, the order fills less or not at all; the result toast says how much filled.</p>
+      <p class="note"><span class="n">3</span>Impact colour: green under 1%, amber 1–5%, rose over 5% with a confirm step. Not enough depth: button says “Only 312 STOCK available under max price”.</p>
+    </section>
+    <section class="grid">
+      <div class="panel">
+        <div class="row between"><h2>STOCK / SILT <span class="sub small">SN1 · Stocktensor</span></h2><span class="mono">0.05120 <span class="bid small">+4.2%</span></span></div>
+        <div class="box" style="height:12rem;margin-top:.8rem">Price line, 24 h (from recent trades)</div>
+        <p class="note">Simple mode shows a light line chart only. The full candle chart, book and order form are in Advanced.</p>
+      </div>
+      <div class="panel">
+        <h2>Your swap after you sign</h2>
+        <div class="grid" style="margin-top:.6rem;font-size:.86rem">
+          <div class="row"><span class="chip ok">✓</span>Approved in Silt Wallet</div>
+          <div class="row"><span class="chip ok">✓</span>Submitted · 0x8c1e…77a2</div>
+          <div class="row"><span class="chip ok">✓</span>In block 412,881 · filled 486.21 STOCK for 25.00 SILT</div>
+          <div class="row"><span class="chip">…</span>Final (usually a few seconds)</div>
+        </div>
+        <p class="note">Same status steps as every portal action. Toasts in the corner show it too, so you can leave the page.</p>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
