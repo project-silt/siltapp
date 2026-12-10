@@ -1,5 +1,6 @@
 // Silt v2 (Subtensor-based) reader. Standard Substrate RPC plus Silt slot digests.
-// Block author: PreRuntime("SILT", SiltPreDigest{slot: u64, seat: u32, key_gen: u16}), 14 bytes.
+// Block author: PreRuntime("SILT", SiltPreDigest{slot: u64, authority: u32, key_gen: u16}), 14 bytes.
+// The authority field is the producer's index in the current validator set.
 import {rpc, Reader} from "../vendor/wallet-network.mjs";
 import {V2} from "./config.mjs";
 import {distribution} from "./milestones.mjs";
@@ -41,15 +42,21 @@ export function twox128(text) {
   return hexLe(xxh64(bytes, 0n)) + hexLe(xxh64(bytes, 1n));
 }
 export const storageKey = (pallet, item) => "0x" + twox128(pallet) + twox128(item);
-const KEYS = {issuance: storageKey("Balances", "TotalIssuance"), eligible: storageKey("Seats", "EligibleCount")};
+const KEYS = {issuance: storageKey("Balances", "TotalIssuance"), validators: storageKey("Session", "Validators"),
+  currentEra: storageKey("Staking", "CurrentEra"), erasTotalStake: storageKey("Staking", "ErasTotalStake")};
+// Twox64Concat map key for a u32 (an era index).
+export const erasTotalStakeKey = era => {
+  const bytes = Uint8Array.from([0, 8, 16, 24].map(s => (era >>> s) & 255));
+  return KEYS.erasTotalStake + hexLe(xxh64(bytes, 0n)) + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+};
 
 export function siltPreDigest(logs) {
   const item = (logs ?? []).find(log => SILT_PRE_RUNTIME.test(log));
   if (!item) return null;
   const r = new Reader("0x" + item.slice(14));
-  const slot = r.u64(), seat = r.u32(), keyGen = Number(r.int(2));
+  const slot = r.u64(), authority = r.u32(), keyGen = Number(r.int(2));
   r.done();
-  return {slot, seat, keyGen};
+  return {slot, authority, keyGen};
 }
 
 // SCALE extrinsics: compact length prefix, then a version byte whose top bit marks a signed one.
@@ -77,12 +84,21 @@ export function createV2(config = V2, {request = rpc} = {}) {
   }
   function stamp(header) {
     const pre = siltPreDigest(header.digest?.logs);
-    return {seat: pre ? pre.seat : null, timestampMs: pre ? Number(pre.slot) * config.slotMs : null};
+    return {authority: pre ? pre.authority : null, timestampMs: pre ? Number(pre.slot) * config.slotMs : null};
   }
   async function u(key, at, width) {
     const raw = await call("state_getStorage", key, at);
     if (raw == null) return 0n;
     return new Reader(raw).int(width);
+  }
+
+  // Validator count and total staked. Either is null until the chain serves it (NPoS is being built).
+  async function readStaking(at) {
+    const set = await call("state_getStorage", KEYS.validators, at);
+    const validators = set == null ? null : new Reader(set).count(1 << 16);
+    const era = await call("state_getStorage", KEYS.currentEra, at);
+    const total = era == null ? null : await call("state_getStorage", erasTotalStakeKey(new Reader(era).u32()), at);
+    return {validators, totalStakedGrains: total == null ? null : String(new Reader(total).int(8))};
   }
 
   async function loadNetwork() {
@@ -108,9 +124,9 @@ export function createV2(config = V2, {request = rpc} = {}) {
       if (!row || (withBodies && row.txCount == null)) {
         const block = withBodies ? (await call("chain_getBlock", hash))?.block : null;
         const header = block?.header ?? await call("chain_getHeader", hash);
-        const {seat, timestampMs} = stamp(header);
+        const {authority, timestampMs} = stamp(header);
         row = {height: show(number(header)), hash, parentHash: header.parentHash, timestampMs,
-          producer: seat == null ? null : "Validator " + seat, txCount: block ? signedCount(block.extrinsics ?? []) : row?.txCount ?? null};
+          producer: authority == null ? null : "Validator " + authority, txCount: block ? signedCount(block.extrinsics ?? []) : row?.txCount ?? null};
         seen.set(hash, row);
       }
       row = {...row, status: row.height <= view.finalizedHeight ? "finalized" : "provisional"};
@@ -128,9 +144,9 @@ export function createV2(config = V2, {request = rpc} = {}) {
     for (const row of tail) if (row.producer) counts.set(row.producer, (counts.get(row.producer) ?? 0) + 1);
     const ends = tail.filter(r => r.timestampMs != null);
     const avg = ends.length > 1 ? (ends[0].timestampMs - ends.at(-1).timestampMs) / (ends[0].height - ends.at(-1).height) : null;
-    const eligible = Number(await u(KEYS.eligible, view.hash, 4).catch(() => 0n));
+    const staking = await readStaking(view.hash).catch(() => ({validators: null, totalStakedGrains: null}));
     return {era: "v2", avgBlockMs: avg, avgWindow: tail.length, estimateBlockMs: avg, recent,
-      producers: {...distribution(counts), window: tail.length, label: "validator", eligible},
+      producers: {...distribution(counts), window: tail.length, label: "validator", ...staking},
       supply: {minedGrains: null, issuedGrains: view.issuance.total, burnedGrains: "0"}};
   }
 
