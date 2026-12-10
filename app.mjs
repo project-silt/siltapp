@@ -569,11 +569,11 @@ function renderProducers() {
   const stats = state.stats, panel = byId("producers");
   const p = stats?.producers;
   panel.hidden = !(state.source === "live" && p && p.total);
-  const seat = p?.label === "seat";
-  set("producers-label", seat ? "Active seats" : "Active miners");
-  set("producer-column", seat ? "Seat" : "Miner");
+  const validator = p?.label === "validator";
+  set("producers-label", validator ? "Active validators" : "Active miners");
+  set("producer-column", validator ? "Validator" : "Miner");
   if (panel.hidden) return;
-  set("producers-title", seat ? "Block producers" : "Miner distribution");
+  set("producers-title", validator ? "Block producers" : "Miner distribution");
   set("producers-window", "Last " + plural(p.window, "block"));
   const list = byId("producer-list");
   const rows = p.rows.map(row => {
@@ -604,8 +604,16 @@ function renderProducers() {
   }
   list.replaceChildren(...rows);
   const top = p.rows[0];
-  set("producers-note", top ? (p.active === 1 ? "One " + (seat ? "seat" : "miner") + " produced every block in this window." :
-    "The largest " + (seat ? "seat" : "miner") + " produced " + Math.round(100 * top.blocks / p.total) + "% of these blocks.") : "");
+  set("producers-note", top ? (p.active === 1 ? "One " + (validator ? "validator" : "miner") + " produced every block in this window." :
+    "The largest " + (validator ? "validator" : "miner") + " produced " + Math.round(100 * top.blocks / p.total) + "% of these blocks.") : "");
+}
+
+// Silt v2 only: validator count and total staked, or "being built" until the chain serves them.
+function stakingNote(p) {
+  if (p.label !== "validator") return "";
+  if (p.validators == null && p.totalStakedGrains == null) return "Staking totals being built · ";
+  return (p.validators != null ? plural(p.validators, "validator") + " · " : "") +
+    (p.totalStakedGrains != null ? formatGrains(BigInt(p.totalStakedGrains)) + " SILT staked · " : "");
 }
 
 function renderStats() {
@@ -614,7 +622,7 @@ function renderStats() {
   set("avg-block", live && stats.avgBlockMs ? (stats.avgBlockMs / 1000).toFixed(2) + " s" : "—");
   set("avg-block-note", live && stats.avgBlockMs ? "Last " + plural(stats.avgWindow, "block") + " · target 3 s" : "");
   set("active-producers", live && stats.producers ? stats.producers.active.toLocaleString("en-US") : "—");
-  set("active-producers-note", live && stats.producers ? (stats.producers.eligible != null ? stats.producers.eligible.toLocaleString("en-US") + " eligible · " : "") + "last " + plural(stats.producers.window, "block") : "");
+  set("active-producers-note", live && stats.producers ? stakingNote(stats.producers) + "last " + plural(stats.producers.window, "block") : "");
   renderMilestones();
   renderProducers();
   if (s) renderLedger(s);
@@ -662,8 +670,8 @@ function renderLedger(snapshot) {
   if (staking) facts.append(identityItem("Staking", groupedGrains(staking)));
   facts.append(identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
   const reward = element("p", snapshot.phase === "pow"
-    ? "Miners earn 0.25 SILT per block until block 400,000, about 100,000 SILT in all, and then mining stops for good. New SILT resumes only under Silt v2, paid to seats instead of miners. If v2 isn’t live at block 400,001, no new SILT is issued until it is."
-    : "Each hour’s block rewards and fees are split equally among the active seats.");
+    ? "Miners earn 0.25 SILT per block until block 400,000, about 100,000 SILT in all, and then mining stops for good. New SILT resumes only under Silt v2, paid to chain validators and nominators instead of miners. If v2 isn’t live at block 400,001, no new SILT is issued until it is."
+    : "New SILT goes to the chain validators and nominators who secure the network, paid per 24-hour era and shared by stake after each chain validator’s commission.");
   reward.className = "panel-note";
   ledger.append(facts, reward);
 }
@@ -679,8 +687,8 @@ function renderExplorer() {
   set("head-height", "#" + s.height.toLocaleString("en-US"));
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
-  set("consensus", s.phase === "pow" ? "Proof of work" : s.phase === "v2" ? "Silt v2 seats" : s.phase === "npos" ? "Nominated PoS" : "Unreported");
-  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Mining until #400,000" : s.phase === "v2" ? "101 of 150 to finalize" : "");
+  set("consensus", s.phase === "pow" ? "Proof of work" : s.phase === "v2" || s.phase === "npos" ? "Nominated PoS" : "Unreported");
+  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Mining until #400,000" : s.phase === "v2" ? "Chain validators elected by stake" : "");
   set("final-note", state.source === "live" && s.phase === "pow" ? "Final from Silt v2" : "");
   set("final-height", (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
   byId("mining-finality-note").hidden = !(s.phase === "pow" && s.finalizedHeight === 0);

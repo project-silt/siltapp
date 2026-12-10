@@ -167,19 +167,21 @@
         <div class="v2-copy">
           <span class="eyebrow">From block 400,001</span>
           <h2 id="v2-title">Silt v2 takes over from mining</h2>
-          <p>Silt v2 is a fork of Bittensor’s Subtensor. Anyone can permanently bond 10 SILT for a seat. Seats take turns producing blocks, and a randomly drawn committee of 150 seats finalizes them when 101 agree. If Silt v2 isn’t live at block 400,001, the founding validator finalizes blocks as a bridge with no block reward paid until it is.</p>
+          <p>Silt v2 is a fork of Bittensor’s Subtensor that uses nominated proof of stake, modeled closely on Polkadot’s current staking. Chain validators run nodes and bond at least 1,000 SILT of their own (being finalized). Anyone can nominate them with their SILT. Elections pick the chain validator set. New SILT goes to the chain validators and nominators who secure the network.</p>
         </div>
         <dl class="v2-facts">
-          <div><dt>Seat bond</dt><dd>10 SILT, permanent</dd></div>
-          <div><dt>Finality</dt><dd>101 of 150 seats</dd></div>
-          <div><dt>Rewards</dt><dd>Split equally each hour</dd></div>
+          <div><dt>Consensus</dt><dd>Nominated proof of stake</dd></div>
+          <div><dt>Rewards</dt><dd>Every 24 hours, shared by stake after commission</dd></div>
+          <div><dt>Nominators</dt><dd>Not slashable, unstake instantly</dd></div>
           <div><dt>Signatures</dt><dd>Post-quantum (ML-DSA-65)</dd></div>
         </dl>
-        <details><summary>Founding seats and the bridge</summary>
+        <details><summary>Launch and what to do now</summary>
           <div class="disclosure-body">
-          <p>From block 300,000, any account can bond 10 SILT for a founding seat. It gives no vote under v47, but it carries over to Silt v2 as an eligible seat, so v2 starts with many independent seats.</p>
-          <p>During the bridge, supply stays at about 100,000 SILT until Silt v2 is live.</p>
-          <p class="v2-links"><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How seats work</a><a class="inline-action" href="https://siltnetwork.org/docs/join.html#bond-a-founding-seat-from-block-300000" target="_blank" rel="noopener" aria-description="Opens in a new tab">Bond a founding seat</a><a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">SILT supply</a></p>
+          <p>Silt v2 starts at block 400,001 with one chain validator, run by the founder. More are added after multi-validator testing, with a target of early January, and then through elections.</p>
+          <p>Nominators can’t be slashed and can unstake instantly. Rewards are paid every 24 hours, so unstaking partway through forfeits that period’s reward. A chain validator’s own stake is slashed if it double-signs. Stakers will be able to opt in to auto-buy a subnet’s alpha with part of their rewards (being built).</p>
+          <p>Until others join, the founder alone produces and finalizes blocks. Every node still checks every block. The founder can’t forge signatures, move others’ funds, mint extra SILT or change the rules outside the 90-day steward window.</p>
+          <p>You don’t need to do anything before v2. Balances and accounts carry over unchanged. Don’t bond on the current chain: it isn’t needed and won’t carry over as anything special.</p>
+          <p class="v2-links"><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How Silt v2 works</a><a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">SILT supply</a></p>
           </div>
         </details>
       </section>

@@ -4,7 +4,7 @@
 const UNIT = 1_000_000_000n;
 
 export const MILESTONES = Object.freeze({
-  // The chain installs the v47 rules at this block. Founding seats can bond from here.
+  // The chain installs the v47 rules at this block.
   bridge: 300_000,
   // The last proof-of-work block.
   lastMined: 400_000,

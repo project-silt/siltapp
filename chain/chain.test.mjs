@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {twox128, storageKey, siltPreDigest, signedCount, createV2} from "./v2.mjs";
+import {twox128, storageKey, siltPreDigest, signedCount, createV2, erasTotalStakeKey} from "./v2.mjs";
 import {milestoneEstimates, countdownParts, minedShareBps, averageBlockMs, distribution} from "./milestones.mjs";
 import {createChain} from "./index.mjs";
 import {createLegacy} from "./legacy.mjs";
@@ -30,14 +30,14 @@ test("milestones, countdowns and supply share", () => {
 });
 
 test("v2 slot digest and signed extrinsic count", () => {
-  // slot 1000, seat 7, key generation 2
+  // slot 1000, authority 7, key generation 2
   const log = "0x0653494c5438" + "e803000000000000" + "07000000" + "0200";
-  assert.deepEqual(siltPreDigest(["0x0442414245", log]), {slot: 1000n, seat: 7, keyGen: 2});
+  assert.deepEqual(siltPreDigest(["0x0442414245", log]), {slot: 1000n, authority: 7, keyGen: 2});
   assert.equal(siltPreDigest(["0x0653494c5430" + "00".repeat(12)]), null); // A PoW time digest is not a slot digest.
   assert.equal(signedCount(["0x1004" + "00".repeat(3), "0x1084" + "00".repeat(3)]), 1);
 });
 
-function fakeV2() {
+function fakeV2({staking = true} = {}) {
   const headers = new Map();
   for (let n = 0; n <= 20; n++) headers.set(H(n), {number: "0x" + n.toString(16), parentHash: n ? H(n - 1) : H(0),
     stateRoot: H(1), extrinsicsRoot: H(2),
@@ -47,12 +47,18 @@ function fakeV2() {
     if (method === "chain_getFinalizedHead") return H(18);
     if (method === "chain_getHeader") return headers.get(args[0]);
     if (method === "chain_getBlock") return {block: {header: headers.get(args[0]), extrinsics: ["0x1004000000", "0x1084000000"]}};
-    if (method === "state_getStorage") return args[0].endsWith("4c80") ? "0x00e40b5402000000" : "0x03000000";
+    if (method === "state_getStorage") {
+      if (args[0] === storageKey("Balances", "TotalIssuance")) return "0x00e40b5402000000";
+      if (args[0] === storageKey("Session", "Validators")) return staking ? "0x0c" + "11".repeat(96) : null;
+      if (args[0] === storageKey("Staking", "CurrentEra")) return staking ? "0x05000000" : null;
+      if (args[0] === erasTotalStakeKey(5)) return staking ? "0x" + le(5_000_000_000_000n, 8) : null;
+      return null;
+    }
     throw new Error("unexpected " + method);
   };
 }
 
-test("v2 adapter reads height, seats, block time and issuance", async () => {
+test("v2 adapter reads height, validators, block time and issuance", async () => {
   const v2 = createV2({name: "Silt v2", endpoint: "https://v2.example/", genesis: H(0), slotMs: 3000, heightOffset: null}, {request: fakeV2()});
   const view = await v2.loadNetwork();
   assert.equal(view.height, 20);
@@ -60,13 +66,29 @@ test("v2 adapter reads height, seats, block time and issuance", async () => {
   assert.equal(view.issuance.total, "10000000000");
   const stats = await v2.readNetworkStats(view);
   assert.equal(stats.avgBlockMs, 3000);
-  assert.equal(stats.recent[0].producer, "Seat 2");
+  assert.equal(stats.recent[0].producer, "Validator 2");
+  assert.equal(stats.producers.label, "validator");
   assert.equal(stats.recent[0].txCount, 1);
   assert.equal(stats.recent[0].status, "provisional");
   assert.equal(stats.recent[2].status, "finalized");
   assert.equal(stats.producers.active, 3);
-  assert.equal(stats.producers.eligible, 3);
+  assert.equal(stats.producers.validators, 3);
+  assert.equal(stats.producers.totalStakedGrains, "5000000000000");
   await assert.rejects(v2.readAccount("x"), /isn’t available on Silt v2/);
+});
+
+test("v2 staking totals are null until the chain serves them", async () => {
+  const v2 = createV2({name: "Silt v2", endpoint: "https://v2.example/", genesis: H(0), slotMs: 3000, heightOffset: null}, {request: fakeV2({staking: false})});
+  const stats = await v2.readNetworkStats(await v2.loadNetwork());
+  assert.equal(stats.producers.validators, null);
+  assert.equal(stats.producers.totalStakedGrains, null);
+});
+
+test("ErasTotalStake uses a Twox64Concat key", () => {
+  const key = erasTotalStakeKey(5);
+  assert.ok(key.startsWith(storageKey("Staking", "ErasTotalStake")));
+  assert.ok(key.endsWith("05000000"));
+  assert.equal(key.length, 2 + 64 + 16 + 8);
 });
 
 test("the chain stays on proof of work until v2 serves its genesis, then switches", async () => {
