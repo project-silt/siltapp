@@ -7,6 +7,7 @@
 //         state_subscribeStorage for the connected account's balances and staking.
 // Indexer (optional, E9): trades, candles, 24 h stats, rewards and activity over HTTP JSON.
 //         Without it those panels show "waiting for the indexer" (the methods return null).
+import {readRegistry, encodeCall} from "../lib/calls.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
 import {siltFor} from "../lib/units.mjs";
@@ -276,8 +277,30 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
     return rows ? rows.map(r => ({...r, fee: r.fee !== undefined ? BigInt(r.fee) : null, status: r.block <= head.finalized ? "final" : "in-block"})) : null;
   };
 
+  // Fee ceiling for a wallet-API call: the chain's own figure (TransactionPaymentCallApi), which is
+  // what's charged up front; the part of the weight a call doesn't use is refunded after it runs.
+  // Metadata is read once (and again if the runtime is upgraded); answers are kept for a minute.
+  let registry = null; const fees = new Map();
+  const SIGNED_EXTRA = 5_400; // ML-DSA-65 signature, key and extensions: length barely moves the fee
+  const feeCeiling = async c => {
+    const key = JSON.stringify(c), hit = fees.get(key);
+    if (hit && Date.now() - hit.at < 60e3) return hit.fee;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        registry ??= rpc.call("state_getMetadata").then(readRegistry);
+        const bytes = encodeCall(await registry, c);
+        const s = new Scale(await call("TransactionPaymentCallApi_query_call_info", enc.concat(bytes, enc.u32(bytes.length + SIGNED_EXTRA))));
+        s.compact(); s.compact(); s.u8();
+        const fee = s.u64();
+        fees.set(key, {fee, at: Date.now()});
+        return fee;
+      } catch { registry = null; }
+    }
+    return null;
+  };
+
   return {
-    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs,
+    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling,
     head: () => ({...head}),
     onHead: cb => { headListeners.add(cb); if (head.best) queueMicrotask(() => cb({...head})); return () => headListeners.delete(cb); },
     markets: marketList,

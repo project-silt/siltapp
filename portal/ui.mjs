@@ -150,3 +150,17 @@ export function orderLeft(ctx, o) {
   const name = subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid});
   return o.side === "Buy" ? `${amount(alphaFor(o.amount, o.price))} ${name} · ${amount(o.amount)} SILT` : `${amount(o.amount)} ${name}`;
 }
+
+// The chain's fee ceiling for a call, from a cache; asks the source once and redraws when known.
+const feeCache = new Map();
+export function feeFor(ctx, call, redraw) {
+  const key = JSON.stringify(call);
+  if (feeCache.has(key)) return feeCache.get(key);
+  feeCache.set(key, null);
+  ctx.source?.feeCeiling?.(call).then(f => { feeCache.set(key, f); if (f !== null) redraw(); }, () => {});
+  return null;
+}
+export const feeText = f => f === null ? "—" : "up to " + amount(f) + " SILT";
+export const FEE_TITLE = "Charged when the transaction runs; the part it doesn't use is refunded. Silt Wallet shows the final fee.";
+// A place_offer with the same shape as the real one; the fee doesn't depend on the amounts.
+export const offerTemplate = (netuid, side) => ({pallet: "OrderBook", method: "place_offer", args: {netuid, side: side === "buy" ? "Buy" : "Sell", amount: "1000000", price: {n: 1, d: 1}, stake_to: null, from_hotkey: null, on_limit: "Rest"}});

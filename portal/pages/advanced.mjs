@@ -1,10 +1,10 @@
 // E5 · Trade, advanced mode: candles, order book, order form, recent trades, depth, my orders.
-import {h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft} from "../ui.mjs";
+import {h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
 
-const FEE_HINT = 3_100_000n, DEPOSIT = 10_000_000n;
+const FEE_FALLBACK = 3_100_000n, DEPOSIT = 10_000_000n;
 const CHARTS = "../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs";
 
 export async function render(ctx, view, netuid) {
@@ -128,6 +128,8 @@ export async function render(ctx, view, netuid) {
       }
     }
     const avail = form.side === "buy" ? a?.free ?? null : al?.free ?? null;
+    const feeMax = feeFor(ctx, offerTemplate(netuid, form.side), () => drawForm());
+    const FEE_HINT = feeMax ?? FEE_FALLBACK;
     const connected = ctx.wallet.state.status === "connected";
     let label = `${form.side === "buy" ? "Buy" : "Sell"} ${unit()}`, disabled = true, action = null;
     if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = ctx.openConnect; }
@@ -157,7 +159,7 @@ export async function render(ctx, view, netuid) {
         frow("Total", total === null ? "—" : (form.type === "market" ? "≈ " : "") + amount(total) + " SILT"),
         crossing ? frow("Fills now", `${amount(crossing.alpha)} ${unit()}; the rest rests on the book`) : null,
         form.type === "limit" ? frow("Deposit (refunded)", amount(DEPOSIT) + " SILT") : null,
-        frow("Fee", "≈ " + amount(FEE_HINT) + " SILT"));
+        frow(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     clear(formBottom, h("button.wide", {type: "button", class: form.side === "buy" ? "buy" : "sell", disabled, on: {click: () => action?.()}, style: {marginTop: ".6rem"}}, label), notice());
   }
   const frow = (k, v) => h("div", h("dt", k), h("dd", v));

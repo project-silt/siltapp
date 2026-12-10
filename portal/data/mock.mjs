@@ -418,7 +418,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   const fmt = g => (Number(g) / 1e9).toLocaleString("en-US", {maximumFractionDigits: 4});
 
   return {
-    kind: "mock", label: "Mock chain", genesis, indexer: true,
+    kind: "mock", label: "Mock chain", genesis, indexer: true, feeCeiling: async () => FEE,
     blockMs: BLOCK_MS,
     head: () => ({...head}),
     onHead: cb => { listeners.head.add(cb); queueMicrotask(() => cb({...head})); return () => listeners.head.delete(cb); },

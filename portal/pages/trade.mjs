@@ -1,10 +1,10 @@
 // E4 · Trade, simple mode (swap). "#trade/<netuid>" · advanced mode is "#trade/<netuid>/advanced".
-import {h, clear, subnetName, price, percent, changeClass, amount, sparkline, notice, sendTx} from "../ui.mjs";
+import {h, clear, subnetName, price, percent, changeClass, amount, sparkline, notice, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {parseAmount, formatAmount} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, impactLevel} from "../lib/book.mjs";
 
 const TOL = "siltapp.portal.tolerance";
-const FEE_HINT = 3_100_000n;
+const FEE_FALLBACK = 3_100_000n; // until the chain answers
 
 export const title = () => "Trade";
 
@@ -85,6 +85,8 @@ async function swap(ctx, view, netuid) {
     if (document.activeElement !== payInput) payInput.value = edited === "pay" ? text : payAmount ? formatAmount(payAmount, {dp: 6, group: false}) : "";
     if (document.activeElement !== getInput) getInput.value = edited === "get" ? text : getAmount ? formatAmount(getAmount, {dp: 6, group: false}) : "";
     const balance = b ? (side === "buy" ? b.silt : b.alpha) : null;
+    const feeMax = feeFor(ctx, offerTemplate(netuid, side), draw);
+    const FEE_HINT = feeMax ?? FEE_FALLBACK;
 
     // Button state, in order of what the user needs to fix first.
     let label, action = null, cls = side === "buy" ? "buy" : "sell", disabled = true;
@@ -121,7 +123,7 @@ async function swap(ctx, view, netuid) {
         row("Price impact", q ? h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")) : "—"),
         row(side === "buy" ? "Max price (guard)" : "Min price (guard)", q?.guard ? price(q.guard) + " SILT" : "—"),
         side === "buy" ? row("Bought alpha", h("span.small", "staked to your auto-stake validator, else free")) : null,
-        row("Network fee", "≈ " + amount(FEE_HINT) + " SILT"));
+        row(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     button.className = "wide " + cls; button.disabled = disabled; button.textContent = label; buttonAction = action;
 
     const mk = m();

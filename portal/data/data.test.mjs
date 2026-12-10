@@ -119,5 +119,19 @@ test("v2 reader against a live dev node", {skip: !process.env.SILT_DEV_WS}, asyn
     assert.ok((await src.registration()).burn > 0n);
     if (st.validators[0]) assert.ok((await src.account(st.validators[0].stash)).free >= 0n);
     assert.equal(hex(new Uint8Array([1])), "0x01");
+    // Fee ceilings come from the chain for every call shape siltapp sends.
+    const A = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
+    for (const c of [
+      {pallet: "OrderBook", method: "place_offer", args: {netuid: 1, side: "Buy", amount: "1000000", price: {n: 1, d: 1}, stake_to: null, from_hotkey: null, on_limit: "Rest"}},
+      {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: "1"}},
+      {pallet: "Staking", method: "bond", args: {value: "1000000000", payee: "Staked"}},
+      {pallet: "Staking", method: "nominate", args: {targets: [A]}},
+      {pallet: "AutoBuy", method: "set_plan", args: {plan: [[1, 10]]}},
+      {pallet: "SubtensorModule", method: "register_network", args: {hotkey: A}},
+    ]) {
+      const f = await src.feeCeiling(c);
+      assert.ok(f > 0n && f < 1_000_000_000n, `${c.pallet}.${c.method}: ${f}`);
+    }
+    assert.equal(await src.feeCeiling({pallet: "OrderBook", method: "no_such_call", args: {}}), null);
   } finally { src.close(); }
 });
