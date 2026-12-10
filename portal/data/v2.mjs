@@ -1,0 +1,312 @@
+// Silt v2 reader for the portal: one WebSocket to siltapp's own RPC node, subscriptions only.
+// Same interface as data/mock.mjs (see data/index.mjs). Encodings were checked against the
+// "Silt NPoS Single" dev chain (spec 500) on Dec 10.
+//
+// Node:   chain_subscribeNewHeads / chain_subscribeFinalizedHeads drive per-block refreshes;
+//         state_call OrderBookRuntimeApi_* for the book, last price and offers;
+//         state_subscribeStorage for the connected account's balances and staking.
+// Indexer (optional, E9): trades, candles, 24 h stats, rewards and activity over HTTP JSON.
+//         Without it those panels show "waiting for the indexer" (the methods return null).
+import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
+import {spread, depthWithin} from "../lib/book.mjs";
+import {siltFor} from "../lib/units.mjs";
+
+const PER_BLOCK = 250_000_000n;
+
+// ---- WebSocket JSON-RPC with reconnect ---------------------------------------------------------
+export class Rpc {
+  constructor(url, {WebSocketImpl = globalThis.WebSocket, onState = () => {}} = {}) {
+    this.url = url; this.WS = WebSocketImpl; this.onState = onState;
+    this.id = 1; this.pending = new Map(); this.subs = new Map(); this.closed = false; this.backoff = 500;
+    this.ready = this.open();
+  }
+  open() {
+    return new Promise((resolve, reject) => {
+      const ws = new this.WS(this.url);
+      this.ws = ws;
+      ws.onopen = () => { this.backoff = 500; this.onState("open"); resolve(); this.resubscribe(); };
+      ws.onerror = () => reject(new Error("Can't reach the Silt node at " + this.url));
+      ws.onclose = () => {
+        for (const p of this.pending.values()) p.reject(new Error("Connection to the Silt node closed."));
+        this.pending.clear();
+        if (this.closed) return;
+        this.onState("reconnecting");
+        setTimeout(() => { this.ready = this.open().catch(() => {}); }, this.backoff);
+        this.backoff = Math.min(this.backoff * 2, 15000);
+      };
+      ws.onmessage = e => this.message(JSON.parse(typeof e.data === "string" ? e.data : new TextDecoder().decode(e.data)));
+    });
+  }
+  message(m) {
+    if (m.id !== undefined && this.pending.has(m.id)) {
+      const p = this.pending.get(m.id); this.pending.delete(m.id);
+      m.error ? p.reject(new Error(m.error.message ?? "Node error")) : p.resolve(m.result);
+    } else if (m.params?.subscription !== undefined) {
+      const s = [...this.subs.values()].find(x => x.serverId === m.params.subscription);
+      if (s) s.cb(m.params.result);
+      else {
+        // A notification can arrive in the same packet as the reply that names it: keep it.
+        const early = this.early ??= new Map();
+        if (!early.has(m.params.subscription)) early.set(m.params.subscription, []);
+        early.get(m.params.subscription).push(m.params.result);
+        if (early.size > 64) early.delete(early.keys().next().value);
+      }
+    }
+  }
+  async call(method, params = []) {
+    await this.ready;
+    if (this.ws.readyState !== 1) await this.ready;
+    const id = this.id++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, {resolve, reject});
+      this.ws.send(JSON.stringify({jsonrpc: "2.0", id, method, params}));
+    });
+  }
+  /** Subscribe; survives reconnects. Returns an unsubscribe function. */
+  subscribe(method, params, unsubMethod, cb) {
+    const key = this.id++;
+    const s = {method, params, unsubMethod, cb, serverId: null};
+    this.subs.set(key, s);
+    this.call(method, params).then(id => this.attach(s, id)).catch(() => {});
+    return () => { this.subs.delete(key); if (s.serverId !== null) this.call(unsubMethod, [s.serverId]).catch(() => {}); };
+  }
+  resubscribe() {
+    for (const s of this.subs.values()) { s.serverId = null; this.call(s.method, s.params).then(id => this.attach(s, id)).catch(() => {}); }
+  }
+  attach(s, id) {
+    s.serverId = id;
+    const early = this.early?.get(id);
+    if (early) { this.early.delete(id); for (const r of early) s.cb(r); }
+  }
+  close() { this.closed = true; this.ws?.close(); }
+}
+
+// ---- Decoders (exported for tests) ---------------------------------------------------------
+const readPrice = s => ({n: s.u32(), d: s.u32()});
+const readLevel = s => ({price: readPrice(s), amount: s.u64(), offers: s.u32()});
+export const decodeBook = wire => { const s = new Scale(wire); const b = {bids: s.vec(readLevel, 10000), asks: s.vec(readLevel, 10000)}; s.done(); return b; };
+export const decodeOptionPrice = wire => { const s = new Scale(wire); const p = s.option(readPrice); s.done(); return p; };
+const readOffer = s => ({id: Number(s.u64()), owner: s.account(), netuid: s.u16(), side: s.u8() === 0 ? "Buy" : "Sell", amount: s.u64(),
+  price: readPrice(s), stakeTo: s.option(x => x.account()), deposit: s.u64(), seq: s.u64()});
+export const decodeOffers = wire => { const s = new Scale(wire); const v = s.vec(readOffer, 10000); s.done(); return v; };
+export function decodeAccountInfo(wire) {
+  if (!wire) return {nonce: 0, free: 0n, reserved: 0n, frozen: 0n};
+  const s = new Scale(wire);
+  const nonce = s.u32(); s.u32(); s.u32(); s.u32();
+  return {nonce, free: s.u64(), reserved: s.u64(), frozen: s.u64()};
+}
+export function decodeLedger(wire) {
+  if (!wire) return null;
+  const s = new Scale(wire);
+  const stash = s.account(), total = s.compact(), active = s.compact();
+  const unlocking = s.vec(x => ({value: x.compact(), era: Number(x.compact())}), 64);
+  return {stash, total, active, unlocking};
+}
+export function decodeNominations(wire) {
+  if (!wire) return null;
+  const s = new Scale(wire);
+  return {targets: s.vec(x => x.account(), 64), submittedIn: s.u32(), suppressed: s.bool()};
+}
+export function decodePayee(wire) {
+  if (!wire) return "Staked";
+  const s = new Scale(wire), v = s.u8();
+  return ["Staked", "Stash", "Controller", null, "None"][v] ?? {Account: s.account()};
+}
+export const decodeValidatorPrefs = wire => { const s = new Scale(wire); return {commission: Number(s.compact()) / 1e9, blocked: s.bool()}; };
+export const decodeExposure = wire => { if (!wire) return null; const s = new Scale(wire); return {total: s.compact(), own: s.compact(), nominators: s.u32(), pages: s.u32()}; };
+export function decodeRewardPoints(wire) {
+  if (!wire) return {total: 0, individual: new Map()};
+  const s = new Scale(wire);
+  const total = s.u32(), individual = new Map(s.vec(x => [x.account(), x.u32()], 10000));
+  return {total, individual};
+}
+export function decodeActiveEra(wire) {
+  if (!wire) return null;
+  const s = new Scale(wire);
+  return {index: s.u32(), start: s.option(x => Number(x.u64()))};
+}
+export function decodeStakeInfo(wire) {
+  const s = new Scale(wire);
+  return s.vec(x => {
+    const hotkey = x.account(), coldkey = x.account(), netuid = Number(x.compact()), stake = x.compact();
+    x.compact(); x.compact(); x.compact(); x.compact(); const registered = x.bool();
+    return {hotkey, coldkey, netuid, stake, registered};
+  }, 10000);
+}
+export function decodePlan(wire) {
+  if (!wire) return [];
+  const s = new Scale(wire);
+  return s.vec(x => [x.u16(), x.u8()], 8);
+}
+
+// ---- The source ----------------------------------------------------------------------------
+export async function createV2({endpoint, genesis = null, indexer = null, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt v2", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
+  const rpc = new Rpc(endpoint, {WebSocketImpl});
+  await rpc.ready;
+  const chainGenesis = await rpc.call("chain_getBlockHash", [0]);
+  if (genesis && chainGenesis.toLowerCase() !== genesis.toLowerCase()) {
+    rpc.close();
+    throw new Error("The Silt node answered with a different genesis; siltapp won't show its data.");
+  }
+  const get = key => rpc.call("state_getStorage", [key]);
+  const call = (method, bytes = new Uint8Array()) => rpc.call("state_call", [method, hex(bytes)]);
+  const keys = async (prefix, max = 1000) => {
+    const out = []; let start = null;
+    while (out.length < max) {
+      const page = await rpc.call("state_getKeysPaged", [prefix, 500, start]);
+      out.push(...page); if (page.length < 500) break; start = page[page.length - 1];
+    }
+    return out;
+  };
+  const fromIndexer = async (path) => {
+    if (!indexer) return null;
+    try { const r = await fetchImpl(indexer.replace(/\/$/, "") + path); return r.ok ? await r.json() : null; } catch { return null; }
+  };
+
+  // Heads.
+  let head = {best: 0, finalized: 0, time: Date.now()};
+  const headListeners = new Set();
+  const blockListeners = new Set(); // refreshers run once per new best block
+  rpc.subscribe("chain_subscribeNewHeads", [], "chain_unsubscribeNewHeads", h => {
+    head = {...head, best: parseInt(h.number, 16), time: Date.now()};
+    for (const cb of headListeners) cb({...head});
+    for (const cb of blockListeners) cb(head.best);
+  });
+  rpc.subscribe("chain_subscribeFinalizedHeads", [], "chain_unsubscribeFinalizedHeads", h => {
+    head = {...head, finalized: parseInt(h.number, 16)};
+    for (const cb of headListeners) cb({...head});
+  });
+  const everyBlock = fn => { blockListeners.add(fn); return () => blockListeners.delete(fn); };
+
+  // Order book.
+  const book = async (netuid, depth = 50) => ({netuid, block: head.best, ...decodeBook(await call("OrderBookRuntimeApi_book", enc.concat(enc.u16(netuid), enc.u32(depth))))});
+  const lastPrice = async netuid => decodeOptionPrice(await call("OrderBookRuntimeApi_last_price", enc.u16(netuid)));
+  const offersOf = async address => (await decodeOffers(await call("OrderBookRuntimeApi_offers_of", enc.account(address))))
+    .map(o => ({id: o.id, netuid: o.netuid, side: o.side, amount: o.amount, price: o.price, deposit: o.deposit, stakeTo: o.stakeTo}));
+  const latest = (fn, cb) => { let busy = false, again = false; const run = async () => { if (busy) { again = true; return; } busy = true; try { cb(await fn()); } catch { /* next block retries */ } busy = false; if (again) { again = false; run(); } }; return run; };
+
+  // Subnets.
+  const netuids = async () => (await keys(storageKey("SubtensorModule", "NetworksAdded"))).map(k => new Scale("0x" + k.slice(-4)).u16()).filter(n => n > 0).sort((a, b) => a - b);
+  async function subnetInfo(netuid) {
+    const k = [[identity, enc.u16(netuid)]];
+    const [sym, owner, at, out, ident] = await Promise.all([
+      get(storageKey("SubtensorModule", "TokenSymbol", ...k)), get(storageKey("SubtensorModule", "SubnetOwner", ...k)),
+      get(storageKey("SubtensorModule", "NetworkRegisteredAt", ...k)), get(storageKey("SubtensorModule", "SubnetAlphaOut", ...k)),
+      get(storageKey("SubtensorModule", "SubnetIdentitiesV3", [blake2_128Concat, enc.u16(netuid)]))]);
+    let name = "", about = "";
+    if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); } catch { /* identity layout differs: keep the name only */ } }
+    return {netuid, glyph: sym ? new Scale(sym).text() : "", ticker: null /* ticker storage not built yet */, name, about,
+      owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
+      supply: out ? new Scale(out).u64() : 0n, emissionPerDay: null, split: {miners: 41, validators: 41, owner: 18}, tickerHistory: []};
+  }
+  async function marketList() {
+    const ns = await netuids();
+    const stats = (await fromIndexer("/v1/markets")) ?? {};
+    return Promise.all(ns.map(async netuid => {
+      const [info, b, last] = await Promise.all([subnetInfo(netuid), book(netuid, 60), lastPrice(netuid)]);
+      const st = stats[netuid] ?? {};
+      return {netuid, ticker: info.ticker, name: info.name, glyph: info.glyph, last, supply: info.supply,
+        bid: b.bids[0]?.price ?? null, ask: b.asks[0]?.price ?? null, spread: spread(b), depth: depthWithin(b, 0.02),
+        cap: last ? siltFor(info.supply, last) : null,
+        change24h: st.change24h ?? null, volume24h: st.volume24h !== undefined ? BigInt(st.volume24h) : null,
+        high24h: st.high24h ?? null, low24h: st.low24h ?? null, trades24h: st.trades24h ?? null};
+    }));
+  }
+
+  // Staking.
+  const acc = a => enc.account(a);
+  async function stakingInfo() {
+    const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
+    const eraIdx = active?.index ?? 0;
+    const eraKey = [twox64Concat, enc.u32(eraIdx)];
+    const [vkeys, count, pts, minBond] = await Promise.all([
+      keys(storageKey("Staking", "Validators")), get(storageKey("Staking", "ValidatorCount")),
+      get(storageKey("Staking", "ErasRewardPoints", eraKey)), get(storageKey("Staking", "MinValidatorBond"))]);
+    const points = decodeRewardPoints(pts);
+    const validators = await Promise.all(vkeys.map(async k => {
+      const stash = new Scale("0x" + k.slice(-64)).account();
+      const [prefs, expo, ctrl] = await Promise.all([get(k), get(storageKey("Staking", "ErasStakersOverview", eraKey, [twox64Concat, acc(stash)])),
+        get(storageKey("Staking", "Bonded", [twox64Concat, acc(stash)]))]);
+      const exposure = decodeExposure(expo);
+      const ledger = ctrl ? decodeLedger(await get(storageKey("Staking", "Ledger", [blake2_128Concat, unhex(ctrl)]))) : null;
+      const p = decodeValidatorPrefs(prefs);
+      return {stash, name: "", commission: p.commission, blocked: p.blocked, selfStake: exposure?.own ?? ledger?.active ?? 0n,
+        backing: exposure?.total ?? ledger?.active ?? 0n, nominators: exposure?.nominators ?? 0, points: points.individual.get(stash) ?? 0, active: !!exposure};
+    }));
+    validators.sort((a, b) => Number(b.active) - Number(a.active) || (b.backing > a.backing ? 1 : -1));
+    return {era: {index: eraIdx, startMs: active?.start ?? null, lengthMs: eraMs},
+      totalStaked: validators.filter(v => v.active).reduce((s, v) => s + v.backing, 0n),
+      rewardPerEra: PER_BLOCK * BigInt(Math.round(eraMs / blockMs)),
+      validators, validatorCount: count ? new Scale(count).u32() : 1, maxNominations: 16,
+      minValidatorBond: minBond ? new Scale(minBond).u64() : null};
+  }
+
+  // Accounts.
+  const accountKeys = address => {
+    const a = acc(address);
+    return {account: storageKey("System", "Account", [blake2_128Concat, a]), bonded: storageKey("Staking", "Bonded", [twox64Concat, a]),
+      ledger: storageKey("Staking", "Ledger", [blake2_128Concat, a]), nominators: storageKey("Staking", "Nominators", [twox64Concat, a]),
+      payee: storageKey("Staking", "Payee", [twox64Concat, a]), plan: storageKey("AutoBuy", "Plans", [blake2_128Concat, a])};
+  };
+  async function accountView(address) {
+    const k = accountKeys(address), a = acc(address);
+    const [info, ledger, noms, payee, plan, stakeInfo, offers, ns] = await Promise.all([
+      get(k.account), get(k.ledger), get(k.nominators), get(k.payee), get(k.plan),
+      call("StakeInfoRuntimeApi_get_stake_info_for_coldkey", a).catch(() => null), offersOf(address), netuids()]);
+    const bal = decodeAccountInfo(info);
+    const free = await Promise.all(ns.map(async n => [n, (await get(storageKey("SubtensorModule", "FreeAlpha", [blake2_128Concat, a], [identity, enc.u16(n)])))]));
+    const alpha = new Map();
+    for (const [n, w] of free) if (w) alpha.set(n, {netuid: n, free: new Scale(w).u64(), staked: 0n, stakes: []});
+    for (const s of stakeInfo ? decodeStakeInfo(stakeInfo) : []) {
+      if (!alpha.has(s.netuid)) alpha.set(s.netuid, {netuid: s.netuid, free: 0n, staked: 0n, stakes: []});
+      const x = alpha.get(s.netuid); x.staked += s.stake; x.stakes.push({hotkey: s.hotkey, amount: s.stake});
+    }
+    for (const x of alpha.values()) x.inOrders = offers.filter(o => o.netuid === x.netuid && o.side === "Sell").reduce((t, o) => t + o.amount, 0n);
+    const l = decodeLedger(ledger), n = decodeNominations(noms);
+    const rewards = await fromIndexer("/v1/rewards/" + address);
+    return {address, nonce: bal.nonce, free: bal.free, reserved: bal.reserved, frozen: bal.frozen,
+      alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
+      staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
+        rewards: rewards ? rewards.map(r => ({...r, stake: BigInt(r.stake), reward: BigInt(r.reward)})) : null},
+      autobuy: decodePlan(plan)};
+  }
+
+  const activityOf = async address => {
+    const rows = await fromIndexer("/v1/activity/" + address);
+    return rows ? rows.map(r => ({...r, fee: r.fee !== undefined ? BigInt(r.fee) : null, status: r.block <= head.finalized ? "final" : "in-block"})) : null;
+  };
+
+  return {
+    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs,
+    head: () => ({...head}),
+    onHead: cb => { headListeners.add(cb); if (head.best) queueMicrotask(() => cb({...head})); return () => headListeners.delete(cb); },
+    markets: marketList,
+    onMarkets: cb => { const run = latest(marketList, cb); run(); let n = 0; return everyBlock(() => { if (++n % 2 === 0) run(); }); },
+    book,
+    onBook: (netuid, cb) => { const run = latest(() => book(netuid), cb); run(); return everyBlock(run); },
+    trades: async (netuid, limit = 50) => (await fromIndexer(`/v1/trades/${netuid}?limit=${limit}`))?.map(t => ({...t, alpha: BigInt(t.alpha), silt: BigInt(t.silt)})) ?? null,
+    onTrades: (netuid, cb) => { if (!indexer) { queueMicrotask(() => cb(null)); return () => {}; }
+      const run = latest(async () => (await fromIndexer(`/v1/trades/${netuid}?limit=50`))?.map(t => ({...t, alpha: BigInt(t.alpha), silt: BigInt(t.silt)})) ?? null, cb); run(); return everyBlock(run); },
+    candles: async (netuid, interval = 3600) => fromIndexer(`/v1/candles/${netuid}?interval=${interval}`),
+    subnets: async () => { const ns = await netuids(); return Promise.all(ns.map(async n => ({...await subnetInfo(n), last: await lastPrice(n)}))); },
+    registration: async () => {
+      const burn = new Scale(await call("SubnetRegistrationRuntimeApi_get_network_registration_cost")).u64();
+      const ns = await netuids();
+      return {burn, nextNetuid: (ns[ns.length - 1] ?? 0) + 1, decaysToOneIn: null};
+    },
+    staking: stakingInfo,
+    account: accountView,
+    onAccount: (address, cb) => {
+      // Balances and staking push on change; offers can fill on anyone's trade, so also re-read
+      // each block while the account has open offers.
+      let hasOffers = false;
+      const run = latest(() => accountView(address), v => { hasOffers = v.offers.length > 0; cb(v); });
+      const unsubStorage = rpc.subscribe("state_subscribeStorage", [Object.values(accountKeys(address))], "state_unsubscribeStorage", () => run());
+      const unsubBlock = everyBlock(() => { if (hasOffers) run(); });
+      return () => { unsubStorage(); unsubBlock(); };
+    },
+    offersOf,
+    activity: activityOf,
+    close: () => rpc.close(),
+  };
+}
