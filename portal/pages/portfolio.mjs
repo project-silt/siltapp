@@ -1,0 +1,113 @@
+// E8 · Portfolio: balances (SILT and alpha, free / staked / in orders), value in SILT, open orders,
+// staking. "#portfolio/<address>" shows any address read-only, with no wallet.
+import {h, clear, table, stat, amount, compact, subnetName, price, short, sendTx} from "../ui.mjs";
+import {siltFor, parseAmount, formatAmount} from "../lib/units.mjs";
+import {accountId} from "../../vendor/address.mjs";
+
+export const title = () => "Portfolio";
+
+export async function render(ctx, view, [address]) {
+  let viewed = address ?? null, acct = null, unsub = null, staking = null, alphaAction = null;
+  const head = h("div.page-head"), stats = h("div.stats"), balances = h("section.panel"), lower = h("div.grid.cols-2", {style: {marginTop: "1rem"}});
+  view.append(head, stats, balances, lower);
+  const headTitle = h("div");
+  head.append(headTitle, h("form.row", {on: {submit: e => { e.preventDefault(); const v = e.target.elements.addr.value.trim(); try { accountId(v); ctx.go("#portfolio/" + v); } catch { e.target.elements.addr.setCustomValidity("Enter a Silt address (5…)"); e.target.reportValidity(); } }}},
+    h("input", {name: "addr", placeholder: "View any address…", "aria-label": "Address to view", spellcheck: "false", on: {input: e => e.target.setCustomValidity("")}}), h("button", {type: "submit"}, "View")));
+
+  const who = () => viewed ?? ctx.wallet.state.address;
+  const readOnly = () => !!viewed && viewed !== ctx.wallet.state.address;
+
+  function watch() {
+    unsub?.(); unsub = null; acct = null;
+    const a = who();
+    if (a) unsub = ctx.source.onAccount(a, x => { acct = x; draw(); });
+    draw();
+  }
+
+  function draw() {
+    const a = who();
+    clear(headTitle, h("h1", "Portfolio"), a ? h("p.sub.mono.small", a, readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null);
+    if (!a) {
+      clear(stats); clear(lower);
+      clear(balances, h("div.empty", h("p", "Connect Silt Wallet to see your balances, orders and stake, or view any address read-only."),
+        h("p", {style: {marginTop: ".7rem"}}, h("button.primary", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"))));
+      return;
+    }
+    if (!acct) { clear(balances, h("p.empty", "Loading balances…")); return; }
+    const inOrdersSilt = acct.offers.filter(o => o.side === "Buy").reduce((s, o) => s + o.amount, 0n);
+    const rows = [{netuid: 0, unit: "SILT", free: acct.free, staked: acct.staking.bonded, inOrders: inOrdersSilt, value: acct.free + acct.staking.bonded + inOrdersSilt, price: null}];
+    let alphaValue = 0n;
+    for (const x of acct.alpha) {
+      const m = ctx.marketOf(x.netuid) ?? {netuid: x.netuid, glyph: ""};
+      const total = x.free + x.staked + (x.inOrders ?? 0n);
+      const value = m.last ? siltFor(total, m.last) : null;
+      if (value) alphaValue += value;
+      rows.push({netuid: x.netuid, m, unit: subnetName(m), free: x.free, staked: x.staked, inOrders: x.inOrders ?? 0n, value, price: m.last, stakes: x.stakes});
+    }
+    clear(stats, stat("Total value", compact(rows[0].value + alphaValue) + " SILT"), stat("Free SILT", amount(acct.free, {dp: 2})),
+      stat("Staked SILT", amount(acct.staking.bonded, {dp: 2})), stat("Alpha value", compact(alphaValue) + " SILT"));
+    clear(balances, h("h2", "Balances"), h("div.scroll", table({rows, columns: [
+      {key: "asset", label: "Asset", cell: r => r.netuid ? h("span.subnet", h("span.glyph", r.m.glyph || "·"), h("b", r.unit), h("span.sub.small", r.m.ticker ? "SN" + r.netuid : "")) : h("span.subnet", h("span.glyph", "S"), h("b", "SILT"))},
+      {key: "free", label: "Free", num: true, cell: r => amount(r.free)},
+      {key: "staked", label: "Staked", num: true, cell: r => amount(r.staked)},
+      {key: "orders", label: "In open orders", num: true, cell: r => amount(r.inOrders)},
+      {key: "price", label: "Price (SILT)", num: true, cell: r => r.netuid ? price(r.price) : "1"},
+      {key: "value", label: "Value (SILT)", num: true, cell: r => r.value === null ? h("span.sub", "no price") : amount(r.value, {dp: 2})},
+      {key: "act", label: "", cell: r => readOnly() ? null : r.netuid === 0 ? h("a.button.small", {href: "#stake"}, "Stake")
+        : [h("a.button.small", {href: "#trade/" + r.netuid}, "Trade"), " ", r.free > 0n ? h("button.small", {type: "button", on: {click: () => { alphaAction = {kind: "stake", r}; drawLower(true); }}}, "Stake") : null,
+           " ", r.staked > 0n ? h("button.small", {type: "button", on: {click: () => { alphaAction = {kind: "unstake", r}; drawLower(true); }}}, "Unstake") : null]},
+    ]})), acct.free < 50_000_000n && !readOnly() ? h("p.banner.warn", {style: {marginTop: ".6rem"}}, "Keep a little SILT for fees: fees are paid in SILT only.") : null,
+    h("p.small.sub", {style: {marginTop: ".5rem"}}, "Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total."));
+    drawLower();
+  }
+
+  function drawLower(force = false) {
+    if (!acct) return;
+    if (!force && alphaAction && lower.contains(document.activeElement)) return; // don't wipe a form being filled
+    const orders = h("section.panel", h("div.row.between", h("h2", `Open orders (${acct.offers.length})`), h("a.inline.small", {href: "#trade/" + (acct.offers[0]?.netuid ?? "") + "/advanced"}, "Trade advanced →")),
+      table({rows: acct.offers, empty: "No open orders.", columns: [
+        {key: "pair", label: "Pair", cell: o => subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid})},
+        {key: "side", label: "Side", cell: o => h("span", {class: o.side === "Buy" ? "bid" : "ask"}, o.side)},
+        {key: "price", label: "Price", num: true, cell: o => price(o.price)},
+        {key: "left", label: "Left", num: true, cell: o => amount(o.amount) + " " + (o.side === "Buy" ? "SILT" : subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid}))},
+        {key: "x", label: "", cell: o => readOnly() ? null : h("button.small", {type: "button", on: {click: () => sendTx(ctx, {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: String(o.id)}}, {what: `Cancel ${o.side.toLowerCase()} order #${o.id}`})}}, "Cancel")},
+      ]}));
+    const s = acct.staking;
+    const stakeCard = h("section.panel", h("h2", "Staking"), h("dl.quote",
+      h("div", h("dt", "Staked"), h("dd", amount(s.bonded) + " SILT")),
+      h("div", h("dt", "Nominating"), h("dd", s.nominations.length ? s.nominations.map(x => staking?.validators.find(v => v.stash === x)?.name || short(x)).join(", ") : "nobody")),
+      h("div", h("dt", "Last era reward"), h("dd", s.rewards?.length ? h("span.bid", "+" + amount(s.rewards[0].reward) + " SILT") : "—")),
+      h("div", h("dt", "Auto-buy"), h("dd", acct.autobuy.length ? acct.autobuy.map(([n, p]) => `${subnetName(ctx.marketOf(n) ?? {netuid: n})} ${p}%`).join(" · ") : "off"))),
+      readOnly() ? null : h("a.inline.small", {href: "#stake"}, "Manage staking →"));
+    clear(lower, alphaAction ? alphaForm() : null, orders, stakeCard);
+  }
+
+  // Stake or unstake alpha with a subnet validator hotkey.
+  function alphaForm() {
+    const {kind, r} = alphaAction;
+    const amountInput = h("input", {inputmode: "decimal", placeholder: "0", "aria-label": "Amount"});
+    const stakes = r.stakes ?? [];
+    const hotkeyInput = kind === "unstake" && stakes.length
+      ? h("select", {"aria-label": "Validator hotkey"}, stakes.map(s => h("option", {value: s.hotkey}, short(s.hotkey) + " · " + amount(s.amount))))
+      : h("input", {placeholder: "Validator hotkey (5…)", "aria-label": "Validator hotkey", spellcheck: "false", value: stakes[0]?.hotkey ?? ""});
+    const max = kind === "stake" ? r.free : r.staked;
+    return h("section.panel", {style: {gridColumn: "1 / -1"}}, h("div.row.between", h("h2", `${kind === "stake" ? "Stake" : "Unstake"} ${r.unit}`), h("button.small", {type: "button", on: {click: () => { alphaAction = null; drawLower(true); }}}, "Close")),
+      h("div.row.wrap", {style: {marginTop: ".6rem"}},
+        h("label.field.grow", h("span", "Amount (up to " + amount(max) + ")"), amountInput),
+        h("label.field.grow", h("span", "Subnet validator hotkey"), hotkeyInput),
+        h("button.primary", {type: "button", style: {alignSelf: "end"}, on: {click: async () => {
+          const v = parseAmount(amountInput.value);
+          if (!v || v > max) { amountInput.setCustomValidity("Enter up to " + formatAmount(max)); amountInput.reportValidity(); return; }
+          const res = await sendTx(ctx, {pallet: "SubtensorModule", method: kind + "_alpha", args: {hotkey: hotkeyInput.value, netuid: r.netuid, amount: String(v)}}, {what: `${kind === "stake" ? "Stake" : "Unstake"} ${amount(v)} ${r.unit}`});
+          if (res.status === "in-block" || res.status === "final") { alphaAction = null; drawLower(true); }
+        }}}, kind === "stake" ? "Stake" : "Unstake")),
+      h("p.small.sub", {style: {marginTop: ".4rem"}}, "Staked alpha earns dividends from that subnet’s validator; free alpha earns nothing. Unstaking is instant."));
+  }
+
+  const onWallet = () => { if (!viewed) watch(); else draw(); };
+  window.addEventListener("portal:wallet", onWallet);
+  window.addEventListener("portal:markets", draw);
+  watch();
+  ctx.source.staking().then(s => { staking = s; drawLower(); }).catch(() => {});
+  return () => { unsub?.(); window.removeEventListener("portal:wallet", onWallet); window.removeEventListener("portal:markets", draw); };
+}

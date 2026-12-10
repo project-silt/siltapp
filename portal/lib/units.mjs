@@ -32,7 +32,7 @@ export function formatCompact(grains) {
   const tokens = Number(BigInt(grains) / (GRAIN / 1000n)) / 1000;
   if (Math.abs(tokens) >= 1e6) return (tokens / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M";
   if (Math.abs(tokens) >= 1e4) return Math.round(tokens).toLocaleString("en-US");
-  return formatAmount(grains, {dp: tokens >= 100 ? 2 : 4});
+  return formatAmount(grains, {dp: Math.abs(tokens) >= 1 ? 2 : 4, min: Math.abs(tokens) >= 1 ? 2 : 0});
 }
 
 export function price(n, d) {

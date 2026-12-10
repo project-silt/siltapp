@@ -1,0 +1,189 @@
+/* siltapp v2 portal. Same tokens as siltapp's style.css (mint accent, bid green, ask rose). */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f5, #101614);
+  --surface: light-dark(#fefffd, #1a2520);
+  --canvas-top: light-dark(#eaf0e8, #17231f);
+  --second: light-dark(#f3f5f4, #202a26);
+  --line: light-dark(#cfd9d0, #36453d);
+  --quiet-line: light-dark(#e2e9e1, #2c3b33);
+  --text: light-dark(#17221e, #eef4ef);
+  --sub: light-dark(#52645d, #aebfb5);
+  --accent: light-dark(#006b59, #84ddbd);
+  --mint: light-dark(#e2f4ee, #223b31);
+  --rose: light-dark(#fbe7e8, #392830);
+  --bid: light-dark(#08765e, #78d9b2);
+  --ask: light-dark(#b23b51, #ff9eac);
+  --on-accent: light-dark(#fff, #10271f);
+  --on-ask: light-dark(#fff, #341b21);
+  --warning-fill: light-dark(#fff0cd, #382d1e);
+  --warning-text: light-dark(#754b16, #f1cd91);
+  --shadow: 0 1px 2px light-dark(#19382b0b, #00000030);
+  --sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 100%/1.4 var(--sans);
+  font-synthesis: none;
+  color: var(--text);
+  background: var(--bg);
+}
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(var(--canvas-top), var(--bg) 30rem) no-repeat, var(--bg) }
+a { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline; text-underline-offset: .2rem }
+a.inline, .foot a { color: var(--accent); text-decoration: underline; text-underline-offset: .2rem }
+h1, h2, h3, p, dl, dd { margin: 0 }
+h1 { font-size: 1.55rem; letter-spacing: -.035em; font-weight: 640 }
+h2 { font-size: 1.08rem; letter-spacing: -.025em; font-weight: 620 }
+h3 { font-size: .9rem; font-weight: 600 }
+button, input, select { font: inherit; color: inherit }
+button, .button { background: var(--second); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .8rem; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; justify-content: center }
+button:hover:not(:disabled), .button:hover { border-color: var(--sub); text-decoration: none }
+button:disabled { cursor: default; opacity: .55 }
+button.primary, .button.primary, button.connect { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 620 }
+button.buy { background: var(--bid); color: var(--on-accent); border-color: transparent; font-weight: 650 }
+button.sell { background: var(--ask); color: var(--on-ask); border-color: transparent; font-weight: 650 }
+button.wide { width: 100%; padding: .8rem }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: .2rem }
+button.small, .small button { padding: .25rem .55rem; font-size: .8rem }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+input[type=text], input[type=search], input:not([type]), select { background: var(--bg); border: 1px solid var(--line); border-radius: .45rem; padding: .55rem .7rem; min-width: 0 }
+.skip { position: fixed; left: -100vw; top: .5rem; z-index: 9; background: var(--accent); color: var(--on-accent); padding: .7rem } .skip:focus { left: .5rem }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.mono, td.num, dd.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.sub { color: var(--sub) } .bid { color: var(--bid) } .ask { color: var(--ask) } .small { font-size: .8rem }
+.row { display: flex; gap: .6rem; align-items: center } .between { justify-content: space-between } .wrap { flex-wrap: wrap } .grow { flex: 1 }
+.grid { display: grid; gap: 1rem } .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) } .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: 1.1rem 1.25rem; min-width: 0; box-shadow: var(--shadow) }
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; padding: .1rem .45rem; border-radius: 1rem; border: 1px solid var(--line); color: var(--sub); white-space: nowrap; font-weight: 500 }
+.chip.ok { color: var(--bid); border-color: currentColor } .chip.bad { color: var(--ask); border-color: currentColor }
+.chip.warn { color: var(--warning-text); background: var(--warning-fill); border-color: transparent }
+.notice { font-size: .8rem; color: var(--sub); border-left: 3px solid var(--accent); padding: .35rem .7rem; background: var(--mint); border-radius: 0 .4rem .4rem 0; margin-top: .8rem }
+.error { color: var(--warning-text); background: var(--warning-fill); border-radius: .5rem; padding: .7rem .9rem; font-size: .88rem }
+.empty, .loading { color: var(--sub); text-align: center !important; padding: 1.4rem !important; font-family: var(--sans) !important }
+
+/* Bar */
+.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px) }
+.bar-inner { width: min(90rem, calc(100% - 2rem)); margin: auto; display: flex; align-items: center; gap: 1rem; height: 3.6rem }
+.brand { display: flex; align-items: center; font-size: 1.3rem; font-weight: 680; letter-spacing: -.04em }
+.brand img { margin-right: .5rem; border-radius: .35rem } .brand span { font-weight: 450 } .brand:hover { text-decoration: none }
+nav.main { display: flex; gap: .15rem }
+nav.main a { padding: .45rem .65rem; border-radius: .4rem; color: var(--sub); font-size: .92rem; font-weight: 520 }
+nav.main a:hover { background: var(--second); color: var(--text); text-decoration: none }
+nav.main a[aria-current] { color: var(--text); background: var(--mint) }
+.net { margin-left: auto; font-size: .78rem; color: var(--sub); display: flex; align-items: center; gap: .4rem; white-space: nowrap }
+.dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--line); display: inline-block } .dot.live { background: var(--bid) }
+.wallet { position: relative }
+.wallet .account { font-size: .84rem; gap: .5rem }
+.menu { position: absolute; right: 0; top: calc(100% + .4rem); background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .4rem; min-width: 16rem; display: grid; gap: .15rem; box-shadow: 0 18px 40px -18px #0006 }
+.menu button, .menu a { background: none; border: 0; text-align: left; display: block; padding: .5rem .6rem; border-radius: .4rem; font-size: .86rem }
+.menu button:hover, .menu a:hover { background: var(--second); text-decoration: none }
+.menu [aria-checked=true] { background: var(--mint) }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: .2rem 0 }
+#banners { width: min(90rem, calc(100% - 2rem)); margin: .6rem auto 0 }
+.banner { margin-bottom: .5rem; font-size: .86rem; padding: .6rem .9rem; border-radius: .5rem }
+.banner.warn { color: var(--warning-text); background: var(--warning-fill) }
+
+main { width: min(90rem, calc(100% - 2rem)); margin: 1.1rem auto 3rem; flex: 1; outline: none }
+main:focus, main:focus-visible { outline: none }
+.page-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap }
+.page-head p { margin-top: .25rem }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem }
+.stat dt { font-size: .78rem; color: var(--sub) } .stat dd { margin-top: .2rem; font: 600 1.15rem var(--mono); font-variant-numeric: tabular-nums }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: .45rem; padding: .15rem; background: var(--bg) }
+.tabs button { border: 0; background: transparent; color: var(--sub); padding: .3rem .7rem; font-size: .85rem }
+.tabs a.button { border: 0; background: transparent; color: var(--sub); padding: .3rem .7rem; font-size: .85rem }
+.tabs a.button.on, .tabs button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px #0002 }
+.tabs.sides button.on[data-side=buy] { background: var(--bid); color: var(--on-accent) } .tabs.sides button.on[data-side=sell] { background: var(--ask); color: var(--on-ask) }
+.tabs.sides { display: flex } .tabs.sides button { flex: 1; font-weight: 600 }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: .88rem }
+th { text-align: left; font-weight: 520; color: var(--sub); font-size: .78rem; padding: .35rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap }
+th.num, td.num { text-align: right }
+th .th { background: none; border: 0; padding: 0; color: inherit; font: inherit }
+td { padding: .5rem; border-bottom: 1px solid var(--quiet-line); white-space: nowrap }
+tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second) }
+.subnet { display: inline-flex; align-items: center; gap: .45rem }
+.glyph { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .2rem; border-radius: .4rem; background: var(--mint); color: var(--accent); font-weight: 700 }
+.fav { background: none; border: 0; padding: 0 .2rem; color: var(--sub); font-size: 1rem } .fav[aria-pressed=true] { color: #c99a1a }
+.scroll { overflow-x: auto }
+@keyframes flash-up { from { background: var(--mint) } } @keyframes flash-down { from { background: var(--rose) } }
+.flash-up { animation: flash-up 1.2s ease-out } .flash-down { animation: flash-down 1.2s ease-out }
+
+/* Swap */
+.swap-layout { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1rem; align-items: start }
+.field { display: grid; gap: .35rem; margin-top: .8rem }
+.field > span { font-size: .8rem; color: var(--sub) }
+.amount-box { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: .55rem; padding: .45rem .55rem .45rem .8rem; background: var(--bg) }
+.amount-box:focus-within { border-color: var(--accent) }
+.amount-box input { width: 0; border: 0; background: transparent; padding: .3rem 0; font: 500 1.45rem var(--mono); flex: 1; min-width: 0; outline: none }
+.amount-box select { font-weight: 620; max-width: 9.5rem; font-size: .92rem; padding: .4rem .5rem }
+.flip { display: flex; justify-content: center; margin: .45rem 0 -.2rem }
+.quote { display: grid; gap: .45rem; margin: 1rem 0; font-size: .86rem }
+.quote > div { display: flex; justify-content: space-between; gap: 1rem } .quote dd { font-family: var(--mono); text-align: right }
+.impact-low { color: var(--bid) } .impact-medium { color: var(--warning-text) } .impact-high { color: var(--ask) }
+.tolerance { display: flex; gap: .3rem; align-items: center; font-size: .8rem } .tolerance button { padding: .15rem .45rem; font-size: .78rem } .tolerance button[aria-pressed=true] { background: var(--mint); border-color: var(--accent) }
+.spark { width: 100%; height: 13rem; display: block; margin-top: .7rem } .spark .stroke { fill: none; stroke: var(--accent); stroke-width: 2 } .spark .area { fill: var(--mint); opacity: .7 }
+.steps { display: grid; gap: .5rem; margin-top: .6rem; font-size: .86rem }
+
+/* Advanced */
+.adv-head { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: center; margin-bottom: .75rem; padding: .7rem 1rem }
+.adv { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) 18rem 19rem; grid-template-areas: "chart book form" "chart book trades" "orders orders orders" }
+.adv > .panel { padding: .8rem .9rem }
+.chart-box { height: 26rem; margin-top: .6rem; position: relative; flex: 1 }
+.adv > .panel[style*=chart], .adv .chart-panel { display: flex; flex-direction: column }
+.chart-box .empty { position: absolute; inset: 0; display: grid; place-items: center }
+.book table, .trades table { font-size: .8rem }
+.book td, .trades td { padding: .17rem .45rem; border: 0; font-family: var(--mono) }
+.book tr.level { cursor: pointer; background: linear-gradient(270deg, var(--fill) var(--w, 0%), transparent var(--w, 0%)) }
+.book tr.level:hover { outline: 1px solid var(--line) }
+.book tr.ask-row { --fill: var(--rose) } .book tr.bid-row { --fill: var(--mint) }
+.book tr.mine td:first-child::after { content: " •"; color: var(--accent) }
+.book .spread-row td { text-align: center; padding: .45rem; font-weight: 600; border-block: 1px solid var(--quiet-line) }
+.book .side { max-height: 15rem; overflow: hidden }
+.order-form { display: grid; gap: .55rem }
+.order-form .pct { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem } .order-form .pct button { padding: .3rem 0; font-size: .8rem }
+.order-form dl { display: grid; gap: .3rem; font-size: .82rem } .order-form dl > div { display: flex; justify-content: space-between } .order-form dd { font-family: var(--mono) }
+.depth svg { width: 100%; height: 100% } .depth .b { fill: var(--mint); stroke: var(--bid) } .depth .a { fill: var(--rose); stroke: var(--ask) }
+
+/* Stake */
+.stake-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start }
+.plan-row { display: grid; grid-template-columns: 1fr 5.5rem auto; gap: .4rem; align-items: center; margin-top: .4rem }
+.plan-row input { width: 100% }
+
+/* Dialog, toasts, mock wallet */
+.dialog { border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--text); max-width: 26rem; padding: 1.3rem; box-shadow: 0 30px 60px -20px #0007 }
+.dialog::backdrop { background: #0005 }
+.dialog-body { display: grid; gap: .7rem } .dialog-body .row { justify-content: flex-end; margin-top: .4rem }
+.toasts { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: .5rem; z-index: 20; width: min(24rem, calc(100% - 2rem)) }
+.toast { display: flex; gap: .6rem; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .8rem; font-size: .85rem; box-shadow: 0 14px 30px -16px #0006 }
+.toast > div { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.toast-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--line); flex: none; font-size: .75rem }
+.toast.ok .toast-mark { color: var(--bid); border-color: currentColor } .toast.error .toast-mark { color: var(--warning-text); background: var(--warning-fill); border-color: transparent }
+.toast.wait .toast-mark { animation: pulse 1.2s infinite } @keyframes pulse { 50% { opacity: .35 } }
+.toast-x { border: 0; background: none; padding: 0 .2rem; color: var(--sub) }
+.mock-wallet { position: fixed; top: 4.4rem; right: 1rem; z-index: 30; width: 22rem; background: var(--surface); border: 2px dashed var(--warning-text); border-radius: .8rem; padding: 1rem; display: grid; gap: .55rem; box-shadow: 0 30px 60px -20px #0008; font-size: .88rem }
+.mock-wallet-title { font-weight: 700; color: var(--warning-text) } .mock-wallet-from, .mock-wallet-memo { color: var(--sub); font-size: .8rem } .mock-wallet-memo:empty { display: none }
+.mock-wallet-body { font-weight: 560 } .mock-wallet-actions { display: flex; justify-content: flex-end; gap: .5rem }
+
+.foot { width: min(90rem, calc(100% - 2rem)); margin: 0 auto 2rem; color: var(--sub); font-size: .82rem; display: grid; gap: .3rem; border-top: 1px solid var(--line); padding-top: 1rem }
+.not-live { max-width: 38rem; margin: 3rem auto; display: grid; gap: .8rem }
+
+@media (max-width: 1180px) {
+  .adv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chart chart" "book form" "trades form" "orders orders" }
+}
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .swap-layout, .stake-layout, .cols-2 { grid-template-columns: minmax(0, 1fr) }
+  .adv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chart" "book" "form" "trades" "orders" }
+  .net .sub, .net { font-size: .7rem }
+  nav.main { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: .2rem .2rem calc(.3rem + env(safe-area-inset-bottom)) }
+  nav.main a { font-size: .72rem; padding: .55rem .3rem }
+  nav.main a[data-page=explorer], nav.main a[data-page=activity] { display: none }
+  body { padding-bottom: 4rem }
+  .bar { backdrop-filter: none; background: var(--surface) } /* a filter would trap the fixed tab bar */
+  .amount-box select { max-width: 7.5rem }
+  .wallet .account .small { display: none }
+  .net { font-size: 0; gap: 0 } .net .chip { font-size: .68rem } .net .dot { display: none }
+  .bar-inner { gap: .6rem }
+}

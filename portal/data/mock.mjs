@@ -271,7 +271,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
 
   // ---- Calls (used by the mock wallet) -------------------------------------------------------
   const fail = (code, message) => { const e = new Error(message); e.chain = code; throw e; };
-  function execute(address, {pallet, method, args}) {
+  function execute(address, {pallet, method, args}, {hash} = {}) {
     const a = acct(address);
     if (a.free < FEE) fail("InsufficientFee", "Not enough SILT for the fee.");
     a.free -= FEE;
@@ -405,11 +405,11 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
         default: fail("UnsupportedCall", key + " is not supported");
       }
     } catch (e) {
-      a.activity.unshift({hash: txHash(), block: head.best + 1, kind, summary: e.message, fee: FEE, status: "failed"});
+      a.activity.unshift({hash: hash ?? txHash(), block: head.best + 1, kind, summary: e.message, fee: FEE, status: "failed"});
       throw e;
     }
     a.nonce++;
-    const tx = {hash: txHash(), block: head.best + 1, kind, summary, fee: FEE, status: "in-block"};
+    const tx = {hash: hash ?? txHash(), block: head.best + 1, kind, summary, fee: FEE, status: "in-block"};
     a.activity.unshift(tx);
     queueMicrotask(emit);
     return {events, fee: FEE, block: head.best + 1, tx, summary};
@@ -418,7 +418,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   const fmt = g => (Number(g) / 1e9).toLocaleString("en-US", {maximumFractionDigits: 4});
 
   return {
-    kind: "mock", label: "Demo data", genesis, indexer: true,
+    kind: "mock", label: "Mock chain", genesis, indexer: true,
     blockMs: BLOCK_MS,
     head: () => ({...head}),
     onHead: cb => { listeners.head.add(cb); queueMicrotask(() => cb({...head})); return () => listeners.head.delete(cb); },

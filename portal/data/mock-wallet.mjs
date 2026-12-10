@@ -98,7 +98,7 @@ function prompt(doc, origin, text, memo) {
 
 export function installMockWallet(win, source, {autoApprove = false, delays = {submit: 400, final: 4500}, accounts = MOCK_ACCOUNTS} = {}) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  let authorized = false, seq = 1, queue = Promise.resolve();
+  let authorized = false, seq = 1, promptQueue = Promise.resolve();
   const accountListeners = new Set();
   const network = {genesisHash: source.genesis, name: "Silt mock chain", endpoint: "mock://", specVersion: 500};
   const silt = {
@@ -114,14 +114,18 @@ export function installMockWallet(win, source, {autoApprove = false, delays = {s
         const bad = checkRequest(request.call);
         if (bad) return emit({status: "failed", error: bad});
         emit({status: "awaiting-approval"});
-        const ok = autoApprove || !win.document ? true : await prompt(win.document, win.location?.origin ?? "this page", describe(request.call, source), request.memo);
+        // One prompt at a time per origin; later requests wait for the open prompt only.
+        const ask = () => autoApprove || !win.document ? true : prompt(win.document, win.location?.origin ?? "this page", describe(request.call, source), request.memo);
+        const turn = promptQueue.then(ask, ask);
+        promptQueue = turn.catch(() => {});
+        const ok = await turn;
         if (!ok) return emit({status: "rejected", error: {code: "Rejected", message: "Declined"}});
         await sleep(delays.submit);
         const txHash = "0x" + Array.from({length: 32}, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
         emit({status: "submitted", txHash});
         await sleep(Math.max(200, (source.blockMs ?? 3000) / 2));
         let result;
-        try { result = source.execute(request.address, request.call); }
+        try { result = source.execute(request.address, request.call, {hash: txHash}); }
         catch (e) {
           const code = e.chain === "InsufficientFee" ? "InsufficientFee" : e.chain === "UnsupportedCall" ? "UnsupportedCall" : e.chain === "BadArgs" ? "BadArgs" : "ChainError";
           return emit({status: "failed", txHash, blockNumber: source.head().best + 1, error: {code, message: e.message}});
@@ -130,10 +134,7 @@ export function installMockWallet(win, source, {autoApprove = false, delays = {s
         await sleep(delays.final);
         return emit({status: "final", txHash, blockNumber: result.block, blockHash: "0x" + "b1".repeat(32), fee: String(result.fee), events: result.events});
       };
-      // One prompt at a time per origin; extra requests wait.
-      const p = queue.then(run, run);
-      queue = p.catch(() => {});
-      return p;
+      return run();
     },
   };
   const injected = {

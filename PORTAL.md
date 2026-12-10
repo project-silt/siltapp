@@ -80,6 +80,32 @@ The v2 reader uses one WebSocket and only subscriptions, no polling:
 The mock wallet (`?wallet=mock`, localhost only) has the same shape and walks through the
 statuses, so pages are built and tested before the real build lands (W3 target Dec 12).
 
+## Run it locally
+
+```sh
+python3 serve.py              # then open http://127.0.0.1:8794/portal/
+```
+
+- On `127.0.0.1` the portal runs on the **mock chain** with a **mock wallet** (a dashed
+  "Mock Silt Wallet · local demo" popup approves or rejects). The bar shows "Demo data".
+- `http://127.0.0.1:8794/portal/?node=ws://127.0.0.1:9944` reads a v2 dev node instead
+  (read-only until the real Silt Wallet build with the agreed API is installed).
+- Wireframes: `http://127.0.0.1:8794/design/`.
+- Tests: `node --test 'portal/**/*.test.mjs'` (add `SILT_DEV_WS=ws://…` to include a live
+  dev-node check). Browser walk-through: `portal/e2e/flows.mjs`.
+
+## Status (Dec 10)
+
+- E1 spec and wireframes: done.
+- E2–E8: built on mock data and checked against the NPoS dev chain (spec 500): markets, swap,
+  advanced (candles, book, form, trades, depth, my orders), stake (validators, nominate, stake,
+  instant unstake, claim, auto-buy), subnets (list, page, register), portfolio, activity.
+- Waiting on: the Silt Wallet build with the agreed API (W3, target Dec 12) for real signing;
+  the indexer (E9) for candles, trades, 24 h stats, reward history and activity; the RPC node
+  and endpoints (E10); the ticker storage on chain (subnets show `SN<n>` until then).
+- Not in the production build yet: `ops/build-static.sh` doesn't copy `portal/`. Adding it is
+  part of the launch-day cutover (decision 1 below).
+
 ## Performance (plan targets)
 
 - Static files with compression and long caching; first screen under ~1 s on broadband. Page
