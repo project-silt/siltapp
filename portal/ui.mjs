@@ -1,5 +1,5 @@
 // Small DOM helpers for the portal. Text from the chain is always set as text, never as HTML.
-import {formatAmount, formatPrice, formatPercent, shortAddress, formatCompact} from "./lib/units.mjs";
+import {formatAmount, formatPrice, formatPercent, shortAddress, formatCompact, alphaFor} from "./lib/units.mjs";
 import {explain} from "./wallet.mjs";
 
 /** h("div.panel#id", {attrs, on: {click}}, ...children) */
@@ -143,4 +143,10 @@ export function sparkline(points, {width = 600, height = 180, cls = "line"} = {}
 
 export function notice() {
   return h("p.notice", "siltapp is an interface to the on-chain order book; your wallet signs every order.");
+}
+
+// What is left of an order, in alpha. A buy order holds SILT, so it also shows that.
+export function orderLeft(ctx, o) {
+  const name = subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid});
+  return o.side === "Buy" ? `${amount(alphaFor(o.amount, o.price))} ${name} · ${amount(o.amount)} SILT` : `${amount(o.amount)} ${name}`;
 }

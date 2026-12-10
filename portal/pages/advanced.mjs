@@ -1,5 +1,5 @@
 // E5 · Trade, advanced mode: candles, order book, order form, recent trades, depth, my orders.
-import {h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table} from "../ui.mjs";
+import {h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
@@ -206,7 +206,7 @@ export async function render(ctx, view, netuid) {
       {key: "pair", label: "Pair", cell: o => subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid}) + " / SILT"},
       {key: "side", label: "Side", cell: o => h("span", {class: o.side === "Buy" ? "bid" : "ask"}, o.side)},
       {key: "price", label: "Price", num: true, cell: o => editing === o.id ? editField(o, "price") : formatPrice(o.price)},
-      {key: "left", label: "Left", num: true, cell: o => editing === o.id ? editField(o, "amount") : amount(o.amount) + " " + (o.side === "Buy" ? "SILT" : subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid}))},
+      {key: "left", label: "Left", num: true, cell: o => editing === o.id ? editField(o, "amount") : orderLeft(ctx, o)},
       {key: "filled", label: "Filled", num: true, cell: o => o.original ? percent(Number(o.original - o.amount) / Number(o.original)).replace("+", "") : "—"},
       {key: "placed", label: "Placed", num: true, cell: o => o.block ? "block " + o.block.toLocaleString("en-US") : "—"},
       {key: "act", label: "", cell: o => editing === o.id

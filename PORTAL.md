@@ -100,7 +100,10 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
 - E2–E8: built on mock data and checked against the NPoS dev chain (spec 500): markets, swap,
   advanced (candles, book, form, trades, depth, my orders), stake (validators, nominate, stake,
   instant unstake, claim, auto-buy), subnets (list, page, register), portfolio, activity.
-- Waiting on: the Silt Wallet build with the agreed API (W3, target Dec 12) for real signing;
+- Real wallet: checked with the Silt Wallet build (wallet commit 3da06b2) on a private NPoS
+  dev chain: connect, limit order resting and cancelled, stake then nominate, a rejected
+  request; 11/11 (`portal/e2e/real-wallet.ts`).
+- Waiting on:
   the indexer (E9) for candles, trades, 24 h stats, reward history and activity; the RPC node
   and endpoints (E10); the ticker storage on chain (subnets show `SN<n>` until then).
 - Not in the production build yet: `ops/build-static.sh` doesn't copy `portal/`. Adding it is

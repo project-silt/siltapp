@@ -1,6 +1,6 @@
 // E8 · Portfolio: balances (SILT and alpha, free / staked / in orders), value in SILT, open orders,
 // staking. "#portfolio/<address>" shows any address read-only, with no wallet.
-import {h, clear, table, stat, amount, compact, subnetName, price, short, sendTx} from "../ui.mjs";
+import {h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft} from "../ui.mjs";
 import {siltFor, parseAmount, formatAmount} from "../lib/units.mjs";
 import {accountId} from "../../vendor/address.mjs";
 
@@ -69,7 +69,7 @@ export async function render(ctx, view, [address]) {
         {key: "pair", label: "Pair", cell: o => subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid})},
         {key: "side", label: "Side", cell: o => h("span", {class: o.side === "Buy" ? "bid" : "ask"}, o.side)},
         {key: "price", label: "Price", num: true, cell: o => price(o.price)},
-        {key: "left", label: "Left", num: true, cell: o => amount(o.amount) + " " + (o.side === "Buy" ? "SILT" : subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid}))},
+        {key: "left", label: "Left", num: true, cell: o => orderLeft(ctx, o)},
         {key: "x", label: "", cell: o => readOnly() ? null : h("button.small", {type: "button", on: {click: () => sendTx(ctx, {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: String(o.id)}}, {what: `Cancel ${o.side.toLowerCase()} order #${o.id}`})}}, "Cancel")},
       ]}));
     const s = acct.staking;
