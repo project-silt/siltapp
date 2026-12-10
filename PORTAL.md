@@ -18,7 +18,7 @@ Top navigation: **Markets · Trade · Stake · Subnets · Portfolio · Activity 
 | Markets | every SILT/alpha pair: subnet (glyph, ticker, netuid), last price, 24 h change, 24 h volume, spread, depth ±2%, market cap (alpha supply × price); search, favourites, sort | — | book + last price (node), 24 h stats (indexer) |
 | Trade · Swap | You pay / You get, live estimate, average and best price, price impact, max-price guard, where bought alpha goes, fee | `OrderBook.place_offer` at the guard price with `on_limit: Cancel` (fill or cancel) | book (node, per block) |
 | Trade · Advanced | candles + volume, order book with depth bars and grouping (click a level to fill the form), order form (limit/market, buy/sell, % buttons), recent trades, depth chart, open orders / history / my trades | `place_offer` (`Rest` for limit), `update_offer`, `cancel_offer` | book, `offers_of` (node); candles, trades, history (indexer) |
-| Stake | era and countdown, total staked, reward per era, validators (commission, self-stake, backing, era points, status), your stake, rewards per era, auto-buy plan | `Staking.bond`, `nominate`, `bond_extra`, `unbond` (instant for nominators), `chill`, `set_payee`, `payout_stakers`; `AutoBuy.set_plan` (empty plan = off) | Staking storage (node); reward history (indexer) |
+| Stake | era and countdown, total staked, SILT paid a day, yearly return (network and per validator, with the launch note), validators (commission, self-stake, backing, era points, status), your stake, rewards per era, auto-buy plan | `Staking.bond`, `nominate`, `bond_extra`, `unbond` (instant for nominators), `chill`, `set_payee`, `payout_stakers`; `AutoBuy.set_plan` (empty plan = off) | Staking storage (node); reward history (indexer) |
 | Subnets | list and subnet pages (ticker, glyph, netuid, owner, emission, alpha price, split, ticker history); register at the current burn | `SubtensorModule.register_network {hotkey}` | subnet storage (node); price (book) |
 | Portfolio | SILT free/staked/in orders, alpha free/staked/in orders, value in SILT, open orders, staking summary; read-only view of any address | `stake_alpha`, `unstake_alpha`, `cancel_offer` | `System.Account`, alpha, `offers_of` (node, subscribed) |
 | Activity | the account's transactions: what, details, fee, block, status (submitted / in block / final / failed) | — | indexer, plus this browser's own pending transactions from the wallet |
@@ -125,18 +125,22 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
 - No keys, seeds or passwords ever. Only connected addresses are stored (localStorage).
 - The mock wallet and mock data are not served on siltapp.io mainnet.
 
-## Decisions for Lee
+## Decisions (Lee, Dec 10)
 
 1. **Home page after launch:** siltapp.io opens on Markets from block 400,001; until then it
-   keeps opening on the Explorer with the countdowns. (Recommended.)
-2. **Charts:** vendor TradingView Lightweight Charts (Apache-2.0, ~45 KB gzipped, credited,
-   served from siltapp, loaded only on Advanced). Alternative: siltapp's own small SVG charts.
-   (Recommend Lightweight Charts, as the plan says.)
-3. **Staking return:** early inflation makes the yearly figure huge (thousands of percent with
-   little staked). Show "reward per era per 100 SILT staked" instead of a yearly %.
-   (Recommended; the wireframe shows both for comparison.)
-4. **Phones:** Silt Wallet is a desktop extension at launch, so phones can browse but not sign.
-5. **Indexer hosting:** run it next to the dedicated RPC node (E9/E10; cost comes with H).
+   keeps opening on the Explorer with the countdowns. **Yes.**
+2. **Charts:** TradingView Lightweight Charts, vendored (Apache-2.0, credited, served from
+   siltapp, loaded only on Advanced).
+3. **Staking return:** shown as a **yearly figure**, live from chain data, as a simple rate (no
+   compounding): (7,200 SILT a day × 365 × (1 − commission)) ÷ total staked, per validator, plus a
+   network-wide figure (commission weighted by backing). Total staked is the current era's
+   active backing, so the figure updates each era and falls as more SILT is staked. Next to it:
+   "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still
+   small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked."
+   Per-era rewards show in the rewards view ("per 100 SILT staked, per era").
+4. **Phones:** browse-only at launch; Silt Wallet is a desktop extension, so phones can't sign.
+   **Yes.**
+5. **Indexer hosting:** next to the dedicated RPC node (E9/E10; cost comes with H).
 
 ## Tasks
 

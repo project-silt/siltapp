@@ -126,3 +126,14 @@ export const formatPercent = (x, dp = 2) => (x === null || x === undefined || !i
   (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(dp) + "%";
 
 export const shortAddress = a => a ? a.slice(0, 5) + "…" + a.slice(-4) : "";
+
+// Staking return as a simple yearly rate (no compounding): what the fixed daily staking reward
+// pays over a year, after the validator's commission, spread over everything staked now.
+// Falls as more SILT is staked. Returns a fraction (12.5 = 1,250%), or null with nothing staked.
+export function yearlyRate(dailyReward, totalStaked, commission = 0) {
+  if (!(totalStaked > 0n)) return null;
+  return Number(dailyReward) * 365 * (1 - commission) / Number(totalStaked);
+}
+// 0.071 → "7.1%", 42.8 → "4,280%".
+export const formatRate = x => x === null || x === undefined || !isFinite(x) ? "—"
+  : (x * 100).toLocaleString("en-US", {maximumFractionDigits: x * 100 >= 100 ? 0 : 1}) + "%";

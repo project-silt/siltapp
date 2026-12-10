@@ -1,9 +1,10 @@
 // E6 · Stake: validators, nominate, your stake, rewards per era, instant unstake, auto-buy.
 import {h, clear, tabs, stat, table, amount, compact, short, duration, sendTx, subnetName} from "../ui.mjs";
-import {parseAmount, formatAmount, GRAIN} from "../lib/units.mjs";
+import {parseAmount, formatAmount, GRAIN, yearlyRate, formatRate} from "../lib/units.mjs";
 
 export const title = () => "Stake";
 const FEE_HINT = 3_100_000n;
+const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
 
 export async function render(ctx, view) {
   let info = null, list = "active", selected = new Set(), mode = "stake", text = "", plan = null, planDirty = false;
@@ -24,10 +25,17 @@ export async function render(ctx, view) {
   function drawStats() {
     if (!info) return;
     const left = info.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null;
-    const per100 = info.totalStaked > 0n ? info.rewardPerEra * 100n * GRAIN / info.totalStaked : null;
     clear(stats, stat("Era", info.era.index + (left !== null ? " · " + duration(left) + " left" : "")), stat("Total staked", compact(info.totalStaked) + " SILT"),
-      stat("Reward per era", "≈ " + compact(info.rewardPerEra) + " SILT"),
-      stat("Per 100 SILT staked, per era", per100 === null ? "—" : "≈ " + amount(per100, {dp: 2}) + " SILT"));
+      stat("Paid to stakers", "≈ " + amount(info.rewardPerDay, {dp: 0}) + " SILT a day"),
+      stat("Yearly return, network (simple rate)", "≈ " + formatRate(networkRate()), "bid"),
+      h("p.small.sub.rate-note", RATE_NOTE));
+  }
+  // Network-wide: commission weighted by each active validator's backing.
+  function networkRate() {
+    const act = info.validators.filter(v => v.active && v.backing > 0n);
+    const total = act.reduce((s, v) => s + v.backing, 0n);
+    const commission = total > 0n ? act.reduce((s, v) => s + v.commission * Number(v.backing), 0) / Number(total) : 0;
+    return yearlyRate(info.rewardPerDay, info.totalStaked, commission);
   }
 
   function drawValidators() {
@@ -43,6 +51,7 @@ export async function render(ctx, view) {
         {key: "commission", label: "Commission", num: true, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
         {key: "self", label: "Self-stake", num: true, cell: v => compact(v.selfStake)},
         {key: "backing", label: "Total backing", num: true, cell: v => compact(v.backing)},
+        {key: "rate", label: "Yearly return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => h("span.bid", {title: RATE_NOTE}, formatRate(yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)))},
         {key: "points", label: "Era points", num: true, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),
@@ -54,7 +63,9 @@ export async function render(ctx, view) {
 
   function drawRewards() {
     const s = me();
-    clear(rewardsPanel, h("h2", "Your rewards per era"),
+    const per100 = info && info.totalStaked > 0n ? info.rewardPerEra * 100n * GRAIN / info.totalStaked : null;
+    clear(rewardsPanel, h("div.row.between.wrap", h("h2", "Your rewards per era"),
+        per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked, per era (24 h)`) : null),
       !connected() ? h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your stake and rewards.")
       : s?.rewards === null || s?.rewards === undefined ? h("p.empty", "Reward history appears when the indexer is running.")
       : table({rows: s.rewards, empty: "No rewards yet: rewards are paid per era (24 hours) from the era’s snapshot.", columns: [
@@ -157,7 +168,7 @@ export async function render(ctx, view) {
   }
 
   // ---- Wiring -----------------------------------------------------------------------------
-  const refresh = async () => { info = await ctx.source.staking(); drawStats(); drawValidators(); drawStake(); };
+  const refresh = async () => { info = await ctx.source.staking(); drawStats(); drawValidators(); drawRewards(); drawStake(); };
   const onAccount = () => { drawValidators(); drawRewards(); drawStake(); if (!autobuyPanel.contains(document.activeElement)) drawAutobuy(); };
   drawValidators(); drawRewards(); drawStake(); drawAutobuy();
   await refresh();

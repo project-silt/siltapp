@@ -99,3 +99,15 @@ test("spread, depth and grouping", () => {
   const next = {bids: [{...book.bids[0], amount: 12n * G}, book.bids[1]], asks: book.asks.slice(1)};
   assert.equal(bookChanges(book, next).get("bids:1/25"), "up");
 });
+
+test("yearly staking rate: simple, after commission, falls as stake grows", async () => {
+  const {yearlyRate, formatRate} = await import("./units.mjs");
+  const G = 1_000_000_000n, day = 7_200n * G;
+  assert.equal(yearlyRate(day, 0n), null);
+  const a = yearlyRate(day, 61_402n * G, 0.05);
+  assert.ok(Math.abs(a - 7200 * 365 * 0.95 / 61402) < 1e-9);
+  assert.equal(formatRate(a), "4,066%");
+  assert.ok(yearlyRate(day, 1_000_000n * G) < yearlyRate(day, 100_000n * G));
+  assert.equal(formatRate(yearlyRate(day, 40_000_000n * G)), "6.6%");
+  assert.ok(yearlyRate(day, 1000n * G, 0.1) < yearlyRate(day, 1000n * G, 0));
+});

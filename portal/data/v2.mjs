@@ -7,7 +7,7 @@
 //         state_subscribeStorage for the connected account's balances and staking.
 // Indexer (optional, E9): trades, candles, 24 h stats, rewards and activity over HTTP JSON.
 //         Without it those panels show "waiting for the indexer" (the methods return null).
-import {readRegistry, encodeCall} from "../lib/calls.mjs";
+import {readRegistry, encodeCall} from "../lib/meta.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
 import {siltFor} from "../lib/units.mjs";
@@ -238,6 +238,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
     return {era: {index: eraIdx, startMs: active?.start ?? null, lengthMs: eraMs},
       totalStaked: validators.filter(v => v.active).reduce((s, v) => s + v.backing, 0n),
       rewardPerEra: PER_BLOCK * BigInt(Math.round(eraMs / blockMs)),
+      rewardPerDay: PER_BLOCK * BigInt(Math.round(86_400_000 / blockMs)),
       validators, validatorCount: count ? new Scale(count).u32() : 1, maxNominations: 16,
       minValidatorBond: minBond ? new Scale(minBond).u64() : null};
   }

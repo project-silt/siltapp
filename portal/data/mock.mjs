@@ -437,7 +437,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       const e = era();
       const vals = VALIDATORS.map(v => ({stash: v.stash, name: v.name, commission: v.commission, selfStake: v.self, backing: backing.get(v.stash),
         points: v.active ? points() : 0, active: v.active, blocked: false}));
-      return {era: e, totalStaked: vals.filter(v => v.active).reduce((s, v) => s + v.backing, 0n), rewardPerEra: PER_BLOCK * BigInt(ERA_MS / BLOCK_MS),
+      return {era: e, totalStaked: vals.filter(v => v.active).reduce((s, v) => s + v.backing, 0n), rewardPerEra: PER_BLOCK * BigInt(ERA_MS / BLOCK_MS), rewardPerDay: PER_BLOCK * BigInt(86_400_000 / BLOCK_MS),
         validators: vals, validatorCount: 1, maxNominations: 16, minValidatorBond: 1000n * G};
     },
     account: async address => accountView(address),
