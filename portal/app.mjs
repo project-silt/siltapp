@@ -32,9 +32,9 @@ const ctx = {
   go: hash => { location.hash = hash; },
   /** Transactions sent from this page, shown in Activity until the indexer has them. */
   recordPending({what}) {
-    const row = {what, status: "awaiting-approval", at: Date.now(), txHash: null, block: null, error: null};
+    const row = {what, status: "awaiting-approval", at: Date.now(), txHash: null, block: null, fee: null, error: null};
     ctx.pending.unshift(row); ctx.pending.length = Math.min(ctx.pending.length, 50);
-    return {update: s => { Object.assign(row, {status: s.status, txHash: s.txHash ?? row.txHash, block: s.blockNumber ?? row.block, error: s.error ?? null}); window.dispatchEvent(new Event("portal:pending")); }};
+    return {update: s => { Object.assign(row, {status: s.status, txHash: s.txHash ?? row.txHash, block: s.blockNumber ?? row.block, fee: s.fee !== undefined ? BigInt(s.fee) : row.fee, error: s.error ?? null}); window.dispatchEvent(new Event("portal:pending")); }};
   },
 };
 

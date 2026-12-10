@@ -23,7 +23,7 @@ export async function render(ctx, view) {
     clear(tabBox, tabs([["all", "All"], ["trades", "Trades"], ["orders", "Orders"], ["staking", "Staking"], ["subnets", "Subnets"]], filter, v => { filter = v; draw(); }, "Filter activity"));
     if (ctx.wallet.state.status !== "connected") { clear(body, h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your activity.")); return; }
     const known = new Set((rows ?? []).map(r => r.hash));
-    const local = ctx.pending.filter(p => !p.txHash || !known.has(p.txHash)).map(p => ({kind: "Sent from this page", summary: p.what + (p.error ? " · " + explain(p.error) : ""), fee: null, block: p.block, status: p.status, hash: p.txHash, local: true}));
+    const local = ctx.pending.filter(p => !p.txHash || !known.has(p.txHash)).map(p => ({kind: "Sent from this page", summary: p.what + (p.error ? " · " + explain(p.error) : ""), fee: p.fee ?? null, block: p.block, status: p.status, hash: p.txHash, local: true}));
     const all = [...local, ...(rows ?? [])].map(r => ({...r, status: r.status === "in-block" && r.block && r.block <= head.finalized ? "final" : r.status}));
     clear(body, rows === null && !local.length ? h("p.empty", ctx.source.indexer ? "Loading…" : "Account history appears when the indexer is running. Transactions you send from this page show here right away.") :
       table({rows: all.filter(r => r.local || KINDS[filter](r.kind)), empty: "Nothing here yet.", columns: [

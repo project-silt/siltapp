@@ -82,7 +82,7 @@ function prompt(doc, origin, text, memo) {
     const from = doc.createElement("p"); from.className = "mock-wallet-from"; from.textContent = "Request from " + origin;
     const body = doc.createElement("p"); body.className = "mock-wallet-body"; body.textContent = text;
     const note = doc.createElement("p"); note.className = "mock-wallet-memo"; note.textContent = memo ? "Page says: " + memo : "";
-    const fee = doc.createElement("p"); fee.className = "mock-wallet-memo"; fee.textContent = "Fee ≈ 0.0031 SILT";
+    const fee = doc.createElement("p"); fee.className = "mock-wallet-memo"; fee.textContent = "Fee up to 0.0031 SILT (mock)";
     const row = doc.createElement("div"); row.className = "mock-wallet-actions";
     const no = doc.createElement("button"); no.type = "button"; no.textContent = "Reject";
     const yes = doc.createElement("button"); yes.type = "button"; yes.textContent = "Approve"; yes.className = "primary";

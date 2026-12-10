@@ -282,6 +282,10 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
   // Metadata is read once (and again if the runtime is upgraded); answers are kept for a minute.
   let registry = null; const fees = new Map();
   const SIGNED_EXTRA = 5_400; // ML-DSA-65 signature, key and extensions: length barely moves the fee
+  // The ML-DSA-65 signature check is charged by a transaction extension that query_call_info leaves
+  // out (about 252,831 grains on spec 500). Same allowance as Silt Wallet (MLDSA_VERIFY_FEE_ALLOWANCE),
+  // so both show the same "up to".
+  const MLDSA_VERIFY_FEE_ALLOWANCE = 300_000n;
   const feeCeiling = async c => {
     const key = JSON.stringify(c), hit = fees.get(key);
     if (hit && Date.now() - hit.at < 60e3) return hit.fee;
@@ -291,7 +295,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
         const bytes = encodeCall(await registry, c);
         const s = new Scale(await call("TransactionPaymentCallApi_query_call_info", enc.concat(bytes, enc.u32(bytes.length + SIGNED_EXTRA))));
         s.compact(); s.compact(); s.u8();
-        const fee = s.u64();
+        const fee = s.u64() + MLDSA_VERIFY_FEE_ALLOWANCE;
         fees.set(key, {fee, at: Date.now()});
         return fee;
       } catch { registry = null; }
