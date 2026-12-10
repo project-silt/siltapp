@@ -35,9 +35,16 @@ export async function render(ctx, view) {
         {key: "hash", label: "", cell: r => r.hash ? h("a.inline.small.mono", {href: "../#explorer/" + r.hash, title: r.hash}, r.hash.slice(0, 6) + "…" + r.hash.slice(-4)) : ""},
       ]}));
   }
-  const onHead = h2 => { const was = head.finalized; head = h2; if (h2.finalized !== was) draw(); };
-  const unsubHead = ctx.source.onHead(onHead);
   let lastLoad = 0;
+  // A transaction sent from this page that is final but not yet in the indexer's rows: ask again.
+  const waiting = () => { const known = new Set((rows ?? []).map(r => r.hash)); return ctx.pending.some(p => p.txHash && p.block && p.block <= head.finalized && !known.has(p.txHash)); };
+  const onHead = h2 => {
+    const was = head.finalized; head = h2;
+    if (h2.finalized === was) return;
+    draw();
+    if (ctx.source.indexer && rows && waiting() && Date.now() - lastLoad > 3000) { lastLoad = Date.now(); load(); }
+  };
+  const unsubHead = ctx.source.onHead(onHead);
   const onAccount = () => { if (Date.now() - lastLoad > 3000) { lastLoad = Date.now(); load(); } };
   for (const e of ["portal:account", "portal:wallet"]) window.addEventListener(e, onAccount);
   window.addEventListener("portal:pending", draw);

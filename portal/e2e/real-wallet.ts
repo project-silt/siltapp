@@ -1,13 +1,18 @@
-// siltapp + the real Silt Wallet build on a private Silt v2 NPoS dev chain, with a throwaway
-// wallet funded from the dev chain's //Alice. Connects, places a resting limit buy, cancels it,
-// stakes and nominates (two steps), rejects one request, and checks the chain state.
+// siltapp + the real Silt Wallet build (+ the market indexer) on a private Silt v2 NPoS dev chain,
+// with a throwaway wallet funded from the dev chain's //Alice. Connects, places a resting limit buy,
+// cancels it, stakes then nominates, rejects one request, swaps; with INDEXER set, also checks
+// candles, recent trades, 24 h stats and Activity (each transaction once: wallet and indexer
+// hashes match).
 //
-// It uses the wallet repo's rehearsal helpers, so copy it into project-silt/wallet rehearsal/:
-//   cd <wallet>/rehearsal && cp <siltapp>/portal/e2e/real-wallet.ts siltapp.ts
+// It uses the wallet repo's rehearsal helpers, so copy it (and dev-trades.ts) into
+// project-silt/wallet rehearsal/:
+//   cp <siltapp>/portal/e2e/real-wallet.ts siltapp.ts; cp <siltapp>/portal/e2e/dev-trades.ts trades.ts
 //   (npos.sh with PORT=29991 and its own container name)       # dev chain on ws://127.0.0.1:29991
 //   python3 <siltapp>/serve.py --port 8796 &
-//   CHROMIUM=<Chrome for Testing> EP=ws://127.0.0.1:29991 node siltapp.ts
-// Tested Dec 10 with wallet commit 3da06b2: 11/11.
+//   SILTAPP_INDEX_RPC=http://127.0.0.1:29991 SILTAPP_INDEX_FROM=<recent block> node <siltapp>/indexer/server.mjs &
+//   EP=ws://127.0.0.1:29991 ROUNDS=150 node trades.ts &            # NETUID=<n> to reuse a market
+//   CHROMIUM=<Chrome for Testing> EP=ws://127.0.0.1:29991 NETUID=<n> INDEXER=http://127.0.0.1:8798 node siltapp.ts
+// Dec 10, wallet 3da06b2: 17/17.
 import { mkdirSync, rmSync } from "node:fs"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
 import { alice, client, devSend } from "./devtx.ts"
@@ -18,7 +23,8 @@ const EXT = new URL("../apps/extension/dist/chrome-mv3", import.meta.url).pathna
 const OUT = process.env.OUT ?? new URL("./screenshots-siltapp", import.meta.url).pathname
 const PROFILE = new URL("./.chrome-profile-w4", import.meta.url).pathname
 const NODE = process.env.EP ?? "ws://127.0.0.1:29991"
-const PORTAL = (process.env.PORTAL ?? "http://127.0.0.1:8796/portal/") + `?node=${NODE}&era-ms=30000`
+const INDEXER = process.env.INDEXER ?? ""
+const PORTAL = (process.env.PORTAL ?? "http://127.0.0.1:8796/portal/") + `?node=${NODE}&era-ms=30000` + (INDEXER ? `&indexer=${INDEXER}` : "")
 const PASSWORD = "test-wallet-password"
 const G = 1_000_000_000n
 rmSync(PROFILE, { recursive: true, force: true }); rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
@@ -73,13 +79,18 @@ await tab.goto(url("dashboard.html#/receive"))
 const address = (await tab.getByTestId("address").innerText()).trim()
 check("funded 200 SILT from //Alice", (await devSend(alice, transferSilt(address, 200n * G))).ok)
 
-// a subnet with one resting bid from //Alice, so the book has a level
-const reg = await devSend(alice, { pallet: "SubtensorModule", name: "register_network", params: { hotkey: alice.ss58Address } })
-const added = reg.events.find((e) => e.name === "NetworkAdded")?.fields as unknown[] | Record<string, unknown> | undefined
-const netuid = Number(Array.isArray(added) ? added[0] : Object.values(added ?? {})[0])
-await devSend(alice, { pallet: "SubtensorModule", name: "start_call", params: { netuid } })
-const bid = await devSend(alice, { pallet: "OrderBook", name: "place_offer", params: { netuid, side: "Buy", amount: 5n * G, price: { n: 1, d: 25 }, stake_to: null, from_hotkey: null, on_limit: "Rest" } })
-check(`//Alice registered SN${netuid} and rested a bid`, reg.ok && bid.ok, [reg.error, bid.error])
+// a subnet with one resting bid from //Alice, or an existing market (NETUID) kept busy by trades.ts
+let netuid = Number(process.env.NETUID ?? 0)
+if (!netuid) {
+  const reg = await devSend(alice, { pallet: "SubtensorModule", name: "register_network", params: { hotkey: alice.ss58Address } })
+  const added = reg.events.find((e) => e.name === "NetworkAdded")?.fields as unknown[] | Record<string, unknown> | undefined
+  netuid = Number(Array.isArray(added) ? added[0] : Object.values(added ?? {})[0])
+  await devSend(alice, { pallet: "SubtensorModule", name: "start_call", params: { netuid } })
+  const bid = await devSend(alice, { pallet: "OrderBook", name: "place_offer", params: { netuid, side: "Buy", amount: 5n * G, price: { n: 1, d: 25 }, stake_to: null, from_hotkey: null, on_limit: "Rest" } })
+  check(`//Alice registered SN${netuid} and rested a bid`, reg.ok && bid.ok, [reg.error, bid.error])
+}
+const ask = await devSend(alice, { pallet: "OrderBook", name: "place_offer", params: { netuid, side: "Sell", amount: G / 2n, price: { n: 6, d: 100 }, stake_to: null, from_hotkey: alice.ss58Address, on_limit: "Rest" } })
+check(`//Alice rested an ask on SN${netuid} for the swap`, ask.ok, ask.error)
 
 // The wallet shows requests in a popup (it may reuse one window). Wait for one whose text matches.
 const walletShowing = async (text: string | RegExp, timeout = 30_000) => {
@@ -159,6 +170,38 @@ await rw.getByRole("button", { name: /^(Reject|Cancel)$/ }).first().click()
 await toast(site, "Not sent", 20_000)
 check("rejecting in the wallet shows Not sent", true)
 
+// ---- swap: a real market buy through the wallet ----
+await site.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()))
+await site.goto(PORTAL + `#trade/${netuid}`)
+await settle(site, "Best price now")
+await site.fill('input[aria-label="You pay"]', "0.01")
+await site.locator("button.wide.buy").filter({ hasText: /^Buy / }).waitFor({ timeout: 20_000 })
+await site.locator("button.wide.buy").click()
+await approve(/Buy|buy/)
+await toast(site, /Bought/, 60_000)
+check("swap bought alpha through siltapp", true)
+await shot(site, "swap-done")
+
+if (INDEXER) {
+  await site.goto(PORTAL + `#trade/${netuid}/advanced`)
+  await site.locator(".chart canvas, .chart-host canvas, canvas").first().waitFor({ timeout: 30_000 })
+  check("candles drawn from the indexer", (await site.getByText("Candles appear when the indexer is running").count()) === 0)
+  await site.waitForTimeout(4000)
+  check("recent trades from the indexer", (await site.getByText("Recent trades appear when the indexer is running").count()) === 0)
+  await shot(site, "advanced-indexer")
+  await site.goto(PORTAL + "#markets"); await site.waitForTimeout(4000)
+  const row = await site.locator("tr", { hasText: `SN${netuid}` }).first().innerText()
+  check("markets show 24 h volume", /\d/.test(row.split("\t").slice(3).join(" ")), row)
+  await shot(site, "markets-indexer")
+  // wait for the indexer to pass our swap, then Activity should list each transaction once
+  await site.goto(PORTAL + "#activity")
+  await site.getByText("Swap", { exact: true }).first().waitFor({ timeout: 60_000 })
+  await site.waitForTimeout(3000)
+  const rows = await site.locator("tbody tr").allInnerTexts()
+  check("activity from the indexer", rows.some((r) => r.startsWith("Limit buy")) && rows.some((r) => r.startsWith("Swap")), rows)
+  check("no duplicate rows for sent transactions (wallet and indexer hashes match)", !rows.some((r) => r.startsWith("Sent from this page") && /final/.test(r)), rows)
+  await shot(site, "activity-indexer")
+}
 await site.goto(PORTAL + "#activity"); await site.waitForTimeout(2500); await shot(site, "activity")
 check("no page errors", errors.length === 0, errors)
 await ctx.close(); client.close()

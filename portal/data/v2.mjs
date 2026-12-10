@@ -269,13 +269,13 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
     return {address, nonce: bal.nonce, free: bal.free, reserved: bal.reserved, frozen: bal.frozen,
       alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
       staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
-        rewards: rewards ? rewards.map(r => ({...r, stake: BigInt(r.stake), reward: BigInt(r.reward)})) : null},
+        rewards: rewards ? rewards.map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})) : null},
       autobuy: decodePlan(plan)};
   }
 
   const activityOf = async address => {
     const rows = await fromIndexer("/v1/activity/" + address);
-    return rows ? rows.map(r => ({...r, fee: r.fee !== undefined ? BigInt(r.fee) : null, status: r.block <= head.finalized ? "final" : "in-block"})) : null;
+    return rows ? rows.map(r => ({...r, fee: r.fee == null ? null : BigInt(r.fee), status: r.failed ? "failed" : r.block <= head.finalized ? "final" : "in-block"})) : null;
   };
 
   // Fee ceiling for a wallet-API call: the chain's own figure (TransactionPaymentCallApi), which is

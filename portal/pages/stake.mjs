@@ -70,7 +70,7 @@ export async function render(ctx, view) {
       : s?.rewards === null || s?.rewards === undefined ? h("p.empty", "Reward history appears when the indexer is running.")
       : table({rows: s.rewards, empty: "No rewards yet: rewards are paid per era (24 hours) from the era’s snapshot.", columns: [
         {key: "era", label: "Era", cell: r => String(r.era)},
-        {key: "stake", label: "Your stake", num: true, cell: r => amount(r.stake, {dp: 2})},
+        {key: "stake", label: "Your stake", num: true, cell: r => r.stake == null ? "—" : amount(r.stake, {dp: 2})},
         {key: "reward", label: "Reward", num: true, cell: r => h("span.bid", "+" + amount(r.reward) + " SILT")},
         {key: "st", label: "Status", cell: r => r.claimed ? h("span.chip.ok", "paid") : [h("span.chip.warn", "unclaimed"), " ", h("button.small", {type: "button", on: {click: () => claim(r)}}, "Claim")]},
       ]}),

@@ -1,11 +1,11 @@
-// Encodes a wallet-API call ({pallet, method, args}) to the runtime's call bytes, only so the
-// portal can ask the chain what it would cost (TransactionPaymentCallApi_query_call_info).
-// siltapp never signs or submits these bytes; Silt Wallet builds its own transaction.
-//
-// Reads only the type registry of the chain's metadata (V14+): the RuntimeCall enum gives the
-// pallet and call indices and every argument's type, so nothing here is hand-coded per call.
-import {Scale, unhex} from "./scale.mjs";
-import {accountId} from "../../vendor/address.mjs";
+// The chain's type registry, from its metadata (V14+), and two uses of it:
+// - encodeCall: a wallet-API call ({pallet, method, args}) to call bytes, only so the portal can
+//   ask the chain what it would cost (TransactionPaymentCallApi_query_call_info). siltapp never
+//   signs or submits these bytes; Silt Wallet builds its own transaction.
+// - decodeEvents: a block's System.Events, for the indexer (trades, rewards, fees).
+// Nothing is hand-coded per call or event: indices and field types come from the registry.
+import {Scale, unhex, hex} from "./scale.mjs";
+import {accountId, receivingAddress} from "../../vendor/address.mjs";
 
 const PRIMS = ["bool", "char", "str", "u8", "u16", "u32", "u64", "u128", "u256", "i8", "i16", "i32", "i64", "i128", "i256"];
 const SIZE = {u8: 1, u16: 2, u32: 4, u64: 8, u128: 16, u256: 32, i8: 1, i16: 2, i32: 4, i64: 8, i128: 16, i256: 32};
@@ -28,7 +28,7 @@ function typeDef(s) {
   }
 }
 
-// Returns {types, call} where call is the RuntimeCall type id.
+// Returns {types, call, event, record}: the RuntimeCall, RuntimeEvent and EventRecord type ids.
 export function readRegistry(metadataHex) {
   const s = new Scale(metadataHex);
   if (s.uint(4) !== 0x6174656dn) throw new Error("Not runtime metadata.");
@@ -38,7 +38,27 @@ export function readRegistry(metadataHex) {
   for (const t of s.vec(r => ({id: Number(r.compact()), path: r.vec(x => x.text()), params: r.vec(x => ({name: x.text(), type: x.option(y => Number(y.compact()))})), def: typeDef(r), docs: r.vec(x => x.text())}), 1 << 16)) types[t.id] = t;
   const call = types.findIndex(t => t?.path.at(-1) === "RuntimeCall" && t.def.kind === "variant");
   if (call < 0) throw new Error("No RuntimeCall in metadata.");
-  return {types, call};
+  const event = types.findIndex(t => t?.path.at(-1) === "RuntimeEvent" && t.def.kind === "variant");
+  const record = types.findIndex(t => t?.path.join("::") === "frame_system::EventRecord");
+  // Pallets (skipped, but needed to reach the extrinsic format that follows them).
+  let extrinsic = null; const errors = {};
+  if (version === 14) {
+    s.vec(r => {
+      const name = r.text();
+      r.option(x => { x.text(); x.vec(e => { e.text(); e.u8();
+        if (e.u8() === 0) e.compact(); else { e.vec(y => y.u8()); e.compact(); e.compact(); }
+        e.bytes(); e.vec(y => y.text()); }); });
+      r.option(x => x.compact()); r.option(x => x.compact());
+      r.vec(x => { x.text(); x.compact(); x.bytes(); x.vec(y => y.text()); });
+      const err = r.option(x => Number(x.compact())), index = r.u8();
+      if (err !== null) errors[index] = {pallet: name, type: err};
+    }, 1 << 10);
+    const ty = Number(s.compact()), xv = s.u8();
+    const extensions = s.vec(r => ({identifier: r.text(), type: Number(r.compact()), additional: Number(r.compact())}));
+    const param = name => types[ty].params.find(p => p.name === name)?.type ?? null;
+    extrinsic = {version: xv, address: param("Address"), signature: param("Signature"), extra: param("Extra"), extensions};
+  }
+  return {types, call, event, record, extrinsic, errors};
 }
 
 const le = (v, n) => { let x = BigInt.asUintN(n * 8, BigInt(v)); const out = new Uint8Array(n); for (let k = 0; k < n; k++) { out[k] = Number(x & 0xffn); x >>= 8n; } return out; };
@@ -111,4 +131,128 @@ export function encodeCall({types, call}, {pallet, method, args = {}}) {
     if (!(f.name in args)) throw new Error(`Missing ${f.name}.`);
     return encode(types, f.type, args[f.name]);
   })]);
+}
+
+// ---- Decoding ----------------------------------------------------------------------------------
+// JSON-friendly values: integers up to u32 as numbers, wider ones as decimal strings; accounts as
+// SS58 addresses; other byte strings as 0x hex; unit enum values as their name, others as
+// {Name: value}; Option as null or the value; one-field wrappers (NetUid, balances) unwrapped.
+const isAccount = t => t.path.at(-1) === "AccountId32";
+export function decodeValue(types, id, s) {
+  const t = types[id], d = t.def;
+  switch (d.kind) {
+    case "primitive": {
+      if (d.prim === "bool") return s.bool();
+      if (d.prim === "str") return s.text();
+      if (d.prim === "char") return String.fromCodePoint(Number(s.uint(4)));
+      const n = SIZE[d.prim], v = s.uint(n);
+      const signed = d.prim.startsWith("i") ? BigInt.asIntN(n * 8, v) : v;
+      return n <= 4 ? Number(signed) : signed.toString();
+    }
+    case "compact": {
+      const v = s.compact(), inner = types[d.type];
+      const small = inner.def.kind === "primitive" && SIZE[inner.def.prim] <= 4;
+      return small ? Number(v) : v.toString();
+    }
+    case "array":
+      if (isU8(types, d.type)) { const b = s.take(d.len); return d.len === 32 && isAccount(t) ? receivingAddress(hex(b)) : hex(b); }
+      return Array.from({length: d.len}, () => decodeValue(types, d.type, s));
+    case "sequence": {
+      if (isU8(types, d.type)) return hex(s.bytes());
+      const n = s.len(1 << 16); const out = [];
+      for (let k = 0; k < n; k++) out.push(decodeValue(types, d.type, s));
+      return out;
+    }
+    case "tuple": return d.types.map(ty => decodeValue(types, ty, s));
+    case "composite": {
+      if (isAccount(t)) return receivingAddress(hex(s.take(32)));
+      if (d.fields.length === 1 && !d.fields[0].name) return decodeValue(types, d.fields[0].type, s);
+      if (d.fields.every(f => !f.name)) return d.fields.map(f => decodeValue(types, f.type, s));
+      const out = {};
+      for (const f of d.fields) out[f.name] = decodeValue(types, f.type, s);
+      return out;
+    }
+    case "variant": {
+      const i = s.u8(), vr = d.variants.find(x => x.index === i);
+      if (!vr) throw new Error(`Unknown variant ${i} of ${t.path.join("::")}.`);
+      if (t.path.length === 1 && t.path[0] === "Option") return vr.name === "None" ? null : decodeValue(types, vr.fields[0].type, s);
+      if (!vr.fields.length) return vr.name;
+      if (vr.fields.length === 1 && !vr.fields[0].name) return {[vr.name]: decodeValue(types, vr.fields[0].type, s)};
+      if (vr.fields.every(f => !f.name)) return {[vr.name]: vr.fields.map(f => decodeValue(types, f.type, s))};
+      const o = {}; for (const f of vr.fields) o[f.name] = decodeValue(types, f.type, s);
+      return {[vr.name]: o};
+    }
+    default: throw new Error(`Can't decode ${d.kind}.`);
+  }
+}
+
+// System.Events storage value → [{phase, extrinsic (index or null), pallet, name, data}].
+// data is an object of named fields (or an array for tuple-style events).
+export function decodeEvents({types, event, record}, wire) {
+  if (!wire) return [];
+  const s = new Scale(wire), n = s.len(1 << 16), out = [];
+  const runtimeEvent = types[event];
+  const recordFields = types[record].def.fields;
+  for (let k = 0; k < n; k++) {
+    let phase = null, ev = null;
+    for (const f of recordFields) {
+      if (f.name === "event") {
+        const pi = s.u8(), pv = runtimeEvent.def.variants.find(x => x.index === pi);
+        if (!pv) throw new Error(`Unknown pallet event ${pi}.`);
+        const et = types[pv.fields[0].type], ei = s.u8(), vr = et.def.variants.find(x => x.index === ei);
+        if (!vr) throw new Error(`Unknown event ${pv.name}#${ei}.`);
+        const named = vr.fields.every(x => x.name);
+        const data = named ? {} : [];
+        for (const [j, x] of vr.fields.entries()) { const v = decodeValue(types, x.type, s); if (named) data[x.name] = v; else data[j] = v; }
+        ev = {pallet: pv.name, name: vr.name, data};
+      } else if (f.name === "phase") phase = decodeValue(types, f.type, s);
+      else decodeValue(types, f.type, s);
+    }
+    out.push({phase, extrinsic: phase && typeof phase === "object" && "ApplyExtrinsic" in phase ? phase.ApplyExtrinsic : null, ...ev});
+  }
+  s.done();
+  return out;
+}
+
+// A block's extrinsic (hex) → {signed, signer, call: {pallet, method, args}}. The signer is an
+// SS58 address; extensions are decoded and dropped.
+export function decodeExtrinsic({types, call, extrinsic}, wire) {
+  const s = new Scale(wire);
+  s.len(1 << 22);
+  const v = s.u8(), signed = (v & 0x80) !== 0;
+  let signer = null;
+  if (signed) {
+    if (!extrinsic?.address) throw new Error("Unknown extrinsic format.");
+    // Id: an account. Raw: Silt's ML-DSA signer address, which starts with the 32-byte account
+    // (account ‖ version ‖ algorithm ‖ generation ‖ key ‖ commitment ‖ signature; V2-MIGRATION.md §6).
+    const a = decodeValue(types, extrinsic.address, s);
+    if (typeof a === "string") signer = a;
+    else if (a?.Id) signer = a.Id;
+    else if (a?.Raw && a.Raw.length >= 66) signer = receivingAddress(a.Raw.slice(0, 66));
+    else if (a?.Address32) signer = receivingAddress(a.Address32);
+    decodeValue(types, extrinsic.signature, s);
+    decodeValue(types, extrinsic.extra, s);
+  }
+  const pi = s.u8(), pv = types[call].def.variants.find(x => x.index === pi);
+  if (!pv) throw new Error(`Unknown pallet ${pi}.`);
+  const ct = types[pv.fields[0].type], mi = s.u8(), m = ct.def.variants.find(x => x.index === mi);
+  if (!m) throw new Error(`Unknown call ${pv.name}#${mi}.`);
+  const args = {};
+  for (const f of m.fields) args[f.name] = decodeValue(types, f.type, s);
+  s.done();
+  return {signed, signer, call: {pallet: pv.name, method: m.name, args}};
+}
+
+// A decoded DispatchError → "Pallet.ErrorName" (or its variant name, e.g. "BadOrigin").
+export function describeError({types, errors}, e) {
+  if (!e) return null;
+  if (typeof e === "string") return e;
+  if (e.Module) {
+    const {index, error} = e.Module, p = errors?.[index];
+    const code = typeof error === "string" ? parseInt(error.slice(2, 4), 16) : Array.isArray(error) ? error[0] : error;
+    const name = p ? types[p.type].def.variants?.find(v => v.index === code)?.name : null;
+    return p ? `${p.pallet}.${name ?? "Error" + code}` : `Module ${index}`;
+  }
+  const [k, v] = Object.entries(e)[0];
+  return typeof v === "string" ? `${k}.${v}` : k;
 }

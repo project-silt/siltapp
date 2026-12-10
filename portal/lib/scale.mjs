@@ -1,5 +1,5 @@
 // Minimal SCALE codec and storage-key helpers for the v2 reader. Only what the portal reads.
-import {xxh64, twox128} from "../../chain/v2.mjs";
+import {xxh64, twox128} from "../../chain/xxhash.mjs";
 import {accountId, blake2b128, receivingAddress} from "../../vendor/address.mjs";
 
 export const hex = bytes => "0x" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");

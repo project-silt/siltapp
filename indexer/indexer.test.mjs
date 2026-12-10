@@ -1,0 +1,128 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {openStore} from "./store.mjs";
+import {rowsForBlock, describe} from "./activity.mjs";
+import {createApi, normalize} from "./server.mjs";
+
+const ALICE = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
+const BOB = "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty";
+const G = 1_000_000_000;
+const HOUR = 3_600_000, T0 = 1_796_900_000_000;
+
+const trade = (ext, {price, alpha, silt, side = "Buy", maker = ALICE, taker = BOB, makerOffer = 1, takerOffer = 2}) => ({
+  extrinsic: ext, pallet: "OrderBook", name: "Trade",
+  data: {netuid: 2, price, alpha: String(alpha), silt: String(silt), maker_offer_id: String(makerOffer), maker, taker_offer_id: String(takerOffer), taker, taker_side: side, staked_to: null}});
+const fee = (ext, who, amount) => ({extrinsic: ext, pallet: "TransactionPayment", name: "TransactionFeePaid", data: {who, actual_fee: String(amount), tip: "0"}});
+const ok = ext => ({extrinsic: ext, pallet: "System", name: "ExtrinsicSuccess", data: {}});
+const placeCall = (side, amount, price, onLimit = "Rest") => ({pallet: "OrderBook", method: "place_offer", args: {netuid: 2, side, amount: String(amount), price, stake_to: null, from_hotkey: null, on_limit: onLimit}});
+
+function block(height, time, extrinsics, events) {
+  return {height, hash: "0x" + height.toString(16).padStart(64, "0"), time, extrinsics, events};
+}
+
+test("a swap, a resting order filled later, a cancel, a failure and a payout", () => {
+  const store = openStore();
+  // Block 10: Bob swaps (buys) against Alice's resting ask.
+  const b10 = block(10, T0, [
+    {hash: "0xa", signer: null, call: {pallet: "Timestamp", method: "set", args: {now: String(T0)}}},
+    {hash: "0xb", signer: BOB, call: placeCall("Buy", 2 * G, {n: 1, d: 20}, "Cancel")},
+  ], [trade(1, {price: {n: 1, d: 20}, alpha: 20 * G, silt: 1 * G}), fee(1, BOB, 800_000), ok(1)]);
+  // Block 11 (an hour later): Bob places a resting bid; Alice's limit sell fills part of it and rests.
+  const b11 = block(11, T0 + HOUR, [
+    {hash: "0xc", signer: BOB, call: placeCall("Buy", 3 * G, {n: 1, d: 25})},
+    {hash: "0xd", signer: ALICE, call: {...placeCall("Sell", 100 * G, {n: 1, d: 25}), args: {...placeCall("Sell", 100 * G, {n: 1, d: 25}).args, from_hotkey: ALICE}}},
+  ], [
+    {extrinsic: 0, pallet: "OrderBook", name: "OfferPlaced", data: {offer_id: "5", owner: BOB}}, fee(0, BOB, 700_000), ok(0),
+    {extrinsic: 1, pallet: "OrderBook", name: "OfferPlaced", data: {offer_id: "6", owner: ALICE}},
+    trade(1, {price: {n: 1, d: 25}, alpha: 75 * G, silt: 3 * G, side: "Sell", maker: BOB, taker: ALICE, makerOffer: 5, takerOffer: 6}),
+    {extrinsic: 1, pallet: "OrderBook", name: "OfferClosed", data: {offer_id: "5", owner: BOB, netuid: 2, side: "Buy", reason: "Filled", refunded: "0"}},
+    fee(1, ALICE, 1_700_000), ok(1),
+  ]);
+  // Block 12: Alice cancels; Bob's next order fails; Alice pays out era 7 to Bob.
+  const b12 = block(12, T0 + HOUR + 3000, [
+    {hash: "0xe", signer: ALICE, call: {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: "6"}}},
+    {hash: "0xf", signer: BOB, call: placeCall("Buy", 1, {n: 1, d: 25})},
+    {hash: "0x10", signer: ALICE, call: {pallet: "Staking", method: "payout_stakers", args: {validator_stash: ALICE, era: 7}}},
+  ], [
+    {extrinsic: 0, pallet: "OrderBook", name: "OfferClosed", data: {offer_id: "6", owner: ALICE, netuid: 2, side: "Sell", reason: "Cancelled", refunded: String(25 * G)}}, fee(0, ALICE, 500_000), ok(0),
+    fee(1, BOB, 600_000), {extrinsic: 1, pallet: "System", name: "ExtrinsicFailed", data: {dispatch_error: {Module: {index: 34, error: "0x02000000"}}}},
+    {extrinsic: 2, pallet: "Staking", name: "PayoutStarted", data: {era_index: 7, validator_stash: ALICE, page: 0, next: null}},
+    {extrinsic: 2, pallet: "Staking", name: "Rewarded", data: {stash: ALICE, dest: "Staked", amount: String(10 * G)}},
+    {extrinsic: 2, pallet: "Staking", name: "Rewarded", data: {stash: BOB, dest: "Staked", amount: String(26 * G)}},
+    fee(2, ALICE, 400_000), ok(2),
+  ]);
+  for (const b of [b10, b11, b12]) store.writeBlock({height: b.height, hash: b.hash, time: b.time, ...rowsForBlock(b, () => "OrderBook.AmountTooLow")});
+
+  const api = createApi(store), get = (p, q = "") => api(p, new URLSearchParams(q));
+  assert.deepEqual(get("/v1/status")[1].height, 12);
+
+  const [, markets] = get("/v1/markets");
+  assert.equal(markets[2].trades24h, 2);
+  assert.equal(markets[2].volume24h, String(4 * G));
+  assert.ok(Math.abs(markets[2].change24h - (0.04 / 0.05 - 1)) < 1e-12);
+  assert.equal(markets[2].high24h, 0.05); assert.equal(markets[2].low24h, 0.04);
+
+  const [, trades] = get("/v1/trades/2", "limit=5");
+  assert.equal(trades.length, 2);
+  assert.deepEqual(trades[0].price, {n: 1, d: 25});
+  assert.equal(trades[0].side, "Sell");
+
+  const [, candles] = get("/v1/candles/2", "interval=3600");
+  assert.equal(candles.length, 2);
+  assert.equal(candles[0].time % 3600, 0);
+  assert.deepEqual([candles[0].open, candles[0].close, candles[1].open, candles[1].close], [0.05, 0.05, 0.04, 0.04]);
+  assert.equal(candles[1].volume, 3);
+
+  const [, bob] = get("/v1/activity/" + BOB);
+  assert.deepEqual(bob.map(r => r.block), [12, 12, 11, 11, 10]); // newest first
+  const kinds = Object.fromEntries(bob.map(r => [r.hash + ":" + r.kind, r]));
+  assert.equal(kinds["0xb:Swap"].summary, "Bought 20 SN2 for 1 SILT");
+  assert.equal(kinds["0xb:Swap"].fee, "800000");
+  assert.equal(kinds["0xc:Limit buy"].summary, "Buy SN2 at 0.040000 with 3 SILT · resting");
+  assert.equal(kinds["0xd:Buy order filled"].summary, "Bought 75 SN2 for 3 SILT at 0.040000 · order #5");
+  assert.ok(kinds["0xf:Limit buy"].failed);
+  assert.equal(kinds["0xf:Limit buy"].summary, "Limit buy failed: OrderBook.AmountTooLow");
+  assert.equal(kinds["0x10:Staking reward"].summary, "Era 7: +26 SILT");
+
+  const [, alice] = get("/v1/activity/" + ALICE);
+  const a = Object.fromEntries(alice.map(r => [r.hash + ":" + r.kind, r]));
+  assert.equal(a["0xd:Limit sell"].summary, "Sold 75 SN2 for 3 SILT; the rest rests at 0.040000");
+  assert.equal(a["0xe:Cancel order"].summary, "Order #6 · refunded 25 SN2");
+  assert.equal(a["0x10:Claim reward"].summary, "Era 7 for 5Grwv…utQY");
+
+  const [, rewards] = get("/v1/rewards/" + BOB);
+  assert.deepEqual(rewards.map(r => [r.era, r.reward, r.claimed]), [[7, String(26 * G), true]]);
+  store.close();
+});
+
+test("API refuses bad input", () => {
+  const api = createApi(openStore()), get = (p, q = "") => api(p, new URLSearchParams(q));
+  assert.equal(get("/v1/trades/abc")[0], 400);
+  assert.equal(get("/v1/trades/2", "limit=9999")[0], 400);
+  assert.equal(get("/v1/candles/2", "interval=7")[0], 400);
+  assert.equal(get("/v1/activity/not-an-address")[0], 400);
+  assert.equal(get("/v2/markets")[0], 404);
+  assert.equal(get("/v1/markets")[0], 200);
+  assert.equal(normalize(ALICE), ALICE);
+});
+
+test("plain words for calls without events", () => {
+  assert.equal(describe({pallet: "Staking", method: "nominate", args: {targets: [{Id: ALICE}, BOB]}}, []).summary, "Nominated 5Grwv…utQY, 5FHne…94ty");
+  assert.equal(describe({pallet: "AutoBuy", method: "set_plan", args: {plan: []}}, []).summary, "Auto-buy off");
+  assert.equal(describe({pallet: "Balances", method: "transfer_keep_alive", args: {}}, []).kind, "Balances.transfer_keep_alive");
+});
+
+// Optional: SILT_DEV_HTTP=http://127.0.0.1:9944 decodes the latest finalized blocks of a dev node.
+test("live: decode recent finalized blocks", {skip: !process.env.SILT_DEV_HTTP}, async () => {
+  const {httpRpc, readBlock} = await import("./follow.mjs");
+  const {readRegistry} = await import("../portal/lib/meta.mjs");
+  const rpc = httpRpc(process.env.SILT_DEV_HTTP);
+  const fin = parseInt((await rpc("chain_getHeader", [await rpc("chain_getFinalizedHead")])).number, 16);
+  const regs = new Map();
+  const at = async h => { const v = (await rpc("state_getRuntimeVersion", [h])).specVersion; if (!regs.has(v)) regs.set(v, readRegistry(await rpc("state_getMetadata", [h]))); return regs.get(v); };
+  for (let h = Math.max(1, fin - 20); h <= fin; h++) {
+    const b = await readBlock(rpc, h, at);
+    assert.ok(b.time > 0);
+    rowsForBlock(b);
+  }
+});

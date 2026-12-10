@@ -1,0 +1,41 @@
+# siltapp market indexer
+
+Follows a Silt v2 node's **finalized** blocks and keeps what the portal needs without asking the
+node for history: trades, candles, 24 h market stats, each account's activity in plain words, and
+staking rewards. It holds no keys and never writes to the chain. All of it is public chain data and
+can be rebuilt by indexing again. Operator guide: [ops/INDEXER.md](../ops/INDEXER.md).
+
+How it reads the chain: every block is decoded from the runtime's own metadata (the metadata of the
+runtime that executed that block), so new calls and events need no code change. Signers of Silt's
+ML-DSA transactions are read from the signer address (`Address::Raw`, whose first 32 bytes are the
+account). Only finalized blocks are indexed, so nothing is ever rolled back.
+
+## Read API (GET, JSON, CORS open)
+
+| Path | Result |
+| --- | --- |
+| `/v1/status` | indexed height, node's finalized height, chain time of the last indexed block, genesis |
+| `/v1/markets` | per subnet: `change24h`, `volume24h` (grains of SILT), `high24h`, `low24h`, `trades24h`, `last` |
+| `/v1/trades/{netuid}?limit=50` | newest first: block, time, price `{n, d}`, alpha, silt (grains), taker side, maker, taker |
+| `/v1/candles/{netuid}?interval=3600` | time (s), open, high, low, close, volume (SILT), trades; interval 60, 300, 900, 3600, 14400 or 86400; up to 500 candles |
+| `/v1/activity/{address}` | the last 100 rows: hash, block, time, kind, summary, fee (grains), failed. Includes your resting orders filled by others, rewards paid to you and auto-buy credits |
+| `/v1/rewards/{address}` | rewards paid, per era and validator (last 84 eras) |
+
+The 24 h window is measured back from the newest indexed block, so a stopped index shows its last
+day rather than an empty one. Answers are cached for 2 seconds.
+
+## Configuration
+
+| Variable | Default | |
+| --- | --- | --- |
+| `SILTAPP_INDEX_RPC` | `http://127.0.0.1:9944` | the node's HTTP JSON-RPC |
+| `SILTAPP_INDEX_DB` | `indexer.sqlite` | SQLite file |
+| `SILTAPP_INDEX_HOST`, `SILTAPP_INDEX_PORT` | `127.0.0.1`, `8798` | where the API listens |
+| `SILTAPP_INDEX_PREFIX` | empty | path prefix to strip when served under one (e.g. `/market`) |
+| `SILTAPP_INDEX_FROM` | `1` | first block to index on a new database (v2 mainnet: 400001) |
+| `SILTAPP_INDEX_GENESIS` | none | refuse a node whose genesis differs |
+
+## Test
+
+`node --test indexer/indexer.test.mjs`; add `SILT_DEV_HTTP=http://127.0.0.1:9944` to decode a dev
+node's latest blocks too.

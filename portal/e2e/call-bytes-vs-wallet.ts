@@ -1,9 +1,9 @@
-// Checks that portal/lib/calls.mjs encodes every wallet-API call to the same bytes as Silt
+// Checks that portal/lib/meta.mjs encodes every wallet-API call to the same bytes as Silt
 // Wallet's own encoder. Run from the wallet repo's rehearsal/ folder against a dev node, with
 // that node's state_getMetadata result saved to a file (META=…). Dec 10, wallet 3da06b2: 14/14.
 import { client } from "./devtx.ts"
 import { readFileSync } from "node:fs"
-const { readRegistry, encodeCall } = await import(process.env.SILTAPP + "/portal/lib/calls.mjs")
+const { readRegistry, encodeCall } = await import(process.env.SILTAPP + "/portal/lib/meta.mjs")
 const reg = readRegistry(readFileSync(process.env.META!, "utf8"))
 const rt: any = await client.runtime()
 const A = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"

@@ -1,0 +1,90 @@
+// siltapp market indexer: follows a Silt v2 node's finalized blocks and serves read-only JSON for
+// the portal: 24 h market stats, recent trades, candles, account activity and staking rewards.
+// No keys, no writes to the chain. See indexer/README.md and ops/INDEXER.md.
+//
+//   SILTAPP_INDEX_RPC=http://127.0.0.1:9944 node indexer/server.mjs
+import {createServer} from "node:http";
+import {openStore} from "./store.mjs";
+import {follow, httpRpc} from "./follow.mjs";
+import {accountId, receivingAddress} from "../vendor/address.mjs";
+
+const INTERVALS = new Set([60, 300, 900, 3600, 14_400, 86_400]);
+const MAX_CANDLES = 500;
+
+// Normalizes an address to the indexer's form; null if it isn't a valid Silt address.
+export function normalize(address) {
+  try { return receivingAddress("0x" + accountId(address)); } catch { return null; }
+}
+
+export function createApi(store, {cacheMs = 2000, now = () => Date.now()} = {}) {
+  const cache = new Map();
+  const cached = (key, f) => {
+    const hit = cache.get(key);
+    if (hit && now() - hit.at < cacheMs) return hit.value;
+    const value = f(); cache.set(key, {value, at: now()});
+    if (cache.size > 2000) cache.delete(cache.keys().next().value);
+    return value;
+  };
+  const chainNow = () => Number(store.meta("time") ?? 0);
+  const int = (v, def, lo, hi) => { const n = v === null ? def : Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
+
+  // Returns [status, body].
+  return function handle(path, query) {
+    const parts = path.split("/").filter(Boolean);
+    if (parts[0] !== "v1") return [404, {error: "Not found."}];
+    const [, what, arg] = parts;
+    if (what === "status" && !arg) return [200, {height: Number(store.meta("height") ?? 0), finalized: Number(store.meta("finalized") ?? 0), time: chainNow(), genesis: store.meta("genesis")}];
+    if (what === "markets" && !arg) return [200, cached("markets", () => store.markets(chainNow()))];
+    if (what === "trades" || what === "candles") {
+      const netuid = int(arg, null, 0, 65535);
+      if (netuid === null) return [400, {error: "Bad subnet number."}];
+      if (what === "trades") {
+        const limit = int(query.get("limit"), 50, 1, 500);
+        if (limit === null) return [400, {error: "limit is 1 to 500."}];
+        return [200, cached(`t${netuid}:${limit}`, () => store.trades(netuid, limit))];
+      }
+      const interval = int(query.get("interval"), 3600, 60, 86_400);
+      if (!INTERVALS.has(interval)) return [400, {error: "interval is one of " + [...INTERVALS].join(", ") + " seconds."}];
+      return [200, cached(`c${netuid}:${interval}`, () => store.candles(netuid, interval, chainNow() - interval * 1000 * MAX_CANDLES))];
+    }
+    if (what === "activity" || what === "rewards") {
+      const account = normalize(arg ?? "");
+      if (!account) return [400, {error: "Not a Silt address."}];
+      return [200, what === "activity" ? cached("a" + account, () => store.activity(account, 100)) : cached("r" + account, () => store.rewards(account, 84))];
+    }
+    return [404, {error: "Not found."}];
+  };
+}
+
+export function serve(store, {host = "127.0.0.1", port = 8798, prefix = ""} = {}) {
+  const handle = createApi(store);
+  const server = createServer((req, res) => {
+    const headers = {"content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=2",
+      "x-content-type-options": "nosniff"};
+    if (req.method === "OPTIONS") { res.writeHead(204, {...headers, "access-control-allow-methods": "GET", "access-control-max-age": "86400"}); return res.end(); }
+    if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, headers); return res.end(JSON.stringify({error: "GET only."})); }
+    let status, body;
+    try {
+      const url = new URL(req.url, "http://x");
+      const path = prefix && url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : url.pathname;
+      [status, body] = handle(path, url.searchParams);
+    } catch (e) { status = 500; body = {error: "Index error."}; console.error(e); }
+    res.writeHead(status, headers); res.end(req.method === "HEAD" ? undefined : JSON.stringify(body));
+  });
+  server.requestTimeout = 10_000; server.headersTimeout = 5_000; server.maxRequestsPerSocket = 100;
+  return new Promise(r => server.listen(port, host, () => r(server)));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const env = process.env;
+  const store = openStore(env.SILTAPP_INDEX_DB ?? "indexer.sqlite");
+  const rpc = httpRpc(env.SILTAPP_INDEX_RPC ?? "http://127.0.0.1:9944");
+  const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? ""});
+  const ctl = new AbortController();
+  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { ctl.abort(); server.close(); store.close(); process.exit(0); });
+  let last = 0;
+  console.log(`siltapp indexer on http://${server.address().address}:${server.address().port}/v1/`);
+  await follow({rpc, store, from: Number(env.SILTAPP_INDEX_FROM ?? 1), genesis: env.SILTAPP_INDEX_GENESIS ?? null, signal: ctl.signal,
+    log: m => console.log(new Date().toISOString(), m),
+    onBlock: h => { if (h - last >= 1000) { last = h; console.log(new Date().toISOString(), "indexed", h); } }});
+}

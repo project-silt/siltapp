@@ -1,0 +1,92 @@
+// SQLite store for the market indexer: trades, per-account activity and staking rewards from
+// finalized Silt v2 blocks. Everything here is public chain data and can be rebuilt by re-indexing.
+import {DatabaseSync} from "node:sqlite";
+
+const K = 1_000_000; // block * K + event index orders trades within the chain
+
+export function openStore(path = ":memory:") {
+  const db = new DatabaseSync(path);
+  db.exec(`
+    PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;
+    CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS trades (
+      block INTEGER NOT NULL, idx INTEGER NOT NULL, time INTEGER NOT NULL, netuid INTEGER NOT NULL,
+      pn INTEGER NOT NULL, pd INTEGER NOT NULL, price REAL NOT NULL, alpha INTEGER NOT NULL, silt INTEGER NOT NULL,
+      side TEXT NOT NULL, maker TEXT NOT NULL, taker TEXT NOT NULL, maker_offer TEXT, taker_offer TEXT,
+      PRIMARY KEY (block, idx));
+    CREATE INDEX IF NOT EXISTS trades_market ON trades (netuid, time);
+    CREATE TABLE IF NOT EXISTS activity (
+      account TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, seq INTEGER NOT NULL, time INTEGER NOT NULL,
+      hash TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL, fee INTEGER, failed INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (account, block, idx, seq));
+    CREATE TABLE IF NOT EXISTS rewards (
+      account TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, era INTEGER NOT NULL,
+      validator TEXT, amount INTEGER NOT NULL, PRIMARY KEY (account, block, idx));
+    CREATE INDEX IF NOT EXISTS rewards_era ON rewards (account, era);
+  `);
+  const q = sql => { const s = db.prepare(sql); s.setReadBigInts(true); return s; };
+  const getMeta = q("SELECT value FROM meta WHERE key = ?"), setMeta = q("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
+  const addTrade = q(`INSERT OR REPLACE INTO trades (block, idx, time, netuid, pn, pd, price, alpha, silt, side, maker, taker, maker_offer, taker_offer)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const addReward = q("INSERT OR REPLACE INTO rewards (account, block, idx, era, validator, amount) VALUES (?, ?, ?, ?, ?, ?)");
+  const recentTrades = q("SELECT * FROM trades WHERE netuid = ? ORDER BY block DESC, idx DESC LIMIT ?");
+  const buckets = q(`SELECT time / ? AS b, MIN(price) AS lo, MAX(price) AS hi, SUM(silt) AS vol, COUNT(*) AS n,
+      MIN(block * ${K} + idx) AS f, MAX(block * ${K} + idx) AS l
+    FROM trades WHERE netuid = ? AND time >= ? GROUP BY b ORDER BY b`);
+  const priceAt = q("SELECT price FROM trades WHERE block = ? AND idx = ?");
+  const stats24 = q(`SELECT netuid, MIN(price) AS lo, MAX(price) AS hi, SUM(silt) AS vol, COUNT(*) AS n,
+      MIN(block * ${K} + idx) AS f, MAX(block * ${K} + idx) AS l
+    FROM trades WHERE time >= ? GROUP BY netuid`);
+  const before = q("SELECT price FROM trades WHERE netuid = ? AND time < ? ORDER BY time DESC, block DESC, idx DESC LIMIT 1");
+  const lastAny = q("SELECT netuid, price FROM trades t WHERE block * " + K + " + idx = (SELECT MAX(block * " + K + " + idx) FROM trades WHERE netuid = t.netuid)");
+  const activityOf = q("SELECT * FROM activity WHERE account = ? ORDER BY block DESC, idx DESC, seq ASC LIMIT ?");
+  const rewardsOf = q(`SELECT era, validator, SUM(amount) AS amount, MAX(block) AS block FROM rewards WHERE account = ?
+    GROUP BY era, validator ORDER BY era DESC LIMIT ?`);
+  const price = (key) => { const r = priceAt.get(Number(key / BigInt(K)), Number(key % BigInt(K))); return r ? r.price : null; };
+
+  return {
+    db,
+    meta: key => getMeta.get(key)?.value ?? null,
+    setMeta: (key, value) => setMeta.run(key, String(value)),
+    // One finalized block, written in one transaction.
+    writeBlock({height, hash, time, trades, activity, rewards}) {
+      db.exec("BEGIN");
+      try {
+        for (const t of trades) addTrade.run(height, t.idx, time, t.netuid, t.price.n, t.price.d, t.price.n / t.price.d, BigInt(t.alpha), BigInt(t.silt), t.side, t.maker, t.taker, t.makerOffer ?? null, t.takerOffer ?? null);
+        for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0);
+        for (const r of rewards) addReward.run(r.account, height, r.idx, r.era, r.validator ?? null, BigInt(r.amount));
+        setMeta.run("height", String(height)); setMeta.run("hash", hash); setMeta.run("time", String(time));
+        db.exec("COMMIT");
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+    },
+    trades: (netuid, limit) => recentTrades.all(netuid, limit).map(r => ({
+      block: Number(r.block), time: Number(r.time), price: {n: Number(r.pn), d: Number(r.pd)}, alpha: String(r.alpha), silt: String(r.silt),
+      side: r.side, maker: r.maker, taker: r.taker})),
+    // Candles in seconds for Lightweight Charts; volume in SILT.
+    candles(netuid, interval, sinceMs) {
+      return buckets.all(BigInt(interval * 1000), netuid, BigInt(Math.floor(sinceMs))).map(b => ({
+        time: Number(b.b) * interval, open: price(b.f), high: b.hi, low: b.lo, close: price(b.l),
+        volume: Number(b.vol) / 1e9, trades: Number(b.n)}));
+    },
+    // 24 h stats per market, measured back from the newest indexed block's time.
+    markets(nowMs) {
+      const since = nowMs - 86_400_000, out = {};
+      for (const w of stats24.all(BigInt(Math.floor(since)))) {
+        const netuid = Number(w.netuid), open = before.get(netuid, BigInt(Math.floor(since)))?.price ?? price(w.f), close = price(w.l);
+        out[netuid] = {change24h: open ? close / open - 1 : null, volume24h: String(w.vol), high24h: w.hi, low24h: w.lo, trades24h: Number(w.n), last: close};
+      }
+      for (const r of lastAny.all()) {
+        const netuid = Number(r.netuid);
+        out[netuid] ??= {change24h: 0, volume24h: "0", high24h: null, low24h: null, trades24h: 0, last: r.price};
+      }
+      return out;
+    },
+    activity: (account, limit) => activityOf.all(account, limit).map(r => ({
+      hash: r.hash, block: Number(r.block), time: Number(r.time), kind: r.kind, summary: r.summary,
+      fee: r.fee === null ? null : String(r.fee), failed: !!r.failed})),
+    rewards: (account, limit) => rewardsOf.all(account, limit).map(r => ({
+      era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true, block: Number(r.block)})),
+    close: () => db.close(),
+  };
+}
