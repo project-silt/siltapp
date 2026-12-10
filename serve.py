@@ -34,6 +34,31 @@ FILES = {
     "/selected-snapshot.json": ("selected-snapshot.json", "application/json"),
 }
 
+# The v2 portal and its wireframes: any file under these folders, by extension.
+PREFIXES = ("portal/", "design/", "vendor/lightweight-charts/")
+TYPES = {".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css",
+         ".svg": "image/svg+xml", ".json": "application/json", ".md": "text/plain", ".png": "image/png"}
+PORTAL_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+              "connect-src 'self' ws://127.0.0.1:* ws://localhost:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+def portal_file(path):
+    """Map a URL path to a file under PREFIXES, or None. Never leaves those folders."""
+    rel = path.lstrip("/")
+    if rel in ("portal", "design"):
+        rel += "/"
+    if rel.endswith("/"):
+        rel += "index.html"
+    if rel == "PORTAL.md":
+        return ROOT / rel, TYPES[".md"]
+    if not rel.startswith(PREFIXES) or ".." in rel.split("/"):
+        return None
+    target = (ROOT / rel).resolve()
+    base = (ROOT / rel.split("/")[0]).resolve()
+    if base not in target.parents or target.suffix not in TYPES or not target.is_file():
+        return None
+    return target, TYPES[target.suffix]
+
 
 class Viewer(BaseHTTPRequestHandler):
     def __init__(self, *args, snapshot, **kwargs):
@@ -51,7 +76,17 @@ class Viewer(BaseHTTPRequestHandler):
         if host not in ("127.0.0.1", "localhost"):
             self.send_error(403)
             return
-        item = FILES.get(urlsplit(self.path).path)
+        url_path = urlsplit(self.path).path
+        if url_path in ("/portal", "/design"):
+            self.send_response(301)
+            self.send_header("Location", url_path + "/")
+            self.end_headers()
+            return
+        portal = portal_file(url_path)
+        if portal is not None:
+            self.send_file(*portal, send_body=send_body, csp=PORTAL_CSP)
+            return
+        item = FILES.get(url_path)
         if item is None:
             self.send_error(404)
             return
@@ -79,6 +114,23 @@ class Viewer(BaseHTTPRequestHandler):
         if send_body:
             self.wfile.write(body)
 
+    def send_file(self, path, content_type, send_body, csp):
+        try:
+            body = path.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", csp)
+        self.end_headers()
+        if send_body:
+            self.wfile.write(body)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -93,6 +145,7 @@ if __name__ == "__main__":
         parser.exit(1, f"Cannot start the local viewer: {err}\n")
     with server:
         print(f"Siltapp is at http://127.0.0.1:{server.server_port}/", flush=True)
+        print(f"v2 portal (mock data): http://127.0.0.1:{server.server_port}/portal/ · wireframes: /design/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

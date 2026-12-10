@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stake · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+</head>
+<body>
+<div class="legend-bar">Wireframe 4 · Stake. <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html">Trade</a><a href="stake.html" aria-current="page">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <span class="connected"><span class="chip ok">●</span>5Fh3…q9Lm · 412.6 SILT</span>
+</div></header>
+<main>
+  <div class="page-head"><div><h1>Stake</h1><p class="sub">Nominate validators with SILT. All new SILT (0.25 per block, about 7,200 a day) goes to stakers.</p></div></div>
+  <div class="grid cols-4" style="margin-bottom:1rem">
+    <div class="panel stat"><dl><dt>Era</dt><dd>12 · 14 h 20 m left</dd></dl></div>
+    <div class="panel stat"><dl><dt>Total staked</dt><dd>61,402 SILT</dd></dl></div>
+    <div class="panel stat"><dl><dt>Reward per era</dt><dd>≈ 7,200 SILT</dd></dl></div>
+    <div class="panel stat"><dl><dt>Est. yearly return</dt><dd>≈ 4,280%</dd></dl></div>
+  </div>
+  <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+    <section class="panel">
+      <div class="row between"><h2>Validators</h2><span class="tabs"><span class="on">Active (1)</span><span>Waiting (3)</span></span></div>
+      <table style="margin-top:.6rem"><thead><tr><th>Validator</th><th>Commission</th><th>Self-stake</th><th>Total backing</th><th>Era points</th><th>Status</th><th></th></tr></thead><tbody>
+        <tr><td><b>Silt-One</b><br><span class="small sub mono">5GrwV…utQY</span></td><td class="num">5%</td><td class="num">1,000</td><td class="num">61,402</td><td class="num">17,280</td><td><span class="chip ok">active</span></td><td><input type="checkbox" checked aria-label="Select"></td></tr>
+        <tr><td><b>quarry</b><br><span class="small sub mono">5DAAn…x2pd</span></td><td class="num">3%</td><td class="num">1,000</td><td class="num">1,000</td><td class="num sub">—</td><td><span class="chip">waiting</span></td><td><input type="checkbox" aria-label="Select"></td></tr>
+      </tbody></table>
+      <p class="note">v2 starts with one validator (Lee’s). Waiting validators can be nominated now; they become active when the validator count is raised (target early January). A nomination can name up to 16 validators.</p>
+      <h2 style="margin-top:1.2rem">Your rewards per era</h2>
+      <table style="margin-top:.4rem"><thead><tr><th>Era</th><th>Your stake</th><th>Reward</th><th>Status</th></tr></thead><tbody>
+        <tr><td>11</td><td class="num">300.0</td><td class="num bid">+34.86 SILT</td><td><span class="chip ok">paid</span></td></tr>
+        <tr><td>10</td><td class="num">300.0</td><td class="num bid">+36.10 SILT</td><td><span class="chip warn">unclaimed</span> <button>Claim</button></td></tr>
+        <tr><td>9</td><td class="num">200.0 <span class="small sub">(−50 unstaked)</span></td><td class="num bid">+22.41 SILT</td><td><span class="chip ok">paid</span></td></tr>
+      </tbody></table>
+      <p class="note">“Claim” sends <code>Staking.payout_stakers</code> for that validator and era. Anyone can call it, so it is usually already paid. Rewards stay claimable for 84 eras.</p>
+    </section>
+    <section class="grid">
+      <div class="panel">
+        <h2>Your stake</h2>
+        <dl class="grid" style="margin:.7rem 0;font-size:.88rem">
+          <div class="row between"><dt>Bonded</dt><dd class="mono">300.00 SILT</dd></div>
+          <div class="row between"><dt>Nominating</dt><dd>Silt-One</dd></div>
+          <div class="row between"><dt>Rewards go to</dt><dd>Added to stake ▾</dd></div>
+          <div class="row between"><dt>Free SILT</dt><dd class="mono">412.60</dd></div>
+        </dl>
+        <span class="tabs" style="display:flex"><span class="on" style="flex:1;text-align:center">Stake more</span><span style="flex:1;text-align:center">Unstake</span></span>
+        <div class="input" style="margin-top:.7rem"><span class="big">100</span><span class="sub">SILT</span></div>
+        <button class="btn-wide btn-main" style="margin-top:.7rem">Stake 100 SILT</button>
+        <p class="note">First stake = <code>bond</code> + <code>nominate</code> (two wallet prompts, shown as steps 1 of 2, 2 of 2). Later = <code>bond_extra</code>. Unstake = <code>unbond</code>: instant for nominators, SILT is free in the same block. Unstaking mid-era forfeits this era’s reward on the part unstaked; the form says so before you sign. Nominators are never slashed.</p>
+      </div>
+      <div class="panel">
+        <div class="row between"><h2>Auto-buy alpha</h2><span class="chip">off</span></div>
+        <p class="small sub" style="margin:.4rem 0 .7rem">Spend part of each staking reward on subnet alpha, bought slowly over 6 hours, never above 5% over the 24 h average price. Bought alpha is staked.</p>
+        <table><thead><tr><th>Subnet</th><th>Share of reward</th></tr></thead><tbody>
+          <tr><td>STOCK · SN1</td><td class="num">20%</td></tr><tr><td>VEC · SN2</td><td class="num">10%</td></tr><tr><td class="sub">+ add subnet (max 8)</td><td class="num sub">total 30%</td></tr>
+        </tbody></table>
+        <button class="btn-wide btn-main" style="margin-top:.7rem">Save plan</button>
+        <p class="note">One <code>AutoBuy.set_plan</code>. Turning it off sends an empty plan. First thing cut if the launch is at risk; the wallet has the same screen.</p>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

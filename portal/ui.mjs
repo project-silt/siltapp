@@ -1,0 +1,146 @@
+// Small DOM helpers for the portal. Text from the chain is always set as text, never as HTML.
+import {formatAmount, formatPrice, formatPercent, shortAddress, formatCompact} from "./lib/units.mjs";
+import {explain} from "./wallet.mjs";
+
+/** h("div.panel#id", {attrs, on: {click}}, ...children) */
+export function h(spec, attrs, ...children) {
+  if (attrs === null || typeof attrs !== "object" || attrs instanceof Node || Array.isArray(attrs)) { children.unshift(attrs); attrs = {}; }
+  const [, tag = "div", id, classes] = /^([a-z0-9]+)?(?:#([\w-]+))?((?:\.[\w-]+)*)$/i.exec(spec) ?? [];
+  const el = document.createElement(tag);
+  if (id) el.id = id;
+  if (classes) el.className = classes.slice(1).replace(/\./g, " ");
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "on") for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+    else if (k === "class") el.className += (el.className ? " " : "") + v;
+    else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k in el && typeof v !== "string") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  append(el, children);
+  return el;
+}
+function append(el, children) {
+  for (const c of children.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+}
+export const clear = (el, ...children) => { el.replaceChildren(); append(el, children); return el; };
+
+export const amount = (g, opts) => g === null || g === undefined ? "—" : formatAmount(g, opts);
+export {formatPrice as price, formatPercent as percent, shortAddress as short};
+export const compact = g => g === null || g === undefined ? "—" : formatCompact(g);
+
+export function subnetName(m) { return m?.ticker ?? "SN" + m?.netuid; }
+export function subnetTag(m, {name = true} = {}) {
+  return h("span.subnet", h("span.glyph", {"aria-hidden": "true"}, m.glyph || "·"), h("b", subnetName(m)),
+    h("span.sub.small", m.ticker ? "SN" + m.netuid + (name && m.name ? " · " + m.name : "") : (name && m.name ? m.name : "no ticker")));
+}
+export const changeClass = x => x === null || x === undefined ? "sub" : x > 0 ? "bid" : x < 0 ? "ask" : "sub";
+
+export function stat(label, value, cls) { return h("div.panel.stat", h("dt", label), h("dd", {class: cls}, value)); }
+
+export function tabs(options, current, onPick, label = "Choose") {
+  return h("div.tabs", {role: "tablist", "aria-label": label}, options.map(([value, text]) =>
+    h("button", {type: "button", role: "tab", "aria-selected": String(value === current), class: value === current ? "on" : "", on: {click: () => onPick(value)}}, text)));
+}
+
+/** A sortable table. columns: [{key, label, num, sort(row) → comparable, cell(row) → node|text}] */
+export function table({columns, rows, sortKey, sortDir = -1, onSort, empty = "Nothing here yet.", rowAttrs = () => ({})}) {
+  const sorted = [...rows];
+  const col = columns.find(c => c.key === sortKey);
+  if (col?.sort) sorted.sort((a, b) => {
+    const x = col.sort(a), y = col.sort(b);
+    if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
+  });
+  return h("table", h("thead", h("tr", columns.map(c => h("th", {class: c.num ? "num" : "", scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
+      c.sort && onSort ? h("button.th", {type: "button", on: {click: () => onSort(c.key, c.key === sortKey ? -sortDir : -1)}}, c.label, c.key === sortKey ? (sortDir > 0 ? " ▴" : " ▾") : "") : c.label)))),
+    h("tbody", sorted.length ? sorted.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: c.num ? "num" : ""}, c.cell(r)))))
+      : h("tr", h("td.empty", {colSpan: columns.length}, empty))));
+}
+
+// ---- Toasts and the transaction flow ---------------------------------------------------------
+let toastRoot = null;
+export function toastHost(el) { toastRoot = el; }
+export function toast(title, detail = "", kind = "info", ms = 6000) {
+  if (!toastRoot) return {update() {}, close() {}};
+  const t = h("div.toast", {class: kind, role: "status"});
+  const set = (ti, de, k) => { t.className = "toast " + (k ?? kind); clear(t, h("span.toast-mark", {"aria-hidden": "true"}, mark(k ?? kind)), h("div", h("b", ti), de ? h("div.sub", de) : null), h("button.toast-x", {type: "button", "aria-label": "Dismiss", on: {click: close}}, "×")); };
+  let timer = null;
+  const close = () => { clearTimeout(timer); t.remove(); };
+  const arm = m => { clearTimeout(timer); if (m) timer = setTimeout(close, m); };
+  set(title, detail, kind); toastRoot.append(t); arm(ms);
+  return {update(ti, de, k, m = 0) { set(ti, de, k); arm(m); }, close};
+}
+const mark = k => ({ok: "✓", error: "!", wait: "…", info: "•"})[k] ?? "•";
+
+/**
+ * Send a call through the wallet with the standard status toasts.
+ * `what` is a short plain line ("Buy STOCK · 25 SILT"). Returns the last status.
+ */
+export async function sendTx(ctx, call, {what, memo, onInBlock, explorer = true} = {}) {
+  const t = toast("Waiting for approval in Silt Wallet", what, "wait", 0);
+  const pending = ctx.recordPending?.({what, status: "awaiting-approval"});
+  const last = await ctx.wallet.submit(call, {memo: memo ?? what, onStatus: s => {
+    pending?.update(s);
+    if (s.status === "awaiting-approval") t.update("Waiting for approval in Silt Wallet", what, "wait");
+    else if (s.status === "submitted") t.update("Submitted", short(s.txHash), "wait");
+    else if (s.status === "in-block") { t.update("In block " + s.blockNumber?.toLocaleString("en-US"), summarizeEvents(s.events, ctx) || what, "ok"); onInBlock?.(s); }
+    else if (s.status === "final") t.update("Final", what, "ok", 6000);
+    else if (s.status === "rejected") t.update("Not sent", explain(s.error), "error", 6000);
+    else t.update(s.status === "dropped" ? "Dropped" : "Failed", explain(s.error), "error", 12000);
+  }});
+  return last;
+}
+const short = x => x ? x.slice(0, 6) + "…" + x.slice(-4) : "";
+
+/** One line from a transaction's events: fills, refunds, stake changes. */
+export function summarizeEvents(events, ctx) {
+  if (!events?.length) return "";
+  const trades = events.filter(e => e.pallet === "OrderBook" && e.name === "Trade");
+  if (trades.length) {
+    const alpha = trades.reduce((s, e) => s + BigInt(e.data.alpha), 0n), silt = trades.reduce((s, e) => s + BigInt(e.data.silt), 0n);
+    const m = ctx?.marketOf?.(Number(trades[0].data.netuid));
+    return `${trades[0].data.taker_side === "Buy" ? "Bought" : "Sold"} ${amount(alpha)} ${subnetName(m ?? {netuid: trades[0].data.netuid})} for ${amount(silt)} SILT`;
+  }
+  if (events.some(e => e.name === "OfferPlaced")) return "Order placed; it rests on the book";
+  if (events.some(e => e.name === "OfferClosed")) return "Order closed; escrow refunded";
+  const bonded = events.find(e => e.name === "Bonded");
+  if (bonded) return `Staked ${amount(BigInt(bonded.data.amount))} SILT`;
+  const unb = events.find(e => e.name === "Unbonded");
+  if (unb) return `Unstaked ${amount(BigInt(unb.data.amount))} SILT`;
+  return "";
+}
+
+/** Live-updating relative era countdown text. */
+export function duration(ms) {
+  if (!isFinite(ms) || ms < 0) return "—";
+  const m = Math.floor(ms / 60000), hh = Math.floor(m / 60), mm = m % 60;
+  return hh ? `${hh} h ${String(mm).padStart(2, "0")} m` : `${mm} m`;
+}
+
+/** A small SVG line chart (simple mode). points: [[x, y]] */
+export function sparkline(points, {width = 600, height = 180, cls = "line"} = {}) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("class", "spark " + cls);
+  svg.setAttribute("role", "img");
+  if (points.length < 2) return svg;
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const sx = x => (x - x0) / (x1 - x0 || 1) * width, sy = y => height - 8 - (y - y0) / (y1 - y0 || 1) * (height - 16);
+  const d = points.map((p, i) => (i ? "L" : "M") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join(" ");
+  const area = document.createElementNS(svg.namespaceURI, "path");
+  area.setAttribute("d", d + ` L${width} ${height} L0 ${height} Z`); area.setAttribute("class", "area");
+  const line = document.createElementNS(svg.namespaceURI, "path");
+  line.setAttribute("d", d); line.setAttribute("class", "stroke"); line.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(area, line);
+  return svg;
+}
+
+export function notice() {
+  return h("p.notice", "siltapp is an interface to the on-chain order book; your wallet signs every order.");
+}

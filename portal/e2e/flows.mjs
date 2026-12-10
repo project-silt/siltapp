@@ -1,0 +1,92 @@
+// Browser walk-through of the portal on mock data (mock chain + mock wallet): connect, swap both
+// ways, advanced market buy, click-to-fill, cancel, stake / unstake, auto-buy, claim, register a
+// subnet, stake alpha, activity, reject, phone layout. Types key by key to catch focus loss.
+//
+//   python3 serve.py &                       # http://127.0.0.1:8794/
+//   npm i playwright-core   (in a scratch folder; no browser download needed)
+//   HS=/path/to/chrome-headless-shell SHOTS=/tmp/shots node portal/e2e/flows.mjs
+//
+// E12 runs the same steps by hand against the testnet with the real Silt Wallet.
+import {chromium} from "playwright-core";
+const S = (process.env.SHOTS ?? ".") + "/";
+const browser = await chromium.launch({executablePath: process.env.HS});
+const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
+const errors = [];
+page.on("pageerror", e => errors.push("pageerror: " + e.message));
+page.on("console", m => { if (m.type() === "error" && !/frame-ancestors/.test(m.text())) errors.push("console: " + m.text()); });
+const B = process.env.PORTAL ?? "http://127.0.0.1:8794/portal/";
+const approve = async () => { await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button.primary"); await page.waitForSelector(".mock-wallet", {state: "detached"}); };
+const inBlock = () => page.waitForSelector(".toast:has-text('In block')", {timeout: 10000});
+const clearToasts = () => page.evaluate(() => document.querySelectorAll(".toast").forEach(t => t.remove()));
+const step = async (name, fn) => { try { await fn(); console.log("ok  ", name); } catch (e) { console.log("FAIL", name, e.message.split("\n")[0]); await page.screenshot({path: S + "fail-" + name.replace(/\W+/g, "-") + ".png"}); } };
+
+await page.goto(B + "#markets");
+await step("connect", async () => { await page.click("header button.connect"); await page.click("text=Open Silt Wallet"); await page.waitForSelector(".wallet .account"); });
+await step("swap typing keeps focus across blocks", async () => {
+  await page.goto(B + "#trade/2"); await page.waitForSelector("text=Enter an amount");
+  await page.click('input[aria-label="You pay"]');
+  await page.keyboard.type("12.5", {delay: 120});
+  await page.waitForTimeout(3500); await page.keyboard.type("0", {delay: 50});
+  const v = await page.inputValue('input[aria-label="You pay"]'); if (v !== "12.50") throw new Error("value " + v);
+  await page.waitForSelector("button.wide.buy:has-text('Buy')");
+});
+await step("sell swap", async () => {
+  await page.click('button[aria-label="Swap direction"]');
+  await page.fill('input[aria-label="You pay"]', "100");
+  await page.click("button.wide.sell"); await approve(); await inBlock(); await clearToasts();
+});
+await step("advanced typing + market buy", async () => {
+  await page.goto(B + "#trade/7/advanced"); await page.waitForSelector(".book tr.level");
+  await page.click('input[aria-label="Amount"]'); await page.keyboard.type("5", {delay: 80});
+  await page.waitForTimeout(3200); await page.keyboard.type("0", {delay: 80});
+  if (await page.inputValue('input[aria-label="Amount"]') !== "50") throw new Error("focus lost");
+  await page.click("button[role=tab]:text-is('Market')"); await page.click("button.wide.buy"); await approve(); await inBlock(); await clearToasts();
+  await page.click("button[role=tab]:text-is('Depth')"); await page.waitForSelector(".depth svg");
+  await page.screenshot({path: S + "adv-depth.png"});
+});
+await step("click level fills form, cancel an order", async () => {
+  await page.click(".book tr.ask-row >> nth=-1");
+  const p = await page.inputValue('input[aria-label="Price in SILT"]'); if (!p) throw new Error("no price");
+  await page.click("section[style*=orders] td button:text-is('Cancel') >> nth=0"); await approve(); await inBlock(); await clearToasts();
+});
+await step("stake more and unstake", async () => {
+  await page.goto(B + "#stake"); await page.waitForSelector("text=Validators");
+  await page.click('input[aria-label="Amount of SILT"]'); await page.keyboard.type("1", {delay: 80}); await page.waitForTimeout(3200); await page.keyboard.type("0", {delay: 80});
+  if (await page.inputValue('input[aria-label="Amount of SILT"]') !== "10") throw new Error("focus lost");
+  await page.click("button.wide.primary:has-text('Stake 10')"); await approve(); await inBlock(); await clearToasts();
+  await page.click(".tabs button:has-text('Unstake')"); await page.fill('input[aria-label="Amount of SILT"]', "5");
+  await page.click("button.wide.primary:has-text('Unstake 5')"); await approve(); await inBlock(); await clearToasts();
+});
+await step("auto-buy plan", async () => {
+  await page.click("text=+ Add subnet"); await page.click("button:has-text('Save plan')"); await approve(); await inBlock(); await clearToasts();
+  await page.waitForSelector("section:has-text('Auto-buy alpha') .chip.ok");
+  await page.screenshot({path: S + "stake.png", fullPage: true});
+});
+await step("claim reward", async () => { await page.click("button:has-text('Claim')"); await approve(); await inBlock(); await clearToasts(); });
+await step("register subnet", async () => {
+  await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
+  await page.click("button.wide.primary"); await approve(); await page.waitForURL(/#subnets\/9/, {timeout: 10000});
+  await page.screenshot({path: S + "subnet-new.png"}); await clearToasts();
+});
+await step("portfolio + alpha stake", async () => {
+  await page.goto(B + "#portfolio"); await page.waitForSelector("text=Balances");
+  await page.click("section:has-text('Balances') button:has-text('Stake') >> nth=0");
+  await page.fill('input[aria-label="Amount"]', "1"); await page.fill('input[aria-label="Validator hotkey"]', "5Hotkey");
+  await page.click("section button.primary:has-text('Stake')"); await approve(); await inBlock(); await clearToasts();
+  await page.screenshot({path: S + "portfolio.png", fullPage: true});
+});
+await step("activity", async () => {
+  await page.goto(B + "#activity"); await page.waitForSelector("td:has-text('Register subnet')");
+  await page.screenshot({path: S + "activity.png", fullPage: true});
+});
+await step("reject shows not sent", async () => {
+  await page.goto(B + "#stake"); await page.waitForSelector("text=Stop nominating");
+  await page.click("text=Stop nominating"); await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button:has-text('Reject')");
+  await page.waitForSelector(".toast:has-text('Not sent')");
+});
+await step("phone layout", async () => {
+  await page.setViewportSize({width: 390, height: 844}); await page.goto(B + "#trade/1"); await page.waitForTimeout(1200);
+  await page.screenshot({path: S + "phone-swap.png"});
+});
+console.log("errors:", errors.length ? errors.join("\n") : "none");
+await browser.close();

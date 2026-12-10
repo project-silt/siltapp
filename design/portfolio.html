@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+</head>
+<body>
+<div class="legend-bar">Wireframe 6 · Portfolio. <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html">Trade</a><a href="stake.html">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html" aria-current="page">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <span class="connected"><span class="chip ok">●</span>5Fh3…q9Lm · 412.6 SILT</span>
+</div></header>
+<main>
+  <div class="page-head"><div><h1>Portfolio</h1><p class="sub mono small">5Fh3pX…Wq9Lm · Main account (v2) ▾</p></div></div>
+  <div class="grid cols-4" style="margin-bottom:1rem">
+    <div class="panel stat"><dl><dt>Total value</dt><dd>1,071.9 SILT</dd></dl></div>
+    <div class="panel stat"><dl><dt>Free SILT</dt><dd>412.60</dd></dl></div>
+    <div class="panel stat"><dl><dt>Staked SILT</dt><dd>300.00</dd></dl></div>
+    <div class="panel stat"><dl><dt>Alpha value</dt><dd>359.3 SILT</dd></dl></div>
+  </div>
+  <section class="panel">
+    <h2>Balances</h2>
+    <table style="margin-top:.5rem"><thead><tr><th>Asset</th><th>Free</th><th>Staked</th><th>In open orders</th><th>Price</th><th>Value (SILT)</th><th></th></tr></thead><tbody>
+      <tr><td><span class="row"><span class="glyph">S</span><b>SILT</b></span></td><td class="num">412.60</td><td class="num">300.00</td><td class="num">30.01</td><td class="num">1</td><td class="num">742.61</td><td><a href="stake.html"><button>Stake</button></a></td></tr>
+      <tr><td><span class="row"><span class="glyph">α</span><b>STOCK</b><span class="sub small">SN1</span></span></td><td class="num">0</td><td class="num">5,210.4</td><td class="num">0</td><td class="num">0.05120</td><td class="num">266.77</td><td><button>Trade</button> <button>Unstake</button></td></tr>
+      <tr><td><span class="row"><span class="glyph">β</span><b>VEC</b><span class="sub small">SN2</span></span></td><td class="num">1,350.0</td><td class="num">0</td><td class="num">650.0</td><td class="num">0.01844</td><td class="num">36.88</td><td><button>Trade</button> <button>Stake</button></td></tr>
+    </tbody></table>
+    <p class="note">Values use the last traded price; an untraded alpha shows “no price” and adds nothing to the total. Balances update live (storage subscriptions on <code>System.Account</code> and alpha). Stake/unstake alpha = <code>stake_alpha</code> / <code>unstake_alpha</code> to a subnet validator hotkey.</p>
+    <p class="note">Low-fee warning: if free SILT drops under ~0.05, a banner says “Keep a little SILT for fees; fees are paid in SILT only”.</p>
+  </section>
+  <div class="grid cols-2" style="margin-top:1rem">
+    <section class="panel"><h2>Open orders (2)</h2><table style="margin-top:.5rem"><thead><tr><th>Pair</th><th>Side</th><th>Price</th><th>Left</th><th></th></tr></thead><tbody>
+      <tr><td>STOCK</td><td class="bid">Buy</td><td class="num">0.05000</td><td class="num">600.0</td><td><button>Cancel</button></td></tr>
+      <tr><td>VEC</td><td class="ask">Sell</td><td class="num">0.01990</td><td class="num">650.0</td><td><button>Cancel</button></td></tr>
+    </tbody></table></section>
+    <section class="panel"><h2>Staking</h2><dl class="grid" style="margin-top:.6rem;font-size:.88rem">
+      <div class="row between"><dt>Bonded</dt><dd class="mono">300.00 SILT</dd></div>
+      <div class="row between"><dt>Nominating</dt><dd>Silt-One (active)</dd></div>
+      <div class="row between"><dt>Last era reward</dt><dd class="mono bid">+34.86 SILT</dd></div>
+      <div class="row between"><dt>Auto-buy</dt><dd>STOCK 20% · VEC 10%</dd></div>
+    </dl></section>
+  </div>
+  <p class="note">Not connected: the page shows a “Connect Silt Wallet” card, plus a field to view any address read-only (no wallet needed).</p>
+</main>
+</body>
+</html>
