@@ -387,3 +387,13 @@ nav.main .more[aria-current], .more-sheet a[aria-current] { color: var(--gold) !
   button.connect { padding: .4rem .6rem }
   .wallet { flex-shrink: 0 }
 }
+/* Silt addresses (ADDRESS-WORDING.md) */
+.chip.v1 { margin-left: .35rem; font-size: .7rem; padding: .05rem .4rem; color: var(--gold); border-color: var(--gold) }
+.addr-note { margin: .3rem 0 0; min-height: 1.2em }
+.addr-note .bad { color: var(--ask) }
+.addr-note .ok-mark { color: var(--bid); font-weight: 600 }
+dialog.addr-stop { max-width: 28rem; padding: 1.2rem 1.3rem }
+dialog.addr-stop h2 { margin: 0 0 .6rem; font-size: 1.1rem }
+dialog.addr-stop label.tick { display: flex; gap: .5rem; align-items: flex-start; margin: .9rem 0; cursor: pointer }
+dialog.addr-stop label.tick input { margin-top: .2rem }
+dialog.addr-stop .row.end { display: flex; justify-content: flex-end; gap: .6rem }

@@ -1,15 +1,22 @@
 // One search box for anything on the chain: a block number or hash, a transaction hash, an address,
 // a subnet (SN12, a ticker or a name) or a validator's name. classify() is pure; resolve() asks the
 // chain and the indexer when the input alone can't say (a 0x hash is a block or a transaction).
-import {accountId} from "../vendor/address.mjs";
+import {readAddress} from "./lib/address.mjs";
 
-/** → {kind: "block" | "hash" | "account" | "subnet" | "validator" | "none", value} */
+/** → {kind: "block" | "hash" | "account" | "bad-address" | "subnet" | "validator" | "none", value} */
 export function classify(input, {markets = [], validators = []} = {}) {
   const q = String(input ?? "").trim().replace(/,/g, "");
   if (!q) return {kind: "none"};
   if (/^#?\d{1,10}$/.test(q)) return {kind: "block", value: Number(q.replace("#", ""))};
   if (/^0x[0-9a-fA-F]{64}$/.test(q)) return {kind: "hash", value: q.toLowerCase()};
-  if (/^5[1-9A-HJ-NP-Za-km-z]{46,47}$/.test(q)) { try { accountId(q); return {kind: "account", value: q}; } catch { /* not a valid address */ } }
+  // Addresses: silt_… or 5… (ADDRESS-WORDING.md). Other networks' formats get their own reason:
+  // an EVM 0x… address or raw hex account (a 0x + 64 hex digits value above is a block or tx hash).
+  if (/^0x[0-9a-fA-F]{40}$/.test(q) || /^[0-9a-fA-F]{64}$/.test(q)) return {kind: "bad-address", reason: readAddress(q).message};
+  if (/^(silt_|tao_|bth[12]_)/i.test(q) || /^[1-9A-HJ-NP-Za-km-z]{46,50}$/.test(q)) {
+    const r = readAddress(q);
+    if (r.ok) return {kind: "account", value: r.account};
+    if (/^(silt_|tao_|bth)/i.test(q) || q.startsWith("5") || r.code === "other") return {kind: "bad-address", reason: r.message};
+  }
   const sn = q.match(/^(?:sn|subnet)\s*(\d{1,5})$/i);
   if (sn) return {kind: "subnet", value: Number(sn[1])};
   const lower = q.toLowerCase();
@@ -26,6 +33,7 @@ export async function resolve(input, ctx) {
   switch (c.kind) {
     case "block": return {to: "#block/" + c.value};
     case "account": return {to: "#account/" + c.value};
+    case "bad-address": return {to: null, reason: c.reason};
     case "subnet": return {to: "#subnet/" + c.value};
     case "validator": return {to: "#validator/" + c.value};
     case "hash": {

@@ -8,6 +8,7 @@
 // Indexer (optional, E9): trades, candles, 24 h stats, rewards and activity over HTTP JSON.
 //         Without it those panels show "waiting for the indexer" (the methods return null).
 import {readRegistry, encodeCall, describeError} from "../lib/meta.mjs";
+import {siltFromDescriptor} from "../lib/address.mjs";
 import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
@@ -238,6 +239,37 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     identities.set(address, {at: Date.now(), value});
     return value;
   }
+  // Addresses (ADDRESS-WORDING.md): does the chain know an account, is it a v1 account, and its
+  // silt_ form. Known = a key record (HashedAccounts) or any transaction sent (nonce > 0). A failed
+  // lookup counts as unknown, never known. Batched: one state_queryStorageAt for many accounts.
+  const addrCache = new Map(); // address → {at, value}
+  async function addressInfo(list) {
+    const out = new Map(), need = [];
+    for (const a of new Set(list)) { const hit = addrCache.get(a); if (hit && Date.now() - hit.at < (hit.value.known ? 600e3 : 60e3)) out.set(a, hit.value); else need.push(a); }
+    for (let i = 0; i < need.length; i += 60) {
+      const part = need.slice(i, i + 60), ks = [];
+      for (const a of part) { const k = acc(a);
+        ks.push(storageKey("HashedAccounts", "MlDsaAccounts", [blake2_128Concat, k]), storageKey("HashedAccounts", "Accounts", [blake2_128Concat, k]), storageKey("System", "Account", [blake2_128Concat, k])); }
+      let values = null;
+      try {
+        const [set] = await rpc.call("state_queryStorageAt", [ks]);
+        values = new Map(set.changes.map(([k, v]) => [k, v]));
+      } catch { values = null; }
+      part.forEach((a, j) => {
+        let value = {known: false, v1: false, silt: null};
+        if (values) {
+          const ml = values.get(ks[3 * j]), cl = values.get(ks[3 * j + 1]), sys = values.get(ks[3 * j + 2]);
+          const nonce = sys ? (() => { try { return decodeAccountInfo(sys).nonce; } catch { return 0; } })() : 0;
+          if (ml) { const d = unhex(ml).subarray(0, 66); value = {known: true, v1: d[1] === 11, silt: d[1] === 11 ? null : siltFromDescriptor(d)}; }
+          else if (cl) value = {known: true, v1: false, silt: siltFromDescriptor(unhex(cl).subarray(0, 34))};
+          else if (nonce > 0) value = {known: true, v1: false, silt: null};
+          addrCache.set(a, {at: Date.now(), value});
+        }
+        out.set(a, value);
+      });
+    }
+    return out;
+  }
   // One validator in depth: who nominates it, its points over recent eras, rewards it paid out.
   async function validatorView(stash) {
     const info = await stakingInfo();
@@ -391,7 +423,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     },
     staking: stakingInfo,
     validator: validatorView,
-    identity: identityOf,
+    identity: identityOf, addressInfo,
     account: accountView,
     onAccount: (address, cb) => {
       // Balances and staking push on change; offers can fill on anyone's trade, so also re-read

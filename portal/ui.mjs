@@ -1,6 +1,7 @@
 // Small DOM helpers for the portal. Text from the chain is always set as text, never as HTML.
 import {formatAmount, formatPrice, formatPercent, shortAddress, formatCompact, alphaFor} from "./lib/units.mjs";
 import {explain} from "./wallet.mjs";
+import {readAddress, TEXT as ADDRESS_TEXT} from "./lib/address.mjs";
 
 /** h("div.panel#id", {attrs, on: {click}}, ...children) */
 export function h(spec, attrs, ...children) {
@@ -246,7 +247,41 @@ export const utc = ms => ms ? new Date(ms).toISOString().replace("T", " ").repla
 export const blockLink = (n, text) => h("a.inline", {href: "#block/" + n}, text ?? "#" + Number(n).toLocaleString("en-US"));
 // Ids: shortened, the full value on hover, and a copy button beside them (taostats' convention).
 export const txLink = (hash, text) => h("span.id", h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6)), copyIcon(hash));
-export const accountLink = (address, text) => address ? h("span.id", h("a.inline.mono", {href: "#account/" + address, title: address}, text ?? shortAddress(address)), copyIcon(address)) : "—";
+// Addresses (ADDRESS-WORDING.md): other people's addresses show silt_… when the chain knows the
+// account's key, otherwise 5…; shortened, with copy and the full value on hover; v1 accounts carry
+// a "v1 account" label. Lookups are batched; app.mjs sets the source.
+let addressSource = null;
+const addrQueue = new Map(); // address → [updaters]
+let addrTimer = null;
+export function setAddressSource(fn) { addressSource = fn; }
+function lookupAddress(address, update) {
+  if (!addressSource || !/^5/.test(address)) return;
+  (addrQueue.get(address) ?? addrQueue.set(address, []).get(address)).push(update);
+  if (addrTimer) return;
+  addrTimer = setTimeout(async () => {
+    const batch = new Map(addrQueue); addrQueue.clear(); addrTimer = null;
+    let info = new Map();
+    try { info = await addressSource([...batch.keys()]); } catch { /* unknown: keep the 5… form */ }
+    for (const [a, fns] of batch) { const v = info.get(a); if (v) for (const f of fns) f(v); }
+  }, 40);
+}
+const shortAny = a => a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.slice(0, 5) + "…" + a.slice(-5);
+/** An address for people: link (unless link: false), copy, full value on hover; upgrades to silt_ / v1 account. */
+export function addressView(address, {full = false, link = true} = {}) {
+  if (!address) return "—";
+  const text = h(link ? "a.inline.mono" : "span.mono", link ? {href: "#account/" + address, title: address} : {title: address}, full ? address : shortAny(address));
+  const box = h("span.id", text, copyIcon(address));
+  lookupAddress(address, v => {
+    if (v.silt) {
+      text.textContent = full ? v.silt : shortAny(v.silt);
+      text.title = v.silt + "\nAlso works: " + address;
+      box.querySelector(".copy-icon")?.replaceWith(copyIcon(v.silt));
+    }
+    if (v.v1) box.append(h("span.chip.v1", {title: "Made before Silt v2 (Silt Wallet 3 or the v1 command-line tool). It keeps its address that starts with 5."}, "v1 account"));
+  });
+  return box;
+}
+export const accountLink = (address, text) => addressView(address, {full: text === address});
 /** Relative time with the exact UTC time on hover. */
 export const when = ms => h("span.sub", {title: utc(ms)}, ago(ms));
 export function copyIcon(text) {
@@ -301,3 +336,54 @@ export const sparkCell = points => {
   const up = points.at(-1)[1] >= points[0][1];
   return sparkline(points, {width: 110, height: 30, cls: "mini " + (up ? "up" : "down")});
 };
+
+/**
+ * An address field for sends and payees (ADDRESS-WORDING.md "Sending"). silt_… passes; a 5… the chain
+ * knows shows "✓ Silt account"; an unknown 5… must pass the stop screen (confirmUnknown) before the
+ * review; tao_ and other networks' formats are blocked; a silt_ typo gets its own message.
+ * → {el, input, value(): {ok, account?, known?, message?}, confirm(): Promise<boolean>}
+ */
+export function addressField({label, placeholder = "Silt address (silt_… or 5…)", stopScreen = true, onChange = () => {}, value = "", mock = false} = {}) {
+  const input = h("input", {autocomplete: "off", spellcheck: "false", placeholder, "aria-label": label, style: {width: "100%"}, value});
+  const note = h("p.small.addr-note", {role: "status"});
+  let state = {ok: false}, seq = 0;
+  async function check() {
+    const mine = ++seq, text = input.value.trim();
+    if (!text) { state = {ok: false, empty: true}; clear(note); onChange(state); return; }
+    // The mock chain's made-up accounts aren't real addresses: accept them as they are.
+    const r = mock && /^5\w+$/.test(text) && !readAddress(text).ok ? {ok: true, account: text} : readAddress(text);
+    if (!r.ok) { state = {ok: false, message: r.message}; clear(note, h("span.bad", r.message)); onChange(state); return; }
+    if (r.silt) { state = {ok: true, account: r.account, known: true}; clear(note, h("span.sub", "Pays " + r.account.slice(0, 5) + "…" + r.account.slice(-5))); onChange(state); return; }
+    state = {ok: true, account: r.account, known: null}; clear(note, h("span.sub", "Checking…")); onChange(state);
+    let known = false;
+    try { known = !!(await addressSource?.([r.account]))?.get(r.account)?.known; } catch { known = false; } // a failed lookup is unknown
+    if (mine !== seq) return;
+    state = {ok: true, account: r.account, known};
+    clear(note, known ? h("span.ok-mark", ADDRESS_TEXT.known) : stopScreen ? h("span.sub", "Not seen on Silt yet: you'll be asked to check it.") : h("span.sub", "Not seen on Silt yet."));
+    onChange(state);
+  }
+  input.addEventListener("input", check);
+  if (value) queueMicrotask(check);
+  return {el: h("div.addr-field", input, note), input, value: () => state, check,
+    confirm: async () => state.ok && (state.known || !stopScreen || await confirmUnknown())};
+}
+
+/** The stop screen for a 5… address the chain has never seen. Go back is the default. */
+export function confirmUnknown() {
+  return new Promise(done => {
+    const tick = h("input", {type: "checkbox", id: "addr-tick"});
+    const go = h("button.primary", {type: "button", disabled: true}, "Continue");
+    const back = h("button", {type: "button", autofocus: true}, "Go back");
+    const dlg = h("dialog.dialog.addr-stop", {"aria-labelledby": "addr-stop-title"},
+      h("h2#addr-stop-title", ADDRESS_TEXT.unknownTitle),
+      h("p", ADDRESS_TEXT.unknownBody),
+      h("label.tick", tick, " ", ADDRESS_TEXT.unknownTick),
+      h("div.row.end", back, go));
+    const finish = v => { dlg.close(); dlg.remove(); done(v); };
+    tick.addEventListener("change", () => { go.disabled = !tick.checked; });
+    back.addEventListener("click", () => finish(false));
+    go.addEventListener("click", () => tick.checked && finish(true));
+    dlg.addEventListener("cancel", e => { e.preventDefault(); finish(false); });
+    document.body.append(dlg); dlg.showModal(); back.focus();
+  });
+}

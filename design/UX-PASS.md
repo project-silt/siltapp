@@ -201,3 +201,12 @@ phone items.
   text #EFF2E4 / #C1CBBB, actions in logo yellow #D9E6A4 with dark text (#192019), highlights and
   the TESTNET badge in gold #EFD093, up teal #5FD0BE, down coral #FF8A7A (always with ▲/▼). The
   portal is now dark only, like the wallet and the landing page.
+- Silt addresses (ADDRESS-WORDING.md, Dec 11): portal/lib/address.mjs reads and writes `silt_…`
+  (checked against Silt Wallet 4.1's core) and `5…`. Other people's addresses show `silt_…` when
+  the chain holds the account's key (HashedAccounts), otherwise `5…`, shortened with copy and the
+  full value on hover; v1 accounts (key algorithm 11) carry a "v1 account" label. Search and the
+  Portfolio box take either form; tao_, other SS58 prefixes, raw hex and 0x… are refused, never
+  converted. The subnet owner field follows the sending rules (✓ Silt account; stop screen with a
+  required tick and Go back as default; typo message). The alpha-stake validator field checks the
+  address and marks known ones without the stop screen (a stake isn't a send). "hotkey" and
+  "v1 legacy" are gone from the screens.

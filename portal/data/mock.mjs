@@ -463,6 +463,9 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
         rewards: v.active ? Array.from({length: 4}, (_, k) => ({era: e.index - 1 - k, validator: stash, reward: 1_200n * G - BigInt(k) * 13n * G, block: head.best - (k + 1) * 28_800})) : []};
     },
     identity: async () => null,
+    // Mock: accounts the mock chain holds or validators are known; the "old miner" wallet account is a v1 account.
+    addressInfo: async list => new Map([...new Set(list)].map(a => [a, /OldMiner/.test(a) ? {known: true, v1: true, silt: null}
+      : {known: accounts.has(a) || VALIDATORS.some(v => v.stash === a), v1: false, silt: null}])),
     account: async address => accountView(address),
     onAccount: (address, cb) => subscribe(listeners.account, address, cb, () => accountView(address)),
     offersOf: async address => ownOffers(address),

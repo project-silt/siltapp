@@ -1,8 +1,7 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
-import {accountLink, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
+import {accountLink, addressField, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
 import {groupLevels} from "../lib/book.mjs";
-import {accountId} from "../../vendor/address.mjs";
 
 export const title = ([n] = []) => n === "register" ? "Register a subnet" : n ? "Subnet " + n : "Subnets";
 
@@ -67,7 +66,7 @@ async function detail(ctx, view, netuid) {
       h("section.panel", h("h2", "Details"), h("dl.quote",
         h("div", h("dt", "Netuid"), h("dd", String(netuid))),
         h("div", h("dt", "Ticker"), h("dd", s.ticker ?? "none set")),
-        h("div", h("dt", "Owner"), h("dd", s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—")),
+        h("div", h("dt", "Owner"), h("dd", s.owner ? accountLink(s.owner) : "—")),
         h("div", h("dt", "Registered"), h("dd", s.registeredAt ? h("a.inline", {href: "#block/" + s.registeredAt}, "block " + s.registeredAt.toLocaleString("en-US")) : "—")),
         h("div", h("dt", "Alpha in circulation"), h("dd", amount(s.supply, {dp: 0}))),
         h("div", h("dt", "Alpha emission"), h("dd", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " a day")),
@@ -120,9 +119,11 @@ async function register(ctx, view) {
   const panel = h("section.panel", {style: {maxWidth: "34rem"}});
   view.append(h("p", h("a.inline.small", {href: "#subnets"}, "← All subnets")), h("div.page-head", {style: {marginTop: ".6rem"}}, h("div", h("h1", "Register a subnet"),
     h("p.sub", "Registration burns SILT. Nothing is locked and nothing is refunded. The subnet is permanent."))), panel);
-  const hotkeyInput = h("input", {autocomplete: "off", spellcheck: "false", placeholder: "Silt address (5…)", "aria-label": "Owner hotkey", style: {width: "100%"}, on: {input: e => { hotkey = e.target.value.trim(); drawAction(); }}});
+  const owner = addressField({label: "Owner’s Silt address", mock: ctx.source.kind === "mock", onChange: st => { hotkey = st.ok ? st.account : ""; ownerState = st; drawAction(); }});
+  const hotkeyInput = owner.input;
+  let ownerState = {ok: false};
   const action = h("div"), facts = h("dl.quote");
-  panel.append(facts, h("label.field", h("span", "Owner hotkey (the subnet’s owner key; defaults to the connected account)"), hotkeyInput), h("p.small.sub", {style: {marginTop: ".5rem"}},
+  panel.append(facts, h("label.field", h("span", "Owner’s Silt address (who owns the subnet; your own address unless you change it)"), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
     "You can set a ticker (2–8 letters or digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
   function drawFacts() {
     clear(facts,
@@ -131,20 +132,22 @@ async function register(ctx, view) {
       h("div", h("dt", "Next subnet"), h("dd", reg ? "SN" + reg.nextNetuid : "…")),
       h("div", h("dt", "Your free SILT"), h("dd", ctx.account ? amount(ctx.account.free) : "—")));
   }
-  function validHotkey(k) { try { accountId(k); return true; } catch { return false; } }
   function drawAction() {
     const w = ctx.wallet.state;
-    if (!hotkey && w.address && document.activeElement !== hotkeyInput) { hotkey = w.address; hotkeyInput.value = hotkey; }
+    if (!hotkeyInput.value && w.address && document.activeElement !== hotkeyInput) { hotkeyInput.value = w.address; owner.check(); }
     let label = "Burn and register", disabled = true, act = null;
     if (w.status !== "connected") { label = "Connect Silt Wallet"; disabled = false; act = ctx.openConnect; }
     else if (!reg) label = "Reading the burn…";
-    else if (!hotkey || (!validHotkey(hotkey) && ctx.source.kind !== "mock")) label = "Enter a valid hotkey address";
+    else if (!ownerState.ok) label = ownerState.message ? "Check the owner’s Silt address" : "Enter the owner’s Silt address";
+    else if (ownerState.known === null) label = "Checking the address…";
     else if (ctx.account && ctx.account.free < reg.burn + 5_000_000n) label = "Not enough SILT for the burn and fee";
     else if (busy) label = "Waiting for Silt Wallet…";
     else { label = `Burn ${amount(reg.burn)} SILT and register`; disabled = false; act = submit; }
     clear(action, h("button.wide.primary", {type: "button", disabled, style: {marginTop: ".8rem"}, on: {click: () => act?.()}}, label));
   }
   async function submit() {
+    // The owner's own address is theirs; any other unknown 5… goes through the stop screen first.
+    if (hotkey !== ctx.wallet.state.address && !(await owner.confirm())) return;
     busy = true; drawAction();
     const res = await sendTx(ctx, {pallet: "SubtensorModule", method: "register_network", args: {hotkey}}, {what: `Register a subnet · burn ${amount(reg.burn)} SILT`});
     busy = false;

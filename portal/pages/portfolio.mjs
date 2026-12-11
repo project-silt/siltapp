@@ -1,20 +1,21 @@
 // E8 · Portfolio: balances (SILT and alpha, free / staked / in orders), value in SILT, open orders,
 // staking. "#portfolio/<address>" shows any address read-only, with no wallet.
-import {when, h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
+import {addressView, addressField, when, h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
 import {siltFor, parseAmount, formatAmount} from "../lib/units.mjs";
-import {accountId} from "../../vendor/address.mjs";
+import {readAddress} from "../lib/address.mjs";
 
 export const title = () => location.hash.startsWith("#account") ? "Account" : "Portfolio";
 
 export async function render(ctx, view, [address]) {
+  if (address?.startsWith("silt_")) { const r = readAddress(address); address = r.ok ? r.account : address; }
   let viewed = address ?? null, acct = null, unsub = null, staking = null, alphaAction = null;
   const head = h("div.page-head"), stats = h("div.stats"), balances = h("section.panel"), lower = h("div.grid.cols-2", {style: {marginTop: "1rem"}});
   const history = h("section.panel", {style: {marginTop: "1rem"}});
   let historyRows = null, historyFor = null;
   view.append(head, stats, balances, lower, history);
   const headTitle = h("div");
-  head.append(headTitle, h("form.row", {on: {submit: e => { e.preventDefault(); const v = e.target.elements.addr.value.trim(); try { accountId(v); ctx.go("#portfolio/" + v); } catch { e.target.elements.addr.setCustomValidity("Enter a Silt address (5…)"); e.target.reportValidity(); } }}},
-    h("input", {name: "addr", placeholder: "View any address…", "aria-label": "Address to view", spellcheck: "false", on: {input: e => e.target.setCustomValidity("")}}), h("button", {type: "submit"}, "View")));
+  head.append(headTitle, h("form.row", {on: {submit: e => { e.preventDefault(); const r = readAddress(e.target.elements.addr.value); if (r.ok) ctx.go("#portfolio/" + r.account); else { e.target.elements.addr.setCustomValidity(r.message); e.target.reportValidity(); } }}},
+    h("input", {name: "addr", placeholder: "View any Silt address…", "aria-label": "Silt address to view", spellcheck: "false", on: {input: e => e.target.setCustomValidity("")}}), h("button", {type: "submit"}, "View")));
 
   const who = () => viewed ?? ctx.wallet.state.address;
   const readOnly = () => !!viewed && viewed !== ctx.wallet.state.address;
@@ -30,7 +31,7 @@ export async function render(ctx, view, [address]) {
   function draw() {
     const a = who();
     clear(headTitle, h("h1", readOnly() || location.hash.startsWith("#account") ? "Account" : "Portfolio"),
-      a ? h("p.sub.mono.small", a, " ", copyButton(a), readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null);
+      a ? h("p.sub.small", addressView(a, {full: true, link: false}), readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null);
     if (!a) {
       clear(stats); clear(lower);
       clear(balances, h("div.empty", h("p", "Connect Silt Wallet to see your balances, orders and stake, or view any address read-only."),
@@ -85,23 +86,28 @@ export async function render(ctx, view, [address]) {
     clear(lower, alphaAction ? alphaForm() : null, orders, stakeCard);
   }
 
-  // Stake or unstake alpha with a subnet validator hotkey.
+  // Stake or unstake alpha with a subnet validator.
   function alphaForm() {
     const {kind, r} = alphaAction;
     const amountInput = h("input", {inputmode: "decimal", placeholder: "0", "aria-label": "Amount"});
     const stakes = r.stakes ?? [];
-    const hotkeyInput = kind === "unstake" && stakes.length
-      ? h("select", {"aria-label": "Validator hotkey"}, stakes.map(s => h("option", {value: s.hotkey}, short(s.hotkey) + " · " + amount(s.amount))))
-      : h("input", {placeholder: "Validator hotkey (5…)", "aria-label": "Validator hotkey", spellcheck: "false", value: stakes[0]?.hotkey ?? ""});
+    // Staking alpha is not a send (the stake stays the account's and can be unstaked), so the field
+    // checks the address and marks a known one, without the stop screen.
+    const field = kind === "unstake" && stakes.length ? null
+      : addressField({label: "Validator’s Silt address", stopScreen: false, value: stakes[0]?.hotkey ?? "", mock: ctx.source.kind === "mock"});
+    const hotkeyInput = field ? field.input
+      : h("select", {"aria-label": "Validator’s Silt address"}, stakes.map(s => h("option", {value: s.hotkey}, short(s.hotkey) + " · " + amount(s.amount))));
     const max = kind === "stake" ? r.free : r.staked;
     return h("section.panel", {style: {gridColumn: "1 / -1"}}, h("div.row.between", h("h2", `${kind === "stake" ? "Stake" : "Unstake"} ${r.unit}`), h("button.small", {type: "button", on: {click: () => { alphaAction = null; drawLower(true); }}}, "Close")),
       h("div.row.wrap", {style: {marginTop: ".6rem"}},
         h("label.field.grow", h("span", "Amount (up to " + amount(max) + ")"), amountInput),
-        h("label.field.grow", h("span", "Subnet validator hotkey"), hotkeyInput),
+        h("label.field.grow", h("span", "Validator’s Silt address"), field ? field.el : hotkeyInput),
         h("button.primary", {type: "button", style: {alignSelf: "end"}, on: {click: async () => {
           const v = parseAmount(amountInput.value);
           if (!v || v > max) { amountInput.setCustomValidity("Enter up to " + formatAmount(max)); amountInput.reportValidity(); return; }
-          const res = await sendTx(ctx, {pallet: "SubtensorModule", method: kind + "_alpha", args: {hotkey: hotkeyInput.value, netuid: r.netuid, amount: String(v)}}, {what: `${kind === "stake" ? "Stake" : "Unstake"} ${amount(v)} ${r.unit}`});
+          const st = field?.value();
+          if (field && !st.ok) { hotkeyInput.setCustomValidity(st.message ?? "Enter the validator’s Silt address."); hotkeyInput.reportValidity(); hotkeyInput.addEventListener("input", () => hotkeyInput.setCustomValidity(""), {once: true}); return; }
+          const res = await sendTx(ctx, {pallet: "SubtensorModule", method: kind + "_alpha", args: {hotkey: field ? st.account : hotkeyInput.value, netuid: r.netuid, amount: String(v)}}, {what: `${kind === "stake" ? "Stake" : "Unstake"} ${amount(v)} ${r.unit}`});
           if (res.status === "in-block" || res.status === "final") { alphaAction = null; drawLower(true); }
         }}}, kind === "stake" ? "Stake" : "Unstake")),
       h("p.small.sub", {style: {marginTop: ".4rem"}}, "Staked alpha earns dividends from that subnet’s validator; free alpha earns nothing. Unstaking is instant."));

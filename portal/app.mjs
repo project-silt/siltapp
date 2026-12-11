@@ -1,7 +1,7 @@
 // siltapp v2 portal: shell, router and shared context. Pages live in ./pages and load on first use.
 import {pickNetwork, mockWalletAllowed, WALLET_INSTALL_URL} from "./config.mjs";
 import {createWallet, explain, findWallet} from "./wallet.mjs";
-import {h, clear, toastHost, short, amount} from "./ui.mjs";
+import {h, clear, toastHost, short, amount, setAddressSource} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
   validators: "validators", validator: "validator", subnet: "subnets",
@@ -77,7 +77,7 @@ function renderWallet() {
       h("span.dot.live"), h("span.mono", short(w.address)), account ? h("span.small.sub", amount(account.free, {dp: 2}) + " SILT") : null),
       menuOpen ? h("div.menu", {role: "menu"},
         w.accounts.map(x => h("button", {type: "button", role: "menuitemradio", "aria-checked": String(x.address === w.address), on: {click: () => { ctx.wallet.select(x.address); menuOpen = false; }}},
-          h("b", x.name || "Account"), " ", h("span.chip", x.kind === "legacy" ? "v1 legacy" : "v2"), h("div.mono.small.sub", short(x.address)))),
+          h("b", x.name || "Account"), " ", x.kind === "legacy" ? h("span.chip", "v1 account") : null, h("div.mono.small.sub", short(x.address)))),
         h("hr"),
         h("a", {href: "#portfolio", role: "menuitem", on: {click: () => { menuOpen = false; renderWallet(); }}}, "Portfolio"),
         h("a", {href: "#activity", role: "menuitem", on: {click: () => { menuOpen = false; renderWallet(); }}}, "Activity"),
@@ -197,7 +197,7 @@ async function main() {
     $("wallet").hidden = true;
     return;
   }
-  try { ctx.source = await openSource(); }
+  try { ctx.source = await openSource(); setAddressSource(list => ctx.source.addressInfo?.(list) ?? Promise.resolve(new Map())); }
   catch (e) { clear($("view"), h("div.panel.error", explain({message: e.message}) || "Can’t reach the Silt node.")); return; }
   ctx.wallet = createWallet({appName: "siltapp", genesis: () => ctx.source.genesis});
   ctx.source.onHead(renderNetwork);

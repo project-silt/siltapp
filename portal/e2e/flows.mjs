@@ -75,10 +75,29 @@ await step("register subnet", async () => {
   await page.click("button.wide.primary"); await approve(); await page.waitForURL(/#subnets\/9/, {timeout: 10000});
   await page.screenshot({path: S + "subnet-new.png"}); await clearToasts();
 });
+await step("address rules: tao_ blocked, silt_ typo, unknown 5… stop screen with Go back", async () => {
+  await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
+  const f = 'input[aria-label="Owner’s Silt address"]', note = () => page.locator(".addr-note").innerText();
+  await page.fill(f, "tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l");
+  if (!/Bittensor address/.test(await note())) throw new Error("tao_ not blocked: " + await note());
+  await page.fill(f, "silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWA");
+  if (!/has a typo/.test(await note())) throw new Error("typo not caught: " + await note());
+  await page.fill(f, "silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt");
+  if (!/Pays 5EsP7/.test(await note())) throw new Error("silt_ not read: " + await note());
+  await page.fill(f, "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"); await page.waitForSelector(".addr-note:has-text(\"✓ Silt account\")");
+  await page.fill(f, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForSelector(".addr-note:has-text(\"Not seen on Silt\")");
+  await page.click("button.wide.primary");
+  await page.waitForSelector("dialog.addr-stop[open]");
+  if (!(await page.isDisabled("dialog.addr-stop button.primary"))) throw new Error("Continue enabled before the tick");
+  if (await page.evaluate(() => document.activeElement?.textContent) !== "Go back") throw new Error("Go back is not the default");
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "address-stop.png"});
+  await page.keyboard.press("Enter"); await page.waitForTimeout(200);
+  if (await page.isVisible("dialog.addr-stop")) throw new Error("Go back didn't close the stop screen");
+});
 await step("portfolio + alpha stake", async () => {
   await page.goto(B + "#portfolio"); await page.waitForSelector("text=Balances");
   await page.click("section:has-text('Balances') button:has-text('Stake') >> nth=0");
-  await page.fill('input[aria-label="Amount"]', "1"); await page.fill('input[aria-label="Validator hotkey"]', "5Hotkey");
+  await page.fill('input[aria-label="Amount"]', "1"); await page.fill('input[aria-label="Validator’s Silt address"]', "5Hotkey");
   await page.click("section button.primary:has-text('Stake')"); await approve(); await inBlock(); await clearToasts();
   await page.screenshot({path: S + "portfolio.png", fullPage: true});
 });
