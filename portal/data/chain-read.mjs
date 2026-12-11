@@ -8,6 +8,8 @@ import {Scale, storageKey, enc, blake2_128Concat, twox64Concat, identity, hex, u
 const HASHER = {2: blake2_128Concat, 5: twox64Concat, 6: identity};
 const ST = "SubtensorModule";
 const MAX_U64 = 18446744073709551615n;
+const RC11_DECAY_INTERVAL = 201_600; // the runtime that has the one-a-day limit also decays over 7 days (rc10: 9,600)
+export const NETWORK_SPACING_BLOCKS = 28_800; // one new subnet per day, network-wide (rc11, fixed)
 export const NETWORK_BURN_FLOOR = 1_000_000_000n; // 1 SILT, pallets/subtensor lib.rs
 
 /**
@@ -72,7 +74,9 @@ export function createReader({rpc, registry, call}) {
   // ---- Registration ----------------------------------------------------------------------------
   async function registrationSchedule() {
     const [paid, last, interval] = await readMany([[ST, "NetworkLastBurnCost"], [ST, "LastRateLimitedBlock", Uint8Array.of(2)], [ST, "NetworkBurnDecayInterval"]]);
-    return {paid: BigInt(paid ?? 0), lastBlock: Number(last ?? 0), interval: Number(interval ?? 0), floor: NETWORK_BURN_FLOOR};
+    // rc11: at most one new subnet per 28,800 blocks (fixed). Until the runtime exposes the next allowed block
+    // directly, it is the last registration plus that spacing.
+    return {paid: BigInt(paid ?? 0), lastBlock: Number(last ?? 0), interval: Number(interval ?? 0), floor: NETWORK_BURN_FLOOR, spacing: Number(interval ?? 0) >= RC11_DECAY_INTERVAL ? NETWORK_SPACING_BLOCKS : 0};
   }
   /** What it costs to register a miner or validator on each subnet (the subnet's burn and its limits). */
   async function neuronCosts(netuids) {
@@ -164,3 +168,6 @@ export function createReader({rpc, registry, call}) {
 
   return {readMany, read, registrationSchedule, neuronCosts, subnetDetail, alphaHolders, richList};
 }
+
+/** The first block at which a new subnet may be registered (0 = any time). */
+export function nextAllowedBlock(schedule) { return schedule.nextAllowed ?? (schedule.lastBlock && schedule.spacing ? schedule.lastBlock + schedule.spacing : 0); }

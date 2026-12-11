@@ -72,7 +72,7 @@ await step("stake page has no auto-buy", async () => {
 await step("claim reward", async () => { await page.click("button:has-text('Claim')"); await approve(); await inBlock(); await clearToasts(); });
 await step("subnets: registration cost strip and per-subnet cost; subnet tabs", async () => {
   await page.goto(B + "#subnets"); await page.waitForSelector("text=Registering a subnet:"); await page.waitForSelector("th:has-text('Reg. cost')");
-  if (!/falls about/.test(await page.locator(".cost-box").innerText())) throw new Error("cost strip has no schedule");
+  if (!/falls to 1 SILT over the next/.test(await page.locator(".cost-box").innerText())) throw new Error("cost strip has no schedule");
   await page.goto(B + "#subnets/2"); await page.click("button[role=tab]:text-is('Miners & validators')");
   await page.waitForSelector("th:has-text('UID')"); await page.waitForSelector("th:has-text('Delegated')");
   const total = await page.locator("#view tbody tr, main tbody tr").count(); if (total < 12) throw new Error("neurons: " + total);

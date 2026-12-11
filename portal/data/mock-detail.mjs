@@ -30,7 +30,7 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
       return {address: i === 0 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : addr("hold" + netuid + "n", i), staked, free, total: staked + free}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
   };
   return {
-    registrationSchedule: () => ({paid: burn / 2n, lastBlock: head().best, interval: 9600, floor: G, block: head().best, blockMs}),
+    registrationSchedule: () => ({paid: 8n * G, lastBlock: head().best - 5000, interval: 201_600, floor: G, spacing: 28_800, block: head().best, blockMs}),
     neuronCosts: async () => new Map([...markets.keys()].map(n => [n, {burn: BigInt(250_000 + (n % 5) * 125_000), min: 250_000n, max: 100n * G, open: n !== 6}])),
     networkSeries: async (n = 90) => {
       const DAY = 86_400_000, today = Math.floor(Date.now() / DAY), days = [], snapshots = [];
