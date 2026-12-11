@@ -80,10 +80,15 @@ const mark = k => ({ok: "✓", error: "!", wait: "…", info: "•"})[k] ?? "•
  * Send a call through the wallet with the standard status toasts.
  * `what` is a short plain line ("Buy STOCK · 25 SILT"). Returns the last status.
  */
-export async function sendTx(ctx, call, {what, memo, onInBlock, explorer = true} = {}) {
+// Resolves with the last status. With until: "in-block" it resolves as soon as the transaction is
+// in a block (finality can trail by ~45 s), and the toast keeps following it to final.
+export async function sendTx(ctx, call, {what, memo, onInBlock, until = "final", explorer = true} = {}) {
   const t = toast("Waiting for approval in Silt Wallet", what, "wait", 0);
   const pending = ctx.recordPending?.({what, status: "awaiting-approval"});
-  const last = await ctx.wallet.submit(call, {memo: memo ?? what, onStatus: s => {
+  let early = null;
+  const inBlock = new Promise(r => { early = r; });
+  const done = ctx.wallet.submit(call, {memo: memo ?? what, onStatus: s => {
+    if (s.status === "in-block" && until === "in-block") early(s);
     pending?.update(s);
     if (s.status === "awaiting-approval") t.update("Waiting for approval in Silt Wallet", what, "wait");
     else if (s.status === "submitted") t.update("Submitted", short(s.txHash), "wait");
@@ -92,7 +97,7 @@ export async function sendTx(ctx, call, {what, memo, onInBlock, explorer = true}
     else if (s.status === "rejected") t.update("Not sent", explain(s.error), "error", 6000);
     else t.update(s.status === "dropped" ? "Dropped" : "Failed", explain(s.error), "error", 12000);
   }});
-  return last;
+  return Promise.race([done, inBlock]);
 }
 const short = x => x ? x.slice(0, 6) + "…" + x.slice(-4) : "";
 

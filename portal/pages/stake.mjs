@@ -127,7 +127,7 @@ export async function render(ctx, view) {
   // ---- Actions ----------------------------------------------------------------------------
   async function stake(v, first) {
     if (!first) { await sendTx(ctx, {pallet: "Staking", method: "bond_extra", args: {max_additional: String(v)}}, {what: `Stake ${amount(v)} more SILT`, onInBlock: () => { text = ""; }}); return; }
-    const r = await sendTx(ctx, {pallet: "Staking", method: "bond", args: {value: String(v), payee: "Staked"}}, {what: `Step 1 of 2 · stake ${amount(v)} SILT`});
+    const r = await sendTx(ctx, {pallet: "Staking", method: "bond", args: {value: String(v), payee: "Staked"}}, {what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block"});
     if (r.status !== "final" && r.status !== "in-block") return;
     text = "";
     const targets = selected.size ? [...selected] : [info.validators.find(x => x.active).stash];
