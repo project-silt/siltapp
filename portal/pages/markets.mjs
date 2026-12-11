@@ -1,8 +1,31 @@
 // E3 · Markets: every SILT/alpha pair, live.
-import {h, clear, tip, table, tabs, stat, subnetTag, price, percent, compact, changeClass} from "../ui.mjs";
+import {h, clear, tip, table, tabs, stat, subnetTag, subnetName, price, percent, compact, changeClass, sparkline} from "../ui.mjs";
 import {priceValue} from "../lib/units.mjs";
 
 const FAV = "siltapp.portal.favourites";
+// 7-day closes per market, fetched lazily for rows on screen, four at a time, kept 5 minutes.
+const sparks = new Map();
+let sparkQueue = [], sparkBusy = 0;
+function sparkFor(ctx, netuid, onReady) {
+  const hit = sparks.get(netuid);
+  if (hit && Date.now() - hit.at < 300_000) return hit.points;
+  if (!hit?.loading) { sparks.set(netuid, {...hit, loading: true, at: hit?.at ?? 0}); sparkQueue.push([netuid, onReady]); pump(ctx); }
+  return hit?.points;
+}
+function pump(ctx) {
+  while (sparkBusy < 4 && sparkQueue.length) {
+    const [netuid, onReady] = sparkQueue.shift(); sparkBusy++;
+    ctx.source.candles(netuid, 3600).catch(() => null).then(cs => {
+      sparks.set(netuid, {at: Date.now(), points: cs ? cs.slice(-24 * 7).map(c => [c.time, c.close]) : null});
+      sparkBusy--; onReady(); pump(ctx);
+    });
+  }
+}
+const sparkCell = points => {
+  if (!points || points.length < 2) return h("span.sub.small", points === null ? "" : "—");
+  const up = points.at(-1)[1] >= points[0][1];
+  return sparkline(points, {width: 110, height: 30, cls: "mini " + (up ? "up" : "down")});
+};
 const favs = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV) ?? "[]")); } catch { return new Set(); } };
 
 export const title = () => "Markets";
@@ -10,12 +33,14 @@ export const title = () => "Markets";
 export async function render(ctx, view) {
   let filter = "all", query = "", sortKey = "volume", sortDir = -1, fav = favs();
   const lastSeen = new Map();
-  const stats = h("div.stats"), body = h("div.scroll");
+  const stats = h("div.stats"), movers = h("div.movers"), body = h("div.scroll");
+  let redrawSoon = null;
+  const sparkReady = () => { redrawSoon ??= setTimeout(() => { redrawSoon = null; draw(); }, 150); };
   const search = h("input", {type: "search", placeholder: "Search ticker, name or SN…", "aria-label": "Search markets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}});
   const tabBox = h("span");
   view.append(
     h("div.page-head", h("div", h("h1", "Markets"), h("p.sub", "Every subnet alpha traded against SILT on Silt’s on-chain order book.")), h("div.row.wrap", tabBox, search)),
-    stats, h("section.panel", body),
+    stats, movers, h("section.panel", body),
     h("p.small.sub", {style: {marginTop: ".6rem"}}, "Market cap = alpha in circulation × last price. Depth ±2% = SILT on the bid / ask side within 2% of the mid price. “—” means the pair has never traded. Prices update every block."));
 
   function toggleFav(netuid) {
@@ -32,6 +57,14 @@ export async function render(ctx, view) {
     const indexed = ms.some(m => m.volume24h !== null);
     clear(stats, stat("Pairs", String(ms.length)), stat("24 h volume", indexed ? compact(vol) + " SILT" : "—"),
       stat("Trades, 24 h", indexed ? traded.reduce((s, m) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US") : "—"), stat("Alpha market cap", compact(cap) + " SILT"));
+    const moved = traded.filter(m => typeof m.change24h === "number");
+    const best = moved.length ? moved.reduce((a, b) => b.change24h > a.change24h ? b : a) : null;
+    const worst = moved.length ? moved.reduce((a, b) => b.change24h < a.change24h ? b : a) : null;
+    const busiest = indexed && traded.length ? traded.reduce((a, b) => (b.volume24h ?? 0n) > (a.volume24h ?? 0n) ? b : a) : null;
+    const mover = (label, m, value, cls) => h("a.mover", {href: "#trade/" + m.netuid}, h("span.small.sub", label), h("b", subnetName(m)), h("span.mono", {class: cls}, value));
+    clear(movers, best && best.change24h > 0 ? mover("Biggest gain, 24 h", best, percent(best.change24h), "bid") : null,
+      worst && worst.change24h < 0 ? mover("Biggest drop, 24 h", worst, percent(worst.change24h), "ask") : null,
+      busiest && busiest.volume24h > 0n ? mover("Most traded, 24 h", busiest, compact(busiest.volume24h) + " SILT", "") : null);
     clear(tabBox, tabs([["all", "All"], ["fav", "★ Favourites"]], filter, v => { filter = v; draw(); }, "Filter markets"));
     const q = query.replace(/^sn\s*/, "");
     const matches = m => !query || String(m.netuid) === q || [m.ticker, m.name].some(x => x && x.toLowerCase().includes(query));
@@ -51,6 +84,7 @@ export async function render(ctx, view) {
         {key: "subnet", label: "Subnet", sort: m => m.netuid, cell: m => h("a.plain", {href: "#subnets/" + m.netuid, title: "About this subnet"}, subnetTag(m))},
         {key: "last", label: "Last price (SILT)", num: true, sort: m => m.last ? priceValue(m.last) : null, cell: m => price(m.last)},
         {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => h("span", {class: changeClass(m.change24h)}, percent(m.change24h))},
+        {key: "spark", label: "7 d", cell: m => sparkCell(sparkFor(ctx, m.netuid, sparkReady))},
         {key: "volume", label: "24 h volume", num: true, sort: m => m.volume24h === null ? null : Number(m.volume24h), cell: m => m.volume24h === null ? "—" : compact(m.volume24h)},
         {key: "spread", label: "Spread", num: true, sort: m => m.spread, cell: m => m.spread !== null ? percent(m.spread).replace("+", "") : h("span.sub", !m.bid && !m.ask ? "empty book" : !m.bid ? "no bids" : "no asks")},
         {key: "depth", label: tip("Depth ±2% (bid / ask)", "SILT waiting to buy / sell within 2% of the middle price: how much you could trade without moving the price far."), num: true, sort: m => Number(m.depth.bid + m.depth.ask), cell: m => compact(m.depth.bid) + " / " + compact(m.depth.ask)},

@@ -224,3 +224,11 @@ a.plain { color: inherit } a.plain:hover { text-decoration: none } a.plain:hover
 table.book-mini td, table.book-mini th { padding: .25rem .5rem; font-family: var(--mono); font-size: .8rem }
 table.book-mini th { font-family: var(--sans) } table.book-mini tr.spread td { text-align: center; color: var(--sub); font-size: .74rem; background: var(--second) }
 .tip { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; cursor: help }
+p.result { margin: .6rem 0 0; padding: .5rem .7rem; border-radius: 8px; font-size: .86rem; line-height: 1.4 }
+p.result.ok { background: color-mix(in srgb, var(--bid) 12%, transparent) } p.result.err { background: color-mix(in srgb, var(--ask) 12%, transparent) }
+p.result.wait, p.result.sub { background: var(--second); color: var(--sub) }
+.movers { display: flex; flex-wrap: wrap; gap: .6rem; margin: .75rem 0 } .movers:empty { display: none }
+a.mover { display: grid; gap: .1rem; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; min-width: 11rem }
+a.mover:hover { border-color: var(--accent); text-decoration: none }
+svg.spark.mini { width: 110px; height: 30px; display: block; margin: 0 } svg.spark.mini .stroke { stroke-width: 1.6; vector-effect: non-scaling-stroke } svg.spark.mini .area { display: none }
+svg.spark.mini.up .stroke { stroke: var(--bid) } svg.spark.mini.down .stroke { stroke: var(--ask) }

@@ -33,7 +33,11 @@ await step("swap typing keeps focus across blocks", async () => {
 await step("sell swap", async () => {
   await page.click('button[aria-label="Swap direction"]');
   await page.fill('input[aria-label="You pay"]', "100");
-  await page.click("button.wide.sell"); await approve(); await inBlock(); await clearToasts();
+  await page.click("button.wide.sell"); await approve(); await inBlock();
+  const res = await page.locator("p.result.ok").first().innerText({timeout: 15000});
+  if (!/Sold .* for .* SILT/.test(res)) throw new Error("no in-place result: " + res);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "swap-result.png", clip: {x: 0, y: 60, width: 760, height: 820}});
+  await clearToasts();
 });
 await step("advanced typing + market buy", async () => {
   await page.goto(B + "#trade/7/advanced"); await page.waitForSelector(".book tr.level");

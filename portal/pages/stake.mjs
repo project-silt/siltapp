@@ -15,7 +15,7 @@ export async function render(ctx, view, [preselect]) {
     stats, h("div.stake-layout", h("div.grid", validatorsPanel, rewardsPanel), h("div.grid", stakePanel)));
 
   const amountInput = h("input", {inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": "Amount of SILT", on: {input: e => { text = e.target.value; drawStakeAction(); }}});
-  const stakeTop = h("div"), stakeField = h("label.field"), stakeBottom = h("div");
+  const stakeTop = h("div"), stakeField = h("label.field"), stakeBottom = h("div"), stakeResult = h("div", {"aria-live": "polite"});
   stakeField.append(h("span.stake-label"), h("div.amount-box", amountInput, h("button.link", {type: "button", on: {click: () => {
     const a = ctx.account, s = me(); if (!a || !s) return;
     text = formatAmount(mode === "stake" ? (a.free > FEE_HINT * 4n ? a.free - FEE_HINT * 4n : 0n) : s.bonded, {dp: 9, group: false}); amountInput.value = text; drawStakeAction(); }}}, "Max")));
@@ -83,7 +83,7 @@ export async function render(ctx, view, [preselect]) {
     if (!connected()) { clear(stakePanel, h("h2", "Your stake"), h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to stake.")); return; }
     if (!s || !a) { clear(stakePanel, h("h2", "Your stake"), h("p.empty", "Loading…")); return; }
     const first = s.bonded === 0n;
-    if (!stakePanel.contains(stakeField)) clear(stakePanel, h("h2", "Your stake"), stakeTop, stakeField, stakeBottom);
+    if (!stakePanel.contains(stakeField)) clear(stakePanel, h("h2", "Your stake"), stakeTop, stakeField, stakeBottom, stakeResult);
     clear(stakeTop,
       h("dl.quote",
         h("div", h("dt", "Staked"), h("dd", amount(s.bonded) + " SILT")),
@@ -127,19 +127,19 @@ export async function render(ctx, view, [preselect]) {
 
   // ---- Actions ----------------------------------------------------------------------------
   async function stake(v, first) {
-    if (!first) { await sendTx(ctx, {pallet: "Staking", method: "bond_extra", args: {max_additional: String(v)}}, {what: `Stake ${amount(v)} more SILT`, onInBlock: () => { text = ""; }}); return; }
-    const r = await sendTx(ctx, {pallet: "Staking", method: "bond", args: {value: String(v), payee: "Staked"}}, {what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block"});
+    if (!first) { await sendTx(ctx, {pallet: "Staking", method: "bond_extra", args: {max_additional: String(v)}}, {into: stakeResult, what: `Stake ${amount(v)} more SILT`, onInBlock: () => { text = ""; }}); return; }
+    const r = await sendTx(ctx, {pallet: "Staking", method: "bond", args: {value: String(v), payee: "Staked"}}, {into: stakeResult, what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block"});
     if (r.status !== "final" && r.status !== "in-block") return;
     text = "";
     const targets = selected.size ? [...selected] : [info.validators.find(x => x.active).stash];
-    await sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets}}, {what: `Step 2 of 2 · nominate ${targets.map(nameOf).join(", ")}`});
+    await sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets}}, {into: stakeResult, what: `Step 2 of 2 · nominate ${targets.map(nameOf).join(", ")}`});
   }
-  const nominate = () => sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets: [...selected]}}, {what: `Nominate ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => { selected.clear(); }});
-  const unstake = v => sendTx(ctx, {pallet: "Staking", method: "unbond", args: {value: String(v)}}, {what: `Unstake ${amount(v)} SILT`, onInBlock: () => { text = ""; }});
-  const chill = () => sendTx(ctx, {pallet: "Staking", method: "chill", args: {}}, {what: "Stop nominating"});
-  const setPayee = payee => sendTx(ctx, {pallet: "Staking", method: "set_payee", args: {payee}}, {what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance"});
-  const withdraw = () => sendTx(ctx, {pallet: "Staking", method: "withdraw_unbonded", args: {num_slashing_spans: 0}}, {what: "Withdraw unlocked SILT"});
-  const claim = r => sendTx(ctx, {pallet: "Staking", method: "payout_stakers", args: {validator_stash: r.validator, era: r.era}}, {what: `Claim era ${r.era} rewards`});
+  const nominate = () => sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets: [...selected]}}, {into: stakeResult, what: `Nominate ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => { selected.clear(); }});
+  const unstake = v => sendTx(ctx, {pallet: "Staking", method: "unbond", args: {value: String(v)}}, {into: stakeResult, what: `Unstake ${amount(v)} SILT`, onInBlock: () => { text = ""; }});
+  const chill = () => sendTx(ctx, {pallet: "Staking", method: "chill", args: {}}, {into: stakeResult, what: "Stop nominating"});
+  const setPayee = payee => sendTx(ctx, {pallet: "Staking", method: "set_payee", args: {payee}}, {into: stakeResult, what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance"});
+  const withdraw = () => sendTx(ctx, {pallet: "Staking", method: "withdraw_unbonded", args: {num_slashing_spans: 0}}, {into: stakeResult, what: "Withdraw unlocked SILT"});
+  const claim = r => sendTx(ctx, {pallet: "Staking", method: "payout_stakers", args: {validator_stash: r.validator, era: r.era}}, {into: stakeResult, what: `Claim era ${r.era} rewards`});
 
   // ---- Wiring -----------------------------------------------------------------------------
   const refresh = async () => {

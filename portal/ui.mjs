@@ -82,14 +82,25 @@ const mark = k => ({ok: "✓", error: "!", wait: "…", info: "•"})[k] ?? "•
  */
 // Resolves with the last status. With until: "in-block" it resolves as soon as the transaction is
 // in a block (finality can trail by ~45 s), and the toast keeps following it to final.
-export async function sendTx(ctx, call, {what, memo, onInBlock, until = "final", explorer = true} = {}) {
+/** The outcome of a transaction, in place beside the form that sent it. */
+export function txResult(box, s, what, ctx) {
+  if (!box) return;
+  const link = s.txHash ? h("a.inline.small", {href: "#tx/" + s.txHash}, "View transaction") : null;
+  const at = s.blockNumber ? h("a.inline.small", {href: "#block/" + s.blockNumber}, "block " + s.blockNumber.toLocaleString("en-US")) : null;
+  if (s.status === "awaiting-approval" || s.status === "submitted") clear(box, h("p.result.wait", s.status === "submitted" ? "Sent; waiting for a block…" : "Approve in Silt Wallet…"));
+  else if (s.status === "in-block" || s.status === "final") clear(box, h("p.result.ok", h("b", s.status === "final" ? "Done. " : "In a block. "), summarizeEvents(s.events, ctx) || what, at ? [" · ", at] : null, link ? [" · ", link] : null));
+  else if (s.status === "rejected") clear(box, h("p.result.sub", "Not sent: you declined in Silt Wallet."));
+  else clear(box, h("p.result.err", h("b", s.status === "dropped" ? "Dropped. " : "Failed. "), explain(s.error), link ? [" · ", link] : null));
+}
+
+export async function sendTx(ctx, call, {what, memo, onInBlock, until = "final", explorer = true, into = null} = {}) {
   const t = toast("Waiting for approval in Silt Wallet", what, "wait", 0);
   const pending = ctx.recordPending?.({what, status: "awaiting-approval"});
   let early = null;
   const inBlock = new Promise(r => { early = r; });
   const done = ctx.wallet.submit(call, {memo: memo ?? what, onStatus: s => {
     if (s.status === "in-block" && until === "in-block") early(s);
-    pending?.update(s);
+    pending?.update(s); txResult(into, s, what, ctx);
     if (s.status === "awaiting-approval") t.update("Waiting for approval in Silt Wallet", what, "wait");
     else if (s.status === "submitted") t.update("Submitted", short(s.txHash), "wait");
     else if (s.status === "in-block") { t.update("In block " + s.blockNumber?.toLocaleString("en-US"), summarizeEvents(s.events, ctx) || what, "ok"); onInBlock?.(s); }

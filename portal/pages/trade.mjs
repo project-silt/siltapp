@@ -55,13 +55,14 @@ async function swap(ctx, view, netuid) {
   const balanceLine = h("p.small.sub", {style: {textAlign: "right", marginTop: ".25rem"}});
   const quoteDl = h("dl.quote");
   const button = h("button.wide", {type: "button", on: {click: () => buttonAction?.()}});
+  const resultBox = h("div", {"aria-live": "polite"});
   card.append(
     h("div.row.between", h("h2", "Swap"), tolBox),
     h("label.field", h("span", "You pay"), h("div.amount-box", payInput, payUnitSlot)),
     balanceLine,
     h("div.flip", h("button", {type: "button", "aria-label": "Swap direction", on: {click: () => { side = side === "buy" ? "sell" : "buy"; edited = edited === "pay" ? "get" : "pay"; confirmHigh = false; draw(); }}}, "⇅")),
     h("label.field", h("span", "You get (estimate)"), h("div.amount-box", getInput, getUnitSlot)),
-    quoteDl, button, notice());
+    quoteDl, button, resultBox, notice());
 
   function quote() {
     const g = parseAmount(text);
@@ -143,7 +144,7 @@ async function swap(ctx, view, netuid) {
     const what = side === "buy" ? `Buy ${amount(q.alpha)} ${unit()} · ${amount(amountArg)} SILT` : `Sell ${amount(amountArg)} ${unit()} · ≈ ${amount(q.silt)} SILT`;
     busy = true; draw();
     const res = await sendTx(ctx, {pallet: "OrderBook", method: "place_offer", args: {netuid, side: side === "buy" ? "Buy" : "Sell", amount: String(amountArg), price: q.guard, stake_to: null, from_hotkey: null, on_limit: "Cancel"}},
-      {what, onInBlock: () => { text = ""; draw(); }});
+      {what, into: resultBox, onInBlock: () => { text = ""; draw(); }});
     busy = false; confirmHigh = false; draw();
     return res;
   }

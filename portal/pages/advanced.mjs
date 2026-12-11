@@ -114,7 +114,8 @@ export async function render(ctx, view, netuid) {
   const priceField = h("label.field", priceLabel, priceInput), amountField = h("label.field", amountLabel, amountInput);
   const marketNote = h("p.small.sub", "Market: fills now at the best prices, up to 1% past the last level the quote needs; the rest is refunded.");
   formMid.append(priceField, marketNote, amountField, pctBox, dlBox);
-  formPanel.append(formTop, formMid, formBottom);
+  const formResult = h("div", {"aria-live": "polite"}), ordersResult = h("div", {"aria-live": "polite"});
+  formPanel.append(formTop, formMid, formBottom, formResult);
   function drawForm(syncInputs = false) {
     if (syncInputs || document.activeElement !== priceInput) priceInput.value = form.price;
     if (syncInputs || document.activeElement !== amountInput) amountInput.value = form.amount;
@@ -177,7 +178,7 @@ export async function render(ctx, view, netuid) {
       args = {netuid, side, amount: String(form.side === "buy" ? total : qty), price: limit, stake_to: null, from_hotkey: null, on_limit: "Rest"};
       what = `${side} ${amount(qty)} ${unit()} at ${formatPrice(limit)}`;
     }
-    await sendTx(ctx, {pallet: "OrderBook", method: "place_offer", args}, {what, onInBlock: () => { form.amount = ""; drawForm(true); }});
+    await sendTx(ctx, {pallet: "OrderBook", method: "place_offer", args}, {what, into: formResult, onInBlock: () => { form.amount = ""; drawForm(true); }});
   }
 
   // ---- Trades -----------------------------------------------------------------------------
@@ -206,7 +207,7 @@ export async function render(ctx, view, netuid) {
           {key: "st", label: "Status", cell: r => h("span.chip", {class: r.status === "final" ? "ok" : r.status === "failed" ? "warn" : ""}, r.status)}]}));
       return;
     }
-    clear(ordersPanel, head, h("div.scroll", table({rows: offers, empty: "No open orders.", columns: [
+    clear(ordersPanel, head, ordersResult, h("div.scroll", table({rows: offers, empty: "No open orders.", columns: [
       {key: "pair", label: "Pair", cell: o => subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid}) + " / SILT"},
       {key: "side", label: "Side", cell: o => h("span", {class: o.side === "Buy" ? "bid" : "ask"}, o.side)},
       {key: "price", label: "Price", num: true, cell: o => editing === o.id ? editField(o, "price") : formatPrice(o.price)},
@@ -225,9 +226,9 @@ export async function render(ctx, view, netuid) {
     const p = parsePrice(edits.price, o.side === "Buy" ? "down" : "up"), amt = parseAmount(edits.amount);
     if (!p || amt === null) return;
     editing = null; drawOrders();
-    await sendTx(ctx, {pallet: "OrderBook", method: "update_offer", args: {offer_id: String(o.id), new_amount: String(amt), new_price: p}}, {what: `Change order #${o.id}`});
+    await sendTx(ctx, {pallet: "OrderBook", method: "update_offer", args: {offer_id: String(o.id), new_amount: String(amt), new_price: p}}, {into: ordersResult, what: `Change order #${o.id}`});
   }
-  const cancel = o => sendTx(ctx, {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: String(o.id)}}, {what: `Cancel ${o.side.toLowerCase()} order #${o.id}`});
+  const cancel = o => sendTx(ctx, {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: String(o.id)}}, {into: ordersResult, what: `Cancel ${o.side.toLowerCase()} order #${o.id}`});
   async function cancelAll() { for (const o of [...(ctx.account?.offers ?? [])]) { const r = await cancel(o); if (r.status === "rejected") break; } }
 
   // ---- Wiring -----------------------------------------------------------------------------

@@ -98,3 +98,9 @@ Each batch: unit and mock checks, the E12 run, before / after screenshots, a com
   validator, else free"); Advanced: "Order deposit … returned" (was "Deposit (refunded)"); Stake:
   "Yearly return now". Jargon that stays (price impact, era points, depth) explains itself on
   hover (dotted underline).
+- Batch 6, trading polish: done. Swap, Advanced (place, change, cancel) and Stake show each
+  transaction's outcome in place beside the form ("Sold 100 VEC for 1.83 SILT · block · View
+  transaction"), as well as the toast. Markets gains a 7-day price line per pair and a movers
+  strip (biggest gain, biggest drop, most traded). Columns were already sortable; Advanced already
+  had open orders and history in tabs. Sparklines fetch per market, lazily, 4 at a time, cached
+  5 min; a single batch endpoint belongs with E11 if mainnet has many subnets.
