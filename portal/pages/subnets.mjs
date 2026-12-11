@@ -1,6 +1,7 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
-import {h, clear, table, subnetTag, subnetName, price, compact, short, amount, stat, sparkline, sendTx, notice} from "../ui.mjs";
+import {h, clear, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
+import {groupLevels} from "../lib/book.mjs";
 import {accountId} from "../../vendor/address.mjs";
 
 export const title = ([n] = []) => n === "register" ? "Register a subnet" : n ? "Subnet " + n : "Subnets";
@@ -22,11 +23,11 @@ async function list(ctx, view) {
   function draw() {
     const q = query.replace(/^sn\s*/, "");
     clear(body, table({sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); }, empty: rows.length ? "No subnet matches." : "Loading subnets…",
-      rowAttrs: s => ({class: "link", on: {click: () => ctx.go("#subnets/" + s.netuid)}}),
+      rowAttrs: s => ({class: "clickable", on: {click: e => { if (!e.target.closest("a,button")) ctx.go("#subnets/" + s.netuid); }}}),
       rows: rows.filter(s => !query || String(s.netuid) === q || [s.ticker, s.name].some(x => x && x.toLowerCase().includes(query))),
       columns: [
-        {key: "netuid", label: "Subnet", sort: s => s.netuid, cell: s => subnetTag(s)},
-        {key: "owner", label: "Owner", cell: s => s.owner ? h("span.mono.small", short(s.owner)) : "—"},
+        {key: "netuid", label: "Subnet", sort: s => s.netuid, cell: s => h("a.plain", {href: "#subnets/" + s.netuid}, subnetTag(s))},
+        {key: "owner", label: "Owner", cell: s => s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—"},
         {key: "price", label: "Alpha price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
         {key: "emission", label: "Alpha emission / day", num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
         {key: "supply", label: "Alpha in circulation", num: true, sort: s => Number(s.supply), cell: s => compact(s.supply)},
@@ -42,32 +43,67 @@ async function detail(ctx, view, netuid) {
   const subnets = await ctx.source.subnets();
   const s = subnets.find(x => x.netuid === netuid);
   if (!s) { view.append(h("div.panel", h("h1", "SN" + netuid), h("p.sub", "There is no subnet with this number yet."), h("p", h("a.inline", {href: "#subnets"}, "All subnets")))); return; }
-  const m = ctx.marketOf(netuid);
-  const chart = h("div");
+  const chart = h("div"), statsBox = h("div.stats", {style: {marginTop: "1rem"}}), bookBox = h("div"), tradesBox = h("div.scroll");
+  let range = 24 * 7;
+  const rangeBox = h("span");
   view.append(
     h("p", h("a.inline.small", {href: "#subnets"}, "← All subnets")),
     h("section.panel", {style: {marginTop: ".6rem"}},
       h("div.row.wrap", {style: {gap: ".9rem"}}, h("span.glyph", {style: {minWidth: "3rem", height: "3rem", fontSize: "1.4rem"}}, s.glyph || "·"),
         h("div", h("h1", subnetName(s), " ", h("span.sub", {style: {fontWeight: "400"}}, s.ticker ? "SN" + netuid : "")), h("p.sub", [s.name, s.about].filter(Boolean).join(" · ") || "No description set by the owner.")),
-        h("span.grow"), h("a.button.primary", {href: "#trade/" + netuid}, "Trade " + subnetName(s))),
-      h("div.stats", {style: {marginTop: "1rem"}},
-        stat("Alpha price", price(s.last) + (s.last ? " SILT" : "")),
-        stat("Market cap", s.last ? compact(siltFor(s.supply, s.last)) + " SILT" : "—"),
-        stat("Alpha emission / day", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)),
-        stat("Split: miners / validators / owner", `${s.split.miners} / ${s.split.validators} / ${s.split.owner}`)),
-      h("div.grid.cols-2",
-        h("div", h("h3", "Alpha price, 7 days"), chart),
-        h("div", h("h3", "Details"), h("dl.quote",
-          h("div", h("dt", "Netuid"), h("dd", String(netuid))),
-          h("div", h("dt", "Ticker"), h("dd", s.ticker ?? "none set")),
-          h("div", h("dt", "Glyph"), h("dd", s.glyph || "none (after the first 439 subnets)")),
-          h("div", h("dt", "Owner"), h("dd", s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—")),
-          h("div", h("dt", "Registered"), h("dd", s.registeredAt ? "block " + s.registeredAt.toLocaleString("en-US") : "—")),
-          h("div", h("dt", "Alpha in circulation"), h("dd", amount(s.supply, {dp: 0}))),
-          h("div", h("dt", "Ticker history"), h("dd", s.tickerHistory?.length ? s.tickerHistory.map(t => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—")))))),
+        h("span.grow"), h("div.row", h("a.button", {href: "#trade/" + netuid + "/advanced"}, "Order book"), h("a.button.primary", {href: "#trade/" + netuid}, "Swap " + subnetName(s)))),
+      statsBox),
+    h("div.grid.cols-2", {style: {marginTop: "1rem"}},
+      h("section.panel", h("div.panel-head", h("h2", "Alpha price"), rangeBox), chart),
+      h("section.panel", h("h2", "Details"), h("dl.quote",
+        h("div", h("dt", "Netuid"), h("dd", String(netuid))),
+        h("div", h("dt", "Ticker"), h("dd", s.ticker ?? "none set")),
+        h("div", h("dt", "Owner"), h("dd", s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—")),
+        h("div", h("dt", "Registered"), h("dd", s.registeredAt ? h("a.inline", {href: "#block/" + s.registeredAt}, "block " + s.registeredAt.toLocaleString("en-US")) : "—")),
+        h("div", h("dt", "Alpha in circulation"), h("dd", amount(s.supply, {dp: 0}))),
+        h("div", h("dt", "Alpha emission"), h("dd", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " a day")),
+        h("div", h("dt", "Emission split"), h("dd", `miners ${s.split.miners}% · validators ${s.split.validators}% · owner ${s.split.owner}%`)),
+        h("div", h("dt", "Ticker history"), h("dd", s.tickerHistory?.length ? s.tickerHistory.map(t => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"))))),
+    h("div.grid.cols-2", {style: {marginTop: "1rem"}},
+      h("section.panel", h("div.panel-head", h("h2", "Order book"), h("a.inline.small", {href: "#trade/" + netuid + "/advanced"}, "Trade →")), bookBox),
+      h("section.panel", h("h2", "Recent trades"), tradesBox)),
     h("p.small.sub", {style: {marginTop: ".6rem"}}, "Subnets are permanent: none can be dissolved or pruned. The alpha price is for display only; no protocol rule reads it."));
-  const cs = await ctx.source.candles(netuid, 3600);
-  clear(chart, cs?.length > 1 ? sparkline(cs.slice(-24 * 7).map(c => [c.time, c.close])) : h("p.empty", cs === null ? "Price history appears when the indexer is running." : m?.last ? "Not enough trades yet." : "Never traded."));
+
+  function drawStats() {
+    const m = ctx.marketOf(netuid);
+    clear(statsBox,
+      stat("Last price", m?.last ? price(m.last) + " SILT" : "never traded"),
+      stat("24 h", m?.change24h === null || m?.change24h === undefined ? "—" : percent(m.change24h), changeClass(m?.change24h)),
+      stat("24 h volume", m?.volume24h === null || m?.volume24h === undefined ? "—" : compact(m.volume24h) + " SILT"),
+      stat("Market cap", m?.last ? compact(siltFor(s.supply, m.last)) + " SILT" : "—"));
+  }
+  let candles = null;
+  function drawChart() {
+    clear(rangeBox, tabs([[24, "1 d"], [24 * 7, "7 d"], [24 * 30, "30 d"]], range, v => { range = v; drawChart(); }, "Chart range"));
+    const cs = (candles ?? []).slice(-range);
+    clear(chart, cs.length > 1 ? sparkline(cs.map(c => [c.time, c.close])) : h("p.empty", candles === null ? "Price history appears when the indexer is running." : ctx.marketOf(netuid)?.last ? "Not enough trades yet." : "Never traded."));
+  }
+  function drawBook(b) {
+    const lv = (side, rows) => rows.map(g => h("tr", h("td", {class: side}, price(g.exact)), h("td.num", amount(g.alpha)), h("td.num", amount(g.silt))));
+    const unit = subnetName(s);
+    clear(bookBox, !b || (!b.bids.length && !b.asks.length) ? h("p.empty", "The book is empty.") :
+      h("table.book-mini", h("thead", h("tr", h("th", "Price (SILT)"), h("th.num", unit), h("th.num", "SILT"))),
+        h("tbody", lv("ask", groupLevels(b.asks.slice(0, 6), "ask").reverse()), h("tr.spread", h("td", {colSpan: 3}, b.bids[0] && b.asks[0] ? "spread " + percent(priceValue(b.asks[0].price) / priceValue(b.bids[0].price) - 1).replace("+", "") : "one-sided book")), lv("bid", groupLevels(b.bids.slice(0, 6), "bid")))));
+  }
+  function drawTrades(ts) {
+    clear(tradesBox, ts === null ? h("p.empty", "Recent trades appear when the indexer is running.") : table({rows: (ts ?? []).slice(0, 12), empty: "No trades yet.", columns: [
+      {key: "price", label: "Price (SILT)", cell: t => h("span", {class: t.side === "Buy" ? "bid" : "ask"}, price(t.price))},
+      {key: "alpha", label: subnetName(s), num: true, cell: t => amount(t.alpha)},
+      {key: "silt", label: "SILT", num: true, cell: t => amount(t.silt)},
+      {key: "block", label: "Block", num: true, cell: t => blockLink(t.block)},
+    ]}));
+  }
+  drawStats(); drawChart(); drawTrades(undefined);
+  window.addEventListener("portal:markets", drawStats);
+  const unsubBook = ctx.source.onBook(netuid, drawBook);
+  const unsubTrades = ctx.source.onTrades(netuid, drawTrades);
+  ctx.source.candles(netuid, 3600).then(cs => { candles = cs; drawChart(); }).catch(() => {});
+  return () => { window.removeEventListener("portal:markets", drawStats); unsubBook(); unsubTrades(); };
 }
 
 async function register(ctx, view) {

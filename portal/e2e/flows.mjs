@@ -94,6 +94,12 @@ await step("validators: list, a validator's page, nominate from it", async () =>
   await page.waitForSelector("h2:has-text('Era points')");
   await page.click("a:has-text('Nominate')"); await page.waitForSelector("tbody input[type=checkbox]:checked");
 });
+await step("subnet page: market, book, trades; search by ticker", async () => {
+  await page.goto(B + "#subnets"); await page.locator("tbody tr.clickable").first().click();
+  await page.waitForSelector("h2:has-text('Order book')"); await page.waitForSelector("h2:has-text('Recent trades')");
+  await page.goto(B + "#explorer"); await page.fill("form.search.big input", "vec"); await page.press("form.search.big input", "Enter");
+  await page.waitForSelector("h1:has-text('VEC')");
+});
 await step("reject shows not sent", async () => {
   await page.goto(B + "#stake"); await page.waitForSelector("text=Stop nominating");
   await page.click("text=Stop nominating"); await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button:has-text('Reject')");

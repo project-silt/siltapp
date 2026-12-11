@@ -4,7 +4,7 @@ import {createWallet, explain, findWallet} from "./wallet.mjs";
 import {h, clear, toastHost, short, amount} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
-  validators: "validators", validator: "validator",
+  validators: "validators", validator: "validator", subnet: "subnets",
   explorer: "explorer", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
 // Pages a nav link highlights for (an account page belongs to Explorer).
 const NAV_OF = {validator: "validators", block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer"};

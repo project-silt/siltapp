@@ -89,3 +89,7 @@ Each batch: unit and mock checks, the E12 run, before / after screenshots, a com
   Subtensor's IdentitiesV2, nominators with their stake, era points for 14 eras, rewards paid,
   Nominate → Stake with it selected). Unnamed validators show their short address, as taostats
   does. The header fits from 900 px up (search hides below 1380 px; status becomes a dot).
+- Batch 4, subnets: done. The subnet page (it existed but rows didn't look clickable) now has live
+  market figures, a 1 d / 7 d / 30 d price line, order book summary, recent trades, owner and
+  registration links, and alpha emission read from chain (SubnetAlphaOutEmission). Subnet names on
+  Markets and Subnets link to it; `#subnet/N` and search by ticker or name land there.

@@ -203,15 +203,16 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   const netuids = async () => (await keys(storageKey("SubtensorModule", "NetworksAdded"))).map(k => new Scale("0x" + k.slice(-4)).u16()).filter(n => n > 0).sort((a, b) => a - b);
   async function subnetInfo(netuid) {
     const k = [[identity, enc.u16(netuid)]];
-    const [sym, owner, at, out, ident] = await Promise.all([
+    const [sym, owner, at, out, ident, emit] = await Promise.all([
       get(storageKey("SubtensorModule", "TokenSymbol", ...k)), get(storageKey("SubtensorModule", "SubnetOwner", ...k)),
       get(storageKey("SubtensorModule", "NetworkRegisteredAt", ...k)), get(storageKey("SubtensorModule", "SubnetAlphaOut", ...k)),
-      get(storageKey("SubtensorModule", "SubnetIdentitiesV3", [blake2_128Concat, enc.u16(netuid)]))]);
+      get(storageKey("SubtensorModule", "SubnetIdentitiesV3", [blake2_128Concat, enc.u16(netuid)])),
+      get(storageKey("SubtensorModule", "SubnetAlphaOutEmission", ...k))]);
     let name = "", about = "", ticker = null;
     if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); s.bytes(); ticker = tickerFrom(s.text()); } catch { /* identity layout differs: keep what was read */ } }
     return {netuid, glyph: sym ? new Scale(sym).text() : "", ticker, name, about,
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
-      supply: out ? new Scale(out).u64() : 0n, emissionPerDay: null, split: {miners: 41, validators: 41, owner: 18}, tickerHistory: []};
+      supply: out ? new Scale(out).u64() : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, split: {miners: 41, validators: 41, owner: 18}, tickerHistory: []};
   }
   async function marketList() {
     const ns = await netuids();

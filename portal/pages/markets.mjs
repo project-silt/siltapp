@@ -48,7 +48,7 @@ export async function render(ctx, view) {
       rowAttrs: m => ({class: "link " + (flashes.get(m.netuid) ?? ""), on: {click: e => { if (!e.target.closest("button")) ctx.go("#trade/" + m.netuid); }}}),
       columns: [
         {key: "fav", label: h("span.sr-only", "Favourite"), cell: m => h("button.fav", {type: "button", "aria-pressed": String(fav.has(m.netuid)), "aria-label": "Favourite " + (m.ticker ?? "SN" + m.netuid), on: {click: () => toggleFav(m.netuid)}}, fav.has(m.netuid) ? "★" : "☆")},
-        {key: "subnet", label: "Subnet", sort: m => m.netuid, cell: m => subnetTag(m)},
+        {key: "subnet", label: "Subnet", sort: m => m.netuid, cell: m => h("a.plain", {href: "#subnets/" + m.netuid, title: "About this subnet"}, subnetTag(m))},
         {key: "last", label: "Last price (SILT)", num: true, sort: m => m.last ? priceValue(m.last) : null, cell: m => price(m.last)},
         {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => h("span", {class: changeClass(m.change24h)}, percent(m.change24h))},
         {key: "volume", label: "24 h volume", num: true, sort: m => m.volume24h === null ? null : Number(m.volume24h), cell: m => m.volume24h === null ? "—" : compact(m.volume24h)},
