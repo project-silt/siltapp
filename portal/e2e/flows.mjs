@@ -39,6 +39,10 @@ await step("sell swap", async () => {
   if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "swap-result.png", clip: {x: 0, y: 60, width: 760, height: 820}});
   await clearToasts();
 });
+await step("swap card folds: price limit and details hidden until asked", async () => {
+  await page.goto(B + "#trade/7"); await page.waitForSelector("section.swap-card");
+  if (await page.isVisible(".gear-pop") || await page.isVisible(".swap-card dl.quote")) throw new Error("swap card shows folded parts");
+});
 await step("advanced typing + market buy", async () => {
   await page.goto(B + "#trade/7/advanced"); await page.waitForSelector(".book tr.level");
   await page.click('input[aria-label="Amount"]'); await page.keyboard.type("5", {delay: 80});
