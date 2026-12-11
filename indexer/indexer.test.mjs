@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {openStore} from "./store.mjs";
 import {rowsForBlock, describe} from "./activity.mjs";
 import {createApi, normalize} from "./server.mjs";
+import {shortAddress} from "../portal/lib/units.mjs";
 
 const ALICE = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
 const BOB = "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty";
@@ -247,4 +248,23 @@ test("emission events become changes", () => {
     ev("SubtensorModule", "SubnetEmissionWeightsSet", {netuid: 2, weights: [0n, 0n, 1n, 2n, 2n]}), ev("AdminUtils", "SubnetEmissionEnabledSet", {netuid: 2, enabled: true})]});
   assert.deepEqual(r.changes.map(c => c.kind), ["split", "enabled"]);
   assert.deepEqual(r.changes[0].data, {burn: 0, recycle: 0, owner: 20, validators: 40, miners: 40});
+});
+
+test("the recipient of a transfer gets a Received row, including inside a batch, and for alpha", () => {
+  const ev = (extrinsic, pallet, name, data) => ({extrinsic, pallet, name, data});
+  const b = {height: 20, hash: "0x20", time: T0, extrinsics: [
+    {hash: "0x1a", signer: ALICE, call: {pallet: "Balances", method: "transfer_keep_alive", args: {dest: BOB, value: String(5 * G)}}},
+    {hash: "0x1b", signer: ALICE, call: {pallet: "Utility", method: "batch", args: {calls: []}}},
+    {hash: "0x1c", signer: ALICE, call: {pallet: "SubtensorModule", method: "transfer_stake", args: {}}},
+    {hash: "0x1d", signer: ALICE, call: placeCall("Buy", 2 * G, {n: 1, d: 20}, "Cancel")},
+  ], events: [
+    ev(0, "Balances", "Transfer", {from: ALICE, to: BOB, amount: String(5 * G)}),
+    ev(1, "Balances", "Transfer", {from: ALICE, to: BOB, amount: String(1 * G)}), ev(1, "Balances", "Transfer", {from: ALICE, to: "5CAROL", amount: String(2 * G)}), ev(1, "Balances", "Transfer", {from: ALICE, to: ALICE, amount: String(1)}),
+    ev(2, "SubtensorModule", "AlphaTransferred", {from: ALICE, to: BOB, netuid: 2, amount: String(30 * G)}),
+    ev(3, "OrderBook", "Trade", {netuid: 2, price: {n: 1, d: 20}, alpha: String(20 * G), silt: String(1 * G), taker_side: "Buy", maker: BOB, taker: ALICE}), ev(3, "Balances", "Transfer", {from: "5ESCROW", to: BOB, amount: String(1 * G)}),
+  ]};
+  const got = rowsForBlock(b, () => "x").activity.filter(a => a.kind === "Received").map(a => [a.account, a.summary]);
+  assert.deepEqual(got, [[BOB, `Received 5 SILT from ${shortAddress(ALICE)}`], [BOB, `Received 1 SILT from ${shortAddress(ALICE)}`], ["5CAROL", `Received 2 SILT from ${shortAddress(ALICE)}`], [BOB, `Received 30 SN2 from ${shortAddress(ALICE)}`]]);
+  const store = openStore(); store.writeBlock({height: 20, hash: "0x20", time: T0, trades: [], rewards: [], ...rowsForBlock(b, () => "x")});
+  assert.equal(store.activity(BOB, 50).filter(r => r.kind === "Received").length, 3);
 });

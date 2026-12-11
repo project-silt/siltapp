@@ -6,7 +6,7 @@ import {explain} from "../wallet.mjs";
 
 export const title = () => "Activity";
 
-const KINDS = {all: () => true, trades: k => /swap|buy|sell/i.test(k), orders: k => /order/i.test(k), staking: k => /stake|nominat|reward|unstake/i.test(k), subnets: k => /subnet/i.test(k)};
+const KINDS = {all: () => true, trades: k => /swap|buy|sell/i.test(k), orders: k => /order/i.test(k), received: k => /received/i.test(k), staking: k => /stake|nominat|reward|unstake/i.test(k), subnets: k => /subnet/i.test(k)};
 const LABEL = {"awaiting-approval": "waiting for approval", submitted: "submitted", "in-block": "in block · finalizing", final: "final", failed: "failed", rejected: "not sent", dropped: "dropped"};
 
 export async function render(ctx, view) {
@@ -20,7 +20,7 @@ export async function render(ctx, view) {
     draw();
   }
   function draw() {
-    clear(tabBox, tabs([["all", "All"], ["trades", "Trades"], ["orders", "Orders"], ["staking", "Staking"], ["subnets", "Subnets"]], filter, v => { filter = v; draw(); }, "Filter activity"));
+    clear(tabBox, tabs([["all", "All"], ["trades", "Trades"], ["orders", "Orders"], ["received", "Received"], ["staking", "Staking"], ["subnets", "Subnets"]], filter, v => { filter = v; draw(); }, "Filter activity"));
     if (ctx.wallet.state.status !== "connected") { clear(body, h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your activity.")); return; }
     const known = new Set((rows ?? []).map(r => r.hash));
     const local = ctx.pending.filter(p => !p.txHash || !known.has(p.txHash)).map(p => ({kind: "Sent from this page", summary: p.what + (p.error ? " · " + explain(p.error) : ""), fee: p.fee ?? null, block: p.block, status: p.status, hash: p.txHash, local: true}));

@@ -9,7 +9,7 @@ export {describe};
 const silt = g => formatAmount(BigInt(g)) + " SILT";
 const alpha = (g, netuid) => formatAmount(BigInt(g)) + " SN" + netuid;
 const sum = (xs, f) => xs.reduce((s, x) => s + BigInt(f(x)), 0n);
-const MAKER_SEQ = 1, REWARD_SEQ = 2;
+const MAKER_SEQ = 1, REWARD_SEQ = 2, RECEIVED_SEQ = 3;
 
 // block: {height, hash, time, extrinsics: [{hash, signer, call}], events: decodeEvents output}
 // errorName(dispatchError) → "Pallet.Error"
@@ -46,6 +46,21 @@ export function rowsForBlock(block, errorName = () => "failed") {
       activity.push({account: d.maker, idx: i, seq: MAKER_SEQ * 1000 + k, hash: x.hash, kind: sold ? "Sell order filled" : "Buy order filled",
         summary: `${sold ? "Sold" : "Bought"} ${alpha(d.alpha, d.netuid)} for ${silt(d.silt)} at ${formatPrice(d.price)} · order #${d.maker_offer_id}`, fee: null, failed: false});
     });
+    // Money received. Read from the events, not the call, so a transfer inside a batch, proxy or multisig counts too.
+    // A transaction that traded on the order book is skipped: the other side already gets a "filled" row, and
+    // the order book's own payouts are not gifts.
+    if (!evs.some(e => e.pallet === "OrderBook" && e.name === "Trade")) {
+      const got = [];
+      for (const e of evs) {
+        const d = e.data;
+        if (e.pallet === "Balances" && e.name === "Transfer") got.push([d.to, d.from, `${silt(d.amount)}`]);
+        else if (e.pallet === "SubtensorModule" && e.name === "AlphaTransferred") got.push([d.to, d.from, alpha(d.amount, d.netuid)]);
+        else if (e.pallet === "SubtensorModule" && e.name === "StakeTransferred" && Array.isArray(d)) got.push([d[1], d[0], `${silt(d[5])} of stake (SN${d[3]}${d[3] === d[4] ? "" : " → SN" + d[4]})`]);
+        else if (e.pallet === "SubtensorModule" && e.name === "StakeAndHotkeyTransferred") got.push([d.destination_coldkey, d.origin_coldkey, `${silt(d.amount)} of stake (SN${d.origin_netuid})`]);
+        else if (e.pallet === "SubtensorModule" && e.name === "AllBalanceUnstakedAndTransferredToNewColdkey") got.push([d.new_coldkey, d.current_coldkey, silt(d.total_balance)]);
+      }
+      got.forEach(([to, from, what], k) => { if (to && from && to !== from) activity.push({account: to, idx: i, seq: RECEIVED_SEQ * 1000 + k, hash: x.hash, kind: "Received", summary: `Received ${what} from ${shortAddress(from)}`, fee: null, failed: false}); });
+    }
     // Payouts: one Rewarded event per stash paid; the era comes from PayoutStarted.
     let era = null, validator = null;
     evs.forEach((e, k) => {
