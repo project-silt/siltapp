@@ -164,3 +164,12 @@ phone items.
   Price limit sits behind a gear. Details appear only after an amount is typed, as one line
   ("1 ORCA = 1.8707 SILT · impact 0.44% · fee ≤ 0.0188 SILT") that expands to the full rows.
   The chart and the "How a swap works" panel are gone; "Learn how swaps work" folds out below.
+- Step 3, global styling: done. Up is teal and down amber everywhere (book, chart, changes,
+  buy/sell), and every price change carries ▲/▼ (ui.change()). Panels are flat (no shadow, no
+  tinted page gradient). Mint is now the primary button and the active nav item only: notices,
+  banners, chips, glyphs, tabs, results and table links are neutral (table links plain text,
+  underlined on hover). One monospace stack for every number, tabular digits. Panel titles and
+  column heads are small and muted. Header: six items (Markets, Trade, Stake, Validators,
+  Subnets, Explorer); Portfolio and Activity moved to the account menu (and the phone bar / More
+  sheet); search visible from 1024 px, "/" focuses it; a solid TESTNET badge; status is "● #18,542"
+  with latest, final and age on hover.

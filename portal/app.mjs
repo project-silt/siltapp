@@ -57,14 +57,15 @@ function setMore(open) { $("moresheet").hidden = !open; $("more").setAttribute("
 $("more").addEventListener("click", e => { e.stopPropagation(); setMore($("moresheet").hidden); });
 document.addEventListener("click", e => { if (!$("moresheet").hidden && !e.target.closest("#moresheet")) setMore(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") setMore(false); });
+let lastBest = 0, lastBlockAt = 0;
 function renderNetwork(head) {
   const el = $("network");
-  el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · block ${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · final ${head.finalized.toLocaleString("en-US")}` : "");
+  el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · latest block #${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · final #${head.finalized.toLocaleString("en-US")}` : "") + (lastBlockAt ? ` · ${Math.round((Date.now() - lastBlockAt) / 1000)} s ago` : "");
+  if (head?.best && head.best !== lastBest) { lastBest = head.best; lastBlockAt = Date.now(); }
   const badge = ctx.source?.kind === "mock" ? h("span.chip.warn", {title: "Made-up markets for trying the portal. Nothing here is on chain."}, "Demo data")
     : pick.network?.badge ? h("span.chip.netbadge", {title: "Test network: test SILT has no value."}, pick.network.badge) : null;
   clear(el, badge, h("span.dot", {class: head?.best ? "live" : ""}),
-    h("span.net-text", (badge ? "" : (ctx.source?.label ?? "Silt v2") + " · ") + (head?.best ? "block " + head.best.toLocaleString("en-US") : "connecting…")),
-    head?.finalized ? h("span.net-final", " · final " + head.finalized.toLocaleString("en-US")) : null);
+    h("span.net-text", (badge ? "" : (ctx.source?.label ?? "Silt v2") + " · ") + (head?.best ? "#" + head.best.toLocaleString("en-US") : "connecting…")));
 }
 
 let account = null, menuOpen = false;
@@ -77,6 +78,9 @@ function renderWallet() {
       menuOpen ? h("div.menu", {role: "menu"},
         w.accounts.map(x => h("button", {type: "button", role: "menuitemradio", "aria-checked": String(x.address === w.address), on: {click: () => { ctx.wallet.select(x.address); menuOpen = false; }}},
           h("b", x.name || "Account"), " ", h("span.chip", x.kind === "legacy" ? "v1 legacy" : "v2"), h("div.mono.small.sub", short(x.address)))),
+        h("hr"),
+        h("a", {href: "#portfolio", role: "menuitem", on: {click: () => { menuOpen = false; renderWallet(); }}}, "Portfolio"),
+        h("a", {href: "#activity", role: "menuitem", on: {click: () => { menuOpen = false; renderWallet(); }}}, "Activity"),
         h("hr"),
         h("button", {type: "button", on: {click: () => { navigator.clipboard?.writeText(w.address); menuOpen = false; renderWallet(); }}}, "Copy address"),
         h("a", {href: "#account/" + w.address, role: "menuitem"}, "View in Explorer"),
@@ -163,6 +167,7 @@ async function route() {
   const navPage = NAV_OF[name] ?? page;
   for (const a of document.querySelectorAll("nav.main a, #moresheet a")) a.toggleAttribute("aria-current", a.dataset.page === navPage);
   $("more").toggleAttribute("aria-current", ["validators", "activity", "explorer"].includes(navPage));
+  $("wallet").querySelector("button.account")?.toggleAttribute("aria-current", ["portfolio", "activity"].includes(navPage));
   setMore(false);
   cleanup?.(); cleanup = null; document.body.classList.remove("full");
   const view = $("view");
@@ -221,6 +226,11 @@ async function main() {
     form.addEventListener("submit", () => setOpen(false));
     input.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); });
     input.addEventListener("blur", () => setTimeout(() => { if (!box.contains(document.activeElement)) setOpen(false); }, 150));
+    form.querySelector("input").after(h("kbd", {title: "Press / to search"}, "/"));
+    document.addEventListener("keydown", e => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault(); setOpen(true);
+    });
     clear(box, icon, form);
   }).catch(() => {});
   ctx.source.staking?.().then(s => { ctx.validators = s.validators.map(v => ({name: v.name, address: v.stash})); }).catch(() => {});

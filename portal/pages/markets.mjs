@@ -1,5 +1,5 @@
 // E3 · Markets: every SILT/alpha pair, live.
-import {h, clear, tip, table, tabs, stat, subnetTag, subnetName, price, percent, compact, changeClass, sparkFor, sparkCell} from "../ui.mjs";
+import {change, h, clear, tip, table, tabs, stat, subnetTag, subnetName, price, percent, compact, changeClass, sparkFor, sparkCell} from "../ui.mjs";
 import {priceValue} from "../lib/units.mjs";
 
 const FAV = "siltapp.portal.favourites";
@@ -45,8 +45,8 @@ export async function render(ctx, view) {
     const worst = moved.length ? moved.reduce((a, b) => b.change24h < a.change24h ? b : a) : null;
     const busiest = indexed && traded.length ? traded.reduce((a, b) => (b.volume24h ?? 0n) > (a.volume24h ?? 0n) ? b : a) : null;
     const mover = (label, m, value, cls) => h("a.mover", {href: "#trade/" + m.netuid}, h("span.small.sub", label), h("b", subnetName(m)), h("span.mono", {class: cls}, value));
-    clear(movers, best && best.change24h > 0 ? mover("Biggest gain, 24 h", best, percent(best.change24h), "bid") : null,
-      worst && worst.change24h < 0 ? mover("Biggest drop, 24 h", worst, percent(worst.change24h), "ask") : null,
+    clear(movers, best && best.change24h > 0 ? mover("Biggest gain, 24 h", best, change(best.change24h), "") : null,
+      worst && worst.change24h < 0 ? mover("Biggest drop, 24 h", worst, change(worst.change24h), "") : null,
       busiest && busiest.volume24h > 0n ? mover("Most traded, 24 h", busiest, compact(busiest.volume24h) + " SILT", "") : null);
     clear(tabBox, tabs([["all", "All"], ["fav", "★ Favourites"]], filter, v => { filter = v; draw(); }, "Filter markets"));
     const q = query.replace(/^sn\s*/, "");
@@ -66,7 +66,7 @@ export async function render(ctx, view) {
         {key: "fav", phone: "hide", label: h("span.sr-only", "Favourite"), cell: m => h("button.fav", {type: "button", "aria-pressed": String(fav.has(m.netuid)), "aria-label": "Favourite " + (m.ticker ?? "SN" + m.netuid), on: {click: () => toggleFav(m.netuid)}}, fav.has(m.netuid) ? "★" : "☆")},
         {key: "subnet", phone: "title", label: "Subnet", sort: m => m.netuid, cell: m => h("a.plain", {href: "#subnets/" + m.netuid, title: "About this subnet"}, subnetTag(m))},
         {key: "last", label: "Last price (SILT)", num: true, sort: m => m.last ? priceValue(m.last) : null, cell: m => price(m.last)},
-        {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => h("span", {class: changeClass(m.change24h)}, percent(m.change24h))},
+        {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => change(m.change24h)},
         {key: "spark", label: "7 d", cell: m => sparkCell(sparkFor(ctx, m.netuid, sparkReady))},
         {key: "volume", label: "24 h volume", num: true, sort: m => m.volume24h === null ? null : Number(m.volume24h), cell: m => m.volume24h === null ? "—" : compact(m.volume24h)},
         {key: "spread", phone: "hide", label: "Spread", num: true, sort: m => m.spread, cell: m => m.spread !== null ? percent(m.spread).replace("+", "") : h("span.sub", !m.bid && !m.ask ? "empty book" : !m.bid ? "no bids" : "no asks")},

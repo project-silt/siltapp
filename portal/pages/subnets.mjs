@@ -1,5 +1,5 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
-import {h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
+import {change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
 import {groupLevels} from "../lib/book.mjs";
 import {accountId} from "../../vendor/address.mjs";
@@ -31,7 +31,7 @@ async function list(ctx, view) {
           !s.registeredAt && !s.ticker ? h("div.small.sub", {title: "Created with the chain rather than registered. It has no ticker and no market yet."}, "made with the chain · no market yet") : null]},
         {key: "owner", phone: "hide", label: "Owner", cell: s => s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—"},
         {key: "price", label: "Price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
-        {key: "change", label: "24 h", num: true, sort: s => ctx.marketOf(s.netuid)?.change24h ?? null, cell: s => { const c = ctx.marketOf(s.netuid)?.change24h; return h("span", {class: changeClass(c)}, c === null || c === undefined ? "—" : percent(c)); }},
+        {key: "change", label: "24 h", num: true, sort: s => ctx.marketOf(s.netuid)?.change24h ?? null, cell: s => change(ctx.marketOf(s.netuid)?.change24h)},
         {key: "spark", label: "7 d", cell: s => sparkCell(sparkFor(ctx, s.netuid, sparkReady))},
         {key: "volume", label: "24 h volume (SILT)", num: true, sort: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v); }, cell: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v); }},
         {key: "cap", label: "Market cap (SILT)", num: true, sort: s => s.last ? Number(siltFor(s.supply, s.last)) : null, cell: s => s.last ? compact(siltFor(s.supply, s.last)) : "—"},
@@ -82,7 +82,7 @@ async function detail(ctx, view, netuid) {
     const m = ctx.marketOf(netuid);
     clear(statsBox,
       stat("Last price", m?.last ? price(m.last) + " SILT" : "never traded"),
-      stat("24 h", m?.change24h === null || m?.change24h === undefined ? "—" : percent(m.change24h), changeClass(m?.change24h)),
+      stat("24 h", change(m?.change24h)),
       stat("24 h volume", m?.volume24h === null || m?.volume24h === undefined ? "—" : compact(m.volume24h) + " SILT"),
       stat("Market cap", m?.last ? compact(siltFor(s.supply, m.last)) + " SILT" : "—"));
   }

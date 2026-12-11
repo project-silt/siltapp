@@ -1,5 +1,5 @@
 // E5 · Trade, advanced mode: candles, order book, order form, recent trades, depth, my orders.
-import {ago, tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {change, ago, tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
@@ -33,7 +33,7 @@ export async function render(ctx, view, netuid) {
   function drawHead() {
     const mk = m();
     clear(head, pairSelect(ctx, netuid, go),
-      h("div.big-price", h("span.mono", price(mk.last)), h("span.small.sub", " SILT")), hstat("24 h", percent(mk.change24h), changeClass(mk.change24h)),
+      h("div.big-price", h("span.mono", price(mk.last)), h("span.small.sub", " SILT")), hstat("24 h", change(mk.change24h)),
       hstat("24 h high / low", mk.high24h ? mk.high24h.toPrecision(5) + " / " + mk.low24h.toPrecision(5) : "—"),
       hstat("24 h volume", mk.volume24h == null ? "—" : compact(mk.volume24h) + " SILT"),
       hstat("Spread", book && spread(book) !== null ? percent(spread(book)).replace("+", "") : "—"),
@@ -77,7 +77,7 @@ export async function render(ctx, view, netuid) {
     candleSeries.setData(cs.map(c => ({time: c.time, open: c.open, high: c.high, low: c.low, close: c.close})));
     lineSeries.setData(cs.map(c => ({time: c.time, value: c.close})));
     candleSeries.applyOptions({visible: chartMode === "candles"}); lineSeries.applyOptions({visible: chartMode === "line"});
-    volumeSeries.setData(cs.map(c => ({time: c.time, value: c.volume, color: c.close >= c.open ? color("--mint") : color("--rose")})));
+    volumeSeries.setData(cs.map(c => ({time: c.time, value: c.volume, color: c.close >= c.open ? color("--up-fill") : color("--rose")})));
     // fitContent on a young market stretches a handful of candles across the panel: below ~40
     // candles keep a normal bar width, pinned to the right edge.
     if (fit) { if (cs.length >= 40) chart.timeScale().fitContent(); else { chart.timeScale().applyOptions({barSpacing: 12}); chart.timeScale().scrollToRealTime(); } }

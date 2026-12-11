@@ -37,6 +37,12 @@ export function subnetTag(m, {name = true} = {}) {
   return h("span.subnet", h("span.glyph", {"aria-hidden": "true"}, m.glyph || "·"), h("b", subnetName(m)),
     h("span.sub.small", m.ticker ? "SN" + m.netuid + (name && m.name ? " · " + m.name : "") : (name && m.name ? m.name : "no ticker")));
 }
+/** A price change: an arrow and the up/down colour, never colour alone ("▲ 1.20%", "▼ 0.40%"). */
+export function change(x) {
+  if (x === null || x === undefined || Number.isNaN(x)) return h("span.sub", "—");
+  const pct = formatPercent(Math.abs(x)).replace(/^[+−-]/, "");
+  return h("span.chg", {class: changeClass(x)}, x > 0 ? "▲ " : x < 0 ? "▼ " : "", pct);
+}
 export const changeClass = x => x === null || x === undefined ? "sub" : x > 0 ? "bid" : x < 0 ? "ask" : "sub";
 
 export function stat(label, value, cls, note) { return h("div.panel.stat", h("dt", label), h("dd", {class: cls}, value), note ? h("p.stat-note", note) : null); }

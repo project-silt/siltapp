@@ -1,4 +1,6 @@
-/* siltapp v2 portal. Same tokens as siltapp's style.css (mint accent, bid green, ask rose). */
+/* siltapp v2 portal. Silt's colours, used with discipline (design/BENCHMARK-SPEC.md §3): mint for
+   actions only; up is teal and down is amber (readable with red-green colour blindness), always with
+   an arrow; flat panels; every number in one monospace face. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f4f5f5, #101614);
@@ -11,23 +13,24 @@
   --sub: light-dark(#52645d, #aebfb5);
   --accent: light-dark(#006b59, #84ddbd);
   --mint: light-dark(#e2f4ee, #223b31);
-  --rose: light-dark(#fbe7e8, #392830);
-  --bid: light-dark(#08765e, #78d9b2);
-  --ask: light-dark(#b23b51, #ff9eac);
+  --rose: light-dark(#fcebdc, #3a2b1f);
+  --up-fill: light-dark(#dff1f3, #19343a);
+  --bid: light-dark(#0b7480, #5fd0dc);
+  --ask: light-dark(#a8500e, #ff9e5e);
   --on-accent: light-dark(#fff, #10271f);
-  --on-ask: light-dark(#fff, #341b21);
+  --on-ask: light-dark(#fff, #34210f);
   --warning-fill: light-dark(#fff0cd, #382d1e);
   --warning-text: light-dark(#754b16, #f1cd91);
-  --shadow: 0 1px 2px light-dark(#19382b0b, #00000030);
+  --shadow: none;
   --sans: Inter, "Helvetica Neue", Arial, sans-serif;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   font: 100%/1.4 var(--sans);
   font-synthesis: none;
   color: var(--text);
   background: var(--bg);
 }
 *, *::before, *::after { box-sizing: border-box }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(var(--canvas-top), var(--bg) 30rem) no-repeat, var(--bg) }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg) }
 a { color: inherit; text-decoration: none }
 a:hover { text-decoration: underline; text-underline-offset: .2rem }
 a.inline, .foot a { color: var(--accent); text-decoration: underline; text-underline-offset: .2rem }
@@ -57,7 +60,7 @@ input[type=text], input[type=search], input:not([type]), select { background: va
 .chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; padding: .1rem .45rem; border-radius: 1rem; border: 1px solid var(--line); color: var(--sub); white-space: nowrap; font-weight: 500 }
 .chip.ok { color: var(--bid); border-color: currentColor } .chip.bad { color: var(--ask); border-color: currentColor }
 .chip.warn { color: var(--warning-text); background: var(--warning-fill); border-color: transparent }
-.notice { font-size: .84rem; color: var(--sub); border-left: 3px solid var(--accent); padding: .35rem .7rem; background: var(--mint); border-radius: 0 .4rem .4rem 0; margin-top: .8rem }
+.notice { font-size: .84rem; color: var(--sub); border-left: 3px solid var(--line); padding: .35rem .7rem; background: transparent; border-radius: 0 .4rem .4rem 0; margin-top: .8rem }
 .error { color: var(--warning-text); background: var(--warning-fill); border-radius: .5rem; padding: .7rem .9rem; font-size: .88rem }
 .empty, .loading { color: var(--sub); text-align: center !important; padding: 1.4rem !important; font-family: var(--sans) !important }
 
@@ -77,12 +80,12 @@ nav.main a[aria-current] { color: var(--text); background: var(--mint) }
 .menu { position: absolute; right: 0; top: calc(100% + .4rem); background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .4rem; min-width: 16rem; display: grid; gap: .15rem; box-shadow: 0 18px 40px -18px #0006 }
 .menu button, .menu a { background: none; border: 0; text-align: left; display: block; padding: .5rem .6rem; border-radius: .4rem; font-size: .86rem }
 .menu button:hover, .menu a:hover { background: var(--second); text-decoration: none }
-.menu [aria-checked=true] { background: var(--mint) }
+.menu [aria-checked=true] { background: var(--second) }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: .2rem 0 }
 #banners { width: min(90rem, calc(100% - 2rem)); margin: .6rem auto 0 }
 .banner { margin-bottom: .5rem; font-size: .86rem; padding: .6rem .9rem; border-radius: .5rem }
 .banner.warn { color: var(--warning-text); background: var(--warning-fill) }
-.banner:not(.warn) { background: var(--mint); color: var(--text) }
+.banner:not(.warn) { background: var(--surface); border: 1px solid var(--line); color: var(--text) }
 .banner button { margin-left: .4rem; vertical-align: baseline }
 dialog ol.steps { padding-left: 1.2rem; display: block } dialog ol.steps li { margin: .35rem 0 }
 
@@ -111,7 +114,7 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 .glyph { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .2rem; border-radius: .4rem; background: var(--mint); color: var(--accent); font-weight: 700 }
 .fav { background: none; border: 0; padding: 0 .2rem; color: var(--sub); font-size: 1rem } .fav[aria-pressed=true] { color: #c99a1a }
 .scroll { overflow-x: auto }
-@keyframes flash-up { from { background: var(--mint) } } @keyframes flash-down { from { background: var(--rose) } }
+@keyframes flash-up { from { background: var(--up-fill) } } @keyframes flash-down { from { background: var(--rose) } }
 .flash-up { animation: flash-up 1.2s ease-out } .flash-down { animation: flash-down 1.2s ease-out }
 
 /* Swap */
@@ -141,14 +144,14 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 .book td, .trades td { padding: .17rem .45rem; border: 0; font-family: var(--mono) }
 .book tr.level { cursor: pointer; background: linear-gradient(270deg, var(--fill) var(--w, 0%), transparent var(--w, 0%)) }
 .book tr.level:hover { outline: 1px solid var(--line) }
-.book tr.ask-row { --fill: var(--rose) } .book tr.bid-row { --fill: var(--mint) }
+.book tr.ask-row { --fill: var(--rose) } .book tr.bid-row { --fill: var(--up-fill) }
 .book tr.mine td:first-child::after { content: " •"; color: var(--accent) }
 .book .spread-row td { text-align: center; padding: .45rem; font-weight: 600; border-block: 1px solid var(--quiet-line) }
 .book .side { max-height: 15rem; overflow: hidden }
 .order-form { display: grid; gap: .55rem }
 .order-form .pct { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem } .order-form .pct button { padding: .3rem 0; font-size: .8rem }
 .order-form dl { display: grid; gap: .3rem; font-size: .86rem } .order-form dl > div { display: flex; justify-content: space-between } .order-form dd { font-family: var(--mono) }
-.depth svg { width: 100%; height: 100% } .depth .b { fill: var(--mint); stroke: var(--bid) } .depth .a { fill: var(--rose); stroke: var(--ask) }
+.depth svg { width: 100%; height: 100% } .depth .b { fill: var(--up-fill); stroke: var(--bid) } .depth .a { fill: var(--rose); stroke: var(--ask) }
 
 /* Stake */
 .stake-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start }
@@ -180,7 +183,7 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
   .adv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chart" "book" "form" "balances" "trades" "orders" }
   nav.main { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: .2rem .2rem calc(.3rem + env(safe-area-inset-bottom)) }
   nav.main a { font-size: .72rem; padding: .55rem .3rem }
-  nav.main a[data-page=explorer], nav.main a[data-page=activity], nav.main a[data-page=validators] { display: none }
+  nav.main a[data-page=explorer], nav.main a[data-page=validators] { display: none } nav.main a.ph-only { display: inline-flex }
   body { padding-bottom: 4rem }
   .bar { backdrop-filter: none; background: var(--surface) } /* a filter would trap the fixed tab bar */
   .amount-box select { max-width: 9.5rem; padding: .4rem .3rem; font-size: .86rem }
@@ -210,7 +213,7 @@ pre.args { margin: .4rem 0 0; padding: .7rem .8rem; background: var(--second); b
 button.copy { margin-left: .3rem; vertical-align: middle }
 .hsearch-icon { display: none; background: none; border: 1px solid transparent; color: var(--sub); padding: .4rem; border-radius: .4rem }
 .hsearch-icon:hover, .hsearch-icon[aria-expanded=true] { color: var(--text); background: var(--second) }
-@media (max-width: 1380px) {
+@media (max-width: 1023px) {
   .bar-inner { position: relative }
   .hsearch { flex: 0 0 auto; min-width: 0 }
   .hsearch-icon { display: inline-flex }
@@ -302,3 +305,29 @@ button.quote-line:hover { color: var(--text) }
 .swap-card .quote { margin: .4rem 0 .6rem }
 .swap-card button.wide { margin-top: .6rem; padding: .85rem; font-size: 1rem }
 .swap-learn { text-align: center; font-size: .86rem; color: var(--sub) } .swap-learn summary { cursor: pointer } .swap-learn p { text-align: left; margin-top: .5rem }
+
+/* ---- Spec step 3: global styling ---- */
+.panel { box-shadow: none }
+/* Links inside tables and data lists are plain text, underlined on hover. */
+td a, td a.inline, .kv a.inline, dl.quote a.inline, .book a { color: inherit; text-decoration: none }
+td a:hover, .kv a.inline:hover, dl.quote a.inline:hover { text-decoration: underline }
+/* Chips and badges are neutral; up/down text keeps its colour, never a mint fill. */
+.chip.ok { color: var(--text); border-color: var(--line) } .chip.ok::before { content: "●"; color: var(--bid); font-size: .6rem }
+.tabs button.on, .tabs button[aria-selected=true], .tabs a.button.on { background: var(--surface); color: var(--text) }
+.glyph { background: var(--second) !important; color: var(--text) !important }
+p.result.ok { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--bid) }
+p.result.err { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ask) }
+.tolerance button[aria-pressed=true] { background: var(--surface); border-color: var(--text) }
+/* Every number: one monospace face, tabular digits. */
+.mono, td.num, dd.num, .stat dd, .chg, .big-price, .book td, .trades td, dl.bal dd, .kv dd.mono, .net-text, input[inputmode=decimal] { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0 }
+.chg { white-space: nowrap }
+/* Panel titles and column heads: small, medium weight, muted. */
+th { font-weight: 500 } .panel h3 { color: var(--sub); font-weight: 500; font-size: .86rem }
+/* Header: the solid TESTNET badge; the wallet button is the one strong accent. */
+.chip.netbadge { background: #d9822b; color: #1b1205; border: 0; font-weight: 700; letter-spacing: .08em; font-size: .7rem; padding: .2rem .55rem; border-radius: .3rem }
+nav.main a.ph-only { display: none }
+.hsearch { flex: 1 1 14rem; max-width: 20rem }
+.hsearch kbd { position: absolute; right: .45rem; top: 50%; transform: translateY(-50%); font: .72rem var(--mono); color: var(--sub); border: 1px solid var(--line); border-radius: .25rem; padding: 0 .3rem; pointer-events: none }
+.wallet button.account[aria-current] { border-color: var(--text) }
+.hsearch input:focus + kbd, .hsearch input:not(:placeholder-shown) + kbd { display: none }
+.hsearch input { padding-right: 1.8rem }
