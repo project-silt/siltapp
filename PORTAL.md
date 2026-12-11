@@ -112,7 +112,10 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
   resting and cancelled, stake then nominate, a rejected request, a swap, candles, 24 h volume,
   Activity with fees; 17/17. Tickers come from the subnet identity (`ticker=…`) until the chain
   has a ticker call. `ops/build-portal.sh` builds the portal alone for testnet.siltapp.io
-  (hosting: `ops/PORTAL-TESTNET.md`, W6).
+  (hosting: `ops/PORTAL-TESTNET.md`, W6). Passes 17/17 again on the deployed
+  https://testnet.siltapp.io/portal/ (8b31258) after three fixes found there: the indexer reads
+  runtime-upgrade blocks, its queries stay fast on 60k+ bot trades, and the portal no longer
+  waits forever on a stuck indexer or misses a just-final transaction in Activity.
 - Waiting on: the RPC node and endpoints for mainnet (E10, with H).
 - Not in the production build yet: `ops/build-static.sh` doesn't copy `portal/`. Adding it is
   part of the launch-day cutover (decision 1 below).
