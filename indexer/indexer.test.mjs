@@ -125,3 +125,43 @@ test("live: decode recent finalized blocks", {skip: !process.env.SILT_DEV_HTTP},
     rowsForBlock(b);
   }
 });
+
+// A runtime upgrade's block: System.set_code with ~2.5 MB of code (rc7's was 2,489,857 bytes).
+// A tiny hand-made registry stands in for the chain's metadata.
+test("a 2.5 MB set_code block decodes, and an undecodable extrinsic is skipped, not fatal", async () => {
+  const {readBlock} = await import("./follow.mjs");
+  const {decodeExtrinsic} = await import("../portal/lib/meta.mjs");
+  const {hex} = await import("../portal/lib/scale.mjs");
+  const reg = {
+    types: {
+      0: {path: [], def: {kind: "primitive", prim: "u8"}},
+      1: {path: [], def: {kind: "sequence", type: 0}},
+      2: {path: ["frame_system", "pallet", "Call"], def: {kind: "variant", variants: [{name: "set_code", index: 2, fields: [{name: "code", type: 1}]}]}},
+      3: {path: ["RuntimeCall"], def: {kind: "variant", variants: [{name: "System", index: 0, fields: [{type: 2}]}]}},
+    },
+    call: 3, extrinsic: {},
+  };
+  const compact = n => n < 1 << 30 ? Uint8Array.of(...[0, 8, 16, 24].map(s => ((n << 2 | 2) >>> s) & 255)) : null;
+  const wrap = body => { const out = new Uint8Array(4 + body.length); out.set(compact(body.length)); out.set(body, 4); return out; };
+  const CODE = 2_489_857;
+  const body = new Uint8Array(1 + 2 + 4 + CODE); body.set([4, 0, 2]); body.set(compact(CODE), 3); body.fill(0xab, 7);
+  const setCode = hex(wrap(body));
+  const junk = hex(wrap(Uint8Array.of(4, 0x7f, 0)));
+
+  const d = decodeExtrinsic(reg, setCode);
+  assert.equal(d.call.method, "set_code");
+  assert.equal((d.call.args.code.length - 2) / 2, CODE);
+
+  const rpc = async (method) => ({
+    chain_getBlockHash: "0x" + "11".repeat(32),
+    chain_getBlock: {block: {header: {parentHash: "0x" + "22".repeat(32)}, extrinsics: [junk, setCode]}},
+    state_getStorage: null,
+  })[method];
+  const b = await readBlock(rpc, 2838, async () => reg);
+  assert.equal(b.extrinsics.length, 2);
+  assert.equal(b.extrinsics[0].call, null);
+  assert.equal(b.extrinsics[1].call.method, "set_code");
+  assert.deepEqual(b.skipped.map(x => x.index), [0]);
+  assert.match(b.skipped[0].error, /Unknown pallet/);
+  rowsForBlock(b);
+});

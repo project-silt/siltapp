@@ -10,6 +10,10 @@ export function unhex(h) {
   return out;
 }
 
+// The largest a block can be (the runtime's max block length, 10 MiB). One value inside a block,
+// such as a runtime upgrade's code (about 2.5 MB), can be nearly that big.
+export const MAX_BLOCK_BYTES = 10 * 1024 * 1024;
+
 export class Scale {
   constructor(input) { this.b = typeof input === "string" ? unhex(input) : input; this.i = 0; }
   take(n) {
@@ -34,7 +38,7 @@ export class Scale {
   len(limit = 1 << 20) { const n = Number(this.compact()); if (n > limit) throw new Error("SCALE length too large."); return n; }
   vec(read, limit) { const n = this.len(limit); const out = []; for (let k = 0; k < n; k++) out.push(read(this)); return out; }
   option(read) { return this.bool() ? read(this) : null; }
-  bytes() { return this.take(this.len()); }
+  bytes() { return this.take(this.len(MAX_BLOCK_BYTES)); }
   text() { return new TextDecoder().decode(this.bytes()); }
   account() { return receivingAddress(hex(this.take(32))); }
   done() { if (this.i !== this.b.length) throw new Error("Trailing SCALE data."); }

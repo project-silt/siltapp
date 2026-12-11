@@ -27,12 +27,18 @@ export async function readBlock(rpc, height, registryAt) {
   const reg = await registryAt(height === 0 ? hash : block.header.parentHash);
   const events = decodeEvents(reg, eventsWire);
   let time = null;
-  const extrinsics = block.extrinsics.map(x => {
-    const d = decodeExtrinsic(reg, x);
+  const skipped = [];
+  // One extrinsic the indexer can't decode is skipped (and reported), not a reason to stop the
+  // chain. It keeps its place, so events still line up with their extrinsic index.
+  const extrinsics = block.extrinsics.map((x, i) => {
+    const xhash = hex(blake2b256(unhex(x)));
+    let d;
+    try { d = decodeExtrinsic(reg, x); }
+    catch (e) { skipped.push({index: i, hash: xhash, error: e.message}); return {hash: xhash, signer: null, call: null}; }
     if (d.call.pallet === "Timestamp" && d.call.method === "set") time = Number(d.call.args.now);
-    return {hash: hex(blake2b256(unhex(x))), signer: d.signer, call: d.call};
+    return {hash: xhash, signer: d.signer, call: d.call};
   });
-  return {height, hash, time: time ?? 0, extrinsics, events, reg};
+  return {height, hash, time: time ?? 0, extrinsics, events, reg, skipped};
 }
 
 // Runs until signal aborts. log(msg) for progress; onBlock(height) after each write.
@@ -62,6 +68,7 @@ export async function follow({rpc, store, from = 1, genesis = null, signal, log 
     try {
       const blocks = await Promise.all(heights.map(h => readBlock(rpc, h, registryAt)));
       for (const b of blocks) {
+        for (const x of b.skipped) log(`block ${b.height}: skipped extrinsic ${x.index} (${x.hash}), can't decode it: ${x.error}`);
         const rows = rowsForBlock(b, e => describeError(b.reg, e));
         store.writeBlock({height: b.height, hash: b.hash, time: b.time, ...rows});
         next = b.height + 1; onBlock(b.height);

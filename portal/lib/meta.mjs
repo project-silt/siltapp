@@ -4,7 +4,7 @@
 //   signs or submits these bytes; Silt Wallet builds its own transaction.
 // - decodeEvents: a block's System.Events, for the indexer (trades, rewards, fees).
 // Nothing is hand-coded per call or event: indices and field types come from the registry.
-import {Scale, unhex, hex} from "./scale.mjs";
+import {Scale, unhex, hex, MAX_BLOCK_BYTES} from "./scale.mjs";
 import {accountId, receivingAddress} from "../../vendor/address.mjs";
 
 const PRIMS = ["bool", "char", "str", "u8", "u16", "u32", "u64", "u128", "u256", "i8", "i16", "i32", "i64", "i128", "i256"];
@@ -218,7 +218,7 @@ export function decodeEvents({types, event, record}, wire) {
 // SS58 address; extensions are decoded and dropped.
 export function decodeExtrinsic({types, call, extrinsic}, wire) {
   const s = new Scale(wire);
-  s.len(1 << 22);
+  s.len(MAX_BLOCK_BYTES);
   const v = s.u8(), signed = (v & 0x80) !== 0;
   let signer = null;
   if (signed) {
