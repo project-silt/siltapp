@@ -23,7 +23,7 @@ async function list(ctx, view) {
     h("section.panel", body));
   function draw() {
     const q = query.replace(/^sn\s*/, "");
-    clear(body, table({sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); }, empty: rows.length ? "No subnet matches." : "Loading subnets…",
+    clear(body, table({id: "sn", sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); }, empty: rows.length ? "No subnet matches." : "Loading subnets…",
       rowAttrs: s => ({class: "clickable", on: {click: e => { if (!e.target.closest("a,button")) ctx.go("#subnets/" + s.netuid); }}}),
       rows: rows.filter(s => !query || String(s.netuid) === q || [s.ticker, s.name].some(x => x && x.toLowerCase().includes(query))),
       columns: [

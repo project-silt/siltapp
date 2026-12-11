@@ -34,7 +34,7 @@ export async function render(ctx, view, [hash]) {
         field("Fee", x.fee === null ? "—" : amount(x.fee) + " SILT"),
         field("Call", h("span.mono.small", `${x.pallet}.${x.method}`)))),
       h("section.panel", {style: {marginTop: "1rem"}}, h("h2", "Arguments"), h("pre.args", valueText(x.args, 6000, true))),
-      h("section.panel", {style: {marginTop: "1rem"}}, h("h2", `Events (${evs.length})`), h("div.scroll", table({rows: evs, columns: [
+      h("section.panel", {style: {marginTop: "1rem"}}, h("h2", `Events (${evs.length})`), h("div.scroll", table({id: "te", rows: evs, columns: [
         {key: "name", label: "Event", cell: e => h("b", e.pallet + "." + e.name)},
         {key: "data", label: "Details", cell: e => h("span.mono.small.sub.break", valueText(e.data, 400))},
       ]}))));

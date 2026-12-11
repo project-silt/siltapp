@@ -222,7 +222,7 @@ export async function render(ctx, view, netuid) {
       if (history === null) history = (await ctx.source.activity(ctx.wallet.state.address)) ?? false;
       const rows = history ? history.filter(r => /buy|sell|swap|order/i.test(r.kind)) : [];
       clear(ordersPanel, head, history === false ? h("p.empty", "Order history appears when the indexer is running.") :
-        table({rows, empty: "No orders yet.", columns: [
+        table({id: "oh", rows, empty: "No orders yet.", columns: [
           {key: "kind", label: "Order", cell: r => h("b", r.kind)}, {key: "s", label: "Details", cell: r => r.summary},
           {key: "b", label: "Block", num: true, cell: r => r.block?.toLocaleString("en-US") ?? "—"},
           {key: "st", label: "Status", cell: r => h("span.chip", {class: r.status === "final" ? "ok" : r.status === "failed" ? "warn" : ""}, r.status)}]}));

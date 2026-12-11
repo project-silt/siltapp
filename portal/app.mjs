@@ -162,7 +162,7 @@ ctx.openConnect = openConnect;
 let cleanup = null, routeSeq = 0;
 async function route() {
   const seq = ++routeSeq;
-  const [name = "markets", ...params] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const [name = "markets", ...params] = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean);
   const page = ROUTES[name] ?? "markets";
   const navPage = NAV_OF[name] ?? page;
   for (const a of document.querySelectorAll("nav.main a, #moresheet a")) a.toggleAttribute("aria-current", a.dataset.page === navPage);

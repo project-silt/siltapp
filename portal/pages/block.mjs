@@ -30,7 +30,7 @@ export async function render(ctx, view, [id]) {
         field("Events", String(b.events.length)))));
     const tabBox = tabs([["tx", `Transactions (${b.extrinsics.length})`], ["ev", `Events (${b.events.length})`]], tab, v => { tab = v; draw(); }, "Show");
     clear(body, h("div.panel-head", tabBox), h("div.scroll", tab === "tx"
-      ? table({rows: b.extrinsics, columns: [
+      ? table({id: "bx", rows: b.extrinsics, columns: [
         {key: "id", label: "ID", cell: x => h("span.mono.small", x.id)},
         {key: "hash", label: "Hash", cell: x => txLink(x.hash)},
         {key: "what", label: "What", cell: x => h("span", {style: {whiteSpace: "normal"}}, h("b", x.kind), " ", h("span.sub", x.summary))},
@@ -38,7 +38,7 @@ export async function render(ctx, view, [id]) {
         {key: "fee", label: "Fee (SILT)", num: true, cell: x => x.fee === null ? "—" : amount(x.fee)},
         {key: "ok", label: "Result", cell: x => h("span.chip", {class: x.ok ? "ok" : "bad", title: x.error ?? ""}, x.ok ? "ok" : "failed: " + x.error)},
       ]})
-      : table({rows: b.events, columns: [
+      : table({id: "be", rows: b.events, columns: [
         {key: "i", label: "#", cell: e => String(e.i)},
         {key: "x", label: "Transaction", cell: e => e.extrinsic === null ? h("span.sub.small", "block") : h("a.inline.mono.small", {href: "#tx/" + b.extrinsics[e.extrinsic]?.hash}, `${b.height}-${e.extrinsic}`)},
         {key: "name", label: "Event", cell: e => h("b", e.pallet + "." + e.name)},

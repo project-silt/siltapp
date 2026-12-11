@@ -26,7 +26,7 @@ export async function render(ctx, view) {
     const local = ctx.pending.filter(p => !p.txHash || !known.has(p.txHash)).map(p => ({kind: "Sent from this page", summary: p.what + (p.error ? " · " + explain(p.error) : ""), fee: p.fee ?? null, block: p.block, status: p.status, hash: p.txHash, local: true}));
     const all = [...local, ...(rows ?? [])].map(r => ({...r, status: r.status === "in-block" && r.block && r.block <= head.finalized ? "final" : r.status}));
     clear(body, rows === null && !local.length ? h("p.empty", ctx.source.indexer ? "Loading…" : "Account history appears when the indexer is running. Transactions you send from this page show here right away.") :
-      table({rows: all.filter(r => r.local || KINDS[filter](r.kind)), empty: "Nothing here yet.", columns: [
+      table({id: "ac", rows: all.filter(r => r.local || KINDS[filter](r.kind)), empty: "Nothing here yet.", columns: [
         {key: "kind", phone: "title", label: "What", cell: r => h("b", r.kind)},
         {key: "summary", label: "Details", cell: r => h("span", {style: {whiteSpace: "normal"}}, r.summary)},
         {key: "fee", label: "Fee (SILT)", num: true, cell: r => r.fee === null || r.fee === undefined ? "—" : amount(r.fee)},

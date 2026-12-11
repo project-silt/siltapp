@@ -179,3 +179,10 @@ phone items.
   "QUIL / SILT" over "SN12 · QUIL test subnet" (links to the subnet); price over its spread
   (depth on hover). 7-day line per row. A row opens the market page (Advanced). "New" = registered
   in the last 7 days.
+- Step 5, table conventions: done, in the shared ui.table so every list gets them. A table with
+  an id keeps its sort and page in the URL (e.g. #validators?va.s=commission&va.d=-1, survives
+  reload, shareable); lists over 25 rows page with "Showing 26–50 of 223", Rows 25/50/100 and
+  Prev/Next; skeleton rows while loading. Addresses and hashes are shortened with the full value
+  on hover and a copy button beside them. Times read "12 s ago" with the exact UTC time on hover.
+  Ids on: Markets, Subnets, Validators, Stake, validator nominators/eras/rewards, Activity,
+  Account history (no longer capped at 25), block transactions/events, tx events, order history.

@@ -58,7 +58,26 @@ export function tabs(options, current, onPick, label = "Choose") {
 // Phones show each row as a card: every cell is labelled with its column (data-label); a column
 // with phone: "title" heads the card, phone: "hide" drops it.
 const labelText = l => typeof l === "string" ? l : l?.classList?.contains("sr-only") ? "" : l?.textContent ?? "";
-export function table({columns, rows, sortKey, sortDir = -1, onSort, empty = "Nothing here yet.", rowAttrs = () => ({})}) {
+// ---- Tables (taostats conventions) -----------------------------------------------------------
+// A table with an `id` keeps its sort and page in the URL ("#validators?va.s=rate&va.d=-1&va.p=2"),
+// so any view can be shared; it pages long lists (25 / 50 / 100 rows) and redraws itself in place.
+// Without rows yet and an empty text starting "Loading", it shows skeleton rows.
+export function hashQuery() { const i = location.hash.indexOf("?"); return new URLSearchParams(i < 0 ? "" : location.hash.slice(i + 1)); }
+export function setHashQuery(update) {
+  const q = hashQuery(); for (const [k, v] of Object.entries(update)) v === null || v === undefined ? q.delete(k) : q.set(k, String(v));
+  const base = location.hash.split("?")[0] || "#", qs = q.toString();
+  history.replaceState(history.state, "", base + (qs ? "?" + qs : ""));
+}
+const SIZES = [25, 50, 100];
+export function table(opts) {
+  const {columns, rows, onSort, empty = "Nothing here yet.", rowAttrs = () => ({}), id = null, pageSize = 25} = opts;
+  let {sortKey, sortDir = -1} = opts, page = 1, size = pageSize;
+  if (id) {
+    const q = hashQuery();
+    if (q.get(id + ".s") && columns.some(c => c.key === q.get(id + ".s") && c.sort)) { sortKey = q.get(id + ".s"); sortDir = Number(q.get(id + ".d")) < 0 ? -1 : 1; }
+    size = SIZES.includes(Number(q.get(id + ".n"))) ? Number(q.get(id + ".n")) : pageSize;
+    page = Math.max(1, Number(q.get(id + ".p")) || 1);
+  }
   const sorted = [...rows];
   const col = columns.find(c => c.key === sortKey);
   if (col?.sort) sorted.sort((a, b) => {
@@ -66,10 +85,30 @@ export function table({columns, rows, sortKey, sortDir = -1, onSort, empty = "No
     if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
     return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
   });
-  return h("table.cards", h("thead", h("tr", columns.map(c => h("th", {class: c.num ? "num" : "", scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
-      c.sort && onSort ? h("button.th", {type: "button", on: {click: () => onSort(c.key, c.key === sortKey ? -sortDir : -1)}}, c.label, c.key === sortKey ? (sortDir > 0 ? " ▴" : " ▾") : "") : c.label)))),
-    h("tbody", sorted.length ? sorted.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: [c.num ? "num" : "", c.phone ? "ph-" + c.phone : ""].join(" ").trim(), "data-label": labelText(c.label)}, c.cell(r)))))
+  const paged = id && sorted.length > SIZES[0];
+  const pages = paged ? Math.ceil(sorted.length / size) : 1;
+  if (page > pages) page = pages;
+  const shown = paged ? sorted.slice((page - 1) * size, page * size) : sorted;
+  let wrap = null;
+  const redraw = () => { const next = table(opts); (wrap ?? el).replaceWith(next); };
+  const sortBy = (k, d) => { if (id) { setHashQuery({[id + ".s"]: k, [id + ".d"]: d, [id + ".p"]: null}); } onSort ? onSort(k, d) : null; if (id) redraw(); };
+  const loading = !rows.length && /^Loading/.test(empty);
+  const el = h("table.cards", h("thead", h("tr", columns.map(c => h("th", {class: c.num ? "num" : "", scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
+      c.sort && (onSort || id) ? h("button.th", {type: "button", on: {click: () => sortBy(c.key, c.key === sortKey ? -sortDir : -1)}}, c.label, c.key === sortKey ? (sortDir > 0 ? " ▴" : " ▾") : "") : c.label)))),
+    h("tbody", shown.length ? shown.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: [c.num ? "num" : "", c.phone ? "ph-" + c.phone : ""].join(" ").trim(), "data-label": labelText(c.label)}, c.cell(r)))))
+      : loading ? Array.from({length: 5}, () => h("tr.skel", columns.map(c => h("td", {class: c.num ? "num" : ""}, h("span.skeleton", "\u00a0")))))
       : h("tr", h("td.empty", {colSpan: columns.length}, empty))));
+  if (!paged) return el;
+  const go = p => { setHashQuery({[id + ".p"]: p > 1 ? p : null}); redraw(); };
+  wrap = h("div.dtable", el, h("div.pager",
+    h("span.sub.small", `Showing ${((page - 1) * size + 1).toLocaleString("en-US")}–${Math.min(page * size, sorted.length).toLocaleString("en-US")} of ${sorted.length.toLocaleString("en-US")}`),
+    h("span.grow"),
+    h("label.small.sub", "Rows ", h("select", {"aria-label": "Rows per page", on: {change: e => { setHashQuery({[id + ".n"]: e.target.value, [id + ".p"]: null}); redraw(); }}},
+      SIZES.map(n => h("option", {value: String(n), selected: n === size}, String(n))))),
+    h("button.small", {type: "button", disabled: page <= 1, on: {click: () => go(page - 1)}}, "‹ Prev"),
+    h("span.small.mono", `${page} / ${pages}`),
+    h("button.small", {type: "button", disabled: page >= pages, on: {click: () => go(page + 1)}}, "Next ›")));
+  return wrap;
 }
 
 // ---- Toasts and the transaction flow ---------------------------------------------------------
@@ -204,8 +243,19 @@ export function ago(ms, now = Date.now()) {
 }
 export const utc = ms => ms ? new Date(ms).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") : "—";
 export const blockLink = (n, text) => h("a.inline", {href: "#block/" + n}, text ?? "#" + Number(n).toLocaleString("en-US"));
-export const txLink = (hash, text) => h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6));
-export const accountLink = (address, text) => address ? h("a.inline.mono", {href: "#account/" + address, title: address}, text ?? shortAddress(address)) : "—";
+// Ids: shortened, the full value on hover, and a copy button beside them (taostats' convention).
+export const txLink = (hash, text) => h("span.id", h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6)), copyIcon(hash));
+export const accountLink = (address, text) => address ? h("span.id", h("a.inline.mono", {href: "#account/" + address, title: address}, text ?? shortAddress(address)), copyIcon(address)) : "—";
+/** Relative time with the exact UTC time on hover. */
+export const when = ms => h("span.sub", {title: utc(ms)}, ago(ms));
+export function copyIcon(text) {
+  const b = h("button.copy-icon", {type: "button", title: "Copy " + text, "aria-label": "Copy", on: {click: async e => {
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(text); b.textContent = "✓"; } catch { b.textContent = "!"; }
+    setTimeout(() => { b.textContent = "⧉"; }, 1200);
+  }}}, "⧉");
+  return b;
+}
 /** A copy-to-clipboard button for an id (address, hash). */
 export function copyButton(text, label = "Copy") {
   const b = h("button.small.copy", {type: "button", title: "Copy to clipboard", on: {click: async () => {

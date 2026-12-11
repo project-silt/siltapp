@@ -64,7 +64,7 @@ export async function render(ctx, view) {
       if (before !== undefined && v !== null && before !== v) flashes.set(m.netuid, v > before ? "flash-up" : "flash-down");
       lastSeen.set(m.netuid, v);
     }
-    clear(body, table({
+    clear(body, table({id: "mk",
       sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); },
       empty: filter === "fav" ? "No starred pairs yet: tap ☆ on a market." : filter === "new" ? "No subnet registered in the last 7 days." : query ? "No market matches “" + query + "”." : "No subnets yet.",
       rowAttrs: m => ({class: "clickable " + (flashes.get(m.netuid) ?? ""), on: {click: e => { if (!e.target.closest("button, a")) ctx.go("#trade/" + m.netuid + "/advanced"); }}}),

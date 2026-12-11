@@ -341,3 +341,10 @@ nav.main a.ph-only { display: none }
 div.two { display: grid; gap: .1rem; line-height: 1.25 } td.num div.two { justify-items: end }
 @media (max-width: 1100px) { .markets-layout { grid-template-columns: minmax(0, 1fr) } .movers-side { grid-template-columns: 1fr 1fr } }
 @media (max-width: 640px) { .movers-side { grid-template-columns: minmax(0, 1fr) } table.cards td div.two { justify-items: end } }
+/* Tables: pager, skeleton rows, copyable ids */
+.pager { display: flex; align-items: center; gap: .6rem; padding: .6rem .2rem 0; flex-wrap: wrap }
+.pager select { padding: .2rem .4rem }
+tr.skel td { padding: .75rem .5rem }
+span.id { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap }
+button.copy-icon { background: none; border: 0; padding: 0 .15rem; color: var(--sub); font-size: .8rem; line-height: 1; opacity: .55 }
+button.copy-icon:hover, button.copy-icon:focus-visible { opacity: 1; color: var(--text) }

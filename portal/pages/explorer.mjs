@@ -1,6 +1,6 @@
 // Explorer overview: the chain live. Newest blocks and newest transactions, a few network figures,
 // and the search box. Every number, hash and address links to its own page.
-import {h, clear, table, stat, amount, ago, blockLink, txLink, accountLink} from "../ui.mjs";
+import {when, h, clear, table, stat, amount, ago, blockLink, txLink, accountLink} from "../ui.mjs";
 import {resolve} from "../search.mjs";
 
 export const title = () => "Explorer";
@@ -36,7 +36,7 @@ export async function render(ctx, view) {
     if (!blocks) { clear(blocksBox, h("p.empty", "Loading blocks…")); clear(txBox, h("p.empty", "Loading transactions…")); return; }
     clear(blocksBox, table({rows: blocks, empty: "No blocks yet.", columns: [
       {key: "height", phone: "title", label: "Block", cell: b => blockLink(b.height)},
-      {key: "age", label: "Age", cell: b => h("span.sub", ago(b.time))},
+      {key: "age", label: "Age", cell: b => when(b.time)},
       {key: "tx", label: "Transactions", num: true, cell: b => String(b.signed)},
       {key: "ev", label: "Events", num: true, cell: b => String(b.events.length)},
       {key: "status", label: "", cell: b => h("span.chip", {class: b.height <= head.finalized ? "ok" : ""}, b.height <= head.finalized ? "final" : "new")},

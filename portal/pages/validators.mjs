@@ -23,7 +23,7 @@ export async function render(ctx, view) {
     clear(tabBox, tabs([["all", `All (${info.validators.length})`], ["active", `Active (${active.length})`], ["waiting", `Waiting (${info.validators.length - active.length})`]], list, v => { list = v; draw(); }, "Show"));
     const rows = info.validators.filter(v => list === "all" || (list === "active") === v.active).map((v, i) => ({...v, rank: i + 1}));
     const rate = v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission);
-    clear(body, table({rows, sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); }, empty: "No validators here.",
+    clear(body, table({id: "va", rows, sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); }, empty: "No validators here.",
       rowAttrs: v => ({class: "clickable", on: {click: e => { if (!e.target.closest("a,button")) ctx.go("#validator/" + v.stash); }}}),
       columns: [
         {key: "rank", phone: "hide", label: "#", sort: v => v.rank, cell: v => h("span.sub", String(v.rank))},

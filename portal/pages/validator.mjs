@@ -30,19 +30,19 @@ export async function render(ctx, view, [stash]) {
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", `Nominators (${v.nominatorStakes.length})`), h("span.small.sub", compact(nominated) + " SILT")),
         h("p.small.sub", "Accounts nominating this validator now. Stake counts from the next era’s snapshot."),
-        h("div.scroll", table({rows: v.nominatorStakes.slice(0, 100), empty: "No nominators yet.", columns: [
+        h("div.scroll", table({id: "nm", rows: v.nominatorStakes, empty: "No nominators yet.", columns: [
           {key: "who", label: "Account", cell: x => accountLink(x.who)},
           {key: "bonded", label: "Staked (SILT)", num: true, cell: x => amount(x.bonded, {dp: 2})},
         ]}))),
       h("section.panel", h("h2", "Era points"), h("p.small.sub", "Points decide each validator’s part of an era’s rewards: mostly one point set per block it makes."),
-        h("div.scroll", table({rows: v.history, empty: "No eras yet.", columns: [
+        h("div.scroll", table({id: "eh", rows: v.history, empty: "No eras yet.", columns: [
           {key: "era", label: "Era", cell: x => String(x.era) + (x.era === v.era.index ? " (now)" : "")},
           {key: "points", label: "Points", num: true, cell: x => x.points ? x.points.toLocaleString("en-US") : "—"},
           {key: "share", label: "Share of era", num: true, cell: x => x.total ? (x.points / x.total * 100).toFixed(1) + "%" : "—"},
         ]})))),
     h("section.panel", {style: {marginTop: "1rem"}}, h("h2", "Rewards paid to the validator"),
       v.rewards === null ? h("p.empty", "Reward history appears when the indexer is running.")
-        : h("div.scroll", table({rows: v.rewards, empty: "No rewards paid yet: rewards are paid per era (24 h), after the era ends.", columns: [
+        : h("div.scroll", table({id: "vr", rows: v.rewards, empty: "No rewards paid yet: rewards are paid per era (24 h), after the era ends.", columns: [
           {key: "era", label: "Era", cell: r => String(r.era)},
           {key: "reward", label: "Reward (SILT)", num: true, cell: r => h("span.bid", "+" + amount(r.reward))},
           {key: "block", label: "Paid in", num: true, cell: r => r.block ? blockLink(r.block) : "—"},

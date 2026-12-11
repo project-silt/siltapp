@@ -1,6 +1,6 @@
 // E8 · Portfolio: balances (SILT and alpha, free / staked / in orders), value in SILT, open orders,
 // staking. "#portfolio/<address>" shows any address read-only, with no wallet.
-import {h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
+import {when, h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
 import {siltFor, parseAmount, formatAmount} from "../lib/units.mjs";
 import {accountId} from "../../vendor/address.mjs";
 
@@ -119,11 +119,11 @@ export async function render(ctx, view, [address]) {
     history.hidden = false;
     clear(history, h("div.row.between", h("h2", "History"), readOnly() ? null : h("a.inline.small", {href: "#activity"}, "All activity →")),
       historyRows === null ? h("p.empty", ctx.source.indexer ? "Loading history…" : "History appears when the indexer is running.")
-        : h("div.scroll", table({rows: historyRows.slice(0, 25), empty: "No transactions yet.", columns: [
+        : h("div.scroll", table({id: "ph", rows: historyRows, empty: "No transactions yet.", columns: [
           {key: "kind", phone: "title", label: "What", cell: r => h("b", r.kind)},
           {key: "summary", label: "Details", cell: r => h("span", {style: {whiteSpace: "normal"}}, r.summary)},
           {key: "block", label: "Block", num: true, cell: r => r.block ? blockLink(r.block) : "—"},
-          {key: "age", label: "Age", cell: r => h("span.sub", ago(r.time))},
+          {key: "age", label: "Age", cell: r => when(r.time)},
           {key: "hash", label: "", cell: r => r.hash ? txLink(r.hash) : ""},
         ]})));
   }

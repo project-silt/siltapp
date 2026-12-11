@@ -45,7 +45,7 @@ export async function render(ctx, view, [preselect]) {
     const mine = new Set(me()?.nominations ?? []);
     clear(validatorsPanel,
       h("div.row.between.wrap", h("h2", "Validators"), tabs([["active", `Active (${info.validators.filter(v => v.active).length})`], ["waiting", `Waiting (${info.validators.filter(v => !v.active).length})`]], list, v => { list = v; drawValidators(); }, "Validator list")),
-      h("div.scroll", {style: {marginTop: ".6rem"}}, table({rows, empty: list === "active" ? "No active validators." : "No waiting validators.", columns: [
+      h("div.scroll", {style: {marginTop: ".6rem"}}, table({id: "sv", rows, empty: list === "active" ? "No active validators." : "No waiting validators.", columns: [
         {key: "pick", label: h("span.sr-only", "Select"), cell: v => h("input", {type: "checkbox", checked: selected.has(v.stash), disabled: v.blocked || (!selected.has(v.stash) && selected.size >= (info.maxNominations ?? 16)), "aria-label": "Select " + (v.name || v.stash),
           on: {change: e => { e.target.checked ? selected.add(v.stash) : selected.delete(v.stash); drawValidators(); drawStake(); }}})},
         {key: "name", phone: "title", label: "Validator", cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
@@ -69,7 +69,7 @@ export async function render(ctx, view, [preselect]) {
         per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked, per era (24 h)`) : null),
       !connected() ? h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your stake and rewards.")
       : s?.rewards === null || s?.rewards === undefined ? h("p.empty", "Reward history appears when the indexer is running.")
-      : table({rows: s.rewards, empty: "No rewards yet: rewards are paid per era (24 hours) from the era’s snapshot.", columns: [
+      : table({id: "sr", rows: s.rewards, empty: "No rewards yet: rewards are paid per era (24 hours) from the era’s snapshot.", columns: [
         {key: "era", label: "Era", cell: r => String(r.era)},
         {key: "stake", label: "Your stake", num: true, cell: r => r.stake == null ? "—" : amount(r.stake, {dp: 2})},
         {key: "reward", label: "Reward", num: true, cell: r => h("span.bid", "+" + amount(r.reward) + " SILT")},
