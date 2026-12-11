@@ -35,7 +35,7 @@ export async function render(ctx, view) {
       stat("Staked", staking ? amount(staking.totalStaked, {dp: 0}) + " SILT" : "—"));
     if (!blocks) { clear(blocksBox, h("p.empty", "Loading blocks…")); clear(txBox, h("p.empty", "Loading transactions…")); return; }
     clear(blocksBox, table({rows: blocks, empty: "No blocks yet.", columns: [
-      {key: "height", label: "Block", cell: b => blockLink(b.height)},
+      {key: "height", phone: "title", label: "Block", cell: b => blockLink(b.height)},
       {key: "age", label: "Age", cell: b => h("span.sub", ago(b.time))},
       {key: "tx", label: "Transactions", num: true, cell: b => String(b.signed)},
       {key: "ev", label: "Events", num: true, cell: b => String(b.events.length)},
@@ -43,7 +43,7 @@ export async function render(ctx, view) {
     ]}));
     const txs = blocks.flatMap(b => b.extrinsics.filter(x => x.signer).map(x => ({...x, block: b.height, time: b.time}))).slice(0, 20);
     clear(txBox, table({rows: txs, empty: "No signed transactions in the latest blocks.", columns: [
-      {key: "hash", label: "Transaction", cell: x => txLink(x.hash)},
+      {key: "hash", phone: "title", label: "Transaction", cell: x => txLink(x.hash)},
       {key: "what", label: "What", cell: x => h("span", {style: {whiteSpace: "normal"}}, h("b", x.kind), " ", h("span.sub", x.summary))},
       {key: "from", label: "From", cell: x => accountLink(x.signer)},
       {key: "ok", label: "", cell: x => h("span.chip", {class: x.ok ? "ok" : "bad", title: x.error ?? ""}, x.ok ? "ok" : "failed")},

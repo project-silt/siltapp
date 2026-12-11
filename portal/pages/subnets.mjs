@@ -26,12 +26,12 @@ async function list(ctx, view) {
       rowAttrs: s => ({class: "clickable", on: {click: e => { if (!e.target.closest("a,button")) ctx.go("#subnets/" + s.netuid); }}}),
       rows: rows.filter(s => !query || String(s.netuid) === q || [s.ticker, s.name].some(x => x && x.toLowerCase().includes(query))),
       columns: [
-        {key: "netuid", label: "Subnet", sort: s => s.netuid, cell: s => h("a.plain", {href: "#subnets/" + s.netuid}, subnetTag(s))},
+        {key: "netuid", phone: "title", label: "Subnet", sort: s => s.netuid, cell: s => h("a.plain", {href: "#subnets/" + s.netuid}, subnetTag(s))},
         {key: "owner", label: "Owner", cell: s => s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—"},
         {key: "price", label: "Alpha price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
         {key: "emission", label: "Alpha emission / day", num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
         {key: "supply", label: "Alpha in circulation", num: true, sort: s => Number(s.supply), cell: s => compact(s.supply)},
-        {key: "registered", label: "Registered", num: true, sort: s => s.registeredAt, cell: s => s.registeredAt ? "block " + s.registeredAt.toLocaleString("en-US") : "—"},
+        {key: "registered", phone: "hide", label: "Registered", num: true, sort: s => s.registeredAt, cell: s => s.registeredAt ? "block " + s.registeredAt.toLocaleString("en-US") : "—"},
       ]}));
   }
   draw();

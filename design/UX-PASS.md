@@ -135,3 +135,10 @@ phone items.
 - S1, text size: done. Body cells were already 14 px; the 12.5–12.8 px text around them (column
   headers, subnet sub-labels, stat labels, book and trades tables, form labels, chips) is now
   13–14 px.
+- Batch 7, phones (with sweep S2, S3, S4, S6, S9, S10): done. Bottom bar gains "More"
+  (Validators, Activity, Explorer, Docs). Every table built with ui.table becomes card rows under
+  640 px (a title line, then labelled values; less useful columns hidden), so nothing scrolls
+  sideways. Phone header: a short "Connect", a TESTNET badge and a live dot (no cut-off counter).
+  The TESTNET badge also shows on desktop. Era card reads "Era 0 / Next era in 8 h 44 m"; big
+  numbers no longer wrap mid-value. Validators rows lose the extra View button (the name and the
+  row open the page). Walkthrough's phone step checks More, cards and no sideways scroll.

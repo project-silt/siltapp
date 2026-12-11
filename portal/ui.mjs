@@ -39,7 +39,9 @@ export function subnetTag(m, {name = true} = {}) {
 }
 export const changeClass = x => x === null || x === undefined ? "sub" : x > 0 ? "bid" : x < 0 ? "ask" : "sub";
 
-export function stat(label, value, cls) { return h("div.panel.stat", h("dt", label), h("dd", {class: cls}, value)); }
+export function stat(label, value, cls, note) { return h("div.panel.stat", h("dt", label), h("dd", {class: cls}, value), note ? h("p.stat-note", note) : null); }
+/** "Era 12" with "Next era in 8 h 54 m" under it. */
+export const eraStat = (era, leftMs, duration) => stat("Era", String(era), "", leftMs !== null ? "Next era in " + duration(leftMs) : null);
 
 export function tabs(options, current, onPick, label = "Choose") {
   return h("div.tabs", {role: "tablist", "aria-label": label}, options.map(([value, text]) =>
@@ -47,6 +49,9 @@ export function tabs(options, current, onPick, label = "Choose") {
 }
 
 /** A sortable table. columns: [{key, label, num, sort(row) → comparable, cell(row) → node|text}] */
+// Phones show each row as a card: every cell is labelled with its column (data-label); a column
+// with phone: "title" heads the card, phone: "hide" drops it.
+const labelText = l => typeof l === "string" ? l : l?.classList?.contains("sr-only") ? "" : l?.textContent ?? "";
 export function table({columns, rows, sortKey, sortDir = -1, onSort, empty = "Nothing here yet.", rowAttrs = () => ({})}) {
   const sorted = [...rows];
   const col = columns.find(c => c.key === sortKey);
@@ -55,9 +60,9 @@ export function table({columns, rows, sortKey, sortDir = -1, onSort, empty = "No
     if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
     return (x < y ? -1 : x > y ? 1 : 0) * sortDir;
   });
-  return h("table", h("thead", h("tr", columns.map(c => h("th", {class: c.num ? "num" : "", scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
+  return h("table.cards", h("thead", h("tr", columns.map(c => h("th", {class: c.num ? "num" : "", scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
       c.sort && onSort ? h("button.th", {type: "button", on: {click: () => onSort(c.key, c.key === sortKey ? -sortDir : -1)}}, c.label, c.key === sortKey ? (sortDir > 0 ? " ▴" : " ▾") : "") : c.label)))),
-    h("tbody", sorted.length ? sorted.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: c.num ? "num" : ""}, c.cell(r)))))
+    h("tbody", sorted.length ? sorted.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: [c.num ? "num" : "", c.phone ? "ph-" + c.phone : ""].join(" ").trim(), "data-label": labelText(c.label)}, c.cell(r)))))
       : h("tr", h("td.empty", {colSpan: columns.length}, empty))));
 }
 

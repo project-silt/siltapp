@@ -17,6 +17,7 @@ export const NETWORKS = Object.freeze({
   }),
   testnet: Object.freeze({
     label: "Silt testnet",
+    badge: "Testnet",
     // B4 (W6), re-genesis Dec 11 (no auto-buy). Lee's DNS names, all on tn-rpc-1; the indexer is
     // served on the portal's own host (ops/PORTAL-TESTNET.md). Before DNS, test locally with
     // ?node=wss://157-245-5-251.sslip.io/&indexer=https://157-245-5-251.sslip.io/market

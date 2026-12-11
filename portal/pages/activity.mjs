@@ -27,7 +27,7 @@ export async function render(ctx, view) {
     const all = [...local, ...(rows ?? [])].map(r => ({...r, status: r.status === "in-block" && r.block && r.block <= head.finalized ? "final" : r.status}));
     clear(body, rows === null && !local.length ? h("p.empty", ctx.source.indexer ? "Loading…" : "Account history appears when the indexer is running. Transactions you send from this page show here right away.") :
       table({rows: all.filter(r => r.local || KINDS[filter](r.kind)), empty: "Nothing here yet.", columns: [
-        {key: "kind", label: "What", cell: r => h("b", r.kind)},
+        {key: "kind", phone: "title", label: "What", cell: r => h("b", r.kind)},
         {key: "summary", label: "Details", cell: r => h("span", {style: {whiteSpace: "normal"}}, r.summary)},
         {key: "fee", label: "Fee (SILT)", num: true, cell: r => r.fee === null || r.fee === undefined ? "—" : amount(r.fee)},
         {key: "block", label: "Block", num: true, cell: r => r.block ? r.block.toLocaleString("en-US") : "—"},

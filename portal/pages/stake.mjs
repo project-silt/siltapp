@@ -1,5 +1,5 @@
 // E6 · Stake: validators, nominate, your stake, rewards per era, instant unstake.
-import {h, clear, tip, tabs, stat, table, amount, compact, short, duration, sendTx, subnetName} from "../ui.mjs";
+import {eraStat, h, clear, tip, tabs, stat, table, amount, compact, short, duration, sendTx, subnetName} from "../ui.mjs";
 import {parseAmount, formatAmount, GRAIN, yearlyRate, formatRate} from "../lib/units.mjs";
 import {validatorName} from "./validators.mjs";
 
@@ -26,8 +26,8 @@ export async function render(ctx, view, [preselect]) {
   function drawStats() {
     if (!info) return;
     const left = info.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null;
-    clear(stats, stat("Era", info.era.index + (left !== null ? " · " + duration(left) + " left" : "")), stat("Total staked", compact(info.totalStaked) + " SILT"),
-      stat("Paid to stakers", "≈ " + amount(info.rewardPerDay, {dp: 0}) + " SILT a day"),
+    clear(stats, eraStat(info.era.index, left, duration), stat("Total staked", compact(info.totalStaked) + " SILT"),
+      stat("Paid to stakers", "≈ " + amount(info.rewardPerDay, {dp: 0}) + " SILT", "", "a day, shared by everyone staked"),
       stat(tip("Yearly return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), "≈ " + formatRate(networkRate()), "bid"),
       h("p.small.sub.rate-note", RATE_NOTE));
   }
@@ -48,12 +48,12 @@ export async function render(ctx, view, [preselect]) {
       h("div.scroll", {style: {marginTop: ".6rem"}}, table({rows, empty: list === "active" ? "No active validators." : "No waiting validators.", columns: [
         {key: "pick", label: h("span.sr-only", "Select"), cell: v => h("input", {type: "checkbox", checked: selected.has(v.stash), disabled: v.blocked || (!selected.has(v.stash) && selected.size >= (info.maxNominations ?? 16)), "aria-label": "Select " + (v.name || v.stash),
           on: {change: e => { e.target.checked ? selected.add(v.stash) : selected.delete(v.stash); drawValidators(); drawStake(); }}})},
-        {key: "name", label: "Validator", cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
+        {key: "name", phone: "title", label: "Validator", cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
         {key: "commission", label: "Commission", num: true, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
         {key: "self", label: "Self-stake", num: true, cell: v => compact(v.selfStake)},
         {key: "backing", label: "Total backing", num: true, cell: v => compact(v.backing)},
         {key: "rate", label: "Yearly return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => h("span.bid", {title: RATE_NOTE}, formatRate(yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)))},
-        {key: "points", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
+        {key: "points", phone: "hide", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),
       h("div.row.between.wrap", {style: {marginTop: ".7rem"}},

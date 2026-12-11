@@ -178,7 +178,6 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .swap-layout, .stake-layout, .cols-2 { grid-template-columns: minmax(0, 1fr) }
   .adv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chart" "book" "form" "trades" "orders" }
-  .net .sub, .net { font-size: .7rem }
   nav.main { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: .2rem .2rem calc(.3rem + env(safe-area-inset-bottom)) }
   nav.main a { font-size: .72rem; padding: .55rem .3rem }
   nav.main a[data-page=explorer], nav.main a[data-page=activity], nav.main a[data-page=validators] { display: none }
@@ -186,7 +185,7 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
   .bar { backdrop-filter: none; background: var(--surface) } /* a filter would trap the fixed tab bar */
   .amount-box select { max-width: 7.5rem }
   .wallet .account .small { display: none }
-  .net { font-size: 0; gap: 0 } .net .chip { font-size: .68rem } .net .dot { display: none }
+  .net-text, .net-final { display: none } .net { gap: .35rem }
   .bar-inner { gap: .6rem }
 }
 
@@ -214,11 +213,10 @@ button.copy { margin-left: .3rem; vertical-align: middle }
 tr.clickable { cursor: pointer } tr.clickable:hover td { background: var(--second) }
 @media (max-width: 1250px) and (min-width: 901px) {
   nav.main a { padding: .4rem .42rem; font-size: .86rem } .bar-inner { gap: .6rem }
-  .net .sub { display: none }
+  .net-final { display: none }
 }
 @media (max-width: 1060px) and (min-width: 901px) {
-  .net { font-size: 0; gap: 0 } .net .chip { font-size: .68rem }
-
+  .net-text { display: none }
 }
 a.plain { color: inherit } a.plain:hover { text-decoration: none } a.plain:hover b { text-decoration: underline }
 table.book-mini td, table.book-mini th { padding: .28rem .5rem; font-family: var(--mono); font-size: .84rem }
@@ -232,3 +230,29 @@ a.mover { display: grid; gap: .1rem; padding: .55rem .85rem; border: 1px solid v
 a.mover:hover { border-color: var(--accent); text-decoration: none }
 svg.spark.mini { width: 110px; height: 30px; display: block; margin: 0 } svg.spark.mini .stroke { stroke-width: 1.6; vector-effect: non-scaling-stroke } svg.spark.mini .area { display: none }
 svg.spark.mini.up .stroke { stroke: var(--bid) } svg.spark.mini.down .stroke { stroke: var(--ask) }
+button.connect .short, nav.main .more, .more-sheet { display: none }
+.chip.netbadge { color: var(--warning-text); background: var(--warning-fill); border-color: transparent; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: .7rem }
+@media (max-width: 900px) {
+  button.connect .long { display: none } button.connect .short { display: inline }
+  button.connect { padding: .45rem .8rem }
+  nav.main .more { display: inline-flex; background: none; border: 0; color: var(--sub); font-size: .72rem; padding: .55rem .3rem; font-weight: 520; border-radius: .4rem }
+  nav.main .more[aria-current] { color: var(--text); background: var(--mint) }
+  .more-sheet:not([hidden]) { display: grid; position: fixed; right: .5rem; bottom: calc(3.6rem + env(safe-area-inset-bottom)); z-index: 7; background: var(--surface); border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 14px 30px -16px #0006; padding: .35rem; min-width: 11rem }
+  .more-sheet a { padding: .7rem .8rem; border-radius: .4rem; font-size: .95rem } .more-sheet a[aria-current] { background: var(--mint) }
+}
+@media (max-width: 640px) {
+  table.cards thead { display: none }
+  table.cards, table.cards tbody { display: block }
+  table.cards tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: .8rem; padding: .7rem .1rem; border-bottom: 1px solid var(--quiet-line) }
+  table.cards td { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .15rem 0; border: 0; white-space: normal; text-align: right; min-width: 0 }
+  table.cards td::before { content: attr(data-label); color: var(--sub); font: 400 .78rem var(--sans); text-align: left; white-space: nowrap }
+  table.cards td[data-label=""]::before { content: none }
+  table.cards td.ph-title { grid-column: 1 / -1; justify-content: flex-start; text-align: left; padding-bottom: .35rem; font-size: .95rem }
+  table.cards td.ph-title::before { content: none }
+  table.cards td.ph-hide { display: none }
+  table.cards td.empty { grid-column: 1 / -1; justify-content: center }
+  table.cards tr:has(td.empty) { display: block }
+}
+.stat-note { margin: .25rem 0 0; font-size: .82rem; color: var(--sub) }
+@media (max-width: 640px) { .stat dd { font-size: 1rem; overflow-wrap: normal; word-break: keep-all } .stat { padding: .8rem .9rem } }
+@media (max-width: 640px) { a.mover { min-width: 0; flex: 1 1 9rem } }

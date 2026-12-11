@@ -51,7 +51,7 @@ export async function render(ctx, view, [address]) {
     clear(stats, stat("Total value", compact(rows[0].value + alphaValue) + " SILT"), stat("Free SILT", amount(acct.free, {dp: 2})),
       stat("Staked SILT", amount(acct.staking.bonded, {dp: 2})), stat("Alpha value", compact(alphaValue) + " SILT"));
     clear(balances, h("h2", "Balances"), h("div.scroll", table({rows, columns: [
-      {key: "asset", label: "Asset", cell: r => r.netuid ? h("span.subnet", h("span.glyph", r.m.glyph || "·"), h("b", r.unit), h("span.sub.small", r.m.ticker ? "SN" + r.netuid : "")) : h("span.subnet", h("span.glyph", "S"), h("b", "SILT"))},
+      {key: "asset", phone: "title", label: "Asset", cell: r => r.netuid ? h("span.subnet", h("span.glyph", r.m.glyph || "·"), h("b", r.unit), h("span.sub.small", r.m.ticker ? "SN" + r.netuid : "")) : h("span.subnet", h("span.glyph", "S"), h("b", "SILT"))},
       {key: "free", label: "Free", num: true, cell: r => amount(r.free)},
       {key: "staked", label: "Staked", num: true, cell: r => amount(r.staked)},
       {key: "orders", label: "In open orders", num: true, cell: r => amount(r.inOrders)},
@@ -70,7 +70,7 @@ export async function render(ctx, view, [address]) {
     if (!force && alphaAction && lower.contains(document.activeElement)) return; // don't wipe a form being filled
     const orders = h("section.panel", h("div.row.between", h("h2", `Open orders (${acct.offers.length})`), h("a.inline.small", {href: "#trade/" + (acct.offers[0]?.netuid ?? "") + "/advanced"}, "Trade advanced →")),
       table({rows: acct.offers, empty: "No open orders.", columns: [
-        {key: "pair", label: "Pair", cell: o => subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid})},
+        {key: "pair", phone: "title", label: "Pair", cell: o => subnetName(ctx.marketOf(o.netuid) ?? {netuid: o.netuid})},
         {key: "side", label: "Side", cell: o => h("span", {class: o.side === "Buy" ? "bid" : "ask"}, o.side)},
         {key: "price", label: "Price", num: true, cell: o => price(o.price)},
         {key: "left", label: "Left", num: true, cell: o => orderLeft(ctx, o)},
@@ -120,7 +120,7 @@ export async function render(ctx, view, [address]) {
     clear(history, h("div.row.between", h("h2", "History"), readOnly() ? null : h("a.inline.small", {href: "#activity"}, "All activity →")),
       historyRows === null ? h("p.empty", ctx.source.indexer ? "Loading history…" : "History appears when the indexer is running.")
         : h("div.scroll", table({rows: historyRows.slice(0, 25), empty: "No transactions yet.", columns: [
-          {key: "kind", label: "What", cell: r => h("b", r.kind)},
+          {key: "kind", phone: "title", label: "What", cell: r => h("b", r.kind)},
           {key: "summary", label: "Details", cell: r => h("span", {style: {whiteSpace: "normal"}}, r.summary)},
           {key: "block", label: "Block", num: true, cell: r => r.block ? blockLink(r.block) : "—"},
           {key: "age", label: "Age", cell: r => h("span.sub", ago(r.time))},

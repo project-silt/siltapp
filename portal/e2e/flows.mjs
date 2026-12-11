@@ -112,6 +112,12 @@ await step("reject shows not sent", async () => {
 await step("phone layout", async () => {
   await page.setViewportSize({width: 390, height: 844}); await page.goto(B + "#trade/1"); await page.waitForTimeout(1200);
   await page.screenshot({path: S + "phone-swap.png"});
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("page wider than the phone");
+  await page.click("nav.main .more"); await page.click("#moresheet a[data-page=validators]");
+  await page.waitForSelector("h1:has-text('Validators')");
+  if (!(await page.isHidden("#moresheet"))) throw new Error("More sheet stayed open");
+  await page.goto(B + "#markets"); await page.waitForSelector("table.cards td.ph-title");
+  if (await page.isVisible("table.cards thead")) throw new Error("phone table still has a header row");
 });
 console.log("errors:", errors.length ? errors.join("\n") : "none");
 await browser.close();

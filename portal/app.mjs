@@ -44,12 +44,19 @@ const ctx = {
 };
 
 // ---- Header -------------------------------------------------------------------------------------
+// Phones: the bottom bar holds five pages and "More" for the rest.
+function setMore(open) { $("moresheet").hidden = !open; $("more").setAttribute("aria-expanded", String(open)); }
+$("more").addEventListener("click", e => { e.stopPropagation(); setMore($("moresheet").hidden); });
+document.addEventListener("click", e => { if (!$("moresheet").hidden && !e.target.closest("#moresheet")) setMore(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") setMore(false); });
 function renderNetwork(head) {
   const el = $("network");
   el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · block ${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · final ${head.finalized.toLocaleString("en-US")}` : "");
-  const badge = ctx.source?.kind === "mock" ? h("span.chip.warn", {title: "Made-up markets for trying the portal. Nothing here is on chain."}, "Demo data") : null;
-  clear(el, badge, h("span.dot", {class: head?.best ? "live" : ""}), (ctx.source?.label ?? "Silt v2") + (head?.best ? " · block " + head.best.toLocaleString("en-US") : ""),
-    head?.finalized ? h("span.sub.small", " · final " + head.finalized.toLocaleString("en-US")) : null);
+  const badge = ctx.source?.kind === "mock" ? h("span.chip.warn", {title: "Made-up markets for trying the portal. Nothing here is on chain."}, "Demo data")
+    : pick.network?.badge ? h("span.chip.netbadge", {title: "Test network: test SILT has no value."}, pick.network.badge) : null;
+  clear(el, badge, h("span.dot", {class: head?.best ? "live" : ""}),
+    h("span.net-text", (badge ? "" : (ctx.source?.label ?? "Silt v2") + " · ") + (head?.best ? "block " + head.best.toLocaleString("en-US") : "connecting…")),
+    head?.finalized ? h("span.net-final", " · final " + head.finalized.toLocaleString("en-US")) : null);
 }
 
 let account = null, menuOpen = false;
@@ -68,7 +75,7 @@ function renderWallet() {
         ctx.faucet ? h("button", {type: "button", on: {click: () => { menuOpen = false; renderWallet(); claimTestSilt(); }}}, "Get test SILT") : null,
         h("button", {type: "button", on: {click: () => { ctx.wallet.disconnect(); menuOpen = false; }}}, "Disconnect")) : null);
   } else {
-    clear(el, h("button.connect", {type: "button", disabled: w.status === "connecting" || !ctx.source, on: {click: openConnect}}, w.status === "connecting" ? "Connecting…" : "Connect Silt Wallet"));
+    clear(el, h("button.connect", {type: "button", disabled: w.status === "connecting" || !ctx.source, on: {click: openConnect}}, w.status === "connecting" ? "Connecting…" : [h("span.long", "Connect Silt Wallet"), h("span.short", "Connect")]));
   }
   renderBanners();
 }
@@ -146,7 +153,9 @@ async function route() {
   const [name = "markets", ...params] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const page = ROUTES[name] ?? "markets";
   const navPage = NAV_OF[name] ?? page;
-  for (const a of document.querySelectorAll("nav.main a")) a.toggleAttribute("aria-current", a.dataset.page === navPage);
+  for (const a of document.querySelectorAll("nav.main a, #moresheet a")) a.toggleAttribute("aria-current", a.dataset.page === navPage);
+  $("more").toggleAttribute("aria-current", ["validators", "activity", "explorer"].includes(navPage));
+  setMore(false);
   cleanup?.(); cleanup = null;
   const view = $("view");
   if (!ctx.source) return;
