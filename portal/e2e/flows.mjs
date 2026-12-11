@@ -112,7 +112,9 @@ await step("reject shows not sent", async () => {
 await step("phone layout", async () => {
   await page.setViewportSize({width: 390, height: 844}); await page.goto(B + "#trade/1"); await page.waitForTimeout(1200);
   await page.screenshot({path: S + "phone-swap.png"});
-  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("page wider than the phone");
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth ? null
+    : [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 6).map(e => e.tagName + "." + e.className + ":" + Math.round(e.getBoundingClientRect().right)).join(", "));
+  if (wide) throw new Error("page wider than the phone: " + wide);
   await page.click("nav.main .more"); await page.click("#moresheet a[data-page=validators]");
   await page.waitForSelector("h1:has-text('Validators')");
   if (!(await page.isHidden("#moresheet"))) throw new Error("More sheet stayed open");

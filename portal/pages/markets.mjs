@@ -1,31 +1,9 @@
 // E3 · Markets: every SILT/alpha pair, live.
-import {h, clear, tip, table, tabs, stat, subnetTag, subnetName, price, percent, compact, changeClass, sparkline} from "../ui.mjs";
+import {h, clear, tip, table, tabs, stat, subnetTag, subnetName, price, percent, compact, changeClass, sparkFor, sparkCell} from "../ui.mjs";
 import {priceValue} from "../lib/units.mjs";
 
 const FAV = "siltapp.portal.favourites";
-// 7-day closes per market, fetched lazily for rows on screen, four at a time, kept 5 minutes.
-const sparks = new Map();
-let sparkQueue = [], sparkBusy = 0;
-function sparkFor(ctx, netuid, onReady) {
-  const hit = sparks.get(netuid);
-  if (hit && Date.now() - hit.at < 300_000) return hit.points;
-  if (!hit?.loading) { sparks.set(netuid, {...hit, loading: true, at: hit?.at ?? 0}); sparkQueue.push([netuid, onReady]); pump(ctx); }
-  return hit?.points;
-}
-function pump(ctx) {
-  while (sparkBusy < 4 && sparkQueue.length) {
-    const [netuid, onReady] = sparkQueue.shift(); sparkBusy++;
-    ctx.source.candles(netuid, 3600).catch(() => null).then(cs => {
-      sparks.set(netuid, {at: Date.now(), points: cs ? cs.slice(-24 * 7).map(c => [c.time, c.close]) : null});
-      sparkBusy--; onReady(); pump(ctx);
-    });
-  }
-}
-const sparkCell = points => {
-  if (!points || points.length < 2) return h("span.sub.small", points === null ? "" : "—");
-  const up = points.at(-1)[1] >= points[0][1];
-  return sparkline(points, {width: 110, height: 30, cls: "mini " + (up ? "up" : "down")});
-};
+
 const favs = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV) ?? "[]")); } catch { return new Set(); } };
 
 export const title = () => "Markets";
@@ -49,8 +27,13 @@ export async function render(ctx, view) {
     draw();
   }
 
+  let loaded = ctx.markets.length > 0;
   function draw() {
     const ms = ctx.markets;
+    if (!loaded) {
+      clear(stats, ["Pairs", "24 h volume", "Trades, 24 h", "Alpha market cap"].map(l => stat(l, h("span.skeleton", "\u00a0"))));
+      clear(body, h("p.empty", "Loading markets…")); return;
+    }
     const traded = ms.filter(m => m.last);
     const vol = traded.reduce((s, m) => s + (m.volume24h ?? 0n), 0n);
     const cap = traded.reduce((s, m) => s + (m.cap ?? 0n), 0n);
@@ -94,10 +77,10 @@ export async function render(ctx, view) {
       rows,
     }));
   }
-  const onMarkets = () => draw();
+  const onMarkets = () => { loaded = true; draw(); };
   window.addEventListener("portal:markets", onMarkets);
   draw();
-  if (!ctx.markets.length) ctx.markets = await ctx.source.markets(), draw();
+  if (!loaded) { ctx.markets = await ctx.source.markets(); loaded = true; draw(); }
   return () => window.removeEventListener("portal:markets", onMarkets);
 }
 

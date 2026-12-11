@@ -1,5 +1,5 @@
 // E5 · Trade, advanced mode: candles, order book, order form, recent trades, depth, my orders.
-import {tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {ago, tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
@@ -8,9 +8,11 @@ const FEE_FALLBACK = 3_100_000n, DEPOSIT = 10_000_000n;
 const CHARTS = "../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs";
 
 export async function render(ctx, view, netuid) {
-  let book = null, trades = null, step = 0, chartMode = "candles", interval = 3600, orderTab = "open", editing = null;
+  let book = null, trades = null, step = null, chartMode = "candles", interval = 3600, orderTab = "open", editing = null;
   const form = {side: "buy", type: "limit", price: "", amount: ""};
   const m = () => ctx.marketOf(netuid) ?? {netuid, glyph: "", ticker: null};
+  // Price axis decimals: about five significant figures for this market's price.
+  const axisFormat = last => { const v = last ? priceValue(last) : 1, dp = Math.min(9, Math.max(2, 4 - Math.floor(Math.log10(v)))); return {type: "price", precision: dp, minMove: 10 ** -dp}; };
   const unit = () => subnetName(m());
   const go = id => ctx.go("#trade/" + id + "/advanced");
 
@@ -46,7 +48,7 @@ export async function render(ctx, view, netuid) {
       grid: {vertLines: {color: line}, horzLines: {color: line}}, rightPriceScale: {borderColor: line}, timeScale: {borderColor: line, timeVisible: true}, crosshair: {mode: 1}});
     const up = color("--bid"), down = color("--ask");
     candleSeries = chart.addCandlestickSeries({upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false,
-      priceFormat: {type: "price", precision: 6, minMove: 0.000001}});
+      priceFormat: axisFormat(m().last)});
     volumeSeries = chart.addHistogramSeries({priceScaleId: "", priceFormat: {type: "volume"}, color: color("--line"), lastValueVisible: false, priceLineVisible: false});
     volumeSeries.priceScale().applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
     candleSeries.priceScale().applyOptions({scaleMargins: {top: 0.08, bottom: 0.22}});
@@ -78,10 +80,11 @@ export async function render(ctx, view, netuid) {
   function drawBook() {
     if (!book) { clear(bookPanel, h("h3", "Order book"), h("p.empty", "Loading…")); return; }
     const steps = groupingSteps(book.asks[0]?.price ?? book.bids[0]?.price);
+    if (step === null || !steps.includes(step)) step = steps[1] ?? 0; // default: four significant figures
     const mine = new Set((ctx.account?.offers ?? []).filter(o => o.netuid === netuid).map(o => o.side + ":" + priceValue(o.price)));
     const asks = groupLevels(book.asks.slice(0, 40), "ask", step).slice(0, 12), bids = groupLevels(book.bids.slice(0, 40), "bid", step).slice(0, 12);
     const max = [...asks, ...bids].reduce((s, g) => g.silt > s ? g.silt : s, 1n);
-    const dp = Math.max(2, 5 - Math.floor(Math.log10(asks[0]?.price ?? bids[0]?.price ?? 1)));
+    const dp = step > 0 ? Math.max(0, Math.round(-Math.log10(step))) : Math.max(2, 5 - Math.floor(Math.log10(asks[0]?.price ?? bids[0]?.price ?? 1)));
     const level = (g, side) => {
       const tr = h("tr.level", {class: (side === "ask" ? "ask-row" : "bid-row") + ([...mine].some(k => k.endsWith(":" + priceValue(g.exact))) ? " mine" : ""),
         title: `${g.offers} offer${g.offers > 1 ? "s" : ""}. Click to use this price.`, on: {click: () => fillFrom(g, side)}},
@@ -184,8 +187,8 @@ export async function render(ctx, view, netuid) {
   // ---- Trades -----------------------------------------------------------------------------
   function drawTrades() {
     clear(tradesPanel, h("h3", "Recent trades"), trades === null ? h("p.empty", "Recent trades appear when the indexer is running.") :
-      h("table", h("thead", h("tr", h("th", "Price"), h("th.num", unit()), h("th.num", "Block"))),
-        h("tbody", trades.length ? trades.slice(0, 14).map(t => h("tr", h("td", {class: t.side === "Buy" ? "bid" : "ask"}, formatPrice(t.price)), h("td.num", amount(t.alpha, {dp: 2})), h("td.num.sub", t.block.toLocaleString("en-US"))))
+      h("table", h("thead", h("tr", h("th", "Price"), h("th.num", unit()), h("th.num", "Age"))),
+        h("tbody", trades.length ? trades.slice(0, 14).map(t => h("tr", h("td", {class: t.side === "Buy" ? "bid" : "ask"}, formatPrice(t.price)), h("td.num", amount(t.alpha, {dp: 2})), h("td.num.sub", {title: "Block " + t.block.toLocaleString("en-US")}, t.time ? ago(t.time) : t.block.toLocaleString("en-US"))))
           : h("tr", h("td.empty", {colSpan: 3}, "No trades yet.")))));
   }
 

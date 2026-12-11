@@ -5,7 +5,12 @@
 
 // Where "Install Silt Wallet" leads. The signed GitHub release until the Chrome Web Store listing
 // is published; then the listing's URL here.
-export const WALLET_INSTALL_URL = "https://github.com/project-silt/wallet/releases";
+// Where "Install Silt Wallet" points. Switch WALLET_IN_STORE on only once Silt Wallet 4.0.3 is
+// published on the Chrome Web Store (Lee's call): store 4.0.2 has no node address and can't connect.
+export const WALLET_IN_STORE = false;
+export const WALLET_STORE_URL = "https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib";
+export const WALLET_RELEASES_URL = "https://github.com/project-silt/wallet/releases";
+export const WALLET_INSTALL_URL = WALLET_IN_STORE ? WALLET_STORE_URL : WALLET_RELEASES_URL;
 
 export const NETWORKS = Object.freeze({
   mainnet: Object.freeze({

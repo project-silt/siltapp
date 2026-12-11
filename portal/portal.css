@@ -132,9 +132,9 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 
 /* Advanced */
 .adv-head { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: center; margin-bottom: .75rem; padding: .7rem 1rem }
-.adv { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr) 18rem 19rem; grid-template-areas: "chart book form" "chart book trades" "orders orders orders" }
+.adv { display: grid; gap: .75rem; grid-template-columns: 17rem minmax(0, 1fr) 18.5rem; grid-template-rows: auto 1fr auto; grid-template-areas: "book chart form" "trades chart form" "orders orders orders" }
 .adv > .panel { padding: .8rem .9rem }
-.chart-box { height: 26rem; margin-top: .6rem; position: relative; flex: 1 }
+.chart-box { min-height: 28rem; margin-top: .6rem; position: relative; flex: 1 }
 .adv > .panel[style*=chart], .adv .chart-panel { display: flex; flex-direction: column }
 .chart-box .empty { position: absolute; inset: 0; display: grid; place-items: center }
 .book table, .trades table { font-size: .84rem }
@@ -193,7 +193,7 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 .hsearch { flex: 0 1 15rem; min-width: 8rem }
 .hsearch form.search { display: flex; position: relative }
 .hsearch input { width: 100%; padding: .4rem .6rem; font-size: .82rem }
-.hsearch button, .hsearch .search-msg:empty { display: none }
+.hsearch form button, .hsearch .search-msg:empty { display: none }
 .hsearch .search-msg { position: absolute; top: 2.4rem; left: 0; right: -6rem; background: var(--surface); border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .6rem; box-shadow: var(--shadow); z-index: 7 }
 form.search.big { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 1rem }
 form.search.big input { flex: 1 1 24rem; padding: .7rem .9rem; font-size: 1rem }
@@ -207,7 +207,17 @@ dl.kvs { display: grid; gap: .1rem; margin: 0 }
 .break { overflow-wrap: anywhere; white-space: normal }
 pre.args { margin: .4rem 0 0; padding: .7rem .8rem; background: var(--second); border-radius: .4rem; font: .78rem/1.45 var(--mono); max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
 button.copy { margin-left: .3rem; vertical-align: middle }
-@media (max-width: 1380px) { .hsearch { display: none } }
+.hsearch-icon { display: none; background: none; border: 1px solid transparent; color: var(--sub); padding: .4rem; border-radius: .4rem }
+.hsearch-icon:hover, .hsearch-icon[aria-expanded=true] { color: var(--text); background: var(--second) }
+@media (max-width: 1380px) {
+  .bar-inner { position: relative }
+  .hsearch { flex: 0 0 auto; min-width: 0 }
+  .hsearch-icon { display: inline-flex }
+  .hsearch form.search { display: none }
+  .hsearch.open form.search { display: flex; position: absolute; left: 1rem; right: 1rem; top: 50%; transform: translateY(-50%); z-index: 8; box-shadow: var(--shadow) }
+  .hsearch.open form.search input { padding: .6rem .8rem; font-size: .95rem; background: var(--surface) }
+  .hsearch.open .search-msg { top: 2.8rem; right: 0 }
+}
 .wallet { flex-shrink: 0 } button.connect, .wallet .account, .net { white-space: nowrap }
 @media (max-width: 760px) { .kv { grid-template-columns: minmax(0, 1fr); gap: .1rem } }
 tr.clickable { cursor: pointer } tr.clickable:hover td { background: var(--second) }
@@ -256,3 +266,11 @@ button.connect .short, nav.main .more, .more-sheet { display: none }
 .stat-note { margin: .25rem 0 0; font-size: .82rem; color: var(--sub) }
 @media (max-width: 640px) { .stat dd { font-size: 1rem; overflow-wrap: normal; word-break: keep-all } .stat { padding: .8rem .9rem } }
 @media (max-width: 640px) { a.mover { min-width: 0; flex: 1 1 9rem } }
+.skeleton { display: inline-block; width: 6rem; border-radius: .3rem; background: linear-gradient(90deg, var(--second), var(--quiet-line), var(--second)); background-size: 200% 100%; animation: shimmer 1.2s infinite linear }
+@keyframes shimmer { to { background-position: -200% 0 } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none } }
+@media (max-width: 640px) {
+  .bar-inner { gap: .45rem } .hsearch-icon { padding: .3rem }
+  .wallet { flex-shrink: 1; min-width: 0 } .wallet .account { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+}
+.tolerance .tip { white-space: nowrap } @media (max-width: 420px) { .tolerance { flex-wrap: wrap; justify-content: flex-end } }

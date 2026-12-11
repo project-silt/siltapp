@@ -142,3 +142,14 @@ phone items.
   The TESTNET badge also shows on desktop. Era card reads "Era 0 / Next era in 8 h 44 m"; big
   numbers no longer wrap mid-value. Validators rows lose the extra View button (the name and the
   row open the page). Walkthrough's phone step checks More, cards and no sideways scroll.
+- Sweep S5, S7, S8, S11–S17: done.
+  S5: Markets shows "Loading markets…" with placeholder stats, not "Pairs 0 · No subnets yet".
+  S7: below 1380 px the header search is a magnifier that opens the box over the nav (phones too).
+  S8: Advanced puts the chart in the wide middle (book and trades left, form right, as StellarX);
+  the price axis shows about five significant figures, not six decimals.
+  S11–S13: Subnets table gains 24 h change, 7 d line, 24 h volume, market cap; emission is
+  labelled "(alpha)" and explained; SN1 reads "made with the chain · no market yet".
+  S14: recent trades show age ("1 m ago"), block on hover. S15: book groups to four significant
+  figures by default (0.001 at a price of 1.8). S16: footer links GitHub, X and siltnetwork.org.
+  S17: config.mjs WALLET_IN_STORE switches the install link to the Chrome Web Store; it is off
+  until Lee says Silt Wallet 4.0.3 is published.

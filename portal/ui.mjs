@@ -213,3 +213,27 @@ export function valueText(v, max = 160, pretty = false) {
   const s = JSON.stringify(v, (k, x) => typeof x === "bigint" ? String(x) : typeof x === "string" && /^0x[0-9a-f]{40,}$/i.test(x) ? x.slice(0, 10) + "…" + x.slice(-6) + ` (${(x.length - 2) / 2} bytes)` : x, pretty ? 2 : 0);
   return s && s.length > max ? s.slice(0, max) + "…" : s ?? "";
 }
+
+// 7-day closes per market, fetched lazily for rows on screen, four at a time, kept 5 minutes.
+const sparks = new Map();
+let sparkQueue = [], sparkBusy = 0;
+export function sparkFor(ctx, netuid, onReady) {
+  const hit = sparks.get(netuid);
+  if (hit && Date.now() - hit.at < 300_000) return hit.points;
+  if (!hit?.loading) { sparks.set(netuid, {...hit, loading: true, at: hit?.at ?? 0}); sparkQueue.push([netuid, onReady]); pump(ctx); }
+  return hit?.points;
+}
+function pump(ctx) {
+  while (sparkBusy < 4 && sparkQueue.length) {
+    const [netuid, onReady] = sparkQueue.shift(); sparkBusy++;
+    ctx.source.candles(netuid, 3600).catch(() => null).then(cs => {
+      sparks.set(netuid, {at: Date.now(), points: cs ? cs.slice(-24 * 7).map(c => [c.time, c.close]) : null});
+      sparkBusy--; onReady(); pump(ctx);
+    });
+  }
+}
+export const sparkCell = points => {
+  if (!points || points.length < 2) return h("span.sub.small", points === null ? "" : "—");
+  const up = points.at(-1)[1] >= points[0][1];
+  return sparkline(points, {width: 110, height: 30, cls: "mini " + (up ? "up" : "down")});
+};

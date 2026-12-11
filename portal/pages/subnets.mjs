@@ -1,5 +1,5 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
-import {h, clear, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
+import {h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
 import {groupLevels} from "../lib/book.mjs";
 import {accountId} from "../../vendor/address.mjs";
@@ -13,7 +13,8 @@ export async function render(ctx, view, [n]) {
 }
 
 async function list(ctx, view) {
-  let query = "", sortKey = "netuid", sortDir = 1, rows = [];
+  let query = "", sortKey = "netuid", sortDir = 1, rows = [], redrawSoon = null;
+  const sparkReady = () => { redrawSoon ??= setTimeout(() => { redrawSoon = null; draw(); }, 150); };
   const body = h("div.scroll");
   view.append(
     h("div.page-head", h("div", h("h1", "Subnets"), h("p.sub", "Every subnet is permanent. Registration burns SILT: it starts at 1 SILT, doubles with each registration and decays back toward 1.")),
@@ -26,17 +27,25 @@ async function list(ctx, view) {
       rowAttrs: s => ({class: "clickable", on: {click: e => { if (!e.target.closest("a,button")) ctx.go("#subnets/" + s.netuid); }}}),
       rows: rows.filter(s => !query || String(s.netuid) === q || [s.ticker, s.name].some(x => x && x.toLowerCase().includes(query))),
       columns: [
-        {key: "netuid", phone: "title", label: "Subnet", sort: s => s.netuid, cell: s => h("a.plain", {href: "#subnets/" + s.netuid}, subnetTag(s))},
-        {key: "owner", label: "Owner", cell: s => s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—"},
-        {key: "price", label: "Alpha price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
-        {key: "emission", label: "Alpha emission / day", num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
-        {key: "supply", label: "Alpha in circulation", num: true, sort: s => Number(s.supply), cell: s => compact(s.supply)},
+        {key: "netuid", phone: "title", label: "Subnet", sort: s => s.netuid, cell: s => [h("a.plain", {href: "#subnets/" + s.netuid}, subnetTag(s)),
+          !s.registeredAt && !s.ticker ? h("div.small.sub", {title: "Created with the chain rather than registered. It has no ticker and no market yet."}, "made with the chain · no market yet") : null]},
+        {key: "owner", phone: "hide", label: "Owner", cell: s => s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—"},
+        {key: "price", label: "Price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
+        {key: "change", label: "24 h", num: true, sort: s => ctx.marketOf(s.netuid)?.change24h ?? null, cell: s => { const c = ctx.marketOf(s.netuid)?.change24h; return h("span", {class: changeClass(c)}, c === null || c === undefined ? "—" : percent(c)); }},
+        {key: "spark", label: "7 d", cell: s => sparkCell(sparkFor(ctx, s.netuid, sparkReady))},
+        {key: "volume", label: "24 h volume (SILT)", num: true, sort: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v); }, cell: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v); }},
+        {key: "cap", label: "Market cap (SILT)", num: true, sort: s => s.last ? Number(siltFor(s.supply, s.last)) : null, cell: s => s.last ? compact(siltFor(s.supply, s.last)) : "—"},
+        {key: "emission", label: tip("Emission / day (alpha)", "New alpha this subnet mints a day, shared by its miners, validators and owner. This is alpha, not SILT."), num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
+        {key: "supply", phone: "hide", label: "Alpha in circulation", num: true, sort: s => Number(s.supply), cell: s => compact(s.supply)},
         {key: "registered", phone: "hide", label: "Registered", num: true, sort: s => s.registeredAt, cell: s => s.registeredAt ? "block " + s.registeredAt.toLocaleString("en-US") : "—"},
       ]}));
   }
   draw();
+  const onMarkets = () => draw();
+  window.addEventListener("portal:markets", onMarkets);
   rows = await ctx.source.subnets();
   draw();
+  return () => window.removeEventListener("portal:markets", onMarkets);
 }
 
 async function detail(ctx, view, netuid) {

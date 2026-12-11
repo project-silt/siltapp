@@ -44,6 +44,14 @@ const ctx = {
 };
 
 // ---- Header -------------------------------------------------------------------------------------
+function magnifier() {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20"); svg.setAttribute("width", "18"); svg.setAttribute("height", "18"); svg.setAttribute("aria-hidden", "true");
+  const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", "8.5"); c.setAttribute("cy", "8.5"); c.setAttribute("r", "5.5");
+  const l = document.createElementNS(NS, "path"); l.setAttribute("d", "M13 13l4.5 4.5");
+  for (const e of [c, l]) { e.setAttribute("fill", "none"); e.setAttribute("stroke", "currentColor"); e.setAttribute("stroke-width", "2"); e.setAttribute("stroke-linecap", "round"); svg.append(e); }
+  return svg;
+}
 // Phones: the bottom bar holds five pages and "More" for the rest.
 function setMore(open) { $("moresheet").hidden = !open; $("more").setAttribute("aria-expanded", String(open)); }
 $("more").addEventListener("click", e => { e.stopPropagation(); setMore($("moresheet").hidden); });
@@ -205,7 +213,16 @@ async function main() {
   });
   ctx.wallet.resume();
   // Search from every page (block, hash, address, subnet, validator name).
-  import("./pages/explorer.mjs").then(m => clear($("hsearch"), m.searchForm(ctx))).catch(() => {});
+  import("./pages/explorer.mjs").then(m => {
+    // Wide screens show the box; narrower ones a magnifier that opens it over the nav.
+    const box = $("hsearch"), form = m.searchForm(ctx), input = form.querySelector("input");
+    const setOpen = open => { box.classList.toggle("open", open); icon.setAttribute("aria-expanded", String(open)); if (open) input.focus(); };
+    const icon = h("button.hsearch-icon", {type: "button", "aria-label": "Search the chain", "aria-expanded": "false", title: "Search block, tx, address, subnet…", on: {click: () => setOpen(!box.classList.contains("open"))}}, magnifier());
+    form.addEventListener("submit", () => setOpen(false));
+    input.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); });
+    input.addEventListener("blur", () => setTimeout(() => { if (!box.contains(document.activeElement)) setOpen(false); }, 150));
+    clear(box, icon, form);
+  }).catch(() => {});
   ctx.source.staking?.().then(s => { ctx.validators = s.validators.map(v => ({name: v.name, address: v.stash})); }).catch(() => {});
   document.addEventListener("click", e => { if (menuOpen && !$("wallet").contains(e.target)) { menuOpen = false; renderWallet(); } });
   window.addEventListener("hashchange", route);
