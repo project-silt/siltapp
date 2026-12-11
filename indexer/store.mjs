@@ -14,7 +14,13 @@ export function openStore(path = ":memory:") {
       pn INTEGER NOT NULL, pd INTEGER NOT NULL, price REAL NOT NULL, alpha INTEGER NOT NULL, silt INTEGER NOT NULL,
       side TEXT NOT NULL, maker TEXT NOT NULL, taker TEXT NOT NULL, maker_offer TEXT, taker_offer TEXT,
       PRIMARY KEY (block, idx));
-    CREATE INDEX IF NOT EXISTS trades_market ON trades (netuid, time);
+    -- Every read below is an index seek or a bounded range: none grows with the whole history
+    -- (indexer.test.mjs times each endpoint on 60k trades). Block order and time order agree.
+    DROP INDEX IF EXISTS trades_market;
+    CREATE INDEX IF NOT EXISTS trades_market_seq ON trades (netuid, time, block, idx);
+    CREATE INDEX IF NOT EXISTS trades_time ON trades (time);
+    -- The newest trade per market, kept on write (one row per market).
+    CREATE TABLE IF NOT EXISTS last_trade (netuid INTEGER PRIMARY KEY, block INTEGER NOT NULL, idx INTEGER NOT NULL, price REAL NOT NULL);
     CREATE TABLE IF NOT EXISTS activity (
       account TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, seq INTEGER NOT NULL, time INTEGER NOT NULL,
       hash TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL, fee INTEGER, failed INTEGER NOT NULL DEFAULT 0,
@@ -23,6 +29,7 @@ export function openStore(path = ":memory:") {
       account TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, era INTEGER NOT NULL,
       validator TEXT, amount INTEGER NOT NULL, PRIMARY KEY (account, block, idx));
     CREATE INDEX IF NOT EXISTS rewards_era ON rewards (account, era);
+    CREATE INDEX IF NOT EXISTS activity_newest ON activity (account, block DESC, idx DESC, seq ASC);
   `);
   const q = sql => { const s = db.prepare(sql); s.setReadBigInts(true); return s; };
   const getMeta = q("SELECT value FROM meta WHERE key = ?"), setMeta = q("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
@@ -30,16 +37,24 @@ export function openStore(path = ":memory:") {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const addReward = q("INSERT OR REPLACE INTO rewards (account, block, idx, era, validator, amount) VALUES (?, ?, ?, ?, ?, ?)");
-  const recentTrades = q("SELECT * FROM trades WHERE netuid = ? ORDER BY block DESC, idx DESC LIMIT ?");
+  // A database from before last_trade: fill it once, using the index.
+  if (!db.prepare("SELECT 1 FROM last_trade LIMIT 1").get()) db.exec(`
+    INSERT INTO last_trade (netuid, block, idx, price)
+    SELECT n.netuid, t.block, t.idx, t.price FROM (SELECT DISTINCT netuid FROM trades) n
+    JOIN trades t ON t.rowid = (SELECT rowid FROM trades WHERE netuid = n.netuid ORDER BY time DESC, block DESC, idx DESC LIMIT 1)`);
+  const setLast = q(`INSERT INTO last_trade (netuid, block, idx, price) VALUES (?, ?, ?, ?)
+    ON CONFLICT (netuid) DO UPDATE SET block = excluded.block, idx = excluded.idx, price = excluded.price
+    WHERE excluded.block > last_trade.block OR (excluded.block = last_trade.block AND excluded.idx >= last_trade.idx)`);
+  const recentTrades = q("SELECT * FROM trades WHERE netuid = ? ORDER BY time DESC, block DESC, idx DESC LIMIT ?");
   const buckets = q(`SELECT time / ? AS b, MIN(price) AS lo, MAX(price) AS hi, SUM(silt) AS vol, COUNT(*) AS n,
       MIN(block * ${K} + idx) AS f, MAX(block * ${K} + idx) AS l
     FROM trades WHERE netuid = ? AND time >= ? GROUP BY b ORDER BY b`);
   const priceAt = q("SELECT price FROM trades WHERE block = ? AND idx = ?");
   const stats24 = q(`SELECT netuid, MIN(price) AS lo, MAX(price) AS hi, SUM(silt) AS vol, COUNT(*) AS n,
       MIN(block * ${K} + idx) AS f, MAX(block * ${K} + idx) AS l
-    FROM trades WHERE time >= ? GROUP BY netuid`);
+    FROM trades INDEXED BY trades_time WHERE time >= ? GROUP BY netuid`);
   const before = q("SELECT price FROM trades WHERE netuid = ? AND time < ? ORDER BY time DESC, block DESC, idx DESC LIMIT 1");
-  const lastAny = q("SELECT netuid, price FROM trades t WHERE block * " + K + " + idx = (SELECT MAX(block * " + K + " + idx) FROM trades WHERE netuid = t.netuid)");
+  const lastAny = q("SELECT netuid, price FROM last_trade");
   const activityOf = q("SELECT * FROM activity WHERE account = ? ORDER BY block DESC, idx DESC, seq ASC LIMIT ?");
   const rewardsOf = q(`SELECT era, validator, SUM(amount) AS amount, MAX(block) AS block FROM rewards WHERE account = ?
     GROUP BY era, validator ORDER BY era DESC LIMIT ?`);
@@ -53,7 +68,10 @@ export function openStore(path = ":memory:") {
     writeBlock({height, hash, time, trades, activity, rewards}) {
       db.exec("BEGIN");
       try {
-        for (const t of trades) addTrade.run(height, t.idx, time, t.netuid, t.price.n, t.price.d, t.price.n / t.price.d, BigInt(t.alpha), BigInt(t.silt), t.side, t.maker, t.taker, t.makerOffer ?? null, t.takerOffer ?? null);
+        for (const t of trades) {
+          addTrade.run(height, t.idx, time, t.netuid, t.price.n, t.price.d, t.price.n / t.price.d, BigInt(t.alpha), BigInt(t.silt), t.side, t.maker, t.taker, t.makerOffer ?? null, t.takerOffer ?? null);
+          setLast.run(t.netuid, height, t.idx, t.price.n / t.price.d);
+        }
         for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0);
         for (const r of rewards) addReward.run(r.account, height, r.idx, r.era, r.validator ?? null, BigInt(r.amount));
         setMeta.run("height", String(height)); setMeta.run("hash", hash); setMeta.run("time", String(time));

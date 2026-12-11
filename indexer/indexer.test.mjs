@@ -165,3 +165,50 @@ test("a 2.5 MB set_code block decodes, and an undecodable extrinsic is skipped, 
   assert.match(b.skipped[0].error, /Unknown pallet/);
   rowsForBlock(b);
 });
+
+// Seen on the testnet: ~59k bot trades made /v1/markets take minutes (a per-row subquery), which
+// blocked every endpoint and the block follower. Every endpoint must stay fast on a big history.
+test("every endpoint answers in under 200 ms with 60k trades", () => {
+  const store = openStore();
+  const blocks = 86_400, start = T0 - blocks * 3000; // three days of 3 s blocks
+  let n = 0;
+  for (let h = 1; h <= blocks; h++) {
+    const trades = [], activity = [], rewards = [];
+    if (h % 10 < 7) { // 0.7 trades a block; netuid 12 gets about a third
+      const netuid = h % 3 === 0 ? 12 : 1 + (h % 13);
+      trades.push({idx: 1, netuid, price: {n: 1_000_000 + (h % 5000), d: 1_000_000}, alpha: 1000, silt: 1000, side: h % 2 ? "Buy" : "Sell", maker: ALICE, taker: BOB, makerOffer: String(h), takerOffer: String(h + 1)});
+      activity.push({account: BOB, idx: 1, seq: 0, hash: "0x" + h.toString(16), kind: "Swap", summary: "Bought", fee: 1, failed: false});
+      n++;
+    }
+    if (h % 40 === 0) rewards.push({account: BOB, idx: 2, era: Math.floor(h / 1200), validator: ALICE, amount: 5});
+    store.writeBlock({height: h, hash: "0x" + h.toString(16), time: start + h * 3000, trades, activity, rewards});
+  }
+  assert.ok(n >= 60_000, `${n} trades`);
+  const api = createApi(store, {cacheMs: 0}), get = (p, q = "") => api(p, new URLSearchParams(q));
+  const paths = [["/v1/status"], ["/v1/markets"], ["/v1/trades/12", "limit=500"], ["/v1/trades/5"],
+    ...[60, 300, 900, 3600, 14_400, 86_400].map(i => ["/v1/candles/12", "interval=" + i]),
+    ["/v1/activity/" + BOB], ["/v1/rewards/" + BOB]];
+  for (const [p, q] of paths) {
+    const t = performance.now(), [status] = get(p, q), ms = performance.now() - t;
+    assert.equal(status, 200, p);
+    if (process.env.SHOW_MS) console.log(p, q ?? "", ms.toFixed(1) + " ms");
+    assert.ok(ms < 200, `${p}?${q ?? ""} took ${ms.toFixed(0)} ms`);
+  }
+  const markets = get("/v1/markets")[1];
+  assert.equal(Object.keys(markets).length, 13);
+  assert.equal(markets[12].last, (1_000_000 + (blocks % 5000)) / 1_000_000); // the newest trade, block 86,400
+  assert.equal(get("/v1/trades/12", "limit=1")[1][0].block, blocks);
+  assert.equal(get("/v1/activity/" + BOB)[1][0].block, blocks);
+});
+
+test("a database from before last_trade gets it filled on open", async () => {
+  const {mkdtempSync, rmSync} = await import("node:fs"), {join} = await import("node:path"), {tmpdir} = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "siltidx-")), file = join(dir, "i.sqlite");
+  let store = openStore(file);
+  store.writeBlock({height: 10, hash: "0xa", time: T0, trades: [{idx: 0, netuid: 2, price: {n: 3, d: 2}, alpha: 1, silt: 1, side: "Buy", maker: ALICE, taker: BOB}], activity: [], rewards: []});
+  store.writeBlock({height: 11, hash: "0xb", time: T0 + 3000, trades: [{idx: 0, netuid: 2, price: {n: 2, d: 1}, alpha: 1, silt: 1, side: "Buy", maker: ALICE, taker: BOB}], activity: [], rewards: []});
+  store.db.exec("DROP TABLE last_trade"); store.close();
+  store = openStore(file);
+  assert.equal(store.markets(T0 + 3000)[2].last, 2);
+  store.close(); rmSync(dir, {recursive: true});
+});
