@@ -36,12 +36,13 @@ export async function render(ctx, view) {
       ]}));
   }
   let lastLoad = 0;
-  // A transaction sent from this page that is final but not yet in the indexer's rows: ask again.
+  // A transaction sent from this page that is final but not yet in the indexer's rows: ask again on
+  // each new block until it is. (Not only when finality moves: finality moves in jumps, and the
+  // indexer reads a newly final block a moment after the page hears of it.)
   const waiting = () => { const known = new Set((rows ?? []).map(r => r.hash)); return ctx.pending.some(p => p.txHash && p.block && p.block <= head.finalized && !known.has(p.txHash)); };
   const onHead = h2 => {
     const was = head.finalized; head = h2;
-    if (h2.finalized === was) return;
-    draw();
+    if (h2.finalized !== was) draw();
     if (ctx.source.indexer && rows && waiting() && Date.now() - lastLoad > 3000) { lastLoad = Date.now(); load(); }
   };
   const unsubHead = ctx.source.onHead(onHead);
