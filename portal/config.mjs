@@ -13,9 +13,9 @@ export const NETWORKS = Object.freeze({
   }),
   testnet: Object.freeze({
     label: "Silt testnet",
-    // B4 (W6), Dec 10. Temporary name until Lee sets the testnet's DNS; change all three together.
+    // B4 (W6), re-genesis Dec 11 (no auto-buy). Temporary name until Lee sets the testnet's DNS; change all three together.
     endpoint: "wss://157-245-5-251.sslip.io/",
-    genesis: "0x9435f19e69f2f10a22f6e5f2949ceb3f0ef42956f5395568634467b826b9e9c0",
+    genesis: "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534",
     indexer: "https://157-245-5-251.sslip.io/market",
     eraMs: 24 * 3600e3,
   }),
