@@ -77,7 +77,7 @@ export function serve(store, {host = "127.0.0.1", port = 8798, prefix = ""} = {}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const env = process.env;
-  const store = openStore(env.SILTAPP_INDEX_DB ?? "indexer.sqlite");
+  const store = openStore(env.SILTAPP_INDEX_DB ?? "indexer.sqlite", {log: m => console.log(new Date().toISOString(), m)});
   const rpc = httpRpc(env.SILTAPP_INDEX_RPC ?? "http://127.0.0.1:9944");
   const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? ""});
   const ctl = new AbortController();

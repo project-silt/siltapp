@@ -208,7 +208,11 @@ test("a database from before last_trade gets it filled on open", async () => {
   store.writeBlock({height: 10, hash: "0xa", time: T0, trades: [{idx: 0, netuid: 2, price: {n: 3, d: 2}, alpha: 1, silt: 1, side: "Buy", maker: ALICE, taker: BOB}], activity: [], rewards: []});
   store.writeBlock({height: 11, hash: "0xb", time: T0 + 3000, trades: [{idx: 0, netuid: 2, price: {n: 2, d: 1}, alpha: 1, silt: 1, side: "Buy", maker: ALICE, taker: BOB}], activity: [], rewards: []});
   store.db.exec("DROP TABLE last_trade"); store.close();
-  store = openStore(file);
+  const logged = [];
+  store = openStore(file, {log: m => logged.push(m)});
   assert.equal(store.markets(T0 + 3000)[2].last, 2);
+  assert.match(logged[0], /filled last_trade once: 1 markets/);
+  store.close(); store = openStore(file, {log: m => logged.push(m)});
+  assert.equal(logged.length, 1); // only the first time
   store.close(); rmSync(dir, {recursive: true});
 });

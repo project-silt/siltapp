@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 
 const K = 1_000_000; // block * K + event index orders trades within the chain
 
-export function openStore(path = ":memory:") {
+export function openStore(path = ":memory:", {log = () => {}} = {}) {
   const db = new DatabaseSync(path);
   db.exec(`
     PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;
@@ -38,10 +38,14 @@ export function openStore(path = ":memory:") {
   const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const addReward = q("INSERT OR REPLACE INTO rewards (account, block, idx, era, validator, amount) VALUES (?, ?, ?, ?, ?, ?)");
   // A database from before last_trade: fill it once, using the index.
-  if (!db.prepare("SELECT 1 FROM last_trade LIMIT 1").get()) db.exec(`
+  if (!db.prepare("SELECT 1 FROM last_trade LIMIT 1").get() && db.prepare("SELECT 1 FROM trades LIMIT 1").get()) {
+    const t = Date.now();
+    db.exec(`
     INSERT INTO last_trade (netuid, block, idx, price)
     SELECT n.netuid, t.block, t.idx, t.price FROM (SELECT DISTINCT netuid FROM trades) n
     JOIN trades t ON t.rowid = (SELECT rowid FROM trades WHERE netuid = n.netuid ORDER BY time DESC, block DESC, idx DESC LIMIT 1)`);
+    log(`filled last_trade once: ${db.prepare("SELECT COUNT(*) AS n FROM last_trade").get().n} markets in ${Date.now() - t} ms`);
+  }
   const setLast = q(`INSERT INTO last_trade (netuid, block, idx, price) VALUES (?, ?, ?, ?)
     ON CONFLICT (netuid) DO UPDATE SET block = excluded.block, idx = excluded.idx, price = excluded.price
     WHERE excluded.block > last_trade.block OR (excluded.block = last_trade.block AND excluded.idx >= last_trade.idx)`);
