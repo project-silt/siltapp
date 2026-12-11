@@ -1,0 +1,33 @@
+#!/bin/sh
+# Static build of the v2 portal alone (testnet.siltapp.io; later the launch cutover adds it to
+# build-static.sh). Build from a clean checkout into a fresh directory:
+#   ops/build-portal.sh /path/to/out
+# Serves as: /            -> a link to /portal/ (the host should redirect / to /portal/)
+#            /portal/     the portal; the network comes from the host name (portal/config.mjs)
+# Tests and e2e scripts are left out. The mock data and mock wallet ship but only run on
+# 127.0.0.1 / localhost / localnet.siltapp.io (config.mjs pickNetwork).
+set -eu
+umask 022
+cd "$(dirname "$0")/.."
+output=${1:?usage: ops/build-portal.sh OUTPUT_DIR}
+mkdir "$output"
+mkdir -p "$output/portal" "$output/chain" "$output/vendor/lightweight-charts"
+for f in $(cd portal && find . -type f \( -name '*.mjs' -o -name '*.css' -o -name '*.html' \) ! -name '*.test.mjs' ! -path './e2e/*' | sort); do
+  mkdir -p "$output/portal/$(dirname "$f")"
+  cp "portal/$f" "$output/portal/$f"
+done
+cp chain/xxhash.mjs "$output/chain/"
+cp vendor/address.mjs vendor/LICENSE-noble vendor/LICENSE-scure "$output/vendor/"
+cp vendor/lightweight-charts/LICENSE vendor/lightweight-charts/lightweight-charts.standalone.production.mjs "$output/vendor/lightweight-charts/"
+cp silt.svg "$output/"
+# Public hosts never talk to local nodes: drop the 127.0.0.1 / localhost sources from the page's CSP.
+sed -e 's# ws://127.0.0.1:\* ws://localhost:\*##' -e 's# http://127.0.0.1:\* http://localhost:\*##' portal/index.html > "$output/portal/index.html"
+grep -q "connect-src 'self' wss: https:;" "$output/portal/index.html" || { echo "build-portal: CSP not as expected" >&2; exit 1; }
+cat > "$output/index.html" <<'HTML'
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="refresh" content="0; url=portal/"><title>siltapp</title><link rel="icon" href="silt.svg"></head>
+<body><p><a href="portal/">Open siltapp</a></p></body></html>
+HTML
+echo "portal build: $(find "$output" -type f | wc -l | tr -d ' ') files in $output (commit $(git rev-parse --short HEAD))"

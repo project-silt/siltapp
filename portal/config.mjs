@@ -13,10 +13,12 @@ export const NETWORKS = Object.freeze({
   }),
   testnet: Object.freeze({
     label: "Silt testnet",
-    // B4 (W6), re-genesis Dec 11 (no auto-buy). Temporary name until Lee sets the testnet's DNS; change all three together.
-    endpoint: "wss://157-245-5-251.sslip.io/",
+    // B4 (W6), re-genesis Dec 11 (no auto-buy). Lee's DNS names, all on tn-rpc-1; the indexer is
+    // served on the portal's own host (ops/PORTAL-TESTNET.md). Before DNS, test locally with
+    // ?node=wss://157-245-5-251.sslip.io/&indexer=https://157-245-5-251.sslip.io/market
+    endpoint: "wss://testnet-rpc.siltnetwork.org/",
     genesis: "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534",
-    indexer: "https://157-245-5-251.sslip.io/market",
+    indexer: "https://testnet.siltapp.io/market",
     eraMs: 24 * 3600e3,
   }),
 });

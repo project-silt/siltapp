@@ -106,9 +106,14 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
 - Indexer (E9): built (`indexer/`, operator guide `ops/INDEXER.md`). Checked end to end on a
   dev chain with the real wallet: candles, recent trades, 24 h stats, activity with fees and
   plain words, filled-order rows, rewards; 17/17 (`portal/e2e/real-wallet.ts`). Needs an archive
-  node (E10). Not running anywhere public yet.
-- Waiting on: the RPC node and endpoints (E10, with H) and the testnet (B4) for E12; the ticker
-  storage on chain (subnets show `SN<n>` until then).
+  node (E10). Runs on the testnet next to its RPC node (W6).
+- End to end on the testnet (E12, Dec 11): Silt Wallet 4.0.2 on the re-created testnet (no
+  auto-buy), with the testnet's indexer and bot trading: faucet funding, connect, limit order
+  resting and cancelled, stake then nominate, a rejected request, a swap, candles, 24 h volume,
+  Activity with fees; 17/17. Tickers come from the subnet identity (`ticker=…`) until the chain
+  has a ticker call. `ops/build-portal.sh` builds the portal alone for testnet.siltapp.io
+  (hosting: `ops/PORTAL-TESTNET.md`, W6).
+- Waiting on: the RPC node and endpoints for mainnet (E10, with H).
 - Not in the production build yet: `ops/build-static.sh` doesn't copy `portal/`. Adding it is
   part of the launch-day cutover (decision 1 below).
 
