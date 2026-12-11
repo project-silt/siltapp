@@ -186,3 +186,10 @@ phone items.
   on hover and a copy button beside them. Times read "12 s ago" with the exact UTC time on hover.
   Ids on: Markets, Subnets, Validators, Stake, validator nominators/eras/rewards, Activity,
   Account history (no longer capped at 25), block transactions/events, tx events, order history.
+- Step 6, Subnets / Validators / Stake: done. Subnets: 1 h, 24 h and 7 d change (▲/▼), the 7-day
+  line, volume, market cap and emission in each row; owner is a copyable id; Owner and 1 h hide
+  below 1360 px so nothing scrolls sideways. Validators and Stake: a Nominators column (counted
+  for active validators, from the era's exposure; "—" with an explanation for waiting ones), and
+  every Stake column sorts. Stake's four cards became one line ("Era 0 · next era in 8 h 14 m ·
+  1,000.00 SILT staked · ≈ 7,200 SILT a day to stakers · return now ≈ 262,800%"); a selection
+  bar ("2 selected · Clear · Nominate") sticks to the bottom of the screen while picking.

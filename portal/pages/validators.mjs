@@ -31,6 +31,7 @@ export async function render(ctx, view) {
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "bad" : v.active ? "ok" : ""}, v.blocked ? "closed to nominations" : v.active ? "active" : "waiting")},
         {key: "share", label: "Share", num: true, sort: v => v.active && info.totalStaked > 0n ? Number(v.backing * 10000n / info.totalStaked) : -1, cell: v => v.active && info.totalStaked > 0n ? (Number(v.backing * 10000n / info.totalStaked) / 100).toFixed(2) + "%" : "—"},
         {key: "backing", label: "Total backing (SILT)", num: true, sort: v => Number(v.backing), cell: v => compact(v.backing)},
+        {key: "noms", label: "Nominators", num: true, sort: v => v.active ? v.nominators ?? 0 : null, cell: v => v.active ? (v.nominators ?? 0).toLocaleString("en-US") : h("span.sub", {title: "Counted once the validator is active (from the era’s exposure). Its page lists everyone nominating it now."}, "—")},
         {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
         {key: "commission", label: "Commission", num: true, sort: v => v.commission, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
         {key: "points", phone: "hide", label: "Era points", num: true, sort: v => v.points, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},

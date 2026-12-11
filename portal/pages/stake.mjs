@@ -9,7 +9,7 @@ const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to
 
 export async function render(ctx, view, [preselect]) {
   let info = null, list = "active", selected = new Set(preselect ? [preselect] : []), mode = "stake", text = "";
-  const stats = h("div.stats"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
+  const stats = h("div.stake-top"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
     h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Nominate validators with SILT. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Nominators are never slashed and can unstake at once."))),
     stats, h("div.stake-layout", h("div.grid", validatorsPanel, rewardsPanel), h("div.grid", stakePanel)));
@@ -26,9 +26,10 @@ export async function render(ctx, view, [preselect]) {
   function drawStats() {
     if (!info) return;
     const left = info.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null;
-    clear(stats, eraStat(info.era.index, left, duration), stat("Total staked", compact(info.totalStaked) + " SILT"),
-      stat("Paid to stakers", "≈ " + amount(info.rewardPerDay, {dp: 0}) + " SILT", "", "a day, shared by everyone staked"),
-      stat(tip("Yearly return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), "≈ " + formatRate(networkRate()), "bid"),
+    // One line, as on taostats: era and countdown, total staked, paid a day, return now.
+    clear(stats, h("p.totals", "Era ", h("b.mono", String(info.era.index)), left !== null ? " · next era in " + duration(left) : "",
+        " · ", h("span.mono", compact(info.totalStaked)), " SILT staked · ≈ ", h("span.mono", amount(info.rewardPerDay, {dp: 0})), " SILT a day to stakers · ",
+        tip("return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), " ≈ ", h("b.mono.bid", formatRate(networkRate()))),
       h("p.small.sub.rate-note", RATE_NOTE));
   }
   // Network-wide: commission weighted by each active validator's backing.
@@ -48,18 +49,23 @@ export async function render(ctx, view, [preselect]) {
       h("div.scroll", {style: {marginTop: ".6rem"}}, table({id: "sv", rows, empty: list === "active" ? "No active validators." : "No waiting validators.", columns: [
         {key: "pick", label: h("span.sr-only", "Select"), cell: v => h("input", {type: "checkbox", checked: selected.has(v.stash), disabled: v.blocked || (!selected.has(v.stash) && selected.size >= (info.maxNominations ?? 16)), "aria-label": "Select " + (v.name || v.stash),
           on: {change: e => { e.target.checked ? selected.add(v.stash) : selected.delete(v.stash); drawValidators(); drawStake(); }}})},
-        {key: "name", phone: "title", label: "Validator", cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
-        {key: "commission", label: "Commission", num: true, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
-        {key: "self", label: "Self-stake", num: true, cell: v => compact(v.selfStake)},
-        {key: "backing", label: "Total backing", num: true, cell: v => compact(v.backing)},
+        {key: "name", phone: "title", label: "Validator", sort: v => validatorName(v).toLowerCase(), cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
+        {key: "commission", label: "Commission", num: true, sort: v => v.commission, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
+        {key: "noms", label: "Nominators", num: true, sort: v => v.active ? v.nominators ?? 0 : null, cell: v => v.active ? (v.nominators ?? 0).toLocaleString("en-US") : h("span.sub", {title: "Counted once the validator is active (from the era’s exposure)."}, "—")},
+        {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
+        {key: "backing", label: "Total backing", num: true, sort: v => Number(v.backing), cell: v => compact(v.backing)},
         {key: "rate", label: "Yearly return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => h("span.bid", {title: RATE_NOTE}, formatRate(yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)))},
-        {key: "points", phone: "hide", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
+        {key: "points", phone: "hide", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, sort: v => v.points ?? 0, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),
-      h("div.row.between.wrap", {style: {marginTop: ".7rem"}},
-        h("p.small.sub", `Selected ${selected.size} of up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt v2 starts with one validator; waiting validators can be nominated now and become active when the count is raised." : "")),
-        h("button.primary", {type: "button", disabled: !selected.size || !connected() || !(me()?.bonded > 0n), on: {click: nominate},
-          title: !(me()?.bonded > 0n) ? "Stake some SILT first" : ""}, "Nominate selected")));
+      h("p.small.sub", {style: {marginTop: ".6rem"}}, `Pick up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt v2 starts with one validator; waiting validators can be nominated now and become active when the count is raised." : "")),
+      // Sticks to the bottom of the screen while validators are selected.
+      h("div.row.select-bar", {class: selected.size ? "on" : ""},
+        h("b", selected.size ? `${selected.size} selected` : "None selected"),
+        selected.size ? h("button.link", {type: "button", on: {click: () => { selected.clear(); drawValidators(); drawStake(); }}}, "Clear") : null,
+        h("span.grow"),
+        !connected() ? h("span.small.sub", "Connect Silt Wallet to nominate") : !(me()?.bonded > 0n) ? h("span.small.sub", "Stake some SILT first") : null,
+        h("button.primary", {type: "button", disabled: !selected.size || !connected() || !(me()?.bonded > 0n), on: {click: nominate}}, "Nominate")));
   }
 
   function drawRewards() {

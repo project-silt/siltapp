@@ -1,5 +1,5 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
-import {change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
+import {accountLink, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
 import {groupLevels} from "../lib/book.mjs";
 import {accountId} from "../../vendor/address.mjs";
@@ -29,15 +29,15 @@ async function list(ctx, view) {
       columns: [
         {key: "netuid", phone: "title", label: "Subnet", sort: s => s.netuid, cell: s => [h("a.plain", {href: "#subnets/" + s.netuid}, subnetTag(s)),
           !s.registeredAt && !s.ticker ? h("div.small.sub", {title: "Created with the chain rather than registered. It has no ticker and no market yet."}, "made with the chain · no market yet") : null]},
-        {key: "owner", phone: "hide", label: "Owner", cell: s => s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—"},
+        {key: "owner", phone: "hide", narrow: true, label: "Owner", cell: s => s.owner ? accountLink(s.owner) : "—"},
         {key: "price", label: "Price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
+        {key: "h1", label: "1 h", num: true, phone: "hide", narrow: true, sort: s => sparkChange(s.netuid, 1), cell: s => change(sparkChange(s.netuid, 1))},
         {key: "change", label: "24 h", num: true, sort: s => ctx.marketOf(s.netuid)?.change24h ?? null, cell: s => change(ctx.marketOf(s.netuid)?.change24h)},
-        {key: "spark", label: "7 d", cell: s => sparkCell(sparkFor(ctx, s.netuid, sparkReady))},
+        {key: "w1", label: "7 d", num: true, sort: s => sparkChange(s.netuid, 24 * 7), cell: s => change(sparkChange(s.netuid, 24 * 7))},
+        {key: "spark", label: h("span.sr-only", "7-day price"), cell: s => sparkCell(sparkFor(ctx, s.netuid, sparkReady))},
         {key: "volume", label: "24 h volume (SILT)", num: true, sort: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v); }, cell: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v); }},
         {key: "cap", label: "Market cap (SILT)", num: true, sort: s => s.last ? Number(siltFor(s.supply, s.last)) : null, cell: s => s.last ? compact(siltFor(s.supply, s.last)) : "—"},
         {key: "emission", label: tip("Emission / day (alpha)", "New alpha this subnet mints a day, shared by its miners, validators and owner. This is alpha, not SILT."), num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
-        {key: "supply", phone: "hide", label: "Alpha in circulation", num: true, sort: s => Number(s.supply), cell: s => compact(s.supply)},
-        {key: "registered", phone: "hide", label: "Registered", num: true, sort: s => s.registeredAt, cell: s => s.registeredAt ? "block " + s.registeredAt.toLocaleString("en-US") : "—"},
       ]}));
   }
   draw();

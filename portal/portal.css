@@ -348,3 +348,9 @@ tr.skel td { padding: .75rem .5rem }
 span.id { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap }
 button.copy-icon { background: none; border: 0; padding: 0 .15rem; color: var(--sub); font-size: .8rem; line-height: 1; opacity: .55 }
 button.copy-icon:hover, button.copy-icon:focus-visible { opacity: 1; color: var(--text) }
+/* Stake: selection bar sticks to the bottom of the screen while you pick validators */
+.select-bar { margin-top: .7rem; gap: .8rem }
+.select-bar.on { position: sticky; bottom: .6rem; z-index: 3; background: var(--surface); border: 1px solid var(--text); border-radius: .6rem; padding: .55rem .8rem }
+@media (max-width: 900px) { .select-bar.on { bottom: calc(4.2rem + env(safe-area-inset-bottom)) } }
+p.totals { font-size: .95rem; margin: .2rem 0 .3rem; color: var(--sub) } p.totals b, p.totals .mono { color: var(--text) }
+@media (max-width: 1360px) and (min-width: 641px) { .nw-hide { display: none } }
