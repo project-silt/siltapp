@@ -149,8 +149,6 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 
 /* Stake */
 .stake-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start }
-.plan-row { display: grid; grid-template-columns: 1fr 5.5rem auto; gap: .4rem; align-items: center; margin-top: .4rem }
-.plan-row input { width: 100% }
 
 /* Dialog, toasts, mock wallet */
 .dialog { border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--text); max-width: 26rem; padding: 1.3rem; box-shadow: 0 30px 60px -20px #0007 }

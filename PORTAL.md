@@ -18,7 +18,7 @@ Top navigation: **Markets · Trade · Stake · Subnets · Portfolio · Activity 
 | Markets | every SILT/alpha pair: subnet (glyph, ticker, netuid), last price, 24 h change, 24 h volume, spread, depth ±2%, market cap (alpha supply × price); search, favourites, sort | — | book + last price (node), 24 h stats (indexer) |
 | Trade · Swap | You pay / You get, live estimate, average and best price, price impact, max-price guard, where bought alpha goes, fee | `OrderBook.place_offer` at the guard price with `on_limit: Cancel` (fill or cancel) | book (node, per block) |
 | Trade · Advanced | candles + volume, order book with depth bars and grouping (click a level to fill the form), order form (limit/market, buy/sell, % buttons), recent trades, depth chart, open orders / history / my trades | `place_offer` (`Rest` for limit), `update_offer`, `cancel_offer` | book, `offers_of` (node); candles, trades, history (indexer) |
-| Stake | era and countdown, total staked, SILT paid a day, yearly return (network and per validator, with the launch note), validators (commission, self-stake, backing, era points, status), your stake, rewards per era, auto-buy plan | `Staking.bond`, `nominate`, `bond_extra`, `unbond` (instant for nominators), `chill`, `set_payee`, `payout_stakers`; `AutoBuy.set_plan` (empty plan = off) | Staking storage (node); reward history (indexer) |
+| Stake | era and countdown, total staked, SILT paid a day, yearly return (network and per validator, with the launch note), validators (commission, self-stake, backing, era points, status), your stake, rewards per era | `Staking.bond`, `nominate`, `bond_extra`, `unbond` (instant for nominators), `chill`, `set_payee`, `payout_stakers` | Staking storage (node); reward history (indexer) |
 | Subnets | list and subnet pages (ticker, glyph, netuid, owner, emission, alpha price, split, ticker history); register at the current burn | `SubtensorModule.register_network {hotkey}` | subnet storage (node); price (book) |
 | Portfolio | SILT free/staked/in orders, alpha free/staked/in orders, value in SILT, open orders, staking summary; read-only view of any address | `stake_alpha`, `unstake_alpha`, `cancel_offer` | `System.Account`, alpha, `offers_of` (node, subscribed) |
 | Activity | the account's transactions: what, details, fee, block, status (submitted / in block / final / failed) | — | indexer, plus this browser's own pending transactions from the wallet |
@@ -99,7 +99,7 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
 - E1 spec and wireframes: done.
 - E2–E8: built on mock data and checked against the NPoS dev chain (spec 500): markets, swap,
   advanced (candles, book, form, trades, depth, my orders), stake (validators, nominate, stake,
-  instant unstake, claim, auto-buy), subnets (list, page, register), portfolio, activity.
+  instant unstake, claim), subnets (list, page, register), portfolio, activity.
 - Real wallet: checked with the Silt Wallet build (wallet commit 3da06b2) on a private NPoS
   dev chain: connect, limit order resting and cancelled, stake then nominate, a rejected
   request; 11/11 (`portal/e2e/real-wallet.ts`).
@@ -144,6 +144,10 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
 4. **Phones:** browse-only at launch; Silt Wallet is a desktop extension, so phones can't sign.
    **Yes.**
 5. **Indexer hosting:** next to the dedicated RPC node (E9/E10; cost comes with H).
+6. **No auto-buy, no on-chain TWAP, no gamma credits (Dec 10, 6:30 pm):** auto-buy is removed from
+   Silt v2, so siltapp has no auto-buy settings or activity rows. Price statistics (24 h change,
+   high/low, volume, candles) come only from siltapp's indexer, never from a TWAP in chain
+   storage or RPC.
 
 ## Tasks
 
@@ -151,4 +155,4 @@ E1 this spec and the wireframes · E2 wallet connection · E3 Markets · E4 Swap
 E6 Stake · E7 Subnets + register · E8 Portfolio + Activity · E9 indexer · E10 RPC node ·
 E11 performance · E12 end-to-end on testnet · E13 security.
 Cut order if late: depth chart → candles (line from recent trades) → register form (siltcli does
-it) → auto-buy settings (the wallet has them).
+it).

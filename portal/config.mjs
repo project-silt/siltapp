@@ -1,5 +1,6 @@
 // Portal networks. The page never lets a URL choose the data source on a public host; on a
-// local host (127.0.0.1 / localhost) `?node=ws://…` picks a dev node and `?data=mock` the mock.
+// local host (127.0.0.1 / localhost) `?net=testnet` picks a configured network, `?node=ws://…` a dev
+// node, and `?data=mock` the mock.
 // Fill endpoint and genesis in a release, as for chain/config.mjs.
 
 export const NETWORKS = Object.freeze({
@@ -12,9 +13,10 @@ export const NETWORKS = Object.freeze({
   }),
   testnet: Object.freeze({
     label: "Silt testnet",
-    endpoint: null,          // set when B4 (testnet) is live
-    genesis: null,
-    indexer: null,
+    // B4 (W6), Dec 10. Temporary name until Lee sets the testnet's DNS; change all three together.
+    endpoint: "wss://157-245-5-251.sslip.io/",
+    genesis: "0x9435f19e69f2f10a22f6e5f2949ceb3f0ef42956f5395568634467b826b9e9c0",
+    indexer: "https://157-245-5-251.sslip.io/market",
     eraMs: 24 * 3600e3,
   }),
 });
@@ -36,6 +38,8 @@ export function pickNetwork(location) {
   const host = location.hostname, params = new URLSearchParams(location.search);
   const local = LOCAL.test(host);
   if (local) {
+    const named = NETWORKS[params.get("net")];
+    if (named?.endpoint && Object.hasOwn(NETWORKS, params.get("net"))) return {mode: "v2", local: true, network: named};
     const node = params.get("node");
     if (node && /^wss?:\/\/[\w.:[\]-]+(\/[\w./-]*)?$/.test(node)) {
       return {mode: "v2", local: true, network: {label: "Dev chain", endpoint: node, genesis: null, indexer: params.get("indexer"), eraMs: Number(params.get("era-ms")) || 3600e3}};

@@ -134,13 +134,13 @@ export function decodeStakeInfo(wire) {
     return {hotkey, coldkey, netuid, stake, registered};
   }, 10000);
 }
-export function decodePlan(wire) {
-  if (!wire) return [];
-  const s = new Scale(wire);
-  return s.vec(x => [x.u16(), x.u8()], 8);
-}
 
 // ---- The source ----------------------------------------------------------------------------
+export function tickerFrom(additional) {
+  const t = /(?:^|[\s;,])ticker=([A-Za-z0-9]{1,10})(?=$|[\s;,])/.exec(additional ?? "")?.[1]?.toUpperCase();
+  return t && t !== "SILT" ? t : null;
+}
+
 export async function createV2({endpoint, genesis = null, indexer = null, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt v2", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
   const rpc = new Rpc(endpoint, {WebSocketImpl});
   await rpc.ready;
@@ -186,7 +186,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
     .map(o => ({id: o.id, netuid: o.netuid, side: o.side, amount: o.amount, price: o.price, deposit: o.deposit, stakeTo: o.stakeTo}));
   const latest = (fn, cb) => { let busy = false, again = false; const run = async () => { if (busy) { again = true; return; } busy = true; try { cb(await fn()); } catch { /* next block retries */ } busy = false; if (again) { again = false; run(); } }; return run; };
 
-  // Subnets.
+  // Subnets. Until the runtime has a ticker call, a subnet's ticker is `ticker=XXXX` in its identity's
+  // `additional` field (silt-testnet TESTNET.md). SILT is reserved and never shown as a subnet's ticker.
   const netuids = async () => (await keys(storageKey("SubtensorModule", "NetworksAdded"))).map(k => new Scale("0x" + k.slice(-4)).u16()).filter(n => n > 0).sort((a, b) => a - b);
   async function subnetInfo(netuid) {
     const k = [[identity, enc.u16(netuid)]];
@@ -194,9 +195,9 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
       get(storageKey("SubtensorModule", "TokenSymbol", ...k)), get(storageKey("SubtensorModule", "SubnetOwner", ...k)),
       get(storageKey("SubtensorModule", "NetworkRegisteredAt", ...k)), get(storageKey("SubtensorModule", "SubnetAlphaOut", ...k)),
       get(storageKey("SubtensorModule", "SubnetIdentitiesV3", [blake2_128Concat, enc.u16(netuid)]))]);
-    let name = "", about = "";
-    if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); } catch { /* identity layout differs: keep the name only */ } }
-    return {netuid, glyph: sym ? new Scale(sym).text() : "", ticker: null /* ticker storage not built yet */, name, about,
+    let name = "", about = "", ticker = null;
+    if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); s.bytes(); ticker = tickerFrom(s.text()); } catch { /* identity layout differs: keep what was read */ } }
+    return {netuid, glyph: sym ? new Scale(sym).text() : "", ticker, name, about,
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
       supply: out ? new Scale(out).u64() : 0n, emissionPerDay: null, split: {miners: 41, validators: 41, owner: 18}, tickerHistory: []};
   }
@@ -248,12 +249,12 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
     const a = acc(address);
     return {account: storageKey("System", "Account", [blake2_128Concat, a]), bonded: storageKey("Staking", "Bonded", [twox64Concat, a]),
       ledger: storageKey("Staking", "Ledger", [blake2_128Concat, a]), nominators: storageKey("Staking", "Nominators", [twox64Concat, a]),
-      payee: storageKey("Staking", "Payee", [twox64Concat, a]), plan: storageKey("AutoBuy", "Plans", [blake2_128Concat, a])};
+      payee: storageKey("Staking", "Payee", [twox64Concat, a])};
   };
   async function accountView(address) {
     const k = accountKeys(address), a = acc(address);
-    const [info, ledger, noms, payee, plan, stakeInfo, offers, ns] = await Promise.all([
-      get(k.account), get(k.ledger), get(k.nominators), get(k.payee), get(k.plan),
+    const [info, ledger, noms, payee, stakeInfo, offers, ns] = await Promise.all([
+      get(k.account), get(k.ledger), get(k.nominators), get(k.payee),
       call("StakeInfoRuntimeApi_get_stake_info_for_coldkey", a).catch(() => null), offersOf(address), netuids()]);
     const bal = decodeAccountInfo(info);
     const free = await Promise.all(ns.map(async n => [n, (await get(storageKey("SubtensorModule", "FreeAlpha", [blake2_128Concat, a], [identity, enc.u16(n)])))]));
@@ -269,8 +270,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
     return {address, nonce: bal.nonce, free: bal.free, reserved: bal.reserved, frozen: bal.frozen,
       alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
       staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
-        rewards: rewards ? rewards.map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})) : null},
-      autobuy: decodePlan(plan)};
+        rewards: rewards ? rewards.map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})) : null}};
   }
 
   const activityOf = async address => {

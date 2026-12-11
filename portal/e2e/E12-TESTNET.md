@@ -27,12 +27,11 @@ value; use a wallet made for the test, never a mainnet account.
 | 7 | Advanced: candles, depth chart, recent trades | candles move with bot trades; no console errors |
 | 8 | Stake 50 SILT and nominate the validator (two requests) | Your stake and nominations shown; yearly return shown with the note |
 | 9 | Unstake 10 SILT mid-era | free at once; the forfeit warning shown before signing |
-| 10 | Auto-buy: plan one subnet 10%, save; turn off | plan shown on chain; "off" after an empty plan |
-| 11 | Subnets: open a subnet; registration cost shown | cost matches `get_network_registration_cost` |
-| 12 | Portfolio: SILT, alpha, orders, staking; another address read-only | values add up |
-| 13 | Activity | every step above once, with fee, block and final; filled orders listed |
-| 14 | Reject one request in the wallet | "Not sent", nothing on chain |
-| 15 | Phone (390 px): browse Markets, Trade, Stake | readable; no signing offered beyond "Connect" |
+| 10 | Subnets: open a subnet; registration cost shown | cost matches `get_network_registration_cost` |
+| 11 | Portfolio: SILT, alpha, orders, staking; another address read-only | values add up |
+| 12 | Activity | every step above once, with fee, block and final; filled orders listed |
+| 13 | Reject one request in the wallet | "Not sent", nothing on chain |
+| 14 | Phone (390 px): browse Markets, Trade, Stake | readable; no signing offered beyond "Connect" |
 
 ## Load (with B5 bots on)
 

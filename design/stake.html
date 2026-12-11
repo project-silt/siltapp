@@ -54,15 +54,6 @@
         <button class="btn-wide btn-main" style="margin-top:.7rem">Stake 100 SILT</button>
         <p class="note">First stake = <code>bond</code> + <code>nominate</code> (two wallet prompts, shown as steps 1 of 2, 2 of 2). Later = <code>bond_extra</code>. Unstake = <code>unbond</code>: instant for nominators, SILT is free in the same block. Unstaking mid-era forfeits this era’s reward on the part unstaked; the form says so before you sign. Nominators are never slashed.</p>
       </div>
-      <div class="panel">
-        <div class="row between"><h2>Auto-buy alpha</h2><span class="chip">off</span></div>
-        <p class="small sub" style="margin:.4rem 0 .7rem">Spend part of each staking reward on subnet alpha, bought slowly over 6 hours, never above 5% over the 24 h average price. Bought alpha is staked.</p>
-        <table><thead><tr><th>Subnet</th><th>Share of reward</th></tr></thead><tbody>
-          <tr><td>STOCK · SN1</td><td class="num">20%</td></tr><tr><td>VEC · SN2</td><td class="num">10%</td></tr><tr><td class="sub">+ add subnet (max 8)</td><td class="num sub">total 30%</td></tr>
-        </tbody></table>
-        <button class="btn-wide btn-main" style="margin-top:.7rem">Save plan</button>
-        <p class="note">One <code>AutoBuy.set_plan</code>. Turning it off sends an empty plan. First thing cut if the launch is at risk; the wallet has the same screen.</p>
-      </div>
     </section>
   </div>
 </main>

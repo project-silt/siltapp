@@ -1,6 +1,6 @@
 // Turns one finalized block (decoded extrinsics and events) into rows for the store: trades,
 // per-account activity in plain words, and staking rewards. Kinds match the portal's filters
-// (Activity: trades = swap/buy/sell, orders = order, staking = stake/nominat/reward/auto-buy,
+// (Activity: trades = swap/buy/sell, orders = order, staking = stake/nominat/reward,
 // subnets = subnet).
 import {formatAmount, formatPrice, shortAddress} from "../portal/lib/units.mjs";
 
@@ -41,7 +41,6 @@ export function describe(call, events) {
     case "Staking.set_payee": return {kind: "Reward destination", summary: typeof args.payee === "string" ? `Rewards: ${args.payee === "Staked" ? "added to stake" : args.payee.toLowerCase()}` : "Rewards: to another account"};
     case "Staking.payout_stakers": case "Staking.payout_stakers_by_page":
       return {kind: "Claim reward", summary: `Era ${args.era} for ${shortAddress(args.validator_stash)}`};
-    case "AutoBuy.set_plan": return {kind: "Auto-buy", summary: args.plan.length ? "Auto-buy: " + args.plan.map(([n, p]) => `SN${n} ${p}%`).join(", ") : "Auto-buy off"};
     case "SubtensorModule.register_network": {
       const a = ev("NetworkAdded")[0], n = a ? (Array.isArray(a.data) ? a.data[0] : a.data.netuid ?? Object.values(a.data)[0]) : null;
       return {kind: "Register subnet", summary: n !== null ? `Registered SN${n}` : "Registered a subnet"};
@@ -88,11 +87,6 @@ export function rowsForBlock(block, errorName = () => "failed") {
         activity.push({account: e.data.stash, idx: i, seq: REWARD_SEQ * 1000 + k, hash: x.hash, kind: "Staking reward", summary: `Era ${era}: +${silt(e.data.amount)}`, fee: null, failed: false});
       }
     });
-  });
-
-  // Auto-buy runs in block initialization: credited alpha goes to each planner.
-  block.events.filter(e => e.extrinsic === null && e.pallet === "AutoBuy" && e.name === "Credited").forEach((e, k) => {
-    activity.push({account: e.data.who, idx: 1_000_000 + e.i, seq: k, hash: null, kind: "Auto-buy", summary: `Bought ${alpha(e.data.alpha, e.data.netuid)}${e.data.staked_to ? " · staked" : ""}`, fee: null, failed: false});
   });
   return {trades, activity, rewards};
 }

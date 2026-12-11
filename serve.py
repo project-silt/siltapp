@@ -25,6 +25,7 @@ FILES = {
     "/chain/legacy.mjs": ("chain/legacy.mjs", "text/javascript"),
     "/chain/milestones.mjs": ("chain/milestones.mjs", "text/javascript"),
     "/chain/v2.mjs": ("chain/v2.mjs", "text/javascript"),
+    "/chain/xxhash.mjs": ("chain/xxhash.mjs", "text/javascript"),
     "/history-ui.mjs": ("history-ui.mjs", "text/javascript"),
     "/wallet-bridge.mjs": ("wallet-bridge.mjs", "text/javascript"),
     "/data.mjs": ("data.mjs", "text/javascript"),

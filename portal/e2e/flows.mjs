@@ -1,5 +1,5 @@
 // Browser walk-through of the portal on mock data (mock chain + mock wallet): connect, swap both
-// ways, advanced market buy, click-to-fill, cancel, stake / unstake, auto-buy, claim, register a
+// ways, advanced market buy, click-to-fill, cancel, stake / unstake, claim, register a
 // subnet, stake alpha, activity, reject, phone layout. Types key by key to catch focus loss.
 //
 //   python3 serve.py &                       # http://127.0.0.1:8794/
@@ -57,9 +57,8 @@ await step("stake more and unstake", async () => {
   await page.click(".tabs button:has-text('Unstake')"); await page.fill('input[aria-label="Amount of SILT"]', "5");
   await page.click("button.wide.primary:has-text('Unstake 5')"); await approve(); await inBlock(); await clearToasts();
 });
-await step("auto-buy plan", async () => {
-  await page.click("text=+ Add subnet"); await page.click("button:has-text('Save plan')"); await approve(); await inBlock(); await clearToasts();
-  await page.waitForSelector("section:has-text('Auto-buy alpha') .chip.ok");
+await step("stake page has no auto-buy", async () => {
+  if (await page.getByText(/auto-buy/i).count()) throw new Error("auto-buy is still shown");
   await page.screenshot({path: S + "stake.png", fullPage: true});
 });
 await step("claim reward", async () => { await page.click("button:has-text('Claim')"); await approve(); await inBlock(); await clearToasts(); });

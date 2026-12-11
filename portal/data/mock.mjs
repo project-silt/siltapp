@@ -26,7 +26,7 @@ const SUBNETS = [
   {netuid: 2, ticker: "VEC", name: "Vectors", glyph: "β", price: 0.01844, supply: 1_000_000, about: "Embedding search", activity: .8},
   {netuid: 3, ticker: "SCI", name: "Science", glyph: "γ", price: 0.00977, supply: 1_000_000, about: "Open lab results", activity: .5},
   {netuid: 4, ticker: null, name: "", glyph: "δ", price: 0.0041, supply: 250_000, about: "", activity: .1},
-  {netuid: 5, ticker: "GAMMA", name: "Gamma", glyph: "ε", price: null, supply: 40_000, about: "Just registered: asks only", activity: 0},
+  {netuid: 5, ticker: "EPSI", name: "Epsilon", glyph: "ε", price: null, supply: 40_000, about: "Just registered: asks only", activity: 0},
   {netuid: 6, ticker: "ORBIT", name: "Orbit", glyph: "ζ", price: 0.0233, supply: 410_000, about: "Satellite imagery labels", activity: .6},
   {netuid: 7, ticker: "LUMEN", name: "Lumen", glyph: "η", price: 0.1307, supply: 180_000, about: "Inference at the edge", activity: .7},
   {netuid: 8, ticker: "FERN", name: "Fern", glyph: "θ", price: 0.00288, supply: 2_100_000, about: "Plant phenotype data", activity: .3},
@@ -159,7 +159,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           {era: 11, stake: 300n * G, reward: 34_860_000_000n, claimed: true, validator: VALIDATORS[0].stash},
           {era: 10, stake: 300n * G, reward: 36_100_000_000n, claimed: false, validator: VALIDATORS[0].stash},
           {era: 9, stake: 200n * G, reward: 22_410_000_000n, claimed: true, validator: VALIDATORS[0].stash}]},
-        autobuy: [], nonce: 0};
+        nonce: 0};
       a.alpha.set(1, {free: 0n, staked: 5_210_400_000_000n});
       a.alpha.set(2, {free: 1_350n * G, staked: 0n});
       accounts.set(address, a);
@@ -265,8 +265,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       alpha: [...a.alpha.entries()].filter(([, v]) => v.free || v.staked).map(([netuid, v]) => ({netuid, free: v.free, staked: v.staked,
         inOrders: ownOffers(address).filter(o => o.netuid === netuid && o.side === "Sell").reduce((s, o) => s + o.amount, 0n)})),
       offers: ownOffers(address),
-      staking: {bonded: a.staking.bonded, nominations: [...a.staking.nominations], payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))},
-      autobuy: a.autobuy.map(x => [...x])};
+      staking: {bonded: a.staking.bonded, nominations: [...a.staking.nominations], payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))}};
   }
 
   // ---- Calls (used by the mock wallet) -------------------------------------------------------
@@ -373,14 +372,6 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           if (a.staking.payee === "Staked") a.staking.bonded += row.reward; else a.free += row.reward;
           events.push({pallet: "Staking", name: "Rewarded", data: {stash: address, amount: String(row.reward)}});
           kind = "Claim reward"; summary = `Era ${row.era}: +${fmt(row.reward)} SILT`;
-          break;
-        }
-        case "AutoBuy.set_plan": {
-          const plan = args.plan ?? [];
-          const total = plan.reduce((s, [, pct]) => s + Number(pct), 0);
-          if (plan.length > 8 || total > 100 || new Set(plan.map(([n]) => n)).size !== plan.length) fail("BadArgs", "plan: at most 8 subnets, total ≤ 100%, no repeats");
-          a.autobuy = plan.map(([n, pct]) => [Number(n), Number(pct)]);
-          kind = "Auto-buy"; summary = plan.length ? "Auto-buy: " + plan.map(([n, pct]) => `${markets.get(Number(n))?.ticker ?? "SN" + n} ${pct}%`).join(", ") : "Auto-buy off";
           break;
         }
         case "SubtensorModule.stake_alpha": case "SubtensorModule.unstake_alpha": {

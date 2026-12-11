@@ -108,7 +108,6 @@ test("API refuses bad input", () => {
 
 test("plain words for calls without events", () => {
   assert.equal(describe({pallet: "Staking", method: "nominate", args: {targets: [{Id: ALICE}, BOB]}}, []).summary, "Nominated 5Grwv…utQY, 5FHne…94ty");
-  assert.equal(describe({pallet: "AutoBuy", method: "set_plan", args: {plan: []}}, []).summary, "Auto-buy off");
   assert.equal(describe({pallet: "Balances", method: "transfer_keep_alive", args: {}}, []).kind, "Balances.transfer_keep_alive");
 });
 

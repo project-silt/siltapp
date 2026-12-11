@@ -15,7 +15,6 @@ export const ALLOWED = new Map([
   ["Staking.chill", []],
   ["Staking.set_payee", ["payee"]],
   ["Staking.payout_stakers", ["validator_stash", "era"]],
-  ["AutoBuy.set_plan", ["plan"]],
   ["SubtensorModule.stake_alpha", ["hotkey", "netuid", "amount"]],
   ["SubtensorModule.unstake_alpha", ["hotkey", "netuid", "amount"]],
   ["SubtensorModule.register_network", ["hotkey"]],
@@ -63,7 +62,6 @@ export function describe(call, source) {
     case "Staking.chill": return "Stop nominating (your stake stays bonded)";
     case "Staking.set_payee": return "Send staking rewards to: " + (typeof a.payee === "string" ? a.payee : "another account");
     case "Staking.payout_stakers": return `Pay out era ${a.era} rewards for a validator and its nominators`;
-    case "AutoBuy.set_plan": return a.plan.length ? "Auto-buy: " + a.plan.map(([n, p]) => `${p}% to SN${n}`).join(", ") : "Turn auto-buy off";
     case "SubtensorModule.stake_alpha": return `Stake ${t(a.amount)} ${unit(a.netuid)}`;
     case "SubtensorModule.unstake_alpha": return `Unstake ${t(a.amount)} ${unit(a.netuid)}`;
     case "SubtensorModule.register_network": return "Register a new subnet. The current burn is taken from your SILT and is not refunded";

@@ -12,7 +12,7 @@ cp theme.js style.css market.css silt.svg snapshot.json \
 cp vendor/address.mjs vendor/wallet-network.mjs vendor/LICENSE-noble \
   vendor/LICENSE-scure "$output/vendor/"
 cp evidence/stocktensor.json "$output/evidence/"
-cp chain/config.mjs chain/index.mjs chain/legacy.mjs chain/milestones.mjs chain/v2.mjs "$output/chain/"
+cp chain/config.mjs chain/index.mjs chain/legacy.mjs chain/milestones.mjs chain/v2.mjs chain/xxhash.mjs "$output/chain/"
 
 # Each host serves its own preview even to clients that never run JavaScript.
 write_entry() {

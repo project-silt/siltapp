@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {decodeBook, decodeOptionPrice, decodeAccountInfo, decodeLedger, decodeExposure, decodeRewardPoints, decodeActiveEra, decodeValidatorPrefs, decodePayee, decodePlan, decodeOffers, createV2} from "./v2.mjs";
+import {decodeBook, decodeOptionPrice, decodeAccountInfo, decodeLedger, decodeExposure, decodeRewardPoints, decodeActiveEra, decodeValidatorPrefs, decodePayee, decodeOffers, createV2} from "./v2.mjs";
 import {createMock} from "./mock.mjs";
 import {storageKey, twox64Concat, blake2_128Concat, enc, hex} from "../lib/scale.mjs";
 import {isOrdered, quoteBuy} from "../lib/book.mjs";
@@ -31,7 +31,6 @@ test("v2 decoders read the dev chain's encodings", () => {
   assert.equal(decodePayee("0x00"), "Staked");
   assert.equal(decodePayee("0x04"), "None");
   assert.ok(decodePayee("0x03" + STASH.slice(2)).Account.startsWith("5"));
-  assert.deepEqual(decodePlan("0x0807001903000a"), [[7, 25], [3, 10]]);
 });
 
 test("offers decode with their owner as an SS58 address", () => {
@@ -94,16 +93,14 @@ test("mock chain: a resting limit order can be cancelled for a full refund", asy
   assert.ok(!(await m.offersOf(me)).some(o => String(o.id) === id));
 });
 
-test("mock chain: staking, unstaking and auto-buy", async () => {
+test("mock chain: staking and unstaking", async () => {
   const m = createMock({autoTick: false, now: 1_800_000_000_000});
   const me = "5Me".padEnd(48, "x");
   m.execute(me, {pallet: "Staking", method: "bond_extra", args: {max_additional: String(10n * G)}});
   assert.equal((await m.account(me)).staking.bonded, 310n * G);
   m.execute(me, {pallet: "Staking", method: "unbond", args: {value: String(60n * G)}});
   assert.equal((await m.account(me)).staking.bonded, 250n * G);
-  m.execute(me, {pallet: "AutoBuy", method: "set_plan", args: {plan: [[1, 20], [2, 10]]}});
-  assert.deepEqual((await m.account(me)).autobuy, [[1, 20], [2, 10]]);
-  assert.throws(() => m.execute(me, {pallet: "AutoBuy", method: "set_plan", args: {plan: [[1, 80], [2, 30]]}}), /total/);
+  assert.throws(() => m.execute(me, {pallet: "AutoBuy", method: "set_plan", args: {plan: [[1, 20]]}}), /not supported/);
   assert.throws(() => m.execute(me, {pallet: "Balances", method: "transfer_keep_alive", args: {}}), /not supported/);
 });
 
@@ -126,7 +123,6 @@ test("v2 reader against a live dev node", {skip: !process.env.SILT_DEV_WS}, asyn
       {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: "1"}},
       {pallet: "Staking", method: "bond", args: {value: "1000000000", payee: "Staked"}},
       {pallet: "Staking", method: "nominate", args: {targets: [A]}},
-      {pallet: "AutoBuy", method: "set_plan", args: {plan: [[1, 10]]}},
       {pallet: "SubtensorModule", method: "register_network", args: {hotkey: A}},
     ]) {
       const f = await src.feeCeiling(c);
@@ -134,4 +130,14 @@ test("v2 reader against a live dev node", {skip: !process.env.SILT_DEV_WS}, asyn
     }
     assert.equal(await src.feeCeiling({pallet: "OrderBook", method: "no_such_call", args: {}}), null);
   } finally { src.close(); }
+});
+
+test("subnet ticker from the identity's additional field; SILT never", async () => {
+  const {tickerFrom} = await import("./v2.mjs");
+  assert.equal(tickerFrom("ticker=orca"), "ORCA");
+  assert.equal(tickerFrom("x=1; ticker=NOVA2"), "NOVA2");
+  assert.equal(tickerFrom("ticker=SILT"), null);
+  assert.equal(tickerFrom("myticker=ABC"), null);
+  assert.equal(tickerFrom("ticker=<b>"), null);
+  assert.equal(tickerFrom(""), null);
 });

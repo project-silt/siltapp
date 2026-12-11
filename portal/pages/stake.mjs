@@ -1,4 +1,4 @@
-// E6 · Stake: validators, nominate, your stake, rewards per era, instant unstake, auto-buy.
+// E6 · Stake: validators, nominate, your stake, rewards per era, instant unstake.
 import {h, clear, tabs, stat, table, amount, compact, short, duration, sendTx, subnetName} from "../ui.mjs";
 import {parseAmount, formatAmount, GRAIN, yearlyRate, formatRate} from "../lib/units.mjs";
 
@@ -7,11 +7,11 @@ const FEE_HINT = 3_100_000n;
 const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
 
 export async function render(ctx, view) {
-  let info = null, list = "active", selected = new Set(), mode = "stake", text = "", plan = null, planDirty = false;
-  const stats = h("div.stats"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel"), autobuyPanel = h("section.panel");
+  let info = null, list = "active", selected = new Set(), mode = "stake", text = "";
+  const stats = h("div.stats"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
     h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Nominate validators with SILT. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Nominators are never slashed and can unstake at once."))),
-    stats, h("div.stake-layout", h("div.grid", validatorsPanel, rewardsPanel), h("div.grid", stakePanel, autobuyPanel)));
+    stats, h("div.stake-layout", h("div.grid", validatorsPanel, rewardsPanel), h("div.grid", stakePanel)));
 
   const amountInput = h("input", {inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": "Amount of SILT", on: {input: e => { text = e.target.value; drawStakeAction(); }}});
   const stakeTop = h("div"), stakeField = h("label.field"), stakeBottom = h("div");
@@ -124,27 +124,6 @@ export async function render(ctx, view) {
       s.nominations.length ? h("p.small", {style: {marginTop: ".5rem"}}, h("button.link", {type: "button", on: {click: chill}}, "Stop nominating"), h("span.sub", " (your SILT stays staked and earns nothing until you nominate again)")) : null);
   }
 
-  function drawAutobuy() {
-    if (!connected() || !ctx.account) { clear(autobuyPanel, h("h2", "Auto-buy alpha"), h("p.small.sub", "Spend part of each staking reward on subnet alpha. Connect Silt Wallet to set it up.")); return; }
-    if (!planDirty) plan = (ctx.account.autobuy ?? []).map(([n, p]) => ({netuid: n, pct: String(p)}));
-    const total = plan.reduce((s, r) => s + (Number(r.pct) || 0), 0);
-    const valid = plan.every(r => r.netuid && Number.isInteger(Number(r.pct)) && Number(r.pct) > 0 && Number(r.pct) <= 100) && total <= 100 && new Set(plan.map(r => r.netuid)).size === plan.length;
-    const options = ctx.markets.map(m => [m.netuid, subnetName(m) + (m.ticker ? " · SN" + m.netuid : "")]);
-    clear(autobuyPanel,
-      h("div.row.between", h("h2", "Auto-buy alpha"), h("span.chip", {class: ctx.account.autobuy?.length ? "ok" : ""}, ctx.account.autobuy?.length ? "on" : "off")),
-      h("p.small.sub", {style: {margin: ".4rem 0"}}, "Spend part of each staking reward on subnet alpha, bought slowly over 6 hours and never above 5% over the 24-hour average price. Bought alpha is staked to your auto-stake validator, otherwise kept free."),
-      plan.map((r, i) => h("div.plan-row",
-        h("select", {"aria-label": "Subnet", on: {change: e => { r.netuid = Number(e.target.value); planDirty = true; drawAutobuy(); }}}, options.map(([n, t]) => h("option", {value: String(n), selected: n === r.netuid}, t))),
-        h("input", {value: r.pct, inputmode: "numeric", "aria-label": "Percent of reward", on: {input: e => { r.pct = e.target.value; planDirty = true; }, change: () => drawAutobuy()}}),
-        h("button.small", {type: "button", "aria-label": "Remove", on: {click: () => { plan.splice(i, 1); planDirty = true; drawAutobuy(); }}}, "×"))),
-      h("div.row.between", {style: {marginTop: ".5rem"}},
-        h("button.small", {type: "button", disabled: plan.length >= 8 || !options.length, on: {click: () => { plan.push({netuid: options.find(([n]) => !plan.some(r => r.netuid === n))?.[0] ?? options[0][0], pct: "10"}); planDirty = true; drawAutobuy(); }}}, "+ Add subnet"),
-        h("span.small", {class: total > 100 ? "ask" : "sub"}, `Total ${total}% of each reward (max 100%, 8 subnets)`)),
-      h("div.row", {style: {marginTop: ".7rem"}},
-        h("button.primary.grow", {type: "button", disabled: !valid || !planDirty, on: {click: savePlan}}, "Save plan"),
-        ctx.account.autobuy?.length ? h("button", {type: "button", on: {click: () => { plan = []; savePlan(); }}}, "Turn off") : null));
-  }
-
   // ---- Actions ----------------------------------------------------------------------------
   async function stake(v, first) {
     if (!first) { await sendTx(ctx, {pallet: "Staking", method: "bond_extra", args: {max_additional: String(v)}}, {what: `Stake ${amount(v)} more SILT`, onInBlock: () => { text = ""; }}); return; }
@@ -160,17 +139,11 @@ export async function render(ctx, view) {
   const setPayee = payee => sendTx(ctx, {pallet: "Staking", method: "set_payee", args: {payee}}, {what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance"});
   const withdraw = () => sendTx(ctx, {pallet: "Staking", method: "withdraw_unbonded", args: {num_slashing_spans: 0}}, {what: "Withdraw unlocked SILT"});
   const claim = r => sendTx(ctx, {pallet: "Staking", method: "payout_stakers", args: {validator_stash: r.validator, era: r.era}}, {what: `Claim era ${r.era} rewards`});
-  async function savePlan() {
-    const p = plan.map(r => [r.netuid, Number(r.pct)]);
-    const res = await sendTx(ctx, {pallet: "AutoBuy", method: "set_plan", args: {plan: p}}, {what: p.length ? "Auto-buy: " + p.map(([n, x]) => `${subnetName(ctx.marketOf(n) ?? {netuid: n})} ${x}%`).join(", ") : "Turn auto-buy off",
-      onInBlock: () => { planDirty = false; drawAutobuy(); }});
-    return res;
-  }
 
   // ---- Wiring -----------------------------------------------------------------------------
   const refresh = async () => { info = await ctx.source.staking(); drawStats(); drawValidators(); drawRewards(); drawStake(); };
-  const onAccount = () => { drawValidators(); drawRewards(); drawStake(); if (!autobuyPanel.contains(document.activeElement)) drawAutobuy(); };
-  drawValidators(); drawRewards(); drawStake(); drawAutobuy();
+  const onAccount = () => { drawValidators(); drawRewards(); drawStake(); };
+  drawValidators(); drawRewards(); drawStake();
   await refresh();
   const timer = setInterval(refresh, 30000);
   const clock = setInterval(drawStats, 30000);

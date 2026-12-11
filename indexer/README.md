@@ -18,7 +18,7 @@ account). Only finalized blocks are indexed, so nothing is ever rolled back.
 | `/v1/markets` | per subnet: `change24h`, `volume24h` (grains of SILT), `high24h`, `low24h`, `trades24h`, `last` |
 | `/v1/trades/{netuid}?limit=50` | newest first: block, time, price `{n, d}`, alpha, silt (grains), taker side, maker, taker |
 | `/v1/candles/{netuid}?interval=3600` | time (s), open, high, low, close, volume (SILT), trades; interval 60, 300, 900, 3600, 14400 or 86400; up to 500 candles |
-| `/v1/activity/{address}` | the last 100 rows: hash, block, time, kind, summary, fee (grains), failed. Includes your resting orders filled by others, rewards paid to you and auto-buy credits |
+| `/v1/activity/{address}` | the last 100 rows: hash, block, time, kind, summary, fee (grains), failed. Includes your resting orders filled by others and rewards paid to you |
 | `/v1/rewards/{address}` | rewards paid, per era and validator (last 84 eras) |
 
 The 24 h window is measured back from the newest indexed block, so a stopped index shows its last

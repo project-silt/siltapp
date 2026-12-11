@@ -13,6 +13,11 @@
 //   EP=ws://127.0.0.1:29991 ROUNDS=150 node trades.ts &            # NETUID=<n> to reuse a market
 //   CHROMIUM=<Chrome for Testing> EP=ws://127.0.0.1:29991 NETUID=<n> INDEXER=http://127.0.0.1:8798 node siltapp.ts
 // Dec 10, wallet 3da06b2: 17/17.
+//
+// On the testnet (E12): FAUCET=<faucet base URL> switches to it. The page uses ?net=testnet (the
+// configured testnet), the wallet is funded from the faucet (10 SILT), NETUID is an existing market,
+// stake is STAKE SILT (default 5), and SWAP=0 skips the market buy when the book has no asks:
+//   CHROMIUM=… EP=wss://<testnet rpc> FAUCET=https://<host>/faucet NETUID=2 INDEXER=1 node siltapp.ts
 import { mkdirSync, rmSync } from "node:fs"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
 import { alice, client, devSend } from "./devtx.ts"
@@ -24,7 +29,12 @@ const OUT = process.env.OUT ?? new URL("./screenshots-siltapp", import.meta.url)
 const PROFILE = new URL("./.chrome-profile-w4", import.meta.url).pathname
 const NODE = process.env.EP ?? "ws://127.0.0.1:29991"
 const INDEXER = process.env.INDEXER ?? ""
-const PORTAL = (process.env.PORTAL ?? "http://127.0.0.1:8796/portal/") + `?node=${NODE}&era-ms=30000` + (INDEXER ? `&indexer=${INDEXER}` : "")
+const FAUCET = process.env.FAUCET ?? ""
+const STAKE = BigInt(process.env.STAKE ?? (FAUCET ? "5" : "50"))
+const SWAP = process.env.SWAP !== "0"
+const PORTAL = (process.env.PORTAL ?? "http://127.0.0.1:8796/portal/") +
+  (FAUCET ? "?net=testnet" : `?node=${NODE}&era-ms=30000` + (INDEXER ? `&indexer=${INDEXER}` : ""))
+const BAR = FAUCET ? /Silt testnet · block/ : /Dev chain · block/
 const PASSWORD = "test-wallet-password"
 const G = 1_000_000_000n
 rmSync(PROFILE, { recursive: true, force: true }); rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true })
@@ -77,10 +87,15 @@ await tab.getByRole("button", { name: "Save network" }).click()
 await settle(tab, /spec \d+/)
 await tab.goto(url("dashboard.html#/receive"))
 const address = (await tab.getByTestId("address").innerText()).trim()
-check("funded 200 SILT from //Alice", (await devSend(alice, transferSilt(address, 200n * G))).ok)
+if (FAUCET) {
+  const res = await fetch(FAUCET.replace(/\/$/, "") + "/v1/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address }) })
+  check("funded from the testnet faucet", res.ok, `${res.status} ${await res.text()}`)
+  await tab.waitForTimeout(12_000) // the faucet's transfer lands in a block or two
+} else check("funded 200 SILT from //Alice", (await devSend(alice, transferSilt(address, 200n * G))).ok)
 
 // a subnet with one resting bid from //Alice, or an existing market (NETUID) kept busy by trades.ts
 let netuid = Number(process.env.NETUID ?? 0)
+if (FAUCET && !netuid) throw new Error("NETUID is required on the testnet")
 if (!netuid) {
   const reg = await devSend(alice, { pallet: "SubtensorModule", name: "register_network", params: { hotkey: alice.ss58Address } })
   const added = reg.events.find((e) => e.name === "NetworkAdded")?.fields as unknown[] | Record<string, unknown> | undefined
@@ -89,8 +104,8 @@ if (!netuid) {
   const bid = await devSend(alice, { pallet: "OrderBook", name: "place_offer", params: { netuid, side: "Buy", amount: 5n * G, price: { n: 1, d: 25 }, stake_to: null, from_hotkey: null, on_limit: "Rest" } })
   check(`//Alice registered SN${netuid} and rested a bid`, reg.ok && bid.ok, [reg.error, bid.error])
 }
-const ask = await devSend(alice, { pallet: "OrderBook", name: "place_offer", params: { netuid, side: "Sell", amount: G / 2n, price: { n: 6, d: 100 }, stake_to: null, from_hotkey: alice.ss58Address, on_limit: "Rest" } })
-check(`//Alice rested an ask on SN${netuid} for the swap`, ask.ok, ask.error)
+const ask = FAUCET ? { ok: true, error: "" } : await devSend(alice, { pallet: "OrderBook", name: "place_offer", params: { netuid, side: "Sell", amount: G / 2n, price: { n: 6, d: 100 }, stake_to: null, from_hotkey: alice.ss58Address, on_limit: "Rest" } })
+if (!FAUCET) check(`//Alice rested an ask on SN${netuid} for the swap`, ask.ok, ask.error)
 
 // The wallet shows requests in a popup (it may reuse one window). Wait for one whose text matches.
 const walletShowing = async (text: string | RegExp, timeout = 30_000) => {
@@ -113,7 +128,7 @@ const toast = (site: Page, t: string | RegExp, timeout = 60_000) => site.locator
 // ---- siltapp connects ----
 const site = await ctx.newPage()
 await site.goto(PORTAL + `#trade/${netuid}/advanced`)
-await settle(site, /Dev chain · block/)
+await settle(site, BAR)
 await site.click("header button.connect")
 await site.getByRole("button", { name: "Open Silt Wallet" }).click()
 const cw = await walletShowing("Connect a site"); await shot(cw, "wallet-connect")
@@ -122,7 +137,7 @@ await site.locator(".wallet .account").waitFor()
 check("siltapp connected to Silt Wallet", (await site.locator(".wallet .account").innerText()).includes(address.slice(0, 5)))
 check("no wrong-network banner", (await site.locator("#banners").innerText()).trim() === "", await site.locator("#banners").innerText())
 await site.locator(".book tr.level").first().waitFor({ timeout: 30_000 })
-check("book shows //Alice's bid", true)
+check("book shows bids", true)
 await shot(site, "advanced-connected")
 
 // ---- limit buy rests, shows in open orders, then cancel ----
@@ -147,17 +162,17 @@ await site.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.r
 await site.goto(PORTAL + "#stake")
 await settle(site, "Validators")
 await site.locator('input[type=checkbox]').first().check()
-await site.fill('input[aria-label="Amount of SILT"]', "50")
+await site.fill('input[aria-label="Amount of SILT"]', String(STAKE))
 await shot(site, "stake-form")
 await site.locator("button.wide.primary").click()
-await approve(/Stake 50 SILT|Bond/)
+await approve(new RegExp(`Stake ${STAKE} SILT|Bond`))
 await toast(site, "In block")
 await approve(/Nominate/)
 await site.locator(".toast").filter({ hasText: /Nominat/ }).filter({ hasText: "In block" }).first().waitFor({ timeout: 60_000 }).catch(() => {})
 await site.waitForTimeout(3000)
 const era = (await stakingChain(client)).activeEra
 const me = await stakingAccount(client, address, era)
-check("bonded 50 SILT through siltapp", me?.active === 50n * G, me)
+check(`bonded ${STAKE} SILT through siltapp`, me?.active === STAKE * G, me)
 check("nominating through siltapp", (me?.targets?.length ?? 0) === 1, me?.targets)
 await shot(site, "stake-done")
 
@@ -171,6 +186,8 @@ await toast(site, "Not sent", 20_000)
 check("rejecting in the wallet shows Not sent", true)
 
 // ---- swap: a real market buy through the wallet ----
+if (!SWAP) console.log("SKIP  swap (SWAP=0)")
+else {
 await site.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()))
 await site.goto(PORTAL + `#trade/${netuid}`)
 await settle(site, "Best price now")
@@ -181,6 +198,7 @@ await approve(/Buy|buy/)
 await toast(site, /Bought/, 60_000)
 check("swap bought alpha through siltapp", true)
 await shot(site, "swap-done")
+}
 
 if (INDEXER) {
   await site.goto(PORTAL + `#trade/${netuid}/advanced`)
@@ -195,10 +213,10 @@ if (INDEXER) {
   await shot(site, "markets-indexer")
   // wait for the indexer to pass our swap, then Activity should list each transaction once
   await site.goto(PORTAL + "#activity")
-  await site.getByText("Swap", { exact: true }).first().waitFor({ timeout: 60_000 })
+  await site.getByText(SWAP ? "Swap" : "Cancel order", { exact: true }).first().waitFor({ timeout: 60_000 })
   await site.waitForTimeout(3000)
   const rows = await site.locator("tbody tr").allInnerTexts()
-  check("activity from the indexer", rows.some((r) => r.startsWith("Limit buy")) && rows.some((r) => r.startsWith("Swap")), rows)
+  check("activity from the indexer", rows.some((r) => r.startsWith("Limit buy")) && (!SWAP || rows.some((r) => r.startsWith("Swap"))), rows)
   check("no duplicate rows for sent transactions (wallet and indexer hashes match)", !rows.some((r) => r.startsWith("Sent from this page") && /final/.test(r)), rows)
   await shot(site, "activity-indexer")
 }

@@ -76,8 +76,7 @@ export async function render(ctx, view, [address]) {
     const stakeCard = h("section.panel", h("h2", "Staking"), h("dl.quote",
       h("div", h("dt", "Staked"), h("dd", amount(s.bonded) + " SILT")),
       h("div", h("dt", "Nominating"), h("dd", s.nominations.length ? s.nominations.map(x => staking?.validators.find(v => v.stash === x)?.name || short(x)).join(", ") : "nobody")),
-      h("div", h("dt", "Last era reward"), h("dd", s.rewards?.length ? h("span.bid", "+" + amount(s.rewards[0].reward) + " SILT") : "—")),
-      h("div", h("dt", "Auto-buy"), h("dd", acct.autobuy.length ? acct.autobuy.map(([n, p]) => `${subnetName(ctx.marketOf(n) ?? {netuid: n})} ${p}%`).join(" · ") : "off"))),
+      h("div", h("dt", "Last era reward"), h("dd", s.rewards?.length ? h("span.bid", "+" + amount(s.rewards[0].reward) + " SILT") : "—"))),
       readOnly() ? null : h("a.inline.small", {href: "#stake"}, "Manage staking →"));
     clear(lower, alphaAction ? alphaForm() : null, orders, stakeCard);
   }

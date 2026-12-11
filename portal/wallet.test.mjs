@@ -75,7 +75,7 @@ test("request checks match the agreed API", () => {
   assert.equal(checkRequest({pallet: "Sudo", method: "sudo", args: {}}).code, "UnsupportedCall");
   assert.equal(checkRequest({pallet: "OrderBook", method: "place_offer", args: {netuid: 1, side: "Buy", amount: "1.5", price: {n: 1, d: 2}, stake_to: null, from_hotkey: null, on_limit: "Rest"}}).code, "BadArgs");
   assert.equal(checkRequest({pallet: "Staking", method: "nominate", args: {targets: []}}).code, "BadArgs");
-  assert.equal(checkRequest({pallet: "AutoBuy", method: "set_plan", args: {plan: []}}), null);
+  assert.equal(checkRequest({pallet: "AutoBuy", method: "set_plan", args: {plan: []}}).code, "UnsupportedCall"); // auto-buy removed from v2 (Lee, Dec 10)
 });
 
 test("network choice: mock only locally, never a URL-chosen node on a public host", () => {
@@ -84,4 +84,9 @@ test("network choice: mock only locally, never a URL-chosen node on a public hos
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?node=ws://127.0.0.1:29971")).mode, "v2");
   assert.equal(pickNetwork(loc("https://siltapp.io/portal/?node=ws://evil.example")).mode, "not-live");
   assert.equal(pickNetwork(loc("https://localnet.siltapp.io/portal/")).mode, "mock");
+  // testnet.siltapp.io and ?net=testnet locally use the configured testnet; ?net= is ignored on public hosts
+  assert.equal(pickNetwork(loc("https://testnet.siltapp.io/portal/")).network.label, "Silt testnet");
+  assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?net=testnet")).network.label, "Silt testnet");
+  assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?net=toString")).mode, "mock");
+  assert.equal(pickNetwork(loc("https://siltapp.io/portal/?net=testnet")).mode, "not-live");
 });

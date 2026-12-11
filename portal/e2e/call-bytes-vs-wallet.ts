@@ -21,8 +21,6 @@ const cases: [string, string, any, any][] = [
   ["Staking", "unbond", { value: "10000000000" }, { value: 10n * G }],
   ["Staking", "withdraw_unbonded", { num_slashing_spans: 0 }, { num_slashing_spans: 0 }],
   ["Staking", "chill", {}, {}],
-  ["AutoBuy", "set_plan", { plan: [[2, 10], [3, 25]] }, { plan: [[2, 10], [3, 25]] }],
-  ["AutoBuy", "set_plan", { plan: [] }, { plan: [] }],
   ["SubtensorModule", "register_network", { hotkey: A }, { hotkey: A }],
   ["SubtensorModule", "stake_alpha", { hotkey: A, netuid: 2, amount: "1000000000" }, { hotkey: A, netuid: 2, amount: G }],
   ["SubtensorModule", "unstake_alpha", { hotkey: A, netuid: 2, amount: "1000000000" }, { hotkey: A, netuid: 2, amount: G }],
