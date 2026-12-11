@@ -268,3 +268,19 @@ test("the recipient of a transfer gets a Received row, including inside a batch,
   const store = openStore(); store.writeBlock({height: 20, hash: "0x20", time: T0, trades: [], rewards: [], ...rowsForBlock(b, () => "x")});
   assert.equal(store.activity(BOB, 50).filter(r => r.kind === "Received").length, 3);
 });
+
+test("the follower backs off on repeated failures and starts over after a success", async () => {
+  const {follow} = await import("./follow.mjs");
+  const store = openStore(), logs = [], ctl = new AbortController();
+  let fails = 6; // two calls per attempt
+  const rpc = async (m, p) => {
+    if (m === "chain_getBlockHash") return p[0] === 0 ? "0x00" : "0x" + p[0].toString(16).padStart(2, "0");
+    if (m === "chain_getFinalizedHead") return "0xfin";
+    if (m === "chain_getHeader") return {number: "0x1"};
+    if (fails-- > 0) throw new Error("The operation was aborted due to timeout");
+    ctl.abort(); throw new Error("stop");
+  };
+  await follow({rpc, store, signal: ctl.signal, log: m => logs.push(m), prefetch: 1, idleMs: 1, backoffMs: [3, 6, 9]});
+  const waits = logs.filter(l => l.startsWith("retrying")).map(l => l.split(" in ")[1]);
+  assert.deepEqual(waits.slice(0, 3), ["0.003 s", "0.006 s", "0.009 s"]);
+});

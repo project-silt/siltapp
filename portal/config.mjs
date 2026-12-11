@@ -31,7 +31,7 @@ export const NETWORKS = Object.freeze({
     indexer: "https://testnet.siltapp.io/market",
     // Test SILT: claimed from the page through the portal's own host (same origin, like the
     // indexer); if that isn't routed, the page links to the faucet's own page instead.
-    faucet: Object.freeze({claim: "https://testnet.siltapp.io/faucet/v1/claim", page: "https://testnet-faucet.siltnetwork.org/faucet/", amount: 10}),
+    faucet: Object.freeze({claim: "https://testnet.siltapp.io/faucet/v1/claim", page: "https://testnet-faucet.siltnetwork.org/faucet/", amount: 1}), // only until the faucet's /status answers
     eraMs: 24 * 3600e3,
   }),
 });

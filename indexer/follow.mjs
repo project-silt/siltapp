@@ -20,14 +20,14 @@ export function httpRpc(url, {timeoutMs = 15_000, fetchImpl = globalThis.fetch} 
 }
 
 // Runs until signal aborts. log(msg) for progress; onBlock(height) after each write.
-export async function follow({rpc, store, from = 1, genesis = null, signal, log = () => {}, onBlock = () => {}, prefetch = 8, idleMs = 1000}) {
+export async function follow({rpc, store, from = 1, genesis = null, signal, log = () => {}, onBlock = () => {}, prefetch = 8, idleMs = 1000, backoffMs = [15_000, 60_000, 300_000]}) {
   const chainGenesis = await rpc("chain_getBlockHash", [0]);
   const pinned = store.meta("genesis") ?? genesis;
   if (pinned && pinned.toLowerCase() !== chainGenesis.toLowerCase()) throw new Error(`Node genesis ${chainGenesis} doesn't match the index (${pinned}).`);
   store.setMeta("genesis", chainGenesis);
 
   const registryAt = registryCache(rpc);
-  let next = Number(store.meta("height") ?? from - 1) + 1;
+  let next = Number(store.meta("height") ?? from - 1) + 1, failures = 0;
   const sleep = ms => new Promise(r => { const t = setTimeout(r, ms); signal?.addEventListener("abort", () => { clearTimeout(t); r(); }, {once: true}); });
 
   while (!signal?.aborted) {
@@ -44,11 +44,13 @@ export async function follow({rpc, store, from = 1, genesis = null, signal, log 
         for (const x of b.skipped) log(`block ${b.height}: skipped extrinsic ${x.index} (${x.hash}), can't decode it: ${x.error}`);
         const rows = rowsForBlock(b, e => describeError(b.reg, e));
         store.writeBlock({height: b.height, hash: b.hash, time: b.time, ...rows});
-        next = b.height + 1; onBlock(b.height);
+        next = b.height + 1; failures = 0; onBlock(b.height);
       }
     } catch (e) {
       log(`block ${next}: ${e.message}` + (/discarded|UnknownBlock/.test(e.message) ? " — the node has pruned this block's state; index from an archive node (--state-pruning archive) or set SILTAPP_INDEX_FROM to a recent block" : ""));
-      await sleep(3000);
+      // Back off on repeated failures (15 s, then 60 s, then 5 min) so one slow block can't stack work on a busy node.
+      const wait = backoffMs[Math.min(failures++, backoffMs.length - 1)]; log(`retrying block ${next} in ${wait / 1000} s`);
+      await sleep(wait);
     }
   }
 }

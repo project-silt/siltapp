@@ -32,7 +32,7 @@ async function openSource() {
 
 const ctx = {
   pick, source: null, wallet: null, markets: [], pending: [],
-  faucet: pick.mode === "v2" ? pick.network.faucet ?? null : null,
+  faucet: pick.mode === "v2" && pick.network.faucet ? {...pick.network.faucet} : null, // a copy: the amount is read from the faucet itself
   marketOf: netuid => ctx.markets.find(m => m.netuid === netuid) ?? null,
   go: hash => { location.hash = hash; },
   /** Transactions sent from this page, shown in Activity until the indexer has them. */
@@ -112,6 +112,9 @@ function renderBanners() {
 // Testnet faucet: claim for the connected account. If the page can't reach the claim URL, link to
 // the faucet's own page with the address copied.
 let faucetState = null;
+// The faucet's own status says how much one claim pays (it changes), so the buttons and messages follow it.
+if (ctx.faucet) fetch(ctx.faucet.claim.replace(/\/claim$/, "/status"), {signal: AbortSignal.timeout(8000)}).then(r => r.ok ? r.json() : null)
+  .then(b => { if (b && Number(b.amount) > 0) { ctx.faucet.amount = Number(b.amount); renderBanners(); } }).catch(() => {});
 async function claimTestSilt() {
   const address = ctx.wallet.state.address;
   if (!address || !ctx.faucet) return;

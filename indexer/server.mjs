@@ -97,7 +97,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // About once an hour of chain time: total supply and total staked (the active era's), for the network charts.
   const snapshot = async h => {
     const t = Number(store.meta("time") ?? 0);
-    if (snapping || !t || !store.snapshotDue(t) || h < Number(store.meta("finalized") ?? 0) - 50) return; // not while catching up
+    const tip = Number(store.meta("finalized") ?? 0);
+    if (snapping || !t || !tip || h < tip - 50 || !store.snapshotDue(t)) return; // only at the tip: never while catching up through history
     snapping = true;
     try {
       const num = w => { if (!w) return 0n; const r = new Scale(w); return r.rest >= 16 ? r.u128() : r.u64(); };
@@ -109,7 +110,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     finally { snapping = false; }
   };
   console.log(`siltapp indexer on http://${server.address().address}:${server.address().port}/v1/`);
-  await follow({rpc, store, from: Number(env.SILTAPP_INDEX_FROM ?? 1), genesis: env.SILTAPP_INDEX_GENESIS ?? null, signal: ctl.signal,
+  await follow({rpc, store, from: Number(env.SILTAPP_INDEX_FROM ?? 1), genesis: env.SILTAPP_INDEX_GENESIS ?? null, signal: ctl.signal, prefetch: Number(env.SILTAPP_INDEX_PREFETCH ?? 8),
     log: m => console.log(new Date().toISOString(), m),
     onBlock: h => { snapshot(h); if (h - last >= 1000) { last = h; console.log(new Date().toISOString(), "indexed", h); } }});
 }
