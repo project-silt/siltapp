@@ -22,8 +22,8 @@ test("search: what the input is", () => {
   // Either form of a Silt address; other networks are refused with a reason (ADDRESS-WORDING.md).
   assert.deepEqual(classify("silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt"), {kind: "account", value: "5EsP7WBdbNc1DjdejDGRYgTtaRa7mhwrSptDYjB4sTtTX8c7"});
   assert.match(classify("tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l").reason, /Bittensor address/);
-  assert.match(classify("15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5").reason, /isn't a Silt address/);
-  assert.match(classify("0x52908400098527886E0F7030069857D2E4169EE7").reason, /isn't a Silt address/);
+  assert.match(classify("15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5").reason, /address on another network/);
+  assert.match(classify("0x52908400098527886E0F7030069857D2E4169EE7").reason, /address on another network/);
   assert.equal(classify("").kind, "none");
 });
 

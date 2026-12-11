@@ -45,6 +45,44 @@ function domains(descriptor) {
   }
   return null;
 }
+// A fixed-key (stateless) profile is valid only if its account ID is neither an Ed25519 point nor a
+// Ristretto point (mldsa.rs rejects_legacy_public_keys, curve25519-dalek decompress), so no classical
+// key can sign for it. Field arithmetic mod 2^255 - 19 with BigInt.
+const P = 2n ** 255n - 19n;
+const D = 37095705934669439343138083508754565189542113879843219016388785533085940283555n;
+const SQRT_M1 = 19681161376707505956807079304988542015446066515923890162744021073123829784752n;
+const mod = a => { const r = a % P; return r < 0n ? r + P : r; };
+const pow = (b, e) => { let r = 1n; b = mod(b); while (e > 0n) { if (e & 1n) r = r * b % P; b = b * b % P; e >>= 1n; } return r; };
+const neg = a => mod(-a), isNeg = a => (mod(a) & 1n) === 1n, abs = a => isNeg(a) ? neg(a) : mod(a);
+const leBig = b => { let n = 0n; for (let i = b.length - 1; i >= 0; i--) n = n << 8n | BigInt(b[i]); return n; };
+// dalek sqrt_ratio_i: (was_square, |sqrt(u/v)| or |sqrt(i·u/v)|).
+function sqrtRatio(u, v) {
+  u = mod(u); v = mod(v);
+  const v3 = v * v % P * v % P, v7 = v3 * v3 % P * v % P;
+  let r = u * v3 % P * pow(u * v7, (P - 5n) / 8n) % P;
+  const check = v * r % P * r % P;
+  const correct = check === u, flipped = check === neg(u), flippedI = check === neg(u) * SQRT_M1 % P;
+  if (flipped || flippedI) r = r * SQRT_M1 % P;
+  return {ok: correct || flipped, r: abs(r)};
+}
+function edwardsDecompresses(bytes) {
+  const b = Uint8Array.from(bytes); b[31] &= 0x7f;
+  const y = mod(leBig(b)), yy = y * y % P; // dalek reduces a non-canonical y (ZIP-215)
+  return sqrtRatio(yy - 1n, D * yy + 1n).ok;
+}
+function ristrettoDecompresses(bytes) {
+  const s = leBig(bytes);
+  if (s >= P || isNeg(s)) return false; // canonical, non-negative encodings only
+  const ss = s * s % P, u1 = mod(1n - ss), u2 = mod(1n + ss), u2s = u2 * u2 % P;
+  const v = mod(neg(D * u1 % P * u1) - u2s);
+  const {ok, r: I} = sqrtRatio(1n, v * u2s);
+  const dx = I * u2 % P, dy = I * dx % P * v % P;
+  const x = abs(2n * s * dx), y = u1 * dy % P, t = x * y % P;
+  return ok && !isNeg(t) && y !== 0n;
+}
+/** True when no Ed25519 or Sr25519 key could sign for this account (fixed profiles must pass). */
+export const rejectsLegacyKeys = account => !edwardsDecompresses(account) && !ristrettoDecompresses(account);
+
 const checksum = (domain, d) => blake2b256(cat(te.encode(domain), d)).subarray(0, 8);
 
 /** The 5… form of a 32-byte account (hex or bytes). */
@@ -57,10 +95,16 @@ export function descriptorAccount(descriptor) {
   return toHex(blake2b256(cat(te.encode(d.account), descriptor)));
 }
 
-/** The silt_ form of a key descriptor, or null when it has none (v1 accounts, fixed keys). */
+const fixedOk = descriptor => rejectsLegacyKeys(blake2b256(cat(te.encode(domains(descriptor).account), descriptor)));
+
+/**
+ * The silt_ form of a key descriptor, or null when it has none (v1 accounts, unsupported
+ * descriptors). Every v2 account has one, fixed ML-DSA and Falcon included (Lee, Dec 11, option A);
+ * a fixed descriptor must pass the stateless check.
+ */
 export function siltFromDescriptor(descriptor) {
   const d = domains(descriptor);
-  if (!d || d.fixed) return null;
+  if (!d || (d.fixed && !fixedOk(descriptor))) return null;
   return "silt_" + b64urlEncode(cat(descriptor, checksum(d.check, descriptor)));
 }
 
@@ -73,7 +117,8 @@ export function decodeSilt(text) {
   const descriptor = body.subarray(0, body.length - 8), sum = body.subarray(body.length - 8);
   const d = domains(descriptor);
   // A changed character almost always breaks the descriptor's shape or the checksum: both are typos.
-  if (!d || d.fixed || toHex(checksum(d.check, descriptor)) !== toHex(sum)) throw fail("typo");
+  if (!d || toHex(checksum(d.check, descriptor)) !== toHex(sum)) throw fail("typo");
+  if (d.fixed && !fixedOk(descriptor)) throw fail("invalid"); // checksum fine, but no valid account
   return {descriptor, account: descriptorAccount(descriptor)};
 }
 
@@ -84,7 +129,7 @@ export const TEXT = Object.freeze({
   unknownBody: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with silt_.",
   unknownTick: "I've checked this address comes from a Silt wallet",
   bittensor: "That's a Bittensor address. Ask for their Silt address instead.",
-  other: "That isn't a Silt address. Ask for their Silt address instead.",
+  other: "That's an address on another network. Ask for their Silt address instead.",
   typo: "This address has a typo: its check digits don't match. Copy it again.",
   empty: "Enter a Silt address.",
   invalid: "That isn't a Silt address. Silt addresses start with silt_ or 5.",

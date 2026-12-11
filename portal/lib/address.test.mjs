@@ -32,3 +32,18 @@ test("short forms", () => {
   assert.equal(shortAddress(MLDSA), "silt_AgQH…eF2M");
   assert.equal(shortAddress("5EPaWFdCGgWT3hmSVRZvguH5PtpwhhqvjrEFpxCnEs3kA3Yo"), "5EPaW…kA3Yo");
 });
+
+// Fixed ML-DSA and Falcon accounts have silt_ addresses too (Lee, Dec 11, option A), when their
+// account ID can't be an Ed25519 or Ristretto key. The bittensor-core vectors are to follow.
+import {descriptorAccount, rejectsLegacyKeys, fromHex} from "./address.mjs";
+test("fixed-key descriptors: silt_ when the stateless check passes, refused when it doesn't", () => {
+  let passed = 0, refused = 0;
+  for (let i = 0; i < 64 && (!passed || !refused); i++) for (const algo of [5, 7, 9]) {
+    const d = new Uint8Array(66); d[0] = 2; d[1] = algo; d.fill(i + 1, 2);
+    const ok = rejectsLegacyKeys(fromHex(descriptorAccount(d)));
+    const silt = siltFromDescriptor(d);
+    if (ok) { passed++; assert.equal(silt.length, 104); const r = readAddress(silt); assert.equal(r.ok, true); assert.equal(r.silt, silt); }
+    else { refused++; assert.equal(silt, null); }
+  }
+  assert.ok(passed && refused, "both outcomes seen");
+});
