@@ -23,6 +23,7 @@ export const ERRORS = {
 export function explain(error) {
   if (!error) return "";
   const base = ERRORS[error.code] ?? error.message ?? "Something went wrong.";
+  if (error.code === "ChainError" && /SubnetRegistrationCooldown/.test(error.message ?? "")) return "Too soon: only one new subnet can be registered a day, network-wide. The Register page shows when the next one can be.";
   if (error.code === "ChainError" && error.message) return base + ": " + error.message + ".";
   if (error.code === "BadArgs" && error.message) return base + " (" + error.message + ")";
   return base;

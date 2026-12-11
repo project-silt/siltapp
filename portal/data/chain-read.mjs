@@ -9,8 +9,6 @@ import {Scale, storageKey, enc, blake2_128Concat, twox64Concat, identity, hex, u
 const HASHER = {2: blake2_128Concat, 5: twox64Concat, 6: identity};
 const ST = "SubtensorModule";
 const MAX_U64 = 18446744073709551615n;
-const RC11_DECAY_INTERVAL = 201_600; // the runtime that has the one-a-day limit also decays over 7 days (rc10: 9,600)
-export const NETWORK_SPACING_BLOCKS = 28_800; // one new subnet per day, network-wide (rc11, fixed)
 export const NETWORK_BURN_FLOOR = 1_000_000_000n; // 1 SILT, pallets/subtensor lib.rs
 
 /**
@@ -74,18 +72,15 @@ export function createReader({rpc, registry, call}) {
 
   // ---- Registration ----------------------------------------------------------------------------
   async function registrationSchedule() {
-    // The registration floor is set per chain (testnet 0.01 SILT, mainnet 1 SILT). rc11 keeps it in storage; the name is
-    // matched loosely until it is confirmed, and 1 SILT is only the fallback if the chain doesn't say.
-    const reg = await registry(), floorItem = Object.keys(reg.storage?.[ST] ?? {}).find(k => /^Network.*(Floor|MinBurn|MinRegistrationCost|MinLockCost)$/.test(k));
-    const floorRead = floorItem ? (await readMany([[ST, floorItem]]))[0] : null;
-    const floor = floorRead ? BigInt(floorRead) : NETWORK_BURN_FLOOR;
-    const [paid, last, stored] = await readMany([[ST, "NetworkLastBurnCost"], [ST, "LastRateLimitedBlock", Uint8Array.of(2)], [ST, "NetworkBurnDecayInterval"]]);
-    // rc11 turned the decay interval into a runtime constant and added a one-a-day limit with its own getter.
-    const interval = Number(stored ?? 0) || intConstant(await registry(), /BurnDecayInterval|NetworkBurnDecay/i) || 0;
+    // rc11 names (exact): floor = storage NetworkBurnFloor (set per chain: testnet 0.01 SILT, mainnet 1 SILT); decay =
+    // constant NetworkBurnDecayInterval; spacing = constant NetworkRegistrationCooldown; next block = the runtime call below.
+    // A runtime without them (rc10) keeps its own rules: the old storage interval and a 1 SILT floor, with no spacing.
+    const reg = await registry(), hasFloor = !!reg.storage?.[ST]?.NetworkBurnFloor;
+    const [paid, last, stored, floorRead] = await readMany([[ST, "NetworkLastBurnCost"], [ST, "LastRateLimitedBlock", Uint8Array.of(2)], [ST, "NetworkBurnDecayInterval"], ...(hasFloor ? [[ST, "NetworkBurnFloor"]] : [])]);
+    const interval = intConstant(reg, ST, "NetworkBurnDecayInterval") ?? Number(stored ?? 0), spacing = intConstant(reg, ST, "NetworkRegistrationCooldown") ?? 0;
     let nextAllowed = null;
-    try { const r = await rpc.call("subnetInfo_getNextRegistrationBlock", []); if (Number.isFinite(Number(r))) nextAllowed = Number(r); } catch { /* a runtime before rc11 */ }
-    const limited = nextAllowed !== null || interval >= RC11_DECAY_INTERVAL;
-    return {paid: BigInt(paid ?? 0), lastBlock: Number(last ?? 0), interval, floor, spacing: limited ? NETWORK_SPACING_BLOCKS : 0, nextAllowed};
+    if (spacing) { try { const r = await rpc.call("subnetInfo_getNextRegistrationBlock", []); if (Number.isFinite(Number(r))) nextAllowed = Number(r); } catch { /* fall back to last registration + spacing */ } }
+    return {paid: BigInt(paid ?? 0), lastBlock: Number(last ?? 0), interval, floor: hasFloor && floorRead != null ? BigInt(floorRead) : NETWORK_BURN_FLOOR, spacing, nextAllowed};
   }
   /** What it costs to register a miner or validator on each subnet (the subnet's burn and its limits). */
   async function neuronCosts(netuids) {

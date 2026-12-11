@@ -36,3 +36,8 @@ test("a chain with a 0.01 SILT floor (testnet)", () => {
   assert.equal(blocksToFloor(s, 500), 201_600);
   assert.equal(blocksToFloor({...s, paid: 100n * f}, 500), Math.ceil(199 * 201_600 / 100));  // (2P − floor) ÷ P intervals
 });
+
+import {explain} from "../wallet.mjs";
+test("an early subnet registration is explained in plain words", () => {
+  assert.match(explain({code: "ChainError", message: "SubtensorModule.SubnetRegistrationCooldown"}), /only one new subnet can be registered a day/);
+});

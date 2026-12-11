@@ -262,10 +262,9 @@ export function describeError({types, errors}, e) {
   return typeof v === "string" ? `${k}.${v}` : k;
 }
 
-/** A pallet constant that is a plain unsigned integer (up to 64 bits), looked up by name pattern in any pallet; null if absent. */
-export function intConstant(registry, pattern) {
-  for (const items of Object.values(registry.constants ?? {})) for (const [name, b] of Object.entries(items)) if (pattern.test(name) && b.length <= 8) {
-    let v = 0n; for (let k = b.length - 1; k >= 0; k--) v = (v << 8n) | BigInt(b[k]); return Number(v);
-  }
-  return null;
+/** A pallet constant that is a plain unsigned integer (up to 64 bits), by exact pallet and name; null if the runtime has no such constant. */
+export function intConstant(registry, pallet, name) {
+  const b = registry.constants?.[pallet]?.[name];
+  if (!b || b.length > 8) return null;
+  let v = 0n; for (let k = b.length - 1; k >= 0; k--) v = (v << 8n) | BigInt(b[k]); return Number(v);
 }
