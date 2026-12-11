@@ -15,7 +15,8 @@ test("silt_ addresses read to the same account as Silt Wallet", () => {
 test("the 61-character classical silt_ form is refused as another network's (W7 SA-H1)", () => {
   assert.equal(readAddress(CLASSICAL).message, TEXT.other);
   assert.equal(siltFromDescriptor(new Uint8Array([1, 1, ...Array(32).fill(7)])), null);
-  for (const t of ["silt_abc", "silt_" + MLDSA.slice(5) + "A"]) assert.equal(readAddress(t).message, TEXT.other, t);
+  // Any other length is a copying slip: the typo message, as in Silt Wallet (W7 SA-L1).
+  for (const t of ["silt_abc", MLDSA + "A", MLDSA.slice(0, -1), CLASSICAL.slice(0, -1)]) assert.equal(readAddress(t).message, TEXT.typo, t);
 });
 test("a 5… address passes as it is", () => assert.deepEqual(readAddress(` ${ALICE} `), {ok: true, account: ALICE}));
 test("typos, other networks and junk get the exact texts", () => {

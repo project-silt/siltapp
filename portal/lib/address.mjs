@@ -116,7 +116,8 @@ export function siltFromDescriptor(descriptor) {
 export function decodeSilt(text) {
   const fail = code => Object.assign(new Error(code), {code});
   if (!text.startsWith("silt_")) throw fail("invalid");
-  if (text.length !== 104) throw fail("other");
+  if (text.length === 61) throw fail("other"); // the classical form
+  if (text.length !== 104) throw fail("typo");   // any other length: a copying slip (W7 SA-L1)
   const body = b64urlDecode(text.slice(5));
   if (!body || body.length !== 74) throw fail("typo");
   const descriptor = body.subarray(0, body.length - 8), sum = body.subarray(body.length - 8);
