@@ -88,6 +88,12 @@ await step("explorer: latest blocks, a transaction, search to a block and an acc
   await page.waitForSelector("h1:has-text('Account')"); await page.waitForSelector("h2:has-text('History')");
   await page.screenshot({path: S + "explorer-account.png", fullPage: true});
 });
+await step("validators: list, a validator's page, nominate from it", async () => {
+  await page.goto(B + "#validators"); await page.waitForSelector("tbody tr.clickable");
+  await page.locator("tbody tr.clickable").first().click(); await page.waitForSelector("h2:has-text('Nominators')");
+  await page.waitForSelector("h2:has-text('Era points')");
+  await page.click("a:has-text('Nominate')"); await page.waitForSelector("tbody input[type=checkbox]:checked");
+});
 await step("reject shows not sent", async () => {
   await page.goto(B + "#stake"); await page.waitForSelector("text=Stop nominating");
   await page.click("text=Stop nominating"); await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button:has-text('Reject')");

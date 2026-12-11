@@ -1,13 +1,14 @@
 // E6 · Stake: validators, nominate, your stake, rewards per era, instant unstake.
 import {h, clear, tabs, stat, table, amount, compact, short, duration, sendTx, subnetName} from "../ui.mjs";
 import {parseAmount, formatAmount, GRAIN, yearlyRate, formatRate} from "../lib/units.mjs";
+import {validatorName} from "./validators.mjs";
 
 export const title = () => "Stake";
 const FEE_HINT = 3_100_000n;
 const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
 
-export async function render(ctx, view) {
-  let info = null, list = "active", selected = new Set(), mode = "stake", text = "";
+export async function render(ctx, view, [preselect]) {
+  let info = null, list = "active", selected = new Set(preselect ? [preselect] : []), mode = "stake", text = "";
   const stats = h("div.stats"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
     h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Nominate validators with SILT. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Nominators are never slashed and can unstake at once."))),
@@ -18,7 +19,7 @@ export async function render(ctx, view) {
   stakeField.append(h("span.stake-label"), h("div.amount-box", amountInput, h("button.link", {type: "button", on: {click: () => {
     const a = ctx.account, s = me(); if (!a || !s) return;
     text = formatAmount(mode === "stake" ? (a.free > FEE_HINT * 4n ? a.free - FEE_HINT * 4n : 0n) : s.bonded, {dp: 9, group: false}); amountInput.value = text; drawStakeAction(); }}}, "Max")));
-  const nameOf = stash => info?.validators.find(v => v.stash === stash)?.name || short(stash);
+  const nameOf = stash => validatorName(info?.validators.find(v => v.stash === stash) ?? {stash});
   const connected = () => ctx.wallet.state.status === "connected";
   const me = () => ctx.account?.staking;
 
@@ -47,7 +48,7 @@ export async function render(ctx, view) {
       h("div.scroll", {style: {marginTop: ".6rem"}}, table({rows, empty: list === "active" ? "No active validators." : "No waiting validators.", columns: [
         {key: "pick", label: h("span.sr-only", "Select"), cell: v => h("input", {type: "checkbox", checked: selected.has(v.stash), disabled: v.blocked || (!selected.has(v.stash) && selected.size >= (info.maxNominations ?? 16)), "aria-label": "Select " + (v.name || v.stash),
           on: {change: e => { e.target.checked ? selected.add(v.stash) : selected.delete(v.stash); drawValidators(); drawStake(); }}})},
-        {key: "name", label: "Validator", cell: v => [h("b", v.name || "Unnamed"), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, h("div.mono.small.sub", short(v.stash))]},
+        {key: "name", label: "Validator", cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
         {key: "commission", label: "Commission", num: true, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
         {key: "self", label: "Self-stake", num: true, cell: v => compact(v.selfStake)},
         {key: "backing", label: "Total backing", num: true, cell: v => compact(v.backing)},
@@ -141,7 +142,11 @@ export async function render(ctx, view) {
   const claim = r => sendTx(ctx, {pallet: "Staking", method: "payout_stakers", args: {validator_stash: r.validator, era: r.era}}, {what: `Claim era ${r.era} rewards`});
 
   // ---- Wiring -----------------------------------------------------------------------------
-  const refresh = async () => { info = await ctx.source.staking(); drawStats(); drawValidators(); drawRewards(); drawStake(); };
+  const refresh = async () => {
+    const first = !info; info = await ctx.source.staking();
+    // Arriving from a waiting validator's "Nominate": show the list it's in.
+    if (first && preselect && info.validators.some(v => v.stash === preselect && !v.active)) list = "waiting";
+    drawStats(); drawValidators(); drawRewards(); drawStake(); };
   const onAccount = () => { drawValidators(); drawRewards(); drawStake(); };
   drawValidators(); drawRewards(); drawStake();
   await refresh();

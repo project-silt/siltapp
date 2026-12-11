@@ -84,3 +84,8 @@ Each batch: unit and mock checks, the E12 run, before / after screenshots, a com
   block, transaction and account pages; search in the header and on Explorer. Block and
   transaction decoding moved to `portal/lib` (shared with the indexer); the indexer answers
   `/v1/tx/{hash}`. Plain words for batches, root calls (runtime upgrade), block time and transfers.
+- Batch 3, validators: done. Validators page (rank, status, share, backing, self-stake, commission,
+  era points, yearly return; sortable; rows open the validator), validator page (identity from
+  Subtensor's IdentitiesV2, nominators with their stake, era points for 14 eras, rewards paid,
+  Nominate → Stake with it selected). Unnamed validators show their short address, as taostats
+  does. The header fits from 900 px up (search hides below 1380 px; status becomes a dot).

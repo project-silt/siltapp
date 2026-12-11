@@ -452,6 +452,17 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       return {era: e, totalStaked: vals.filter(v => v.active).reduce((s, v) => s + v.backing, 0n), rewardPerEra: PER_BLOCK * BigInt(ERA_MS / BLOCK_MS), rewardPerDay: PER_BLOCK * BigInt(86_400_000 / BLOCK_MS),
         validators: vals, validatorCount: 1, maxNominations: 16, minValidatorBond: 1000n * G};
     },
+    validator: async stash => {
+      const v = VALIDATORS.find(x => x.stash === stash); if (!v) return null;
+      const e = era();
+      const noms = [...accounts].filter(([, a]) => a.staking.nominations.includes(stash)).map(([who, a]) => ({who, bonded: a.staking.bonded}));
+      return {stash, name: v.name, identity: {name: v.name, url: "", description: ""}, commission: v.commission, selfStake: v.self, backing: backing.get(stash),
+        points: v.active ? points() : 0, active: v.active, blocked: false, era: e, totalStaked: VALIDATORS.filter(x => x.active).reduce((s, x) => s + backing.get(x.stash), 0n),
+        rewardPerDay: PER_BLOCK * BigInt(86_400_000 / BLOCK_MS), nominatorStakes: noms,
+        history: Array.from({length: 6}, (_, k) => ({era: e.index - k, points: v.active ? 4000 - k * 37 : 0, total: 4800})),
+        rewards: v.active ? Array.from({length: 4}, (_, k) => ({era: e.index - 1 - k, validator: stash, reward: 1_200n * G - BigInt(k) * 13n * G, block: head.best - (k + 1) * 28_800})) : []};
+    },
+    identity: async () => null,
     account: async address => accountView(address),
     onAccount: (address, cb) => subscribe(listeners.account, address, cb, () => accountView(address)),
     offersOf: async address => ownOffers(address),

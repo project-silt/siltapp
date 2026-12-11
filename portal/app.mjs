@@ -4,9 +4,10 @@ import {createWallet, explain, findWallet} from "./wallet.mjs";
 import {h, clear, toastHost, short, amount} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
+  validators: "validators", validator: "validator",
   explorer: "explorer", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
 // Pages a nav link highlights for (an account page belongs to Explorer).
-const NAV_OF = {block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer"};
+const NAV_OF = {validator: "validators", block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer"};
 const LOW_FEE = 50_000_000n; // 0.05 SILT
 
 const $ = id => document.getElementById(id);
@@ -45,6 +46,7 @@ const ctx = {
 // ---- Header -------------------------------------------------------------------------------------
 function renderNetwork(head) {
   const el = $("network");
+  el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · block ${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · final ${head.finalized.toLocaleString("en-US")}` : "");
   const badge = ctx.source?.kind === "mock" ? h("span.chip.warn", {title: "Made-up markets for trying the portal. Nothing here is on chain."}, "Demo data") : null;
   clear(el, badge, h("span.dot", {class: head?.best ? "live" : ""}), (ctx.source?.label ?? "Silt v2") + (head?.best ? " · block " + head.best.toLocaleString("en-US") : ""),
     head?.finalized ? h("span.sub.small", " · final " + head.finalized.toLocaleString("en-US")) : null);

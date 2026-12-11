@@ -181,7 +181,7 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
   .net .sub, .net { font-size: .7rem }
   nav.main { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: .2rem .2rem calc(.3rem + env(safe-area-inset-bottom)) }
   nav.main a { font-size: .72rem; padding: .55rem .3rem }
-  nav.main a[data-page=explorer], nav.main a[data-page=activity] { display: none }
+  nav.main a[data-page=explorer], nav.main a[data-page=activity], nav.main a[data-page=validators] { display: none }
   body { padding-bottom: 4rem }
   .bar { backdrop-filter: none; background: var(--surface) } /* a filter would trap the fixed tab bar */
   .amount-box select { max-width: 7.5rem }
@@ -208,5 +208,15 @@ dl.kvs { display: grid; gap: .1rem; margin: 0 }
 .break { overflow-wrap: anywhere; white-space: normal }
 pre.args { margin: .4rem 0 0; padding: .7rem .8rem; background: var(--second); border-radius: .4rem; font: .78rem/1.45 var(--mono); max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
 button.copy { margin-left: .3rem; vertical-align: middle }
-@media (max-width: 1240px) { .hsearch { display: none } }
+@media (max-width: 1380px) { .hsearch { display: none } }
+.wallet { flex-shrink: 0 } button.connect, .wallet .account, .net { white-space: nowrap }
 @media (max-width: 760px) { .kv { grid-template-columns: minmax(0, 1fr); gap: .1rem } }
+tr.clickable { cursor: pointer } tr.clickable:hover td { background: var(--second) }
+@media (max-width: 1250px) and (min-width: 901px) {
+  nav.main a { padding: .4rem .42rem; font-size: .86rem } .bar-inner { gap: .6rem }
+  .net .sub { display: none }
+}
+@media (max-width: 1060px) and (min-width: 901px) {
+  .net { font-size: 0; gap: 0 } .net .chip { font-size: .68rem }
+
+}

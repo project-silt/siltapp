@@ -122,6 +122,15 @@ export function decodeRewardPoints(wire) {
   const total = s.u32(), individual = new Map(s.vec(x => [x.account(), x.u32()], 10000));
   return {total, individual};
 }
+/** Subtensor's account identity (IdentitiesV2): name, url, github, image, discord, description, additional. */
+export function decodeIdentity(wire) {
+  if (!wire) return null;
+  try {
+    const s = new Scale(wire);
+    const [name, url, github, image, discord, description] = [s.text(), s.text(), s.text(), s.text(), s.text(), s.text()];
+    return {name: name.trim(), url, github, image, discord, description};
+  } catch { return null; }
+}
 export function decodeActiveEra(wire) {
   if (!wire) return null;
   const s = new Scale(wire);
@@ -220,6 +229,37 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
 
   // Staking.
   const acc = a => enc.account(a);
+  const identities = new Map(); // address → {at, value}; identities change rarely
+  async function identityOf(address) {
+    const hit = identities.get(address);
+    if (hit && Date.now() - hit.at < 300e3) return hit.value;
+    const value = decodeIdentity(await get(storageKey("SubtensorModule", "IdentitiesV2", [blake2_128Concat, acc(address)])).catch(() => null));
+    identities.set(address, {at: Date.now(), value});
+    return value;
+  }
+  // One validator in depth: who nominates it, its points over recent eras, rewards it paid out.
+  async function validatorView(stash) {
+    const info = await stakingInfo();
+    const v = info.validators.find(x => x.stash === stash);
+    if (!v) return null;
+    const nomKeys = await keys(storageKey("Staking", "Nominators"), 5000);
+    const changes = nomKeys.length ? (await rpc.call("state_queryStorageAt", [nomKeys]))[0]?.changes ?? [] : [];
+    const nominators = changes.map(([k, w]) => ({who: new Scale("0x" + k.slice(-64)).account(), n: decodeNominations(w)}))
+      .filter(x => x.n?.targets.includes(stash)).map(x => x.who);
+    const stakes = await Promise.all(nominators.map(async who => {
+      const l = decodeLedger(await get(storageKey("Staking", "Ledger", [blake2_128Concat, acc(who)])));
+      return {who, bonded: l?.active ?? 0n};
+    }));
+    stakes.sort((a, b) => (b.bonded > a.bonded ? 1 : b.bonded < a.bonded ? -1 : 0));
+    const eras = Array.from({length: Math.min(14, info.era.index + 1)}, (_, k) => info.era.index - k);
+    const history = await Promise.all(eras.map(async e => {
+      const pts = decodeRewardPoints(await get(storageKey("Staking", "ErasRewardPoints", [twox64Concat, enc.u32(e)])));
+      return {era: e, points: pts.individual.get(stash) ?? 0, total: pts.total};
+    }));
+    const rewards = await fromIndexer("/v1/rewards/" + stash);
+    return {...v, era: info.era, totalStaked: info.totalStaked, rewardPerDay: info.rewardPerDay, nominatorStakes: stakes, history,
+      rewards: rewards ? rewards.map(r => ({...r, reward: BigInt(r.reward)})) : null};
+  }
   async function stakingInfo() {
     const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
     const eraIdx = active?.index ?? 0;
@@ -235,7 +275,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       const exposure = decodeExposure(expo);
       const ledger = ctrl ? decodeLedger(await get(storageKey("Staking", "Ledger", [blake2_128Concat, unhex(ctrl)]))) : null;
       const p = decodeValidatorPrefs(prefs);
-      return {stash, name: "", commission: p.commission, blocked: p.blocked, selfStake: exposure?.own ?? ledger?.active ?? 0n,
+      const ident = await identityOf(stash);
+      return {stash, name: ident?.name ?? "", identity: ident, commission: p.commission, blocked: p.blocked, selfStake: exposure?.own ?? ledger?.active ?? 0n,
         backing: exposure?.total ?? ledger?.active ?? 0n, nominators: exposure?.nominators ?? 0, points: points.individual.get(stash) ?? 0, active: !!exposure};
     }));
     validators.sort((a, b) => Number(b.active) - Number(a.active) || (b.backing > a.backing ? 1 : -1));
@@ -348,6 +389,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       return {burn, nextNetuid: (ns[ns.length - 1] ?? 0) + 1, decaysToOneIn: null};
     },
     staking: stakingInfo,
+    validator: validatorView,
+    identity: identityOf,
     account: accountView,
     onAccount: (address, cb) => {
       // Balances and staking push on change; offers can fill on anyone's trade, so also re-read
