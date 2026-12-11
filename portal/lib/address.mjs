@@ -80,6 +80,7 @@ function ristrettoDecompresses(bytes) {
   const x = abs(2n * s * dx), y = u1 * dy % P, t = x * y % P;
   return ok && !isNeg(t) && y !== 0n;
 }
+export {edwardsDecompresses, ristrettoDecompresses}; // for the shared curve vectors
 /** True when no Ed25519 or Sr25519 key could sign for this account (fixed profiles must pass). */
 export const rejectsLegacyKeys = account => !edwardsDecompresses(account) && !ristrettoDecompresses(account);
 
@@ -104,7 +105,7 @@ const fixedOk = descriptor => rejectsLegacyKeys(blake2b256(cat(te.encode(domains
  */
 export function siltFromDescriptor(descriptor) {
   const d = domains(descriptor);
-  if (!d || descriptor.length !== 66 || (d.fixed && !fixedOk(descriptor))) return null; // post-quantum only
+  if (!d || descriptor.length !== 66 || descriptor.subarray(2).every(b => b === 0) || (d.fixed && !fixedOk(descriptor))) return null; // post-quantum only
   return "silt_" + b64urlEncode(cat(descriptor, checksum(d.check, descriptor)));
 }
 
@@ -124,6 +125,7 @@ export function decodeSilt(text) {
   const d = domains(descriptor);
   // A changed character almost always breaks the descriptor's shape or the checksum: both are typos.
   if (!d || descriptor.length !== 66 || toHex(checksum(d.check, descriptor)) !== toHex(sum)) throw fail("typo");
+  if (descriptor.subarray(2).every(b => b === 0)) throw fail("invalid"); // a zero commitment is no key
   if (d.fixed && !fixedOk(descriptor)) throw fail("invalid"); // checksum fine, but no valid account
   return {descriptor, account: descriptorAccount(descriptor)};
 }
