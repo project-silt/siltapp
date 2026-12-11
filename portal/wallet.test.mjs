@@ -90,3 +90,12 @@ test("network choice: mock only locally, never a URL-chosen node on a public hos
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?net=toString")).mode, "mock");
   assert.equal(pickNetwork(loc("https://siltapp.io/portal/?net=testnet")).mode, "not-live");
 });
+
+test("connecting doesn't wait on a wallet whose network() never answers", async () => {
+  const win = {injectedWeb3: {"silt-wallet": {enable: async () => ({accounts: {get: async () => MOCK_ACCOUNTS, subscribe: () => () => {}}, silt: {network: () => new Promise(() => {}), submit: async () => ({})}})}}};
+  const wallet = createWallet({win, storage: memory()});
+  const t = Date.now();
+  const s = await wallet.connect();
+  assert.equal(s.status, "connected");
+  assert.ok(Date.now() - t < 3000);
+});

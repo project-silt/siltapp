@@ -143,6 +143,9 @@ await shot(site, "advanced-connected")
 // ---- limit buy rests, shows in open orders, then cancel ----
 await site.fill('input[aria-label="Price in SILT"]', "0.03")
 await site.fill('input[aria-label="Amount"]', "100")
+await site.waitForTimeout(1500)
+const filled = [await site.inputValue('input[aria-label="Price in SILT"]'), await site.inputValue('input[aria-label="Amount"]'), await site.locator("button.wide.buy").innerText().catch(() => "?")]
+check("order form keeps what was typed", filled[0] === "0.03" && filled[1] === "100", filled)
 await site.click("button.wide.buy")
 await approve(/Place buy order/)
 await toast(site, "In block")

@@ -143,6 +143,9 @@ async function main() {
       ctx.account = null;
       window.dispatchEvent(new Event("portal:account"));
     }
+    // Close the connect dialog once connected, however the connection finished (it is modal: left
+    // open, nothing behind it takes input).
+    if (w.status === "connected" && $("connect").open) $("connect").close();
     renderWallet();
     window.dispatchEvent(new Event("portal:wallet"));
   });

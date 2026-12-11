@@ -64,8 +64,11 @@ export function createWallet({appName = "siltapp", genesis = () => null, win = g
       for (const u of unsubs) u();
       unsubs = [injected.accounts.subscribe(adopt)];
       if (injected.silt?.subscribeNetwork) unsubs.push(injected.silt.subscribeNetwork(n => set({network: n})));
-      const [accounts, network] = await Promise.all([injected.accounts.get(), injected.silt?.network?.().catch(() => null)]);
-      if (network) set({network});
+      // The network can also arrive later through subscribeNetwork, so a slow answer doesn't hold up connecting.
+      const network = Promise.resolve(injected.silt?.network?.()).catch(() => null);
+      network.then(n => { if (n) set({network: n}); });
+      const accounts = await injected.accounts.get();
+      await Promise.race([network, new Promise(r => setTimeout(r, 1500))]);
       adopt(accounts);
       if (!accounts.length) set({status: "idle", error: {code: "Unauthorized", message: "No accounts were shared."}});
     } catch (e) {
