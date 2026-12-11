@@ -3,6 +3,7 @@
 // Storage keys and value types come from the runtime metadata (lib/meta.mjs `storage`), so a
 // runtime that renames or drops an item makes that value `undefined` rather than breaking the page.
 import {decodeValue} from "../lib/meta.mjs";
+import {intConstant} from "../lib/meta.mjs";
 import {Scale, storageKey, enc, blake2_128Concat, twox64Concat, identity, hex, unhex} from "../lib/scale.mjs";
 
 const HASHER = {2: blake2_128Concat, 5: twox64Concat, 6: identity};
@@ -73,10 +74,18 @@ export function createReader({rpc, registry, call}) {
 
   // ---- Registration ----------------------------------------------------------------------------
   async function registrationSchedule() {
-    const [paid, last, interval] = await readMany([[ST, "NetworkLastBurnCost"], [ST, "LastRateLimitedBlock", Uint8Array.of(2)], [ST, "NetworkBurnDecayInterval"]]);
-    // rc11: at most one new subnet per 28,800 blocks (fixed). Until the runtime exposes the next allowed block
-    // directly, it is the last registration plus that spacing.
-    return {paid: BigInt(paid ?? 0), lastBlock: Number(last ?? 0), interval: Number(interval ?? 0), floor: NETWORK_BURN_FLOOR, spacing: Number(interval ?? 0) >= RC11_DECAY_INTERVAL ? NETWORK_SPACING_BLOCKS : 0};
+    // The registration floor is set per chain (testnet 0.01 SILT, mainnet 1 SILT). rc11 keeps it in storage; the name is
+    // matched loosely until it is confirmed, and 1 SILT is only the fallback if the chain doesn't say.
+    const reg = await registry(), floorItem = Object.keys(reg.storage?.[ST] ?? {}).find(k => /^Network.*(Floor|MinBurn|MinRegistrationCost|MinLockCost)$/.test(k));
+    const floorRead = floorItem ? (await readMany([[ST, floorItem]]))[0] : null;
+    const floor = floorRead ? BigInt(floorRead) : NETWORK_BURN_FLOOR;
+    const [paid, last, stored] = await readMany([[ST, "NetworkLastBurnCost"], [ST, "LastRateLimitedBlock", Uint8Array.of(2)], [ST, "NetworkBurnDecayInterval"]]);
+    // rc11 turned the decay interval into a runtime constant and added a one-a-day limit with its own getter.
+    const interval = Number(stored ?? 0) || intConstant(await registry(), /BurnDecayInterval|NetworkBurnDecay/i) || 0;
+    let nextAllowed = null;
+    try { const r = await rpc.call("subnetInfo_getNextRegistrationBlock", []); if (Number.isFinite(Number(r))) nextAllowed = Number(r); } catch { /* a runtime before rc11 */ }
+    const limited = nextAllowed !== null || interval >= RC11_DECAY_INTERVAL;
+    return {paid: BigInt(paid ?? 0), lastBlock: Number(last ?? 0), interval, floor, spacing: limited ? NETWORK_SPACING_BLOCKS : 0, nextAllowed};
   }
   /** What it costs to register a miner or validator on each subnet (the subnet's burn and its limits). */
   async function neuronCosts(netuids) {

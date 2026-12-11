@@ -41,7 +41,7 @@ export function readRegistry(metadataHex) {
   const event = types.findIndex(t => t?.path.at(-1) === "RuntimeEvent" && t.def.kind === "variant");
   const record = types.findIndex(t => t?.path.join("::") === "frame_system::EventRecord");
   // Pallets (skipped, but needed to reach the extrinsic format that follows them).
-  let extrinsic = null; const errors = {}, storage = {};
+  let extrinsic = null; const errors = {}, storage = {}, constants = {};
   if (version === 14) {
     s.vec(r => {
       const name = r.text();
@@ -54,7 +54,7 @@ export function readRegistry(metadataHex) {
         // An unset item reads as its default (a "ValueQuery"), or as nothing (an "OptionQuery").
         storage[name][item] = {...entry, optional, def: e.bytes()}; e.vec(y => y.text()); }); });
       r.option(x => x.compact()); r.option(x => x.compact());
-      r.vec(x => { x.text(); x.compact(); x.bytes(); x.vec(y => y.text()); });
+      constants[name] = {}; r.vec(x => { const cn = x.text(); x.compact(); constants[name][cn] = x.bytes(); x.vec(y => y.text()); });
       const err = r.option(x => Number(x.compact())), index = r.u8();
       if (err !== null) errors[index] = {pallet: name, type: err};
     }, 1 << 10);
@@ -63,7 +63,7 @@ export function readRegistry(metadataHex) {
     const param = name => types[ty].params.find(p => p.name === name)?.type ?? null;
     extrinsic = {version: xv, address: param("Address"), signature: param("Signature"), extra: param("Extra"), extensions};
   }
-  return {types, call, event, record, extrinsic, errors, storage};
+  return {types, call, event, record, extrinsic, errors, storage, constants};
 }
 
 const le = (v, n) => { let x = BigInt.asUintN(n * 8, BigInt(v)); const out = new Uint8Array(n); for (let k = 0; k < n; k++) { out[k] = Number(x & 0xffn); x >>= 8n; } return out; };
@@ -260,4 +260,12 @@ export function describeError({types, errors}, e) {
   }
   const [k, v] = Object.entries(e)[0];
   return typeof v === "string" ? `${k}.${v}` : k;
+}
+
+/** A pallet constant that is a plain unsigned integer (up to 64 bits), looked up by name pattern in any pallet; null if absent. */
+export function intConstant(registry, pattern) {
+  for (const items of Object.values(registry.constants ?? {})) for (const [name, b] of Object.entries(items)) if (pattern.test(name) && b.length <= 8) {
+    let v = 0n; for (let k = b.length - 1; k >= 0; k--) v = (v << 8n) | BigInt(b[k]); return Number(v);
+  }
+  return null;
 }

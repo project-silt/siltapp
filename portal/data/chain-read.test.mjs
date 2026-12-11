@@ -28,3 +28,11 @@ test("one new subnet per 28,800 blocks", () => {
   assert.equal(nextAllowedBlock({...sch, spacing: 0}), 0);              // a runtime without the limit
   assert.equal(nextAllowedBlock({...sch, nextAllowed: 77_000}), 77_000); // the chain's own answer wins when it gives one
 });
+
+test("a chain with a 0.01 SILT floor (testnet)", () => {
+  const f = 10_000_000n, s = {paid: f, lastBlock: 500, interval: 201_600, floor: f, spacing: 28_800};
+  assert.equal(networkCostAt(s, 500), 2n * f);
+  assert.equal(networkCostAt(s, 500 + 201_600), f);
+  assert.equal(blocksToFloor(s, 500), 201_600);
+  assert.equal(blocksToFloor({...s, paid: 100n * f}, 500), Math.ceil(199 * 201_600 / 100));  // (2P − floor) ÷ P intervals
+});
