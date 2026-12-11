@@ -141,7 +141,7 @@ export function tickerFrom(additional) {
   return t && t !== "SILT" ? t : null;
 }
 
-export async function createV2({endpoint, genesis = null, indexer = null, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt v2", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
+export async function createV2({endpoint, genesis = null, indexer = null, indexerTimeoutMs = 8000, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt v2", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
   const rpc = new Rpc(endpoint, {WebSocketImpl});
   await rpc.ready;
   const chainGenesis = await rpc.call("chain_getBlockHash", [0]);
@@ -161,7 +161,9 @@ export async function createV2({endpoint, genesis = null, indexer = null, eraMs 
   };
   const fromIndexer = async (path) => {
     if (!indexer) return null;
-    try { const r = await fetchImpl(indexer.replace(/\/$/, "") + path); return r.ok ? await r.json() : null; } catch { return null; }
+    // A stuck indexer must not hold up pages that can draw from the chain: give up after a few seconds
+    // (the panel then says it's waiting for the indexer).
+    try { const r = await fetchImpl(indexer.replace(/\/$/, "") + path, {signal: AbortSignal.timeout(indexerTimeoutMs)}); return r.ok ? await r.json() : null; } catch { return null; }
   };
 
   // Heads.
