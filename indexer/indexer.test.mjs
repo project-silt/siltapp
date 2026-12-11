@@ -88,7 +88,7 @@ test("a swap, a resting order filled later, a cancel, a failure and a payout", (
   const a = Object.fromEntries(alice.map(r => [r.hash + ":" + r.kind, r]));
   assert.equal(a["0xd:Limit sell"].summary, "Sold 75 SN2 for 3 SILT; the rest rests at 0.040000");
   assert.equal(a["0xe:Cancel order"].summary, "Order #6 · refunded 25 SN2");
-  assert.equal(a["0x10:Claim reward"].summary, "Era 7 for 5Grwv…utQY");
+  assert.equal(a["0x10:Claim reward"].summary, "Era 7 for 5Grwv…KutQY");
 
   const [, rewards] = get("/v1/rewards/" + BOB);
   assert.deepEqual(rewards.map(r => [r.era, r.reward, r.claimed]), [[7, String(26 * G), true]]);
@@ -107,8 +107,8 @@ test("API refuses bad input", () => {
 });
 
 test("plain words for calls without events", () => {
-  assert.equal(describe({pallet: "Staking", method: "nominate", args: {targets: [{Id: ALICE}, BOB]}}, []).summary, "Nominated 5Grwv…utQY, 5FHne…94ty");
-  assert.equal(describe({pallet: "Balances", method: "transfer_keep_alive", args: {dest: {Id: BOB}, value: "2000000000"}}, []).summary, "Sent 2 SILT to 5FHne…94ty");
+  assert.equal(describe({pallet: "Staking", method: "nominate", args: {targets: [{Id: ALICE}, BOB]}}, []).summary, "Nominated 5Grwv…KutQY, 5FHne…694ty");
+  assert.equal(describe({pallet: "Balances", method: "transfer_keep_alive", args: {dest: {Id: BOB}, value: "2000000000"}}, []).summary, "Sent 2 SILT to 5FHne…694ty");
   assert.equal(describe({pallet: "Proxy", method: "proxy", args: {}}, []).kind, "Proxy.proxy");
 });
 
