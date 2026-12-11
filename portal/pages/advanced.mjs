@@ -1,5 +1,5 @@
 // E5 · Trade, advanced mode: candles, order book, order form, recent trades, depth, my orders.
-import {h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
@@ -160,7 +160,7 @@ export async function render(ctx, view, netuid) {
         frow("Available", avail === null ? "—" : amount(avail) + " " + (form.side === "buy" ? "SILT" : unit())),
         frow("Total", total === null ? "—" : (form.type === "market" ? "≈ " : "") + amount(total) + " SILT"),
         crossing ? frow("Fills now", `${amount(crossing.alpha)} ${unit()}; the rest rests on the book`) : null,
-        form.type === "limit" ? frow("Deposit (refunded)", amount(DEPOSIT) + " SILT") : null,
+        form.type === "limit" ? frow(tip("Order deposit", "Every resting order holds a small SILT deposit so the book can’t be spammed. You get it back in full when the order fills or you cancel it."), amount(DEPOSIT) + " SILT, returned") : null,
         frow(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     clear(formBottom, h("button.wide", {type: "button", class: form.side === "buy" ? "buy" : "sell", disabled, on: {click: () => action?.()}, style: {marginTop: ".6rem"}}, label), notice());
   }

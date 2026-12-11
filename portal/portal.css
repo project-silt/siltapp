@@ -223,3 +223,4 @@ tr.clickable { cursor: pointer } tr.clickable:hover td { background: var(--secon
 a.plain { color: inherit } a.plain:hover { text-decoration: none } a.plain:hover b { text-decoration: underline }
 table.book-mini td, table.book-mini th { padding: .25rem .5rem; font-family: var(--mono); font-size: .8rem }
 table.book-mini th { font-family: var(--sans) } table.book-mini tr.spread td { text-align: center; color: var(--sub); font-size: .74rem; background: var(--second) }
+.tip { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; cursor: help }

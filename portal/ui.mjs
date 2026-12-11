@@ -170,6 +170,9 @@ export const FEE_TITLE = "Charged when the transaction runs; the part it doesn't
 // A place_offer with the same shape as the real one; the fee doesn't depend on the amounts.
 export const offerTemplate = (netuid, side) => ({pallet: "OrderBook", method: "place_offer", args: {netuid, side: side === "buy" ? "Buy" : "Sell", amount: "1000000", price: {n: 1, d: 1}, stake_to: null, from_hotkey: null, on_limit: "Rest"}});
 
+/** A label with a short explanation on hover (dotted underline). */
+export const tip = (label, text) => h("span.tip", {title: text, tabindex: "0"}, label);
+
 // ---- Explorer links and times ------------------------------------------------------------------
 /** "12 s ago", "4 m ago", "3 h ago", "2 d ago". */
 export function ago(ms, now = Date.now()) {

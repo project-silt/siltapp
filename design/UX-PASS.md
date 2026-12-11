@@ -93,3 +93,8 @@ Each batch: unit and mock checks, the E12 run, before / after screenshots, a com
   market figures, a 1 d / 7 d / 30 d price line, order book summary, recent trades, owner and
   registration links, and alpha emission read from chain (SubnetAlphaOutEmission). Subnet names on
   Markets and Subnets link to it; `#subnet/N` and search by ticker or name land there.
+- Batch 5, plain words: done. Swap: "Price limit", "Highest price you pay" / "Lowest price you
+  accept" (was "Max/Min price (guard)"), "Goes to: your account" (was "staked to your auto-stake
+  validator, else free"); Advanced: "Order deposit … returned" (was "Deposit (refunded)"); Stake:
+  "Yearly return now". Jargon that stays (price impact, era points, depth) explains itself on
+  hover (dotted underline).

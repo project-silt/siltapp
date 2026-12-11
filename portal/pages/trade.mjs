@@ -1,5 +1,5 @@
 // E4 · Trade, simple mode (swap). "#trade/<netuid>" · advanced mode is "#trade/<netuid>/advanced".
-import {h, clear, subnetName, price, percent, changeClass, amount, sparkline, notice, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {h, clear, tip, subnetName, price, percent, changeClass, amount, sparkline, notice, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {parseAmount, formatAmount} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, impactLevel} from "../lib/book.mjs";
 
@@ -109,7 +109,7 @@ async function swap(ctx, view, netuid) {
       else if (level === "high") label = "Confirm: " + label;
     }
 
-    clear(tolBox, "Max price", [50, 100, 200, 500].map(v => h("button", {type: "button", "aria-pressed": String(tol === v), on: {click: () => { tol = v; localStorage.setItem(TOL, String(v)); draw(); }}}, "+" + v / 100 + "%")));
+    clear(tolBox, tip("Price limit", "How far past today’s best price your swap may fill. Whatever can’t fill within it is refunded; nothing waits on the book."), [50, 100, 200, 500].map(v => h("button", {type: "button", "aria-pressed": String(tol === v), on: {click: () => { tol = v; localStorage.setItem(TOL, String(v)); draw(); }}}, "+" + v / 100 + "%")));
     const unitKey = side + ":" + ctx.markets.length + ":" + netuid;
     if (unitKey !== lastUnitKey) {
       lastUnitKey = unitKey;
@@ -120,9 +120,9 @@ async function swap(ctx, view, netuid) {
     clear(quoteDl,
         row("Average price", q?.average ? fmtNum(q.average) + " SILT" : "—"),
         row("Best price now", price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price) + " SILT"),
-        row("Price impact", q ? h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")) : "—"),
-        row(side === "buy" ? "Max price (guard)" : "Min price (guard)", q?.guard ? price(q.guard) + " SILT" : "—"),
-        side === "buy" ? row("Bought alpha", h("span.small", "staked to your auto-stake validator, else free")) : null,
+        row(tip("Price impact", "How much worse your average price is than the best price now: a bigger swap reaches deeper into the book."), q ? h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")) : "—"),
+        row(tip(side === "buy" ? "Highest price you pay" : "Lowest price you accept", "Set by your price limit. Every part of the swap fills at this price or better, never worse."), q?.guard ? price(q.guard) + " SILT" : "—"),
+        side === "buy" ? row(tip("Goes to", "If you’ve chosen an auto-stake validator in Silt Wallet, the alpha you buy is staked to it and earns from day one; otherwise it stays free in your account."), h("span.small", "your account")) : null,
         row(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     button.className = "wide " + cls; button.disabled = disabled; button.textContent = label; buttonAction = action;
 

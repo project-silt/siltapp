@@ -1,5 +1,5 @@
 // E3 · Markets: every SILT/alpha pair, live.
-import {h, clear, table, tabs, stat, subnetTag, price, percent, compact, changeClass} from "../ui.mjs";
+import {h, clear, tip, table, tabs, stat, subnetTag, price, percent, compact, changeClass} from "../ui.mjs";
 import {priceValue} from "../lib/units.mjs";
 
 const FAV = "siltapp.portal.favourites";
@@ -53,7 +53,7 @@ export async function render(ctx, view) {
         {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => h("span", {class: changeClass(m.change24h)}, percent(m.change24h))},
         {key: "volume", label: "24 h volume", num: true, sort: m => m.volume24h === null ? null : Number(m.volume24h), cell: m => m.volume24h === null ? "—" : compact(m.volume24h)},
         {key: "spread", label: "Spread", num: true, sort: m => m.spread, cell: m => m.spread !== null ? percent(m.spread).replace("+", "") : h("span.sub", !m.bid && !m.ask ? "empty book" : !m.bid ? "no bids" : "no asks")},
-        {key: "depth", label: "Depth ±2% (bid / ask)", num: true, sort: m => Number(m.depth.bid + m.depth.ask), cell: m => compact(m.depth.bid) + " / " + compact(m.depth.ask)},
+        {key: "depth", label: tip("Depth ±2% (bid / ask)", "SILT waiting to buy / sell within 2% of the middle price: how much you could trade without moving the price far."), num: true, sort: m => Number(m.depth.bid + m.depth.ask), cell: m => compact(m.depth.bid) + " / " + compact(m.depth.ask)},
         {key: "cap", label: "Market cap", num: true, sort: m => m.cap === null ? null : Number(m.cap), cell: m => m.cap === null ? "—" : compact(m.cap)},
         {key: "go", label: "", cell: m => h("a.button.small", {href: "#trade/" + m.netuid}, "Trade")},
       ],
