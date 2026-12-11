@@ -153,11 +153,18 @@ async function swap(ctx, view, netuid) {
   const unsubBook = ctx.source.onBook(netuid, b => { book = b; draw(); });
   const onEvt = () => draw();
   for (const e of ["portal:account", "portal:wallet", "portal:markets"]) window.addEventListener(e, onEvt);
-  ctx.source.candles(netuid, 3600).then(cs => {
-    const day = (cs ?? []).slice(-24);
-    clear(chartBox, day.length > 1 ? sparkline(day.map(c => [c.time, c.close])) : h("p.empty", cs === null ? "Price history appears when the indexer is running." : "No trades yet."),
-      h("p.small.sub", "Last 24 hours, hourly closes."));
-  });
+  // Hourly closes over the last day; a young market (under two hours of trades) uses 5-minute closes.
+  (async () => {
+    const cs = await ctx.source.candles(netuid, 3600);
+    let line = (cs ?? []).slice(-24), note = "Last 24 hours, hourly closes.";
+    if (cs && line.length < 2) {
+      const fine = (await ctx.source.candles(netuid, 300)) ?? [];
+      if (fine.length > line.length) { line = fine.slice(-288); note = "Since trading began, 5-minute closes."; }
+    }
+    clear(chartBox, line.length > 1 ? sparkline(line.map(c => [c.time, c.close]))
+      : h("p.empty", cs === null ? "Price history appears when the indexer is running." : line.length ? "Trading began within the last few minutes." : "No trades yet."),
+      h("p.small.sub", note));
+  })().catch(() => {});
   draw();
   return () => { unsubBook(); for (const e of ["portal:account", "portal:wallet", "portal:markets"]) window.removeEventListener(e, onEvt); };
 }

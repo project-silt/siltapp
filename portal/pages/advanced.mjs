@@ -64,7 +64,9 @@ export async function render(ctx, view, netuid) {
     if (!chart) { clear(chartBox); await ensureChart(); }
     candleSeries.setData(cs.map(c => ({time: c.time, open: c.open, high: c.high, low: c.low, close: c.close})));
     volumeSeries.setData(cs.map(c => ({time: c.time, value: c.volume, color: c.close >= c.open ? color("--mint") : color("--rose")})));
-    if (fit) chart.timeScale().fitContent();
+    // fitContent on a young market stretches a handful of candles across the panel: below ~40
+    // candles keep a normal bar width, pinned to the right edge.
+    if (fit) { if (cs.length >= 40) chart.timeScale().fitContent(); else { chart.timeScale().applyOptions({barSpacing: 12}); chart.timeScale().scrollToRealTime(); } }
   }
   function drawChart() {
     if (chartMode === "candles") { if (!chart) loadCandles(true); return; }
