@@ -160,3 +160,7 @@ phone items.
   with open orders under it, form and a new Balances panel right. Big last price in the top
   strip; Candles / Line / Depth; the book shows as many levels as fit, spread always in view.
   Narrower screens keep the stacked layout. (Also: the phone pair picker no longer clips.)
+- Step 2, Swap as the StellarX card: done. One centred card: You pay, flip, You get, one button.
+  Price limit sits behind a gear. Details appear only after an amount is typed, as one line
+  ("1 ORCA = 1.8707 SILT · impact 0.44% · fee ≤ 0.0188 SILT") that expands to the full rows.
+  The chart and the "How a swap works" panel are gone; "Learn how swaps work" folds out below.

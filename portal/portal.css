@@ -290,3 +290,15 @@ dl.bal { display: grid; gap: .35rem; margin: .5rem 0 0; font-size: .875rem } dl.
   .adv > .chart-panel { overflow: hidden }
   .adv .chart-box { min-height: 0 }
 }
+/* Swap: one centred card */
+.swap-page { max-width: 30rem; margin: 1.5rem auto 0; display: grid; gap: .75rem }
+.swap-top { display: flex; justify-content: center }
+.swap-card { padding: 1.4rem 1.5rem 1.5rem }
+.swap-head { margin-bottom: .6rem }
+button.gear { background: none; border: 0; color: var(--sub); padding: .3rem; border-radius: .4rem } button.gear:hover, button.gear[aria-expanded=true] { color: var(--text); background: var(--second) }
+.gear-pop:not([hidden]) { justify-content: flex-end; margin: -.2rem 0 .6rem; flex-wrap: wrap }
+button.quote-line { display: flex; width: 100%; justify-content: center; flex-wrap: wrap; gap: .15rem; background: none; border: 0; color: var(--sub); font-size: .84rem; margin: .7rem 0 .2rem; padding: .35rem }
+button.quote-line:hover { color: var(--text) }
+.swap-card .quote { margin: .4rem 0 .6rem }
+.swap-card button.wide { margin-top: .6rem; padding: .85rem; font-size: 1rem }
+.swap-learn { text-align: center; font-size: .86rem; color: var(--sub) } .swap-learn summary { cursor: pointer } .swap-learn p { text-align: left; margin-top: .5rem }

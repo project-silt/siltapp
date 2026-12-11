@@ -1,5 +1,5 @@
 // E4 · Trade, simple mode (swap). "#trade/<netuid>" · advanced mode is "#trade/<netuid>/advanced".
-import {h, clear, tip, subnetName, price, percent, changeClass, amount, sparkline, notice, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {h, clear, tip, subnetName, price, percent, amount, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {parseAmount, formatAmount} from "../lib/units.mjs";
 import {quoteBuy, quoteSell, guardPrice, impactLevel} from "../lib/book.mjs";
 
@@ -7,6 +7,15 @@ const TOL = "siltapp.portal.tolerance";
 const FEE_FALLBACK = 3_100_000n; // until the chain answers
 
 export const title = () => "Trade";
+
+function gearIcon() {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "20"); svg.setAttribute("height", "20"); svg.setAttribute("aria-hidden", "true");
+  for (const d of ["M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z", "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"]) {
+    const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.7"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); svg.append(p);
+  }
+  return svg;
+}
 
 export async function render(ctx, view, [n, mode]) {
   if (!ctx.markets.length) ctx.markets = await ctx.source.markets();
@@ -41,28 +50,34 @@ async function swap(ctx, view, netuid) {
   const m = () => ctx.marketOf(netuid) ?? {netuid, glyph: "", ticker: null};
   const unit = () => subnetName(m());
 
-  const card = h("section.panel"), chartPanel = h("section.panel"), info = h("section.panel");
-  view.append(
-    h("div.page-head", h("div", h("h1", "Trade"), h("p.sub", "Swap SILT and subnet alpha on the on-chain order book.")), modeTabs(netuid, "swap")),
-    h("div.swap-layout", card, h("div.grid", chartPanel, info)));
+  // One centred card, like StellarX's Swap: nothing but the two amounts and one button until you
+  // type; details collapse into one line; the price limit sits behind the gear.
+  const card = h("section.panel.swap-card");
+  let detailsOpen = false, gearOpen = false;
+  const learn = h("details.swap-learn", h("summary", "Learn how swaps work"), h("p.small.sub",
+    "A swap is one order on Silt’s order book that fills now or not at all: it takes the cheapest offers up to your price limit and refunds anything left. Nothing waits on the book. For limit orders, the book and your open orders, use ",
+    h("a.inline", {href: "#trade/" + netuid + "/advanced"}, "Advanced"), "."));
+  view.append(h("div.swap-page", h("div.swap-top", modeTabs(netuid, "swap")), card, learn));
 
   const payInput = h("input", {inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": "You pay", on: {input: e => { edited = "pay"; text = e.target.value; confirmHigh = false; draw(); }}});
   const getInput = h("input", {inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": "You get", on: {input: e => { edited = "get"; text = e.target.value; confirmHigh = false; draw(); }}});
 
   let lastUnitKey = "", buttonAction = null;
-  const tolBox = h("div.tolerance", {title: "The order fills only up to this much worse than the quote; the rest is refunded."});
+  const tolBox = h("div.tolerance.gear-pop", {hidden: true});
+  const gear = h("button.gear", {type: "button", "aria-label": "Price limit", "aria-expanded": "false", title: "Price limit", on: {click: () => { gearOpen = !gearOpen; draw(); }}}, gearIcon());
+  const summaryBtn = h("button.quote-line", {type: "button", "aria-expanded": "false", on: {click: () => { detailsOpen = !detailsOpen; draw(); }}});
   const payUnitSlot = h("span"), getUnitSlot = h("span");
   const balanceLine = h("p.small.sub", {style: {textAlign: "right", marginTop: ".25rem"}});
   const quoteDl = h("dl.quote");
   const button = h("button.wide", {type: "button", on: {click: () => buttonAction?.()}});
   const resultBox = h("div", {"aria-live": "polite"});
   card.append(
-    h("div.row.between", h("h2", "Swap"), tolBox),
+    h("div.row.between.swap-head", h("h2", "Swap"), gear), tolBox,
     h("label.field", h("span", "You pay"), h("div.amount-box", payInput, payUnitSlot)),
     balanceLine,
     h("div.flip", h("button", {type: "button", "aria-label": "Swap direction", on: {click: () => { side = side === "buy" ? "sell" : "buy"; edited = edited === "pay" ? "get" : "pay"; confirmHigh = false; draw(); }}}, "⇅")),
     h("label.field", h("span", "You get (estimate)"), h("div.amount-box", getInput, getUnitSlot)),
-    quoteDl, button, resultBox, notice());
+    summaryBtn, quoteDl, button, resultBox);
 
   function quote() {
     const g = parseAmount(text);
@@ -110,6 +125,9 @@ async function swap(ctx, view, netuid) {
       else if (level === "high") label = "Confirm: " + label;
     }
 
+    tolBox.hidden = !gearOpen; gear.setAttribute("aria-expanded", String(gearOpen));
+    summaryBtn.hidden = !q; quoteDl.hidden = !q || !detailsOpen; summaryBtn.setAttribute("aria-expanded", String(detailsOpen));
+    if (q) clear(summaryBtn, h("span.mono", `1 ${unit()} = ${q.average ? fmtNum(q.average) : "—"} SILT`), " · impact ", h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")), " · fee ", feeText(feeMax).replace("up to ", "≤ "), h("span.chev", detailsOpen ? " ▴" : " ▾"));
     clear(tolBox, tip("Price limit", "How far past today’s best price your swap may fill. Whatever can’t fill within it is refunded; nothing waits on the book."), [50, 100, 200, 500].map(v => h("button", {type: "button", "aria-pressed": String(tol === v), on: {click: () => { tol = v; localStorage.setItem(TOL, String(v)); draw(); }}}, "+" + v / 100 + "%")));
     const unitKey = side + ":" + ctx.markets.length + ":" + netuid;
     if (unitKey !== lastUnitKey) {
@@ -127,11 +145,6 @@ async function swap(ctx, view, netuid) {
         row(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     button.className = "wide " + cls; button.disabled = disabled; button.textContent = label; buttonAction = action;
 
-    const mk = m();
-    clear(chartPanel, h("div.row.between", h("h2", subnetName(mk), "/SILT ", h("span.sub.small", mk.ticker ? "SN" + mk.netuid + (mk.name ? " · " + mk.name : "") : mk.name)),
-      h("span.mono", price(mk.last), " ", h("span.small", {class: changeClass(mk.change24h)}, percent(mk.change24h)))), chartBox);
-    clear(info, h("h2", "How a swap works"), h("p.small.sub", {style: {marginTop: ".4rem"}},
-      "A swap is one order on Silt’s order book at your max price that fills now or not at all: it takes the cheapest offers up to that price and refunds anything left. Nothing waits on the book. For limit orders, the order book and your open orders, use ", h("a.inline", {href: "#trade/" + netuid + "/advanced"}, "Advanced"), "."));
   }
   const row = (k, v) => h("div", h("dt", k), h("dd", v));
   const fmtNum = v => v.toPrecision(5);
@@ -149,23 +162,9 @@ async function swap(ctx, view, netuid) {
     return res;
   }
 
-  // Live book and price line.
-  const chartBox = h("div");
   const unsubBook = ctx.source.onBook(netuid, b => { book = b; draw(); });
   const onEvt = () => draw();
   for (const e of ["portal:account", "portal:wallet", "portal:markets"]) window.addEventListener(e, onEvt);
-  // Hourly closes over the last day; a young market (under two hours of trades) uses 5-minute closes.
-  (async () => {
-    const cs = await ctx.source.candles(netuid, 3600);
-    let line = (cs ?? []).slice(-24), note = "Last 24 hours, hourly closes.";
-    if (cs && line.length < 2) {
-      const fine = (await ctx.source.candles(netuid, 300)) ?? [];
-      if (fine.length > line.length) { line = fine.slice(-288); note = "Since trading began, 5-minute closes."; }
-    }
-    clear(chartBox, line.length > 1 ? sparkline(line.map(c => [c.time, c.close]))
-      : h("p.empty", cs === null ? "Price history appears when the indexer is running." : line.length ? "Trading began within the last few minutes." : "No trades yet."),
-      h("p.small.sub", note));
-  })().catch(() => {});
   draw();
   return () => { unsubBook(); for (const e of ["portal:account", "portal:wallet", "portal:markets"]) window.removeEventListener(e, onEvt); };
 }
