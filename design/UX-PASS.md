@@ -104,3 +104,34 @@ Each batch: unit and mock checks, the E12 run, before / after screenshots, a com
   strip (biggest gain, biggest drop, most traded). Columns were already sortable; Advanced already
   had open orders and history in tabs. Sparklines fetch per market, lazily, 4 at a time, cached
   5 min; a single batch endpoint belongs with E11 if mainnet has many subnets.
+
+
+## 6. Sweep of Dec 11, 12:20 (Lee's list), ranked and folded into batches 6–7
+
+Lee's sweep of the live testnet at 1280 px and 375 px, against this plan. "S" numbers are this
+section's ranks; "#" is the sweep's own number. Done in this order; batch 7 (phones) absorbs the
+phone items.
+
+| S | # | Item | Size | Where |
+|---|---|------|------|-------|
+| 1 | 4 | Text too small (tables 12.5–13 px). Use about 14 px, as taostats does. | S | all pages |
+| 2 | 16 | Phone bottom bar: Validators, Activity, Explorer unreachable. Add "More". | S | batch 7 |
+| 3 | 17 | Phone tables scroll sideways with cut-off columns. Card rows. | M | batch 7 |
+| 4 | 18 | Phone header: block counter cut off; Connect takes half the bar. Short "Connect". | S | batch 7 |
+| 5 | 3 | Markets shows "Pairs 0 · No subnets yet" while loading. Loading state. | S | Markets |
+| 6 | 6 | Network is small grey text. A clear TESTNET badge, as in the wallet. | S | header |
+| 7 | 5 | Header search hides below 1380 px (most laptops). Keep a search icon. | S | header |
+| 8 | 8 | Advanced: chart squeezed into a narrow column, top candles clipped. Wide middle. | M | Advanced |
+| 9 | 19, 11 | Big mono numbers wrap ("0 · 8 h 53 m / left"); split Era into "Era 0" and "Next era in 8 h 54 m". | S | Stake, Validators |
+| 10 | 12 | Validators: name link and a View button on every row. Keep one. | S | Validators |
+| 11 | 14 | "Alpha emission / day" reads like SILT. Say alpha; explain on hover. | S | Subnets |
+| 12 | 15 | Subnets table lacks price change, volume, market cap, sparkline. | S | Subnets |
+| 13 | 13 | SN1 shows with no ticker, owner or price (testnet only). Explain or hide. | S | Subnets |
+| 14 | 9 | Advanced recent trades show block. Show age ("9 s ago"), block on hover. | S | Advanced |
+| 15 | 10 | Order book defaults to 5 decimals at "exact". Default grouping to fit the price. | S | Advanced |
+| 16 | 7 | Footer has no X or GitHub links. Check the docs window's footer task covers the portal. | S | footer |
+| 17 | 2 | Install link → Chrome Web Store, but only once wallet 4.0.3 is out (Lee will say). Built behind a switch, off. | S | connect dialog |
+| — | 1 | Batches 4 and 5 not deployed. Lee: deploy each batch as it lands (asked W6, 825f9be). | — | ops |
+- S1, text size: done. Body cells were already 14 px; the 12.5–12.8 px text around them (column
+  headers, subnet sub-labels, stat labels, book and trades tables, form labels, chips) is now
+  13–14 px.
