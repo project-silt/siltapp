@@ -254,7 +254,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   function marketList() {
     return [...markets.values()].map(m => {
       const b = bookOf(m.netuid, 60);
-      return {netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: m.glyph, last: m.last, supply: m.supplyG,
+      return {netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: m.glyph, last: m.last, supply: m.supplyG, registeredAt: m.registeredAt,
         bid: b.bids[0]?.price ?? null, ask: b.asks[0]?.price ?? null, spread: spread(b), depth: depthWithin(b, 0.02),
         cap: m.last ? siltFor(m.supplyG, m.last) : null, ...stats24(m)};
     });

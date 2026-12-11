@@ -331,3 +331,13 @@ nav.main a.ph-only { display: none }
 .wallet button.account[aria-current] { border-color: var(--text) }
 .hsearch input:focus + kbd, .hsearch input:not(:placeholder-shown) + kbd { display: none }
 .hsearch input { padding-right: 1.8rem }
+/* Markets: filter bar + table, Top gainers / Top losers beside it (StellarX's structure) */
+.totals { margin-top: .3rem; font-size: .9rem }
+.markets-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: .75rem; align-items: start }
+.movers-side { display: grid; gap: .75rem }
+.mover-list table td { padding: .4rem .3rem; font-size: .86rem }
+.filter-bar { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .4rem }
+.filter-bar input { min-width: 14rem }
+div.two { display: grid; gap: .1rem; line-height: 1.25 } td.num div.two { justify-items: end }
+@media (max-width: 1100px) { .markets-layout { grid-template-columns: minmax(0, 1fr) } .movers-side { grid-template-columns: 1fr 1fr } }
+@media (max-width: 640px) { .movers-side { grid-template-columns: minmax(0, 1fr) } table.cards td div.two { justify-items: end } }

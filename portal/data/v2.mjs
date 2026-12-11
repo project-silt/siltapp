@@ -220,7 +220,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     return Promise.all(ns.map(async netuid => {
       const [info, b, last] = await Promise.all([subnetInfo(netuid), book(netuid, 60), lastPrice(netuid)]);
       const st = stats[netuid] ?? {};
-      return {netuid, ticker: info.ticker, name: info.name, glyph: info.glyph, last, supply: info.supply,
+      return {netuid, ticker: info.ticker, name: info.name, glyph: info.glyph, last, supply: info.supply, registeredAt: info.registeredAt,
         bid: b.bids[0]?.price ?? null, ask: b.asks[0]?.price ?? null, spread: spread(b), depth: depthWithin(b, 0.02),
         cap: last ? siltFor(info.supply, last) : null,
         change24h: st.change24h ?? null, volume24h: st.volume24h !== undefined ? BigInt(st.volume24h) : null,

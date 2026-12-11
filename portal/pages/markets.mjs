@@ -8,18 +8,23 @@ const favs = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV) ?
 
 export const title = () => "Markets";
 
+const NEW_BLOCKS = 7 * 28_800; // "New": registered in the last 7 days at 3 s blocks
+
 export async function render(ctx, view) {
   let filter = "all", query = "", sortKey = "volume", sortDir = -1, fav = favs();
   const lastSeen = new Map();
-  const stats = h("div.stats"), movers = h("div.movers"), body = h("div.scroll");
+  const totals = h("p.sub.totals"), side = h("aside.movers-side"), body = h("div.scroll");
   let redrawSoon = null;
   const sparkReady = () => { redrawSoon ??= setTimeout(() => { redrawSoon = null; draw(); }, 150); };
   const search = h("input", {type: "search", placeholder: "Search ticker, name or SN…", "aria-label": "Search markets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}});
   const tabBox = h("span");
+  // StellarX's market list: a filter bar and the table, with Top gainers / Top losers beside it.
   view.append(
-    h("div.page-head", h("div", h("h1", "Markets"), h("p.sub", "Every subnet alpha traded against SILT on Silt’s on-chain order book.")), h("div.row.wrap", tabBox, search)),
-    stats, movers, h("section.panel", body),
-    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Market cap = alpha in circulation × last price. Depth ±2% = SILT on the bid / ask side within 2% of the mid price. “—” means the pair has never traded. Prices update every block."));
+    h("div.page-head", h("div", h("h1", "Markets"), totals)),
+    h("div.markets-layout",
+      h("section.panel.markets-main", h("div.filter-bar", tabBox, search), body),
+      side),
+    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Market cap = alpha in circulation × last price. Prices update every block; “—” means the pair has never traded."));
 
   function toggleFav(netuid) {
     fav.has(netuid) ? fav.delete(netuid) : fav.add(netuid);
@@ -27,31 +32,32 @@ export async function render(ctx, view) {
     draw();
   }
 
+  const moverList = (title, rows) => h("section.panel.mover-list", h("h3", title),
+    rows.length ? h("table", h("tbody", rows.map(m => h("tr.clickable", {on: {click: () => ctx.go("#trade/" + m.netuid + "/advanced")}},
+      h("td", h("b", subnetName(m))), h("td.num", price(m.last)), h("td.num", change(m.change24h))))))
+      : h("p.small.sub", "None in the last 24 hours."));
+
   let loaded = ctx.markets.length > 0;
   function draw() {
     const ms = ctx.markets;
+    clear(tabBox, tabs([["all", "All"], ["fav", "★ Starred"], ["new", "New"]], filter, v => { filter = v; draw(); }, "Filter markets"));
     if (!loaded) {
-      clear(stats, ["Pairs", "24 h volume", "Trades, 24 h", "Alpha market cap"].map(l => stat(l, h("span.skeleton", "\u00a0"))));
-      clear(body, h("p.empty", "Loading markets…")); return;
+      clear(totals, h("span.skeleton", {style: {width: "22rem"}}, "\u00a0"));
+      clear(body, table({columns: [{key: "a", label: "Pair", cell: () => ""}], rows: [], empty: "Loading markets…"}));
+      clear(side); return;
     }
     const traded = ms.filter(m => m.last);
     const vol = traded.reduce((s, m) => s + (m.volume24h ?? 0n), 0n);
-    const cap = traded.reduce((s, m) => s + (m.cap ?? 0n), 0n);
     const indexed = ms.some(m => m.volume24h !== null);
-    clear(stats, stat("Pairs", String(ms.length)), stat("24 h volume", indexed ? compact(vol) + " SILT" : "—"),
-      stat("Trades, 24 h", indexed ? traded.reduce((s, m) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US") : "—"), stat("Alpha market cap", compact(cap) + " SILT"));
+    clear(totals, `${ms.length} pairs`, indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s, m) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : "", " · on Silt’s on-chain order book");
     const moved = traded.filter(m => typeof m.change24h === "number");
-    const best = moved.length ? moved.reduce((a, b) => b.change24h > a.change24h ? b : a) : null;
-    const worst = moved.length ? moved.reduce((a, b) => b.change24h < a.change24h ? b : a) : null;
-    const busiest = indexed && traded.length ? traded.reduce((a, b) => (b.volume24h ?? 0n) > (a.volume24h ?? 0n) ? b : a) : null;
-    const mover = (label, m, value, cls) => h("a.mover", {href: "#trade/" + m.netuid}, h("span.small.sub", label), h("b", subnetName(m)), h("span.mono", {class: cls}, value));
-    clear(movers, best && best.change24h > 0 ? mover("Biggest gain, 24 h", best, change(best.change24h), "") : null,
-      worst && worst.change24h < 0 ? mover("Biggest drop, 24 h", worst, change(worst.change24h), "") : null,
-      busiest && busiest.volume24h > 0n ? mover("Most traded, 24 h", busiest, compact(busiest.volume24h) + " SILT", "") : null);
-    clear(tabBox, tabs([["all", "All"], ["fav", "★ Favourites"]], filter, v => { filter = v; draw(); }, "Filter markets"));
+    clear(side,
+      moverList("Top gainers", moved.filter(m => m.change24h > 0).sort((a, b) => b.change24h - a.change24h).slice(0, 5)),
+      moverList("Top losers", moved.filter(m => m.change24h < 0).sort((a, b) => a.change24h - b.change24h).slice(0, 5)));
     const q = query.replace(/^sn\s*/, "");
+    const best = ctx.source.head?.()?.best ?? 0;
     const matches = m => !query || String(m.netuid) === q || [m.ticker, m.name].some(x => x && x.toLowerCase().includes(query));
-    const rows = ms.filter(m => (filter === "all" || fav.has(m.netuid)) && matches(m));
+    const rows = ms.filter(m => (filter === "all" || (filter === "fav" ? fav.has(m.netuid) : m.registeredAt && best - m.registeredAt < NEW_BLOCKS)) && matches(m));
     const flashes = new Map();
     for (const m of ms) {
       const v = m.last ? priceValue(m.last) : null, before = lastSeen.get(m.netuid);
@@ -60,19 +66,19 @@ export async function render(ctx, view) {
     }
     clear(body, table({
       sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); },
-      empty: filter === "fav" ? "No favourites yet: tap ☆ on a market." : query ? "No market matches “" + query + "”." : "No subnets yet.",
-      rowAttrs: m => ({class: "link " + (flashes.get(m.netuid) ?? ""), on: {click: e => { if (!e.target.closest("button")) ctx.go("#trade/" + m.netuid); }}}),
+      empty: filter === "fav" ? "No starred pairs yet: tap ☆ on a market." : filter === "new" ? "No subnet registered in the last 7 days." : query ? "No market matches “" + query + "”." : "No subnets yet.",
+      rowAttrs: m => ({class: "clickable " + (flashes.get(m.netuid) ?? ""), on: {click: e => { if (!e.target.closest("button, a")) ctx.go("#trade/" + m.netuid + "/advanced"); }}}),
       columns: [
-        {key: "fav", phone: "hide", label: h("span.sr-only", "Favourite"), cell: m => h("button.fav", {type: "button", "aria-pressed": String(fav.has(m.netuid)), "aria-label": "Favourite " + (m.ticker ?? "SN" + m.netuid), on: {click: () => toggleFav(m.netuid)}}, fav.has(m.netuid) ? "★" : "☆")},
-        {key: "subnet", phone: "title", label: "Subnet", sort: m => m.netuid, cell: m => h("a.plain", {href: "#subnets/" + m.netuid, title: "About this subnet"}, subnetTag(m))},
-        {key: "last", label: "Last price (SILT)", num: true, sort: m => m.last ? priceValue(m.last) : null, cell: m => price(m.last)},
+        {key: "fav", phone: "hide", label: h("span.sr-only", "Star"), cell: m => h("button.fav", {type: "button", "aria-pressed": String(fav.has(m.netuid)), "aria-label": "Star " + (m.ticker ?? "SN" + m.netuid), on: {click: () => toggleFav(m.netuid)}}, fav.has(m.netuid) ? "★" : "☆")},
+        {key: "subnet", phone: "title", label: "Pair", sort: m => m.netuid, cell: m => h("div.two",
+          h("span", h("span.glyph", {"aria-hidden": "true"}, m.glyph || "·"), " ", h("b", subnetName(m)), h("span.sub", " / SILT")),
+          h("a.sub.small", {href: "#subnets/" + m.netuid, title: "About this subnet"}, "SN" + m.netuid + (m.name ? " · " + m.name : "")))},
+        {key: "last", label: "Last price (SILT)", num: true, sort: m => m.last ? priceValue(m.last) : null, cell: m => h("div.two", h("span", price(m.last)),
+          h("span.sub.small", {title: m.depth ? `Within 2% of the middle price: ${compact(m.depth.bid)} SILT bid, ${compact(m.depth.ask)} SILT ask` : ""}, m.spread !== null ? "spread " + percent(m.spread).replace("+", "") : !m.bid && !m.ask ? "empty book" : !m.bid ? "no bids" : "no asks"))},
         {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => change(m.change24h)},
         {key: "spark", label: "7 d", cell: m => sparkCell(sparkFor(ctx, m.netuid, sparkReady))},
-        {key: "volume", label: "24 h volume", num: true, sort: m => m.volume24h === null ? null : Number(m.volume24h), cell: m => m.volume24h === null ? "—" : compact(m.volume24h)},
-        {key: "spread", phone: "hide", label: "Spread", num: true, sort: m => m.spread, cell: m => m.spread !== null ? percent(m.spread).replace("+", "") : h("span.sub", !m.bid && !m.ask ? "empty book" : !m.bid ? "no bids" : "no asks")},
-        {key: "depth", phone: "hide", label: tip("Depth ±2% (bid / ask)", "SILT waiting to buy / sell within 2% of the middle price: how much you could trade without moving the price far."), num: true, sort: m => Number(m.depth.bid + m.depth.ask), cell: m => compact(m.depth.bid) + " / " + compact(m.depth.ask)},
-        {key: "cap", label: "Market cap", num: true, sort: m => m.cap === null ? null : Number(m.cap), cell: m => m.cap === null ? "—" : compact(m.cap)},
-        {key: "go", phone: "hide", label: "", cell: m => h("a.button.small", {href: "#trade/" + m.netuid}, "Trade")},
+        {key: "volume", label: "Volume 24 h (SILT)", num: true, sort: m => m.volume24h === null ? null : Number(m.volume24h), cell: m => m.volume24h === null ? "—" : compact(m.volume24h)},
+        {key: "cap", label: "Market cap (SILT)", num: true, sort: m => m.cap === null ? null : Number(m.cap), cell: m => m.cap === null ? "—" : compact(m.cap)},
       ],
       rows,
     }));
@@ -83,4 +89,3 @@ export async function render(ctx, view) {
   if (!loaded) { ctx.markets = await ctx.source.markets(); loaded = true; draw(); }
   return () => window.removeEventListener("portal:markets", onMarkets);
 }
-

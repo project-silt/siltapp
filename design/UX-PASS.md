@@ -173,3 +173,9 @@ phone items.
   Subnets, Explorer); Portfolio and Activity moved to the account menu (and the phone bar / More
   sheet); search visible from 1024 px, "/" focuses it; a solid TESTNET badge; status is "● #18,542"
   with latest, final and age on hover.
+- Step 4, Markets: done. The four stat cards became one line under the title ("13 pairs ·
+  31,234 SILT volume 24 h · 67,286 trades"). A filter bar (All / ★ Starred / New, search) sits
+  over the table; Top gainers and Top losers sit beside it (StellarX's layout). Two-line cells:
+  "QUIL / SILT" over "SN12 · QUIL test subnet" (links to the subnet); price over its spread
+  (depth on hover). 7-day line per row. A row opens the market page (Advanced). "New" = registered
+  in the last 7 days.
