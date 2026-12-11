@@ -1,9 +1,13 @@
 // Explorer overview: the chain live. Newest blocks and newest transactions, a few network figures,
 // and the search box. Every number, hash and address links to its own page.
-import {when, h, clear, table, stat, amount, ago, blockLink, txLink, accountLink} from "../ui.mjs";
+import {tabs, when, h, clear, table, stat, amount, ago, blockLink, txLink, accountLink} from "../ui.mjs";
 import {resolve} from "../search.mjs";
 
 export const title = () => "Explorer";
+
+// The Explorer's own sections: the live chain, who holds SILT, and network-wide charts and the staking calculator.
+export const explorerTabs = (ctx, current) => h("div", {style: {margin: "0 0 1rem"}},
+  tabs([["explorer", "Overview"], ["holders", "Rich list"], ["network", "Network"]], current, v => ctx.go("#" + v), "Explorer sections"));
 
 export function searchForm(ctx, {big = false} = {}) {
   const msg = h("p.small.sub.search-msg", {role: "status"});
@@ -20,6 +24,7 @@ export async function render(ctx, view) {
   const stats = h("div.stats"), blocksBox = h("div.scroll"), txBox = h("div.scroll");
   view.append(
     h("div.page-head", h("div", h("h1", "Explorer"), h("p.sub", "Blocks, transactions and accounts on " + (ctx.source.label ?? "Silt v2") + ", live."))),
+    explorerTabs(ctx, "explorer"),
     searchForm(ctx, {big: true}),
     stats,
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},

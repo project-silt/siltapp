@@ -5,9 +5,9 @@ import {h, clear, toastHost, short, amount, setAddressSource} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
   validators: "validators", validator: "validator", subnet: "subnets",
-  explorer: "explorer", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
+  explorer: "explorer", holders: "holders", network: "network", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
 // Pages a nav link highlights for (an account page belongs to Explorer).
-const NAV_OF = {validator: "validators", block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer"};
+const NAV_OF = {validator: "validators", block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer", holders: "explorer", network: "explorer"};
 const LOW_FEE = 50_000_000n; // 0.05 SILT
 
 const $ = id => document.getElementById(id);

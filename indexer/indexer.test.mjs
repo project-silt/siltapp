@@ -222,3 +222,29 @@ test("a database from before last_trade gets it filled on open", async () => {
   assert.equal(logged.length, 1); // only the first time
   store.close(); rmSync(dir, {recursive: true});
 });
+
+test("daily totals, snapshots and subnet change log", () => {
+  const store = openStore(":memory:"), api = createApi(store);
+  const DAY = 86_400_000, t0 = 40 * DAY + 1000, tx = (account, n) => ({account, idx: n, seq: 0, hash: "0x" + String(n).padStart(64, "0"), kind: "Transfer", summary: "x", fee: 1, failed: false});
+  const split = {netuid: 2, idx: 0, kind: "split", data: {burn: 0, recycle: 0, owner: 18, validators: 41, miners: 41}};
+  store.writeBlock({height: 1, hash: "0x1", time: t0, trades: [], activity: [tx("A", 1), tx("B", 2), tx("A", 3)], rewards: [], changes: [split]});
+  store.writeBlock({height: 2, hash: "0x2", time: t0 + 3000, trades: [], activity: [tx("A", 1), tx("C", 2)], rewards: []});
+  store.writeBlock({height: 3, hash: "0x3", time: t0 + DAY, trades: [], activity: [tx("A", 1)], rewards: [], changes: [{netuid: 2, idx: 1, kind: "enabled", data: {enabled: false}}]});
+  const n = store.network(t0 + DAY, 5);
+  assert.deepEqual(n.days, [{day: 40, txs: 5, active: 3}, {day: 41, txs: 1, active: 1}]);
+  assert.ok(store.snapshotDue(t0)); store.addSnapshot(t0, 1, 5_000_000_000n, 2_000_000_000n);
+  assert.ok(!store.snapshotDue(t0 + 60_000)); assert.ok(store.snapshotDue(t0 + 3_600_000));
+  assert.deepEqual(store.network(t0, 5).snapshots, [{time: t0, block: 1, issuance: "5000000000", staked: "2000000000"}]);
+  const [status, body] = api("/v1/subnet/2/changes", new URLSearchParams());
+  assert.equal(status, 200); assert.equal(body.changes.length, 2);
+  assert.equal(body.changes[0].enabled, false); assert.equal(body.changes[1].split.owner, 18);
+  assert.equal(api("/v1/network", new URLSearchParams())[0], 200);
+});
+
+test("emission events become changes", () => {
+  const ev = (pallet, name, data) => ({pallet, name, data, extrinsic: null});
+  const r = rowsForBlock({height: 1, hash: "0x1", time: 1, extrinsics: [], events: [
+    ev("SubtensorModule", "SubnetEmissionWeightsSet", {netuid: 2, weights: [0n, 0n, 1n, 2n, 2n]}), ev("AdminUtils", "SubnetEmissionEnabledSet", {netuid: 2, enabled: true})]});
+  assert.deepEqual(r.changes.map(c => c.kind), ["split", "enabled"]);
+  assert.deepEqual(r.changes[0].data, {burn: 0, recycle: 0, owner: 20, validators: 40, miners: 40});
+});

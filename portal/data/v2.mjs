@@ -432,6 +432,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     subnetDetail: memo(15e3, netuid => reader.subnetDetail(netuid, head.best)),
     alphaHolders: memo(300e3, () => reader.alphaHolders()),
     // Changes to a subnet's emission split and on/off switch, from the indexer (null without one).
+    // Daily transactions / active accounts and hourly supply + staked samples, from the indexer (null without one).
+    networkSeries: async (days = 90) => { const r = await fromIndexer("/v1/network?days=" + days); return r ? {days: r.days, snapshots: r.snapshots.map(x => ({...x, issuance: BigInt(x.issuance), staked: BigInt(x.staked)}))} : null; },
     emissionHistory: async netuid => (await fromIndexer(`/v1/subnet/${netuid}/changes`))?.changes?.map(c => ({...c, time: c.time * 1000})) ?? null,
     richList: memo(300e3, () => reader.richList()),
     staking: stakingInfo,

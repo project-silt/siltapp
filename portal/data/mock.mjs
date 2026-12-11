@@ -447,7 +447,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
       last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []})),
     registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
-    ...Object.fromEntries(["neuronCosts", "subnetDetail", "alphaHolders", "richList", "emissionHistory"].map(k => [k, extra[k]])),
+    ...Object.fromEntries(["neuronCosts", "subnetDetail", "alphaHolders", "richList", "emissionHistory", "networkSeries"].map(k => [k, extra[k]])),
     staking: async () => {
       const e = era();
       const vals = VALIDATORS.map(v => ({stash: v.stash, name: v.name, commission: v.commission, selfStake: v.self, backing: backing.get(v.stash),

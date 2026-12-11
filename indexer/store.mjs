@@ -31,6 +31,13 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     CREATE INDEX IF NOT EXISTS rewards_era ON rewards (account, era);
     CREATE INDEX IF NOT EXISTS activity_newest ON activity (account, block DESC, idx DESC, seq ASC);
     CREATE INDEX IF NOT EXISTS activity_hash ON activity (hash);
+    -- Per UTC day: signed transactions and distinct signing accounts (day = ms / 86400000).
+    CREATE TABLE IF NOT EXISTS days (day INTEGER PRIMARY KEY, txs INTEGER NOT NULL, active INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS day_accounts (day INTEGER NOT NULL, account TEXT NOT NULL, PRIMARY KEY (day, account)) WITHOUT ROWID;
+    -- Supply and total staked, sampled about once an hour (the indexer reads them from the node).
+    CREATE TABLE IF NOT EXISTS snapshots (time INTEGER PRIMARY KEY, block INTEGER NOT NULL, issuance INTEGER NOT NULL, staked INTEGER NOT NULL);
+    -- Subnet emission-split and on/off changes.
+    CREATE TABLE IF NOT EXISTS changes (netuid INTEGER NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, time INTEGER NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (netuid, block, idx));
   `);
   const q = sql => { const s = db.prepare(sql); s.setReadBigInts(true); return s; };
   const getMeta = q("SELECT value FROM meta WHERE key = ?"), setMeta = q("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
@@ -47,6 +54,15 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     JOIN trades t ON t.rowid = (SELECT rowid FROM trades WHERE netuid = n.netuid ORDER BY time DESC, block DESC, idx DESC LIMIT 1)`);
     log(`filled last_trade once: ${db.prepare("SELECT COUNT(*) AS n FROM last_trade").get().n} markets in ${Date.now() - t} ms`);
   }
+  const addDay = q("INSERT INTO days (day, txs, active) VALUES (?, ?, 0) ON CONFLICT (day) DO UPDATE SET txs = txs + excluded.txs");
+  const addDayAccount = db.prepare("INSERT OR IGNORE INTO day_accounts (day, account) VALUES (?, ?)");
+  const bumpActive = q("UPDATE days SET active = active + ? WHERE day = ?");
+  const addChange = q("INSERT OR REPLACE INTO changes (netuid, block, idx, time, kind, data) VALUES (?, ?, ?, ?, ?, ?)");
+  const addSnapshot = q("INSERT OR REPLACE INTO snapshots (time, block, issuance, staked) VALUES (?, ?, ?, ?)");
+  const lastSnapshot = q("SELECT time FROM snapshots ORDER BY time DESC LIMIT 1");
+  const daysSince = q("SELECT day, txs, active FROM days WHERE day >= ? ORDER BY day");
+  const snapsSince = q("SELECT time, block, issuance, staked FROM snapshots WHERE time >= ? ORDER BY time");
+  const changesOf = q("SELECT block, time, kind, data FROM changes WHERE netuid = ? ORDER BY block DESC, idx DESC LIMIT 200");
   const setLast = q(`INSERT INTO last_trade (netuid, block, idx, price) VALUES (?, ?, ?, ?)
     ON CONFLICT (netuid) DO UPDATE SET block = excluded.block, idx = excluded.idx, price = excluded.price
     WHERE excluded.block > last_trade.block OR (excluded.block = last_trade.block AND excluded.idx >= last_trade.idx)`);
@@ -71,7 +87,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     meta: key => getMeta.get(key)?.value ?? null,
     setMeta: (key, value) => setMeta.run(key, String(value)),
     // One finalized block, written in one transaction.
-    writeBlock({height, hash, time, trades, activity, rewards}) {
+    writeBlock({height, hash, time, trades, activity, rewards, changes = []}) {
       db.exec("BEGIN");
       try {
         for (const t of trades) {
@@ -80,6 +96,13 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
         }
         for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0);
         for (const r of rewards) addReward.run(r.account, height, r.idx, r.era, r.validator ?? null, BigInt(r.amount));
+        for (const c of changes) addChange.run(c.netuid, height, c.idx, time, c.kind, JSON.stringify(c.data));
+        const signed = activity.filter(a => a.seq === 0 && a.hash);
+        if (signed.length) {
+          const day = Math.floor(time / 86_400_000); addDay.run(day, signed.length);
+          let fresh = 0; for (const a of signed) fresh += Number(addDayAccount.run(day, a.account).changes);
+          if (fresh) bumpActive.run(fresh, day);
+        }
         setMeta.run("height", String(height)); setMeta.run("hash", hash); setMeta.run("time", String(time));
         db.exec("COMMIT");
       } catch (e) { db.exec("ROLLBACK"); throw e; }
@@ -113,6 +136,15 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
       era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true, block: Number(r.block)})),
     // A signed transaction's place in the chain, from its hash (signed transactions only).
     tx(hash) { const r = txByHash.get(hash); return r ? {hash, block: Number(r.block), idx: Number(r.idx), signer: r.account} : null; },
+    snapshotDue: (timeMs, everyMs = 3_600_000) => { const r = lastSnapshot.get(); return !r || timeMs - Number(r.time) >= everyMs; },
+    addSnapshot: (time, block, issuance, staked) => addSnapshot.run(time, block, BigInt(issuance), BigInt(staked)),
+    // Daily series for the network charts, newest `days` days (today is partial).
+    network(nowMs, days = 90) {
+      const day0 = Math.floor(nowMs / 86_400_000) - days + 1;
+      return {days: daysSince.all(day0).map(r => ({day: Number(r.day), txs: Number(r.txs), active: Number(r.active)})),
+        snapshots: snapsSince.all(BigInt(day0 * 86_400_000)).map(r => ({time: Number(r.time), block: Number(r.block), issuance: String(r.issuance), staked: String(r.staked)}))};
+    },
+    changes: netuid => changesOf.all(netuid).map(r => ({block: Number(r.block), time: Number(r.time), kind: r.kind, ...(r.kind === "split" ? {split: JSON.parse(r.data)} : JSON.parse(r.data))})),
     close: () => db.close(),
   };
 }

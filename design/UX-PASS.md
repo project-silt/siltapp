@@ -226,3 +226,10 @@ history (split changes, daily totals) comes from the indexer.
 - 4) Validators on a subnet: delegated stake (total less the owner's own), take, child keys, and a
   Stake button that opens the alpha stake form for that validator.
 - 5) Holders tab per subnet (staked + free alpha); SILT rich list (below).
+- 5) Explorer gains a tab strip: Overview · Rich list · Network. The rich list shows each account's free and
+  locked SILT and its share of everything issued. Per-subnet alpha holders are on the subnet's Holders tab.
+- 6) Network page: supply, total staked, staking return (a year's reward at today's daily reward ÷ staked,
+  before commission), transactions a day and active accounts a day, plus a staking calculator.
+  History needs the indexer: it now records per-day transaction/account counts, hourly supply and
+  staked samples (/v1/network) and subnet emission-split changes (/v1/subnet/N/changes). The indexer
+  needs a new image from W6 and fills in from the day it starts (re-index from block 1 for full history).

@@ -14,7 +14,7 @@ const MAKER_SEQ = 1, REWARD_SEQ = 2;
 // block: {height, hash, time, extrinsics: [{hash, signer, call}], events: decodeEvents output}
 // errorName(dispatchError) → "Pallet.Error"
 export function rowsForBlock(block, errorName = () => "failed") {
-  const trades = [], activity = [], rewards = [];
+  const trades = [], activity = [], rewards = [], changes = [];
   const byExtrinsic = new Map();
   block.events.forEach((e, i) => { e.i = i; if (e.extrinsic !== null) { if (!byExtrinsic.has(e.extrinsic)) byExtrinsic.set(e.extrinsic, []); byExtrinsic.get(e.extrinsic).push(e); } });
 
@@ -23,6 +23,14 @@ export function rowsForBlock(block, errorName = () => "failed") {
     trades.push({idx: e.i, netuid: d.netuid, price: d.price, alpha: d.alpha, silt: d.silt, side: d.taker_side, maker: d.maker, taker: d.taker, makerOffer: d.maker_offer_id, takerOffer: d.taker_offer_id});
   }
 
+  // Changes to a subnet's emission split and on/off switch (shown on the subnet's Emission tab).
+  for (const e of block.events) {
+    if (e.pallet === "SubtensorModule" && e.name === "SubnetEmissionWeightsSet" && e.data?.weights) {
+      const w = [...e.data.weights].map(BigInt), sum = w.reduce((a, b) => a + b, 0n);
+      if (sum > 0n && w.length === 5) { const pct = i => Number(w[i] * 100000n / sum) / 1000; changes.push({netuid: Number(e.data.netuid), idx: e.i, kind: "split", data: {burn: pct(0), recycle: pct(1), owner: pct(2), validators: pct(3), miners: pct(4)}}); }
+    }
+    if (e.pallet === "AdminUtils" && e.name === "SubnetEmissionEnabledSet") changes.push({netuid: Number(e.data.netuid), idx: e.i, kind: "enabled", data: {enabled: !!e.data.enabled}});
+  }
   block.extrinsics.forEach((x, i) => {
     const evs = byExtrinsic.get(i) ?? [];
     const failed = evs.find(e => e.pallet === "System" && e.name === "ExtrinsicFailed");
@@ -48,5 +56,5 @@ export function rowsForBlock(block, errorName = () => "failed") {
       }
     });
   });
-  return {trades, activity, rewards};
+  return {trades, activity, rewards, changes};
 }

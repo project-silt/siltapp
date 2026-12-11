@@ -7,6 +7,7 @@ import {createServer} from "node:http";
 import {openStore} from "./store.mjs";
 import {follow, httpRpc} from "./follow.mjs";
 import {accountId, receivingAddress} from "../vendor/address.mjs";
+import {Scale, storageKey, enc, twox64Concat} from "../portal/lib/scale.mjs";
 
 const INTERVALS = new Set([60, 300, 900, 3600, 14_400, 86_400]);
 const MAX_CANDLES = 500;
@@ -46,6 +47,11 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now()} = {}) 
       const interval = int(query.get("interval"), 3600, 60, 86_400);
       if (!INTERVALS.has(interval)) return [400, {error: "interval is one of " + [...INTERVALS].join(", ") + " seconds."}];
       return [200, cached(`c${netuid}:${interval}`, () => store.candles(netuid, interval, chainNow() - interval * 1000 * MAX_CANDLES))];
+    }
+    if (what === "network" && !arg) return [200, cached("network", () => store.network(chainNow(), int(query.get("days"), 90, 1, 400) ?? 90))];
+    if (what === "subnet" && parts[3] === "changes") {
+      const netuid = int(arg, null, 0, 65535);
+      return netuid === null ? [400, {error: "Bad subnet number."}] : [200, cached("ch" + netuid, () => ({changes: store.changes(netuid)}))];
     }
     if (what === "tx") {
       if (!/^0x[0-9a-f]{64}$/.test(arg ?? "")) return [400, {error: "A transaction hash is 0x and 64 hex digits."}];
@@ -87,9 +93,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? ""});
   const ctl = new AbortController();
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { ctl.abort(); server.close(); store.close(); process.exit(0); });
-  let last = 0;
+  let last = 0, snapping = false;
+  // About once an hour of chain time: total supply and total staked (the active era's), for the network charts.
+  const snapshot = async h => {
+    const t = Number(store.meta("time") ?? 0);
+    if (snapping || !t || !store.snapshotDue(t) || h < Number(store.meta("finalized") ?? 0) - 50) return; // not while catching up
+    snapping = true;
+    try {
+      const num = w => { if (!w) return 0n; const r = new Scale(w); return r.rest >= 16 ? r.u128() : r.u64(); };
+      const era = new Scale(await rpc("state_getStorage", [storageKey("Staking", "ActiveEra")])).u32();
+      const [issuance, staked] = await Promise.all([rpc("state_getStorage", [storageKey("Balances", "TotalIssuance")]),
+        rpc("state_getStorage", [storageKey("Staking", "ErasTotalStake", [twox64Concat, enc.u32(era)])])]);
+      store.addSnapshot(t, h, num(issuance), num(staked));
+    } catch (e) { console.log(new Date().toISOString(), "snapshot failed: " + e.message); }
+    finally { snapping = false; }
+  };
   console.log(`siltapp indexer on http://${server.address().address}:${server.address().port}/v1/`);
   await follow({rpc, store, from: Number(env.SILTAPP_INDEX_FROM ?? 1), genesis: env.SILTAPP_INDEX_GENESIS ?? null, signal: ctl.signal,
     log: m => console.log(new Date().toISOString(), m),
-    onBlock: h => { if (h - last >= 1000) { last = h; console.log(new Date().toISOString(), "indexed", h); } }});
+    onBlock: h => { snapshot(h); if (h - last >= 1000) { last = h; console.log(new Date().toISOString(), "indexed", h); } }});
 }

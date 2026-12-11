@@ -83,6 +83,16 @@ await step("subnets: registration cost strip and per-subnet cost; subnet tabs", 
   await page.click("button[role=tab]:text-is('Holders')"); await page.waitForSelector("th:has-text('Holder')");
   if (process.env.SHOT) { await page.screenshot({path: process.env.SHOT + "subnet-holders.png"}); }
 });
+await step("explorer: rich list, network charts, staking calculator", async () => {
+  await page.goto(B + "#explorer"); await page.click("button[role=tab]:text-is('Rich list')");
+  await page.waitForSelector("th:has-text('Total (SILT)')"); await page.waitForSelector("text=Top 10 hold");
+  await page.click("button[role=tab]:text-is('Network')"); await page.waitForSelector("text=Staking calculator");
+  await page.waitForSelector("svg.netchart"); const n = await page.locator("svg.netchart").count(); if (n < 5) throw new Error("charts: " + n);
+  await page.fill("input[aria-label='SILT to stake']", "2000"); await page.waitForSelector("text=Your yearly return");
+  const before = await page.locator(".quote").last().innerText(); await page.click("button[role=tab]:text-is('3 years')");
+  if (before === await page.locator(".quote").last().innerText()) throw new Error("calculator ignores the duration");
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "network.png", fullPage: true});
+});
 await step("register subnet", async () => {
   await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
   await page.click("button.wide.primary"); await approve(); await page.waitForURL(/#subnets\/9/, {timeout: 10000});

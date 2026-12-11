@@ -32,6 +32,12 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
   return {
     registrationSchedule: () => ({paid: burn / 2n, lastBlock: head().best, interval: 9600, floor: G, block: head().best, blockMs}),
     neuronCosts: async () => new Map([...markets.keys()].map(n => [n, {burn: BigInt(250_000 + (n % 5) * 125_000), min: 250_000n, max: 100n * G, open: n !== 6}])),
+    networkSeries: async (n = 90) => {
+      const DAY = 86_400_000, today = Math.floor(Date.now() / DAY), days = [], snapshots = [];
+      for (let i = n - 1; i >= 0; i--) { const k = n - i; days.push({day: today - i, txs: 300 + k * 9 + (k * 37) % 90, active: 40 + k + (k * 11) % 17}); }
+      for (let i = n * 24 - 1; i >= 0; i--) { const k = n * 24 - i; snapshots.push({time: Date.now() - i * 3_600_000, block: head().best - i * 1200, issuance: (2_000_000n + BigInt(k) * 55n) * G, staked: (500_000n + BigInt(k) * 40n + BigInt((k * 7) % 300)) * G}); }
+      return {days, snapshots};
+    },
     emissionHistory: async netuid => { const t = Date.now(), b = head().best; return markets.has(netuid) ? [
       {kind: "split", block: b - 61000, time: t - 61000 * blockMs, split: {burn: 0, recycle: 0, owner: 18, validators: 41, miners: 41}},
       {kind: "split", block: b - 22000, time: t - 22000 * blockMs, split: {burn: 0, recycle: 0, owner: 10, validators: 45, miners: 45}},
