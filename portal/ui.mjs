@@ -95,9 +95,9 @@ export function table(opts) {
   const redraw = () => { const next = table(opts); (wrap ?? el).replaceWith(next); };
   const sortBy = (k, d) => { if (id) { setHashQuery({[id + ".s"]: k, [id + ".d"]: d, [id + ".p"]: null}); } onSort ? onSort(k, d) : null; if (id) redraw(); };
   const loading = !rows.length && /^Loading/.test(empty);
-  const el = h("table.cards", h("thead", h("tr", columns.map(c => h("th", {class: (c.num ? "num" : "") + (c.narrow ? " nw-hide" : ""), scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
+  const el = h("table.cards", h("thead", h("tr", columns.map(c => h("th", {class: (c.num ? "num" : "") + (c.narrow ? " nw-hide" + (c.narrow === 2 ? " nw2-hide" : "") : ""), scope: "col", "aria-sort": c.key === sortKey ? (sortDir > 0 ? "ascending" : "descending") : undefined},
       c.sort && (onSort || id) ? h("button.th", {type: "button", on: {click: () => sortBy(c.key, c.key === sortKey ? -sortDir : -1)}}, c.label, c.key === sortKey ? (sortDir > 0 ? " ▴" : " ▾") : "") : c.label)))),
-    h("tbody", shown.length ? shown.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: [c.num ? "num" : "", c.phone ? "ph-" + c.phone : "", c.narrow ? "nw-hide" : ""].join(" ").trim(), "data-label": labelText(c.label)}, c.cell(r)))))
+    h("tbody", shown.length ? shown.map(r => h("tr", rowAttrs(r), columns.map(c => h("td", {class: [c.num ? "num" : "", c.phone ? "ph-" + c.phone : "", c.narrow ? "nw-hide" + (c.narrow === 2 ? " nw2-hide" : "") : ""].join(" ").trim(), "data-label": labelText(c.label)}, c.cell(r)))))
       : loading ? Array.from({length: 5}, () => h("tr.skel", columns.map(c => h("td", {class: c.num ? "num" : ""}, h("span.skeleton", "\u00a0")))))
       : h("tr", h("td.empty", {colSpan: columns.length}, empty))));
   if (!paged) return el;

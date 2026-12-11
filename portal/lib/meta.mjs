@@ -41,13 +41,18 @@ export function readRegistry(metadataHex) {
   const event = types.findIndex(t => t?.path.at(-1) === "RuntimeEvent" && t.def.kind === "variant");
   const record = types.findIndex(t => t?.path.join("::") === "frame_system::EventRecord");
   // Pallets (skipped, but needed to reach the extrinsic format that follows them).
-  let extrinsic = null; const errors = {};
+  let extrinsic = null; const errors = {}, storage = {};
   if (version === 14) {
     s.vec(r => {
       const name = r.text();
-      r.option(x => { x.text(); x.vec(e => { e.text(); e.u8();
-        if (e.u8() === 0) e.compact(); else { e.vec(y => y.u8()); e.compact(); e.compact(); }
-        e.bytes(); e.vec(y => y.text()); }); });
+      // Storage layout: per item its key hashers, key type and value type (hashers: 0 Blake2_128,
+      // 1 Blake2_256, 2 Blake2_128Concat, 3 Twox128, 4 Twox256, 5 Twox64Concat, 6 Identity).
+      r.option(x => { x.text(); storage[name] = {}; x.vec(e => { const item = e.text(), optional = e.u8() === 0;
+        let entry;
+        if (e.u8() === 0) entry = {hashers: [], key: null, value: Number(e.compact())};
+        else { const hashers = e.vec(y => y.u8()), key = Number(e.compact()); entry = {hashers, key, value: Number(e.compact())}; }
+        // An unset item reads as its default (a "ValueQuery"), or as nothing (an "OptionQuery").
+        storage[name][item] = {...entry, optional, def: e.bytes()}; e.vec(y => y.text()); }); });
       r.option(x => x.compact()); r.option(x => x.compact());
       r.vec(x => { x.text(); x.compact(); x.bytes(); x.vec(y => y.text()); });
       const err = r.option(x => Number(x.compact())), index = r.u8();
@@ -58,7 +63,7 @@ export function readRegistry(metadataHex) {
     const param = name => types[ty].params.find(p => p.name === name)?.type ?? null;
     extrinsic = {version: xv, address: param("Address"), signature: param("Signature"), extra: param("Extra"), extensions};
   }
-  return {types, call, event, record, extrinsic, errors};
+  return {types, call, event, record, extrinsic, errors, storage};
 }
 
 const le = (v, n) => { let x = BigInt.asUintN(n * 8, BigInt(v)); const out = new Uint8Array(n); for (let k = 0; k < n; k++) { out[k] = Number(x & 0xffn); x >>= 8n; } return out; };

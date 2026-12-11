@@ -70,6 +70,19 @@ await step("stake page has no auto-buy", async () => {
   await page.screenshot({path: S + "stake.png", fullPage: true});
 });
 await step("claim reward", async () => { await page.click("button:has-text('Claim')"); await approve(); await inBlock(); await clearToasts(); });
+await step("subnets: registration cost strip and per-subnet cost; subnet tabs", async () => {
+  await page.goto(B + "#subnets"); await page.waitForSelector("text=Registering a subnet:"); await page.waitForSelector("th:has-text('Reg. cost')");
+  if (!/falls about/.test(await page.locator(".cost-box").innerText())) throw new Error("cost strip has no schedule");
+  await page.goto(B + "#subnets/2"); await page.click("button[role=tab]:text-is('Miners & validators')");
+  await page.waitForSelector("th:has-text('UID')"); await page.waitForSelector("th:has-text('Delegated')");
+  const total = await page.locator("#view tbody tr, main tbody tr").count(); if (total < 12) throw new Error("neurons: " + total);
+  await page.click("button[role=tab]:text-is('Miners 9')"); await page.waitForTimeout(200);
+  if (await page.isVisible("th:has-text('Delegated')")) throw new Error("miners show validator columns");
+  await page.click("button[role=tab]:text-is('Emission')"); await page.waitForSelector("text=History of changes"); await page.waitForSelector("text=Split changed");
+  await page.click("button[role=tab]:text-is('Settings')"); await page.waitForSelector("text=Commit-reveal");
+  await page.click("button[role=tab]:text-is('Holders')"); await page.waitForSelector("th:has-text('Holder')");
+  if (process.env.SHOT) { await page.screenshot({path: process.env.SHOT + "subnet-holders.png"}); }
+});
 await step("register subnet", async () => {
   await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
   await page.click("button.wide.primary"); await approve(); await page.waitForURL(/#subnets\/9/, {timeout: 10000});

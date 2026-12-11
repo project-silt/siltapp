@@ -1,5 +1,7 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
-import {accountLink, addressField, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
+import {costBox} from "./cost.mjs";
+import {drawNeurons, drawEmission, drawSettings, drawHolders} from "./subnet-tabs.mjs";
+import {hashQuery, setHashQuery, accountLink, addressField, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
 import {groupLevels} from "../lib/book.mjs";
 
@@ -14,12 +16,14 @@ export async function render(ctx, view, [n]) {
 async function list(ctx, view) {
   let query = "", sortKey = "netuid", sortDir = 1, rows = [], redrawSoon = null;
   const sparkReady = () => { redrawSoon ??= setTimeout(() => { redrawSoon = null; draw(); }, 150); };
-  const body = h("div.scroll");
+  const body = h("div.scroll"), costSlot = h("div"); let costs = new Map(), stopCost = () => {};
   view.append(
-    h("div.page-head", h("div", h("h1", "Subnets"), h("p.sub", "Every subnet is permanent. Registration burns SILT: it starts at 1 SILT, doubles with each registration and decays back toward 1.")),
+    h("div.page-head", h("div", h("h1", "Subnets"), h("p.sub", "Every subnet is permanent. Registration burns SILT.")),
       h("div.row.wrap", h("input", {type: "search", placeholder: "Search ticker, name or SN…", "aria-label": "Search subnets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}}),
         h("a.button.primary", {href: "#subnets/register"}, "Register a subnet"))),
-    h("section.panel", body));
+    costSlot, h("section.panel", body));
+  ctx.source.registration().then(r => { const c = costBox(r.schedule, {compact: true}); stopCost = c.stop; clear(costSlot, c.el); }).catch(() => {});
+  ctx.source.neuronCosts?.().then(m => { costs = m; draw(); }).catch(() => {});
   function draw() {
     const q = query.replace(/^sn\s*/, "");
     clear(body, table({id: "sn", sortKey, sortDir, onSort: (k, d) => { sortKey = k; sortDir = d; draw(); }, empty: rows.length ? "No subnet matches." : "Loading subnets…",
@@ -30,12 +34,14 @@ async function list(ctx, view) {
           !s.registeredAt && !s.ticker ? h("div.small.sub", {title: "Created with the chain rather than registered. It has no ticker and no market yet."}, "made with the chain · no market yet") : null]},
         {key: "owner", phone: "hide", narrow: true, label: "Owner", cell: s => s.owner ? accountLink(s.owner) : "—"},
         {key: "price", label: "Price (SILT)", num: true, sort: s => s.last ? priceValue(s.last) : null, cell: s => price(s.last)},
-        {key: "h1", label: "1 h", num: true, phone: "hide", narrow: true, sort: s => sparkChange(s.netuid, 1), cell: s => change(sparkChange(s.netuid, 1))},
+        {key: "h1", label: "1 h", num: true, phone: "hide", narrow: 2, sort: s => sparkChange(s.netuid, 1), cell: s => change(sparkChange(s.netuid, 1))},
         {key: "change", label: "24 h", num: true, sort: s => ctx.marketOf(s.netuid)?.change24h ?? null, cell: s => change(ctx.marketOf(s.netuid)?.change24h)},
         {key: "w1", label: "7 d", num: true, sort: s => sparkChange(s.netuid, 24 * 7), cell: s => change(sparkChange(s.netuid, 24 * 7))},
         {key: "spark", label: h("span.sr-only", "7-day price"), cell: s => sparkCell(sparkFor(ctx, s.netuid, sparkReady))},
         {key: "volume", label: "24 h volume (SILT)", num: true, sort: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v); }, cell: s => { const v = ctx.marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v); }},
         {key: "cap", label: "Market cap (SILT)", num: true, sort: s => s.last ? Number(siltFor(s.supply, s.last)) : null, cell: s => s.last ? compact(siltFor(s.supply, s.last)) : "—"},
+        {key: "reg", label: tip("Reg. cost (SILT)", "What it costs to register a miner or a validator on this subnet. Both pay the same burn, which doubles a little with each registration and halves over time."), num: true, narrow: true,
+          sort: s => costs.get(s.netuid) ? Number(costs.get(s.netuid).burn) : null, cell: s => { const c = costs.get(s.netuid); return !c ? "…" : c.open ? amount(c.burn, {dp: 4}) : h("span.sub", {title: "Registration on this subnet is closed."}, "closed"); }},
         {key: "emission", label: tip("Emission / day (alpha)", "New alpha this subnet mints a day, shared by its miners, validators and owner. This is alpha, not SILT."), num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
       ]}));
   }
@@ -44,13 +50,14 @@ async function list(ctx, view) {
   window.addEventListener("portal:markets", onMarkets);
   rows = await ctx.source.subnets();
   draw();
-  return () => window.removeEventListener("portal:markets", onMarkets);
+  return () => { window.removeEventListener("portal:markets", onMarkets); stopCost(); };
 }
 
 async function detail(ctx, view, netuid) {
   const subnets = await ctx.source.subnets();
   const s = subnets.find(x => x.netuid === netuid);
   if (!s) { view.append(h("div.panel", h("h1", "SN" + netuid), h("p.sub", "There is no subnet with this number yet."), h("p", h("a.inline", {href: "#subnets"}, "All subnets")))); return; }
+  const tabsBox = h("div"), neuronsBox = h("section.panel", {style: {marginTop: "1rem"}}), emissionBox = h("div", {style: {marginTop: "1rem"}}), settingsBox = h("div", {style: {marginTop: "1rem"}}), holdersBox = h("section.panel", {style: {marginTop: "1rem"}});
   const chart = h("div"), statsBox = h("div.stats", {style: {marginTop: "1rem"}}), bookBox = h("div"), tradesBox = h("div.scroll");
   let range = 24 * 7;
   const rangeBox = h("span");
@@ -61,6 +68,8 @@ async function detail(ctx, view, netuid) {
         h("div", h("h1", subnetName(s), " ", h("span.sub", {style: {fontWeight: "400"}}, s.ticker ? "SN" + netuid : "")), h("p.sub", [s.name, s.about].filter(Boolean).join(" · ") || "No description set by the owner.")),
         h("span.grow"), h("div.row", h("a.button", {href: "#trade/" + netuid + "/advanced"}, "Order book"), h("a.button.primary", {href: "#trade/" + netuid}, "Swap " + subnetName(s)))),
       statsBox),
+    h("div", {style: {marginTop: "1rem"}, class: "sn-tabs"}, tabsBox),
+    h("div", {id: "sn-market"},
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", "Alpha price"), rangeBox), chart),
       h("section.panel", h("h2", "Details"), h("dl.quote",
@@ -70,11 +79,11 @@ async function detail(ctx, view, netuid) {
         h("div", h("dt", "Registered"), h("dd", s.registeredAt ? h("a.inline", {href: "#block/" + s.registeredAt}, "block " + s.registeredAt.toLocaleString("en-US")) : "—")),
         h("div", h("dt", "Alpha in circulation"), h("dd", amount(s.supply, {dp: 0}))),
         h("div", h("dt", "Alpha emission"), h("dd", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " a day")),
-        h("div", h("dt", "Emission split"), h("dd", `miners ${s.split.miners}% · validators ${s.split.validators}% · owner ${s.split.owner}%`)),
         h("div", h("dt", "Ticker history"), h("dd", s.tickerHistory?.length ? s.tickerHistory.map(t => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"))))),
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", "Order book"), h("a.inline.small", {href: "#trade/" + netuid + "/advanced"}, "Trade →")), bookBox),
-      h("section.panel", h("h2", "Recent trades"), tradesBox)),
+      h("section.panel", h("h2", "Recent trades"), tradesBox))),
+    neuronsBox, emissionBox, settingsBox, holdersBox,
     h("p.small.sub", {style: {marginTop: ".6rem"}}, "Subnets are permanent: none can be dissolved or pruned. The alpha price is for display only; no protocol rule reads it."));
 
   function drawStats() {
@@ -106,12 +115,38 @@ async function detail(ctx, view, netuid) {
       {key: "block", label: "Block", num: true, cell: t => blockLink(t.block)},
     ]}));
   }
-  drawStats(); drawChart(); drawTrades(undefined);
+  // Sections: the market (above) and the taostats-style tabs, each read from the chain when first opened.
+  const SECTIONS = [["market", "Market"], ["neurons", "Miners & validators"], ["emission", "Emission"], ["settings", "Settings"], ["holders", "Holders"]];
+  let tab = SECTIONS.some(([k]) => k === hashQuery().get("sn.t")) ? hashQuery().get("sn.t") : "market", info, holders, history, refresh = null;
+  const nstate = {filter: hashQuery().get("sn.f") ?? "all", redraw: () => { setHashQuery({"sn.f": nstate.filter === "all" ? null : nstate.filter}); drawTab(); }};
+  const note = text => h("p.empty", text);
+  async function ensure() {
+    if (["neurons", "emission", "settings"].includes(tab) && info === undefined) { info = null; try { info = (await ctx.source.subnetDetail(netuid)) ?? false; } catch { info = false; } drawTab(); }
+    if (tab === "holders" && holders === undefined) { holders = null; try { holders = await ctx.source.alphaHolders(); } catch { holders = false; } drawTab(); }
+    if (tab === "emission" && history === undefined) {
+      history = null;
+      if (!ctx.source.emissionHistory) history = false;
+      else ctx.source.emissionHistory(netuid).then(rows => { history = rows ?? false; drawTab(); }).catch(() => { history = false; drawTab(); });
+    }
+  }
+  function drawTab() {
+    clear(tabsBox, tabs(SECTIONS, tab, v => { tab = v; setHashQuery({"sn.t": v === "market" ? null : v}); drawTab(); }, "Subnet sections"));
+    document.getElementById("sn-market").hidden = tab !== "market";
+    for (const [k, box] of [["neurons", neuronsBox], ["emission", emissionBox], ["settings", settingsBox], ["holders", holdersBox]]) box.hidden = tab !== k;
+    const loading = info === undefined || info === null, bad = info === false;
+    if (tab === "neurons") loading ? clear(neuronsBox, note("Reading the subnet's neurons from the chain…")) : bad ? clear(neuronsBox, note("Couldn't read this subnet's neurons from the chain.")) : drawNeurons(ctx, s, info, neuronsBox, nstate);
+    if (tab === "emission") loading || bad ? clear(emissionBox, h("section.panel", note(bad ? "Couldn't read the emission details." : "Reading the emission details…"))) : drawEmission(ctx, s, info, emissionBox, history === false ? null : history ?? undefined);
+    if (tab === "settings") loading || bad ? clear(settingsBox, h("section.panel", note(bad ? "Couldn't read the settings." : "Reading the settings…"))) : drawSettings(ctx, s, info, settingsBox);
+    if (tab === "holders") drawHolders(ctx, s, holders === undefined || holders === null ? undefined : holders === false ? null : holders, holdersBox);
+    ensure();
+  }
+  refresh = setInterval(async () => { if (tab === "market" || tab === "holders" || !info) return; try { info = (await ctx.source.subnetDetail(netuid)) || info; drawTab(); } catch { /* keep what is shown */ } }, 30000);
+  drawStats(); drawChart(); drawTrades(undefined); drawTab();
   window.addEventListener("portal:markets", drawStats);
   const unsubBook = ctx.source.onBook(netuid, drawBook);
   const unsubTrades = ctx.source.onTrades(netuid, drawTrades);
   ctx.source.candles(netuid, 3600).then(cs => { candles = cs; drawChart(); }).catch(() => {});
-  return () => { window.removeEventListener("portal:markets", drawStats); unsubBook(); unsubTrades(); };
+  return () => { window.removeEventListener("portal:markets", drawStats); unsubBook(); unsubTrades(); clearInterval(refresh); };
 }
 
 async function register(ctx, view) {
@@ -123,12 +158,11 @@ async function register(ctx, view) {
   const hotkeyInput = owner.input;
   let ownerState = {ok: false};
   const action = h("div"), facts = h("dl.quote");
-  panel.append(facts, h("label.field", h("span", "Owner’s Silt address (who owns the subnet; your own address unless you change it)"), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
+  const cost = h("div"); let stopCost = () => {};
+  panel.append(cost, facts, h("label.field", h("span", "Owner’s Silt address (who owns the subnet; your own address unless you change it)"), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
     "You can set a ticker (2–8 letters or digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
   function drawFacts() {
     clear(facts,
-      h("div", h("dt", "Burn now"), h("dd", reg ? h("b", amount(reg.burn) + " SILT") : "…")),
-      h("div", h("dt", "If nobody registers"), h("dd", reg?.decaysToOneIn ?? "it decays back toward 1 SILT")),
       h("div", h("dt", "Next subnet"), h("dd", reg ? "SN" + reg.nextNetuid : "…")),
       h("div", h("dt", "Your free SILT"), h("dd", ctx.account ? amount(ctx.account.free) : "—")));
   }
@@ -158,8 +192,9 @@ async function register(ctx, view) {
   }
   drawFacts(); drawAction();
   reg = await ctx.source.registration();
+  if (reg.schedule) { const c = costBox(reg.schedule); stopCost = c.stop; clear(cost, c.el); } else clear(cost, h("dl.quote", h("div", h("dt", "Burn now"), h("dd", h("b", amount(reg.burn) + " SILT")))));
   drawFacts(); drawAction();
   const on = () => { drawFacts(); drawAction(); };
   for (const e of ["portal:account", "portal:wallet"]) window.addEventListener(e, on);
-  return () => { for (const e of ["portal:account", "portal:wallet"]) window.removeEventListener(e, on); };
+  return () => { stopCost(); for (const e of ["portal:account", "portal:wallet"]) window.removeEventListener(e, on); };
 }

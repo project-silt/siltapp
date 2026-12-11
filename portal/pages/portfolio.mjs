@@ -1,6 +1,6 @@
 // E8 · Portfolio: balances (SILT and alpha, free / staked / in orders), value in SILT, open orders,
 // staking. "#portfolio/<address>" shows any address read-only, with no wallet.
-import {addressView, addressField, when, h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
+import {hashQuery, setHashQuery, addressView, addressField, when, h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
 import {siltFor, parseAmount, formatAmount} from "../lib/units.mjs";
 import {readAddress} from "../lib/address.mjs";
 
@@ -63,7 +63,14 @@ export async function render(ctx, view, [address]) {
            " ", r.staked > 0n ? h("button.small", {type: "button", on: {click: () => { alphaAction = {kind: "unstake", r}; drawLower(true); }}}, "Unstake") : null]},
     ]})), acct.free < 50_000_000n && !readOnly() ? h("p.banner.warn", {style: {marginTop: ".6rem"}}, "Keep a little SILT for fees: fees are paid in SILT only.") : null,
     h("p.small.sub", {style: {marginTop: ".5rem"}}, "Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total."));
-    drawLower();
+    // "#portfolio?stake=<netuid>:<hotkey>" (the Stake button on a subnet's validators) opens the stake form for that validator.
+    const wanted = hashQuery().get("stake");
+    if (wanted && !readOnly()) {
+      const [nu, hk] = wanted.split(":"), netuid = Number(nu), m = ctx.marketOf(netuid);
+      if (netuid && m) alphaAction = {kind: "stake", hotkey: hk, r: rows.find(x => x.netuid === netuid) ?? {netuid, m, unit: subnetName(m), free: 0n, staked: 0n, inOrders: 0n, value: null, price: m.last, stakes: []}};
+      setHashQuery({stake: null});
+    }
+    drawLower(!!alphaAction);
   }
 
   function drawLower(force = false) {
@@ -94,7 +101,7 @@ export async function render(ctx, view, [address]) {
     // Staking alpha is not a send (the stake stays the account's and can be unstaked), so the field
     // checks the address and marks a known one, without the stop screen.
     const field = kind === "unstake" && stakes.length ? null
-      : addressField({label: "Validator’s Silt address", stopScreen: false, value: stakes[0]?.hotkey ?? "", mock: ctx.source.kind === "mock"});
+      : addressField({label: "Validator’s Silt address", stopScreen: false, value: alphaAction.hotkey ?? stakes[0]?.hotkey ?? "", mock: ctx.source.kind === "mock"});
     const hotkeyInput = field ? field.input
       : h("select", {"aria-label": "Validator’s Silt address"}, stakes.map(s => h("option", {value: s.hotkey}, short(s.hotkey) + " · " + amount(s.amount))));
     const max = kind === "stake" ? r.free : r.staked;
@@ -110,6 +117,7 @@ export async function render(ctx, view, [address]) {
           const res = await sendTx(ctx, {pallet: "SubtensorModule", method: kind + "_alpha", args: {hotkey: field ? st.account : hotkeyInput.value, netuid: r.netuid, amount: String(v)}}, {what: `${kind === "stake" ? "Stake" : "Unstake"} ${amount(v)} ${r.unit}`});
           if (res.status === "in-block" || res.status === "final") { alphaAction = null; drawLower(true); }
         }}}, kind === "stake" ? "Stake" : "Unstake")),
+      kind === "stake" && max === 0n ? h("p.banner.warn", {style: {marginTop: ".6rem"}}, `You hold no free ${r.unit} to stake. `, h("a.inline", {href: "#trade/" + r.netuid}, `Swap SILT for ${r.unit} first`), ".") : null,
       h("p.small.sub", {style: {marginTop: ".4rem"}}, "Staked alpha earns dividends from that subnet’s validator; free alpha earns nothing. Unstaking is instant."));
   }
 

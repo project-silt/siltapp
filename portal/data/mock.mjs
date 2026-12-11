@@ -5,6 +5,7 @@
 import {GRAIN, price, fitPrice, priceValue, siltFor, alphaFor, comparePrice, samePrice} from "../lib/units.mjs";
 import {midPrice, spread, depthWithin} from "../lib/book.mjs";
 
+import {mockDetail} from "./mock-detail.mjs";
 const G = GRAIN;
 const BLOCK_MS = 3000;
 const ERA_MS = 24 * 3600 * 1000;
@@ -429,6 +430,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   const mockBlocks = (n = 20) => Array.from({length: Math.min(n, head.best + 1)}, (_, k) => mockBlock(head.best - k));
   const mockTx = hash => { for (let k = 0; k < 2000 && k <= head.best; k++) { const b = mockBlock(head.best - k); const x = b.extrinsics.find(e => e.hash === hash); if (x) return {hash, block: b.height, idx: x.idx, signer: x.signer}; } return null; };
 
+  const extra = mockDetail({G, head: () => head, markets, validators: VALIDATORS, get burn() { return burn; }, blockMs: BLOCK_MS});
   return {
     kind: "mock", label: "Mock chain", genesis, indexer: true, feeCeiling: async () => FEE,
     blockMs: BLOCK_MS,
@@ -444,7 +446,8 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     subnets: async () => [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: m.glyph, about: m.about,
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
       last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []})),
-    registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers"}),
+    registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
+    ...Object.fromEntries(["neuronCosts", "subnetDetail", "alphaHolders", "richList", "emissionHistory"].map(k => [k, extra[k]])),
     staking: async () => {
       const e = era();
       const vals = VALIDATORS.map(v => ({stash: v.stash, name: v.name, commission: v.commission, selfStake: v.self, backing: backing.get(v.stash),

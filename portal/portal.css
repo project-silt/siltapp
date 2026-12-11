@@ -359,6 +359,7 @@ button.copy-icon:hover, button.copy-icon:focus-visible { opacity: 1; color: var(
 @media (max-width: 900px) { .select-bar.on { bottom: calc(4.2rem + env(safe-area-inset-bottom)) } }
 p.totals { font-size: .95rem; margin: .2rem 0 .3rem; color: var(--sub) } p.totals b, p.totals .mono { color: var(--text) }
 @media (max-width: 1360px) and (min-width: 641px) { .nw-hide { display: none } }
+@media (max-width: 1520px) and (min-width: 641px) { .nw2-hide { display: none } } /* the first to go on a crowded table */
 /* Advanced on phones: tabs, one panel at a time */
 .adv-tabs { display: none }
 @media (max-width: 900px) {
@@ -397,3 +398,11 @@ dialog.addr-stop h2 { margin: 0 0 .6rem; font-size: 1.1rem }
 dialog.addr-stop label.tick { display: flex; gap: .5rem; align-items: flex-start; margin: .9rem 0; cursor: pointer }
 dialog.addr-stop label.tick input { margin-top: .2rem }
 dialog.addr-stop .row.end { display: flex; justify-content: flex-end; gap: .6rem }
+/* Subnet tabs, emission split, cost box */
+.sn-tabs .tabs { flex-wrap: wrap }
+.split-bar { display: flex; height: 1.1rem; border-radius: .3rem; overflow: hidden; background: var(--second) }
+.split-bar span { display: block; height: 100% }
+ul.split-key { list-style: none; margin: .7rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem }
+ul.split-key li { display: flex; align-items: center; gap: .4rem }
+ul.split-key i { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block }
+.cost-box p.totals { margin: 0 0 .8rem }

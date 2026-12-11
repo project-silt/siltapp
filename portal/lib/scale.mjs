@@ -48,6 +48,8 @@ export class Scale {
 const le = (v, n) => { let x = BigInt(v); const out = new Uint8Array(n); for (let k = 0; k < n; k++) { out[k] = Number(x & 255n); x >>= 8n; } return out; };
 export const enc = {
   u16: v => le(v, 2), u32: v => le(v, 4), u64: v => le(v, 8),
+  /** SCALE compact length (up to 2^30). */
+  compact: n => n < 64 ? Uint8Array.of(n << 2) : n < 16384 ? le((n << 2) | 1, 2) : le((n << 2) | 2, 4),
   account: ss58 => unhex("0x" + accountId(ss58)),
   concat: (...parts) => { const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; },
 };

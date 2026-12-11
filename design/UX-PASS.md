@@ -210,3 +210,19 @@ phone items.
   required tick and Go back as default; typo message). The alpha-stake validator field checks the
   address and marks known ones without the stop screen (a stake isn't a send). "hotkey" and
   "v1 legacy" are gone from the screens.
+
+## 8. What taostats shows that we didn't (Lee, Dec 11; due Monday Dec 14)
+All data is read from the chain's own storage through the runtime metadata (portal/data/chain-read.mjs);
+history (split changes, daily totals) comes from the indexer.
+- 1) Registration cost: Subnets header and Register page show the exact cost now, the fall per block
+  and per hour, when it reaches the 1 SILT floor, and the price after the next registration (runtime
+  formula max(2 × paid − paid × elapsed ÷ interval, floor)). A "Reg. cost" column shows each subnet's
+  miner/validator registration burn.
+- 2) Subnet page tabs: Miners & validators (UID, hotkey, stake, trust, incentive, dividends, emission,
+  last active), Settings (tempo, max UIDs, immunity, commit-reveal, weights rate limit and more).
+  "Trust" is V-trust for validators and consensus for miners: Silt's runtime has no single trust figure.
+- 3) Emission tab: on/off, owner cut, the real split (replaces a hard-coded one), pending payouts,
+  next payout, history of split changes (indexer).
+- 4) Validators on a subnet: delegated stake (total less the owner's own), take, child keys, and a
+  Stake button that opens the alpha stake form for that validator.
+- 5) Holders tab per subnet (staked + free alpha); SILT rich list (below).

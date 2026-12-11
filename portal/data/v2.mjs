@@ -9,6 +9,7 @@
 //         Without it those panels show "waiting for the indexer" (the methods return null).
 import {readRegistry, encodeCall, describeError} from "../lib/meta.mjs";
 import {siltFromDescriptor} from "../lib/address.mjs";
+import {createReader} from "./chain-read.mjs";
 import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
@@ -359,6 +360,12 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   // what's charged up front; the part of the weight a call doesn't use is refunded after it runs.
   // Metadata is read once (and again if the runtime is upgraded); answers are kept for a minute.
   let registry = null; const fees = new Map();
+  const getRegistry = () => (registry ??= rpc.call("state_getMetadata").then(readRegistry));
+  // Reads of the chain's own storage for what taostats shows (registration costs, neurons, settings,
+  // emission, holders); answers are kept for a short while, as these are not cheap.
+  const reader = createReader({rpc, registry: getRegistry, call});
+  const memo = (ms, fn) => { const hits = new Map(); return (...args) => { const k = JSON.stringify(args), h = hits.get(k); if (h && Date.now() - h.at < ms) return h.value;
+    const value = fn(...args); hits.set(k, {at: Date.now(), value}); value.catch(() => hits.delete(k)); return value; }; };
   const SIGNED_EXTRA = 5_400; // ML-DSA-65 signature, key and extensions: length barely moves the fee
   // The ML-DSA-65 signature check is charged by a transaction extension that query_call_info leaves
   // out (about 252,831 grains on spec 500). Same allowance as Silt Wallet (MLDSA_VERIFY_FEE_ALLOWANCE),
@@ -369,8 +376,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     if (hit && Date.now() - hit.at < 60e3) return hit.fee;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        registry ??= rpc.call("state_getMetadata").then(readRegistry);
-        const bytes = encodeCall(await registry, c);
+        const bytes = encodeCall(await getRegistry(), c);
         const s = new Scale(await call("TransactionPaymentCallApi_query_call_info", enc.concat(bytes, enc.u32(bytes.length + SIGNED_EXTRA))));
         s.compact(); s.compact(); s.u8();
         const fee = s.u64() + MLDSA_VERIFY_FEE_ALLOWANCE;
@@ -419,8 +425,15 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     registration: async () => {
       const burn = new Scale(await call("SubnetRegistrationRuntimeApi_get_network_registration_cost")).u64();
       const ns = await netuids();
-      return {burn, nextNetuid: (ns[ns.length - 1] ?? 0) + 1, decaysToOneIn: null};
+      const schedule = await reader.registrationSchedule().catch(() => null);
+      return {burn, nextNetuid: (ns[ns.length - 1] ?? 0) + 1, decaysToOneIn: null, schedule: schedule && {...schedule, block: head.best, blockMs}};
     },
+    neuronCosts: memo(60e3, async () => reader.neuronCosts(await netuids())),
+    subnetDetail: memo(15e3, netuid => reader.subnetDetail(netuid, head.best)),
+    alphaHolders: memo(300e3, () => reader.alphaHolders()),
+    // Changes to a subnet's emission split and on/off switch, from the indexer (null without one).
+    emissionHistory: async netuid => (await fromIndexer(`/v1/subnet/${netuid}/changes`))?.changes?.map(c => ({...c, time: c.time * 1000})) ?? null,
+    richList: memo(300e3, () => reader.richList()),
     staking: stakingInfo,
     validator: validatorView,
     identity: identityOf, addressInfo,
