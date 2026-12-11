@@ -2,25 +2,29 @@
    actions only; up is teal and down is amber (readable with red-green colour blindness), always with
    an arrow; flat panels; every number in one monospace face. */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#f4f5f5, #101614);
-  --surface: light-dark(#fefffd, #1a2520);
-  --canvas-top: light-dark(#eaf0e8, #17231f);
-  --second: light-dark(#f3f5f4, #202a26);
-  --line: light-dark(#cfd9d0, #36453d);
-  --quiet-line: light-dark(#e2e9e1, #2c3b33);
-  --text: light-dark(#17221e, #eef4ef);
-  --sub: light-dark(#52645d, #aebfb5);
-  --accent: light-dark(#006b59, #84ddbd);
-  --mint: light-dark(#e2f4ee, #223b31);
-  --rose: light-dark(#fcebdc, #3a2b1f);
-  --up-fill: light-dark(#dff1f3, #19343a);
-  --bid: light-dark(#0b7480, #5fd0dc);
-  --ask: light-dark(#a8500e, #ff9e5e);
-  --on-accent: light-dark(#fff, #10271f);
-  --on-ask: light-dark(#fff, #34210f);
-  --warning-fill: light-dark(#fff0cd, #382d1e);
-  --warning-text: light-dark(#754b16, #f1cd91);
+  /* The landing page's and Silt Wallet 4.1's palette (Lee, Dec 11): one dark theme. Actions in the
+     logo yellow with dark text; highlights and the TESTNET badge in warm gold; up teal, down coral,
+     always with an arrow. */
+  color-scheme: dark;
+  --bg: #171D18;
+  --surface: #252E24;
+  --canvas-top: #171D18;
+  --second: #2E382C;
+  --line: #465041;
+  --quiet-line: #3A4436;
+  --text: #EFF2E4;
+  --sub: #C1CBBB;
+  --accent: #D9E6A4;
+  --gold: #EFD093;
+  --mint: #2E382C;
+  --bid: #5FD0BE;
+  --ask: #FF8A7A;
+  --up-fill: #2E483D; /* teal 16% over the panel colour; plain hex, the chart library needs it */
+  --rose: #483D32; /* coral 16% over the panel colour */
+  --on-accent: #192019;
+  --on-ask: #192019;
+  --warning-fill: #3A3424;
+  --warning-text: #EFD093;
   --shadow: none;
   --sans: Inter, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
@@ -72,7 +76,7 @@ input[type=text], input[type=search], input:not([type]), select { background: va
 nav.main { display: flex; gap: .15rem }
 nav.main a { padding: .45rem .65rem; border-radius: .4rem; color: var(--sub); font-size: .92rem; font-weight: 520 }
 nav.main a:hover { background: var(--second); color: var(--text); text-decoration: none }
-nav.main a[aria-current] { color: var(--text); background: var(--mint) }
+nav.main a[aria-current] { color: var(--gold); background: var(--second) }
 .net { margin-left: auto; font-size: .82rem; color: var(--sub); display: flex; align-items: center; gap: .4rem; white-space: nowrap }
 .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--line); display: inline-block } .dot.live { background: var(--bid) }
 .wallet { position: relative }
@@ -112,7 +116,7 @@ td { padding: .5rem; border-bottom: 1px solid var(--quiet-line); white-space: no
 tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second) }
 .subnet { display: inline-flex; align-items: center; gap: .45rem }
 .glyph { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .2rem; border-radius: .4rem; background: var(--mint); color: var(--accent); font-weight: 700 }
-.fav { background: none; border: 0; padding: 0 .2rem; color: var(--sub); font-size: 1rem } .fav[aria-pressed=true] { color: #c99a1a }
+.fav { background: none; border: 0; padding: 0 .2rem; color: var(--sub); font-size: 1rem } .fav[aria-pressed=true] { color: var(--gold) }
 .scroll { overflow-x: auto }
 @keyframes flash-up { from { background: var(--up-fill) } } @keyframes flash-down { from { background: var(--rose) } }
 .flash-up { animation: flash-up 1.2s ease-out } .flash-down { animation: flash-down 1.2s ease-out }
@@ -324,7 +328,7 @@ p.result.err { background: var(--surface); border: 1px solid var(--line); border
 /* Panel titles and column heads: small, medium weight, muted. */
 th { font-weight: 500 } .panel h3 { color: var(--sub); font-weight: 500; font-size: .86rem }
 /* Header: the solid TESTNET badge; the wallet button is the one strong accent. */
-.chip.netbadge { background: #d9822b; color: #1b1205; border: 0; font-weight: 700; letter-spacing: .08em; font-size: .7rem; padding: .2rem .55rem; border-radius: .3rem }
+.chip.netbadge { background: var(--gold); color: var(--on-accent); border: 0; font-weight: 700; letter-spacing: .08em; font-size: .7rem; padding: .2rem .55rem; border-radius: .3rem }
 nav.main a.ph-only { display: none }
 .hsearch { flex: 1 1 14rem; max-width: 20rem }
 .hsearch kbd { position: absolute; right: .45rem; top: 50%; transform: translateY(-50%); font: .72rem var(--mono); color: var(--sub); border: 1px solid var(--line); border-radius: .25rem; padding: 0 .3rem; pointer-events: none }
@@ -354,3 +358,31 @@ button.copy-icon:hover, button.copy-icon:focus-visible { opacity: 1; color: var(
 @media (max-width: 900px) { .select-bar.on { bottom: calc(4.2rem + env(safe-area-inset-bottom)) } }
 p.totals { font-size: .95rem; margin: .2rem 0 .3rem; color: var(--sub) } p.totals b, p.totals .mono { color: var(--text) }
 @media (max-width: 1360px) and (min-width: 641px) { .nw-hide { display: none } }
+/* Advanced on phones: tabs, one panel at a time */
+.adv-tabs { display: none }
+@media (max-width: 900px) {
+  .adv-tabs { display: block; margin-bottom: .5rem } .adv-tabs .tabs { display: flex } .adv-tabs .tabs button { flex: 1 }
+  .adv > .panel { display: none }
+  .adv[data-tab=chart] > .chart-panel, .adv[data-tab=book] > .book, .adv[data-tab=trades] > .trades,
+  .adv[data-tab=order] > .form-panel, .adv[data-tab=order] > .balances, .adv[data-tab=order] > .orders { display: block }
+  .adv[data-tab=chart] > .chart-panel { display: flex } .adv .chart-box { min-height: 20rem }
+  .adv-head { gap: .6rem 1rem } .adv-head dl.stat:nth-of-type(n+3) { display: none }
+}
+/* Palette: highlights in gold */
+nav.main .more[aria-current], .more-sheet a[aria-current] { color: var(--gold) !important; background: var(--second) !important }
+.big-price { color: var(--text) }
+.select-bar.on { border-color: var(--gold) }
+.tolerance button[aria-pressed=true], .wallet button.account[aria-current] { border-color: var(--gold) }
+@media (max-width: 640px) {
+  table.cards td { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .05rem; text-align: left; padding: .3rem 0 }
+  table.cards td::before { font-size: .74rem }
+  table.cards td div.two, td.num div.two { justify-items: start }
+  table.cards td.ph-title { flex-direction: row; align-items: center }
+}
+@media (max-width: 440px) { .brand span { display: none } .bar-inner { gap: .4rem } }
+@media (max-width: 440px) {
+  .bar-inner { width: calc(100% - 1rem) }
+  .chip.netbadge { padding: .15rem .35rem; letter-spacing: .04em; font-size: .62rem }
+  button.connect { padding: .4rem .6rem }
+  .wallet { flex-shrink: 0 }
+}

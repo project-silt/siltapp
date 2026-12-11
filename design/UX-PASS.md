@@ -193,3 +193,11 @@ phone items.
   every Stake column sorts. Stake's four cards became one line ("Era 0 · next era in 8 h 14 m ·
   1,000.00 SILT staked · ≈ 7,200 SILT a day to stakers · return now ≈ 262,800%"); a selection
   bar ("2 selected · Clear · Nominate") sticks to the bottom of the screen while picking.
+- Step 7, phones: done. Advanced becomes tabs (Chart / Book / Trades / Order) under 900 px; all
+  10 main pages fit at 375 px with no sideways scroll; card cells stack the label over the value;
+  the header fits from 320 px (wordmark gives way to the logo, smaller badge and Connect).
+- Palette (Lee, Dec 11, replaces §3's mint): the landing page's and Silt Wallet 4.1's colours,
+  copied from the wallet's styles: bg #171D18, panels #252E24, raised #2E382C, lines #465041,
+  text #EFF2E4 / #C1CBBB, actions in logo yellow #D9E6A4 with dark text (#192019), highlights and
+  the TESTNET badge in gold #EFD093, up teal #5FD0BE, down coral #FF8A7A (always with ▲/▼). The
+  portal is now dark only, like the wallet and the landing page.

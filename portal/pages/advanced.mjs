@@ -21,7 +21,12 @@ export async function render(ctx, view, netuid) {
   const balancesPanel = h("section.panel.balances", {style: {gridArea: "balances"}});
   // A market page fills the screen like an exchange's: no page scroll on desktop.
   document.body.classList.add("full");
-  view.append(h("div.adv-page", head, h("div.adv", chartPanel, bookPanel, formPanel, tradesPanel, ordersPanel, balancesPanel)));
+  // Phones: one panel at a time, behind tabs (Chart / Book / Trades / Order).
+  const adv = h("div.adv", {"data-tab": "chart"}, chartPanel, bookPanel, formPanel, tradesPanel, ordersPanel, balancesPanel);
+  const phoneTabs = h("div.adv-tabs");
+  const drawPhoneTabs = () => clear(phoneTabs, tabs([["chart", "Chart"], ["book", "Book"], ["trades", "Trades"], ["order", "Order"]], adv.dataset.tab, v => { adv.dataset.tab = v; drawPhoneTabs(); }, "Market panels"));
+  drawPhoneTabs();
+  view.append(h("div.adv-page", head, phoneTabs, adv));
   function drawBalances() {
     const a = ctx.account, connected = ctx.wallet.state.status === "connected", al = a?.alpha.find(x => x.netuid === netuid);
     clear(balancesPanel, h("h3", "Balances"), !connected ? h("p.small.sub", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see balances.")
