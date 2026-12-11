@@ -61,7 +61,7 @@ async function detail(ctx, view, netuid) {
           h("div", h("dt", "Netuid"), h("dd", String(netuid))),
           h("div", h("dt", "Ticker"), h("dd", s.ticker ?? "none set")),
           h("div", h("dt", "Glyph"), h("dd", s.glyph || "none (after the first 439 subnets)")),
-          h("div", h("dt", "Owner"), h("dd", s.owner ? h("a.inline.mono.small", {href: "../#accounts/" + s.owner}, short(s.owner)) : "—")),
+          h("div", h("dt", "Owner"), h("dd", s.owner ? h("a.inline.mono.small", {href: "#account/" + s.owner}, short(s.owner)) : "—")),
           h("div", h("dt", "Registered"), h("dd", s.registeredAt ? "block " + s.registeredAt.toLocaleString("en-US") : "—")),
           h("div", h("dt", "Alpha in circulation"), h("dd", amount(s.supply, {dp: 0}))),
           h("div", h("dt", "Ticker history"), h("dd", s.tickerHistory?.length ? s.tickerHistory.map(t => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—")))))),

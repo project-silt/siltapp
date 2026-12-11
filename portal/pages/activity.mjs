@@ -32,7 +32,7 @@ export async function render(ctx, view) {
         {key: "fee", label: "Fee (SILT)", num: true, cell: r => r.fee === null || r.fee === undefined ? "—" : amount(r.fee)},
         {key: "block", label: "Block", num: true, cell: r => r.block ? r.block.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: r => h("span.chip", {class: r.status === "final" ? "ok" : /failed|dropped|rejected/.test(r.status) ? "warn" : ""}, LABEL[r.status] ?? r.status)},
-        {key: "hash", label: "", cell: r => r.hash ? h("a.inline.small.mono", {href: "../#explorer/" + r.hash, title: r.hash}, r.hash.slice(0, 6) + "…" + r.hash.slice(-4)) : ""},
+        {key: "hash", label: "", cell: r => r.hash ? h("a.inline.small.mono", {href: "#tx/" + r.hash, title: r.hash}, r.hash.slice(0, 6) + "…" + r.hash.slice(-4)) : ""},
       ]}));
   }
   let lastLoad = 0;

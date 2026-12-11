@@ -3,53 +3,13 @@
 // (Activity: trades = swap/buy/sell, orders = order, staking = stake/nominat/reward,
 // subnets = subnet).
 import {formatAmount, formatPrice, shortAddress} from "../portal/lib/units.mjs";
+import {describe} from "../portal/lib/describe.mjs";
+export {describe};
 
 const silt = g => formatAmount(BigInt(g)) + " SILT";
 const alpha = (g, netuid) => formatAmount(BigInt(g)) + " SN" + netuid;
 const sum = (xs, f) => xs.reduce((s, x) => s + BigInt(f(x)), 0n);
 const MAKER_SEQ = 1, REWARD_SEQ = 2;
-
-// What the signer did, from the call and the events of its extrinsic.
-export function describe(call, events) {
-  const {pallet, method, args} = call, key = pallet + "." + method;
-  const ev = name => events.filter(e => e.name === name);
-  switch (key) {
-    case "OrderBook.place_offer": {
-      const trades = ev("Trade"), placed = ev("OfferPlaced")[0];
-      const unit = "SN" + args.netuid, buy = args.side === "Buy";
-      const got = trades.length ? `${buy ? "Bought" : "Sold"} ${alpha(sum(trades, t => t.data.alpha), args.netuid)} for ${silt(sum(trades, t => t.data.silt))}` : "";
-      // The order rests if it was placed and not closed in the same transaction.
-      const rests = placed && !ev("OfferClosed").some(c => String(c.data.offer_id) === String(placed.data.offer_id));
-      // A swap is a fill-or-cancel order; anything else is a limit order.
-      if (args.on_limit === "Cancel") return {kind: "Swap", summary: got || "Nothing filled at your price; refunded"};
-      const at = formatPrice(args.price);
-      const what = buy ? `Buy ${unit} at ${at} with ${silt(args.amount)}` : `Sell ${alpha(args.amount, args.netuid)} at ${at}`;
-      return {kind: buy ? "Limit buy" : "Limit sell", summary: !trades.length ? `${what} · resting` : rests ? `${got}; the rest rests at ${at}` : got};
-    }
-    case "OrderBook.update_offer": return {kind: "Edit order", summary: `Order #${args.offer_id ?? args.id} → ${formatAmount(BigInt(args.amount ?? 0))} at ${args.price ? formatPrice(args.price) : "same price"}`};
-    case "OrderBook.cancel_offer": {
-      const c = ev("OfferClosed")[0];
-      const refund = c ? (c.data.side === "Buy" ? silt(c.data.refunded) : alpha(c.data.refunded, c.data.netuid)) : null;
-      return {kind: "Cancel order", summary: `Order #${args.offer_id}${refund ? " · refunded " + refund : ""}`};
-    }
-    case "Staking.bond": return {kind: "Stake", summary: `Bonded ${silt(args.value)}`};
-    case "Staking.bond_extra": return {kind: "Stake", summary: `Bonded ${silt(args.max_additional)} more`};
-    case "Staking.unbond": return {kind: "Unstake", summary: `Unstaked ${silt(args.value)}`};
-    case "Staking.withdraw_unbonded": { const w = ev("Withdrawn")[0]; return {kind: "Unstake", summary: w ? `Withdrew ${silt(w.data.amount)}` : "Withdrew unbonded SILT"}; }
-    case "Staking.nominate": return {kind: "Nominate", summary: `Nominated ${args.targets.map(t => shortAddress(typeof t === "string" ? t : t.Id ?? Object.values(t)[0])).join(", ")}`};
-    case "Staking.chill": return {kind: "Stop nominating", summary: "Stopped nominating; SILT stays staked"};
-    case "Staking.set_payee": return {kind: "Reward destination", summary: typeof args.payee === "string" ? `Rewards: ${args.payee === "Staked" ? "added to stake" : args.payee.toLowerCase()}` : "Rewards: to another account"};
-    case "Staking.payout_stakers": case "Staking.payout_stakers_by_page":
-      return {kind: "Claim reward", summary: `Era ${args.era} for ${shortAddress(args.validator_stash)}`};
-    case "SubtensorModule.register_network": {
-      const a = ev("NetworkAdded")[0], n = a ? (Array.isArray(a.data) ? a.data[0] : a.data.netuid ?? Object.values(a.data)[0]) : null;
-      return {kind: "Register subnet", summary: n !== null ? `Registered SN${n}` : "Registered a subnet"};
-    }
-    case "SubtensorModule.stake_alpha": return {kind: "Stake alpha", summary: `${alpha(args.amount, args.netuid)} to ${shortAddress(args.hotkey)}`};
-    case "SubtensorModule.unstake_alpha": return {kind: "Unstake alpha", summary: `${alpha(args.amount, args.netuid)} from ${shortAddress(args.hotkey)}`};
-    default: return {kind: key, summary: pallet + " · " + method.replaceAll("_", " ")};
-  }
-}
 
 // block: {height, hash, time, extrinsics: [{hash, signer, call}], events: decodeEvents output}
 // errorName(dispatchError) → "Pallet.Error"

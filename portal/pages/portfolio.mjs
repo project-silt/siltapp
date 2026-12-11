@@ -1,15 +1,17 @@
 // E8 · Portfolio: balances (SILT and alpha, free / staked / in orders), value in SILT, open orders,
 // staking. "#portfolio/<address>" shows any address read-only, with no wallet.
-import {h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft} from "../ui.mjs";
+import {h, clear, table, stat, amount, compact, subnetName, price, short, sendTx, orderLeft, copyButton, txLink, blockLink, ago} from "../ui.mjs";
 import {siltFor, parseAmount, formatAmount} from "../lib/units.mjs";
 import {accountId} from "../../vendor/address.mjs";
 
-export const title = () => "Portfolio";
+export const title = () => location.hash.startsWith("#account") ? "Account" : "Portfolio";
 
 export async function render(ctx, view, [address]) {
   let viewed = address ?? null, acct = null, unsub = null, staking = null, alphaAction = null;
   const head = h("div.page-head"), stats = h("div.stats"), balances = h("section.panel"), lower = h("div.grid.cols-2", {style: {marginTop: "1rem"}});
-  view.append(head, stats, balances, lower);
+  const history = h("section.panel", {style: {marginTop: "1rem"}});
+  let historyRows = null, historyFor = null;
+  view.append(head, stats, balances, lower, history);
   const headTitle = h("div");
   head.append(headTitle, h("form.row", {on: {submit: e => { e.preventDefault(); const v = e.target.elements.addr.value.trim(); try { accountId(v); ctx.go("#portfolio/" + v); } catch { e.target.elements.addr.setCustomValidity("Enter a Silt address (5…)"); e.target.reportValidity(); } }}},
     h("input", {name: "addr", placeholder: "View any address…", "aria-label": "Address to view", spellcheck: "false", on: {input: e => e.target.setCustomValidity("")}}), h("button", {type: "submit"}, "View")));
@@ -21,12 +23,14 @@ export async function render(ctx, view, [address]) {
     unsub?.(); unsub = null; acct = null;
     const a = who();
     if (a) unsub = ctx.source.onAccount(a, x => { acct = x; draw(); });
+    loadHistory();
     draw();
   }
 
   function draw() {
     const a = who();
-    clear(headTitle, h("h1", "Portfolio"), a ? h("p.sub.mono.small", a, readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null);
+    clear(headTitle, h("h1", readOnly() || location.hash.startsWith("#account") ? "Account" : "Portfolio"),
+      a ? h("p.sub.mono.small", a, " ", copyButton(a), readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null);
     if (!a) {
       clear(stats); clear(lower);
       clear(balances, h("div.empty", h("p", "Connect Silt Wallet to see your balances, orders and stake, or view any address read-only."),
@@ -101,6 +105,27 @@ export async function render(ctx, view, [address]) {
           if (res.status === "in-block" || res.status === "final") { alphaAction = null; drawLower(true); }
         }}}, kind === "stake" ? "Stake" : "Unstake")),
       h("p.small.sub", {style: {marginTop: ".4rem"}}, "Staked alpha earns dividends from that subnet’s validator; free alpha earns nothing. Unstaking is instant."));
+  }
+
+  // The account's history from the indexer: every transaction it signed, fills of its orders, rewards.
+  async function loadHistory() {
+    const a = who(); historyFor = a; historyRows = null; drawHistory();
+    if (!a) return;
+    const rows = await ctx.source.activity(a).catch(() => null);
+    if (historyFor === a) { historyRows = rows; drawHistory(); }
+  }
+  function drawHistory() {
+    if (!who()) { clear(history); history.hidden = true; return; }
+    history.hidden = false;
+    clear(history, h("div.row.between", h("h2", "History"), readOnly() ? null : h("a.inline.small", {href: "#activity"}, "All activity →")),
+      historyRows === null ? h("p.empty", ctx.source.indexer ? "Loading history…" : "History appears when the indexer is running.")
+        : h("div.scroll", table({rows: historyRows.slice(0, 25), empty: "No transactions yet.", columns: [
+          {key: "kind", label: "What", cell: r => h("b", r.kind)},
+          {key: "summary", label: "Details", cell: r => h("span", {style: {whiteSpace: "normal"}}, r.summary)},
+          {key: "block", label: "Block", num: true, cell: r => r.block ? blockLink(r.block) : "—"},
+          {key: "age", label: "Age", cell: r => h("span.sub", ago(r.time))},
+          {key: "hash", label: "", cell: r => r.hash ? txLink(r.hash) : ""},
+        ]})));
   }
 
   const onWallet = () => { if (!viewed) watch(); else draw(); };

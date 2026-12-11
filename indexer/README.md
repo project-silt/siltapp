@@ -20,6 +20,7 @@ account). Only finalized blocks are indexed, so nothing is ever rolled back.
 | `/v1/candles/{netuid}?interval=3600` | time (s), open, high, low, close, volume (SILT), trades; interval 60, 300, 900, 3600, 14400 or 86400; up to 500 candles |
 | `/v1/activity/{address}` | the last 100 rows: hash, block, time, kind, summary, fee (grains), failed. Includes your resting orders filled by others and rewards paid to you |
 | `/v1/rewards/{address}` | rewards paid, per era and validator (last 84 eras) |
+| `/v1/tx/{hash}` | where a signed transaction is: block, index, signer (`null` if not indexed) |
 
 The 24 h window is measured back from the newest indexed block, so a stopped index shows its last
 day rather than an empty one. Answers are cached for 2 seconds.

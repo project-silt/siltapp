@@ -7,7 +7,8 @@
 //         state_subscribeStorage for the connected account's balances and staking.
 // Indexer (optional, E9): trades, candles, 24 h stats, rewards and activity over HTTP JSON.
 //         Without it those panels show "waiting for the indexer" (the methods return null).
-import {readRegistry, encodeCall} from "../lib/meta.mjs";
+import {readRegistry, encodeCall, describeError} from "../lib/meta.mjs";
+import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
 import {siltFor} from "../lib/units.mjs";
@@ -306,6 +307,28 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     return null;
   };
 
+  // ---- Explorer: blocks and transactions, decoded with each block's own runtime ----------------
+  const rpcFn = (m, p) => rpc.call(m, p);
+  const registryAt = registryCache(rpcFn);
+  const blockCache = new Map(); // hash → explained block (final or not; keyed by hash, so safe)
+  const explorerBlock = async id => {
+    let hash = id;
+    if (typeof id === "number") { hash = await rpc.call("chain_getBlockHash", [id]); if (!hash) return null; }
+    if (blockCache.has(hash)) return blockCache.get(hash);
+    let b;
+    try { b = await readBlock(rpcFn, hash, registryAt); } catch (e) { if (/No block/.test(e.message)) return null; throw e; }
+    const out = explainBlock(b, e => describeError(b.reg, e));
+    blockCache.set(hash, out); if (blockCache.size > 200) blockCache.delete(blockCache.keys().next().value);
+    return out;
+  };
+  // The newest blocks (best chain), newest first; finality comes from head.
+  const recentBlocks = async (n = 20) => {
+    const best = head.best || parseInt((await rpc.call("chain_getHeader")).number, 16);
+    const heights = Array.from({length: Math.min(n, best + 1)}, (_, k) => best - k);
+    return (await Promise.all(heights.map(h => explorerBlock(h).catch(() => null)))).filter(Boolean);
+  };
+  const totalIssuance = async () => { const w = await rpc.call("state_getStorage", [storageKey("Balances", "TotalIssuance")]); if (!w) return null; const s = new Scale(w); return s.rest >= 16 ? s.u128() : s.u64(); };
+
   return {
     kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling,
     head: () => ({...head}),
@@ -337,6 +360,11 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     },
     offersOf,
     activity: activityOf,
+    block: explorerBlock,
+    blocks: recentBlocks,
+    onBlocks: (cb, n = 20) => { const run = latest(() => recentBlocks(n), cb); run(); return everyBlock(run); },
+    tx: async hash => fromIndexer("/v1/tx/" + hash),
+    totalIssuance,
     close: () => rpc.close(),
   };
 }

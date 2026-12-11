@@ -169,3 +169,28 @@ export const feeText = f => f === null ? "—" : "up to " + amount(f) + " SILT";
 export const FEE_TITLE = "Charged when the transaction runs; the part it doesn't use is refunded. Silt Wallet shows the final fee.";
 // A place_offer with the same shape as the real one; the fee doesn't depend on the amounts.
 export const offerTemplate = (netuid, side) => ({pallet: "OrderBook", method: "place_offer", args: {netuid, side: side === "buy" ? "Buy" : "Sell", amount: "1000000", price: {n: 1, d: 1}, stake_to: null, from_hotkey: null, on_limit: "Rest"}});
+
+// ---- Explorer links and times ------------------------------------------------------------------
+/** "12 s ago", "4 m ago", "3 h ago", "2 d ago". */
+export function ago(ms, now = Date.now()) {
+  if (!ms) return "—";
+  const s = Math.max(0, Math.round((now - ms) / 1000));
+  return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} m ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+}
+export const utc = ms => ms ? new Date(ms).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") : "—";
+export const blockLink = (n, text) => h("a.inline", {href: "#block/" + n}, text ?? "#" + Number(n).toLocaleString("en-US"));
+export const txLink = (hash, text) => h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6));
+export const accountLink = (address, text) => address ? h("a.inline.mono", {href: "#account/" + address, title: address}, text ?? shortAddress(address)) : "—";
+/** A copy-to-clipboard button for an id (address, hash). */
+export function copyButton(text, label = "Copy") {
+  const b = h("button.small.copy", {type: "button", title: "Copy to clipboard", on: {click: async () => {
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select and copy"; }
+    setTimeout(() => { b.textContent = label; }, 1500);
+  }}}, label);
+  return b;
+}
+/** Chain values for people: SS58 addresses stay, long hex is shortened, nested values compact. */
+export function valueText(v, max = 160, pretty = false) {
+  const s = JSON.stringify(v, (k, x) => typeof x === "bigint" ? String(x) : typeof x === "string" && /^0x[0-9a-f]{40,}$/i.test(x) ? x.slice(0, 10) + "…" + x.slice(-6) + ` (${(x.length - 2) / 2} bytes)` : x, pretty ? 2 : 0);
+  return s && s.length > max ? s.slice(0, max) + "…" : s ?? "";
+}

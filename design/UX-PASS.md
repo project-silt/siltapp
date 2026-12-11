@@ -75,3 +75,12 @@ rewards → look up an account, a block, a validator → browse subnets. Screens
 7. **Mobile** (M): status in the header, card layouts for the new pages, check every page at 390 px.
 
 Each batch: unit and mock checks, the E12 run, before / after screenshots, a commit, a report.
+
+## 5. Progress
+
+- Batch 1, onboarding: done (48b9144, live on testnet.siltapp.io). Install steps up front; testnet
+  "Get 10 test SILT" claims in the page (checked live: 0 → 10 SILT) and then points to the next step.
+- Batch 2, explorer and search: done. Explorer (live blocks and transactions, issuance, staked),
+  block, transaction and account pages; search in the header and on Explorer. Block and
+  transaction decoding moved to `portal/lib` (shared with the indexer); the indexer answers
+  `/v1/tx/{hash}`. Plain words for batches, root calls (runtime upgrade), block time and transfers.

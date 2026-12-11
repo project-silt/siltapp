@@ -189,3 +189,24 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
   .net { font-size: 0; gap: 0 } .net .chip { font-size: .68rem } .net .dot { display: none }
   .bar-inner { gap: .6rem }
 }
+
+/* Explorer and search */
+.hsearch { flex: 0 1 15rem; min-width: 8rem }
+.hsearch form.search { display: flex; position: relative }
+.hsearch input { width: 100%; padding: .4rem .6rem; font-size: .82rem }
+.hsearch button, .hsearch .search-msg:empty { display: none }
+.hsearch .search-msg { position: absolute; top: 2.4rem; left: 0; right: -6rem; background: var(--surface); border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .6rem; box-shadow: var(--shadow); z-index: 7 }
+form.search.big { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 1rem }
+form.search.big input { flex: 1 1 24rem; padding: .7rem .9rem; font-size: 1rem }
+form.search.big .search-msg { flex-basis: 100%; margin: 0 }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .5rem }
+.panel-head h2 { margin: 0 }
+dl.kvs { display: grid; gap: .1rem; margin: 0 }
+.kv { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--quiet-line); align-items: baseline }
+.kv:last-child { border-bottom: 0 }
+.kv dt { color: var(--sub); font-size: .86rem } .kv dd { margin: 0 }
+.break { overflow-wrap: anywhere; white-space: normal }
+pre.args { margin: .4rem 0 0; padding: .7rem .8rem; background: var(--second); border-radius: .4rem; font: .78rem/1.45 var(--mono); max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+button.copy { margin-left: .3rem; vertical-align: middle }
+@media (max-width: 1240px) { .hsearch { display: none } }
+@media (max-width: 760px) { .kv { grid-template-columns: minmax(0, 1fr); gap: .1rem } }

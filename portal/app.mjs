@@ -3,7 +3,10 @@ import {pickNetwork, mockWalletAllowed, WALLET_INSTALL_URL} from "./config.mjs";
 import {createWallet, explain, findWallet} from "./wallet.mjs";
 import {h, clear, toastHost, short, amount} from "./ui.mjs";
 
-const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity"};
+const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
+  explorer: "explorer", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
+// Pages a nav link highlights for (an account page belongs to Explorer).
+const NAV_OF = {block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer"};
 const LOW_FEE = 50_000_000n; // 0.05 SILT
 
 const $ = id => document.getElementById(id);
@@ -59,7 +62,7 @@ function renderWallet() {
           h("b", x.name || "Account"), " ", h("span.chip", x.kind === "legacy" ? "v1 legacy" : "v2"), h("div.mono.small.sub", short(x.address)))),
         h("hr"),
         h("button", {type: "button", on: {click: () => { navigator.clipboard?.writeText(w.address); menuOpen = false; renderWallet(); }}}, "Copy address"),
-        h("a", {href: "../#accounts/" + w.address, role: "menuitem"}, "View in Explorer"),
+        h("a", {href: "#account/" + w.address, role: "menuitem"}, "View in Explorer"),
         ctx.faucet ? h("button", {type: "button", on: {click: () => { menuOpen = false; renderWallet(); claimTestSilt(); }}}, "Get test SILT") : null,
         h("button", {type: "button", on: {click: () => { ctx.wallet.disconnect(); menuOpen = false; }}}, "Disconnect")) : null);
   } else {
@@ -74,7 +77,10 @@ function renderBanners() {
   if (w?.status === "connected" && !ctx.wallet.networkMatches()) items.push(h("p.banner.warn", `Silt Wallet is on ${w.network?.name ?? "another network"}. Switch it to ${ctx.source?.label ?? "Silt v2"} in the wallet’s Network settings; nothing can be signed until they match.`));
   if (w?.status === "connected" && ctx.faucet && (faucetState || (account && account.free < 1_000_000_000n))) {
     // Testnet: a new account has nothing; offer test SILT right here.
-    items.push(h("p.banner", faucetState?.text ?? `This testnet account has ${amount(account.free, {dp: 2})} SILT. Test SILT is free and has no value.`, " ",
+    if (faucetState?.done && account && account.free >= 1_000_000_000n) {
+      items.push(h("p.banner", `Arrived: this account has ${amount(account.free, {dp: 2})} test SILT. Next: `,
+        h("a.inline", {href: "#stake"}, "stake it"), ", ", h("a.inline", {href: "#trade"}, "swap for a subnet’s alpha"), " or ", h("a.inline", {href: "#trade/" + (ctx.markets[0]?.netuid ?? 1) + "/advanced"}, "place an order"), "."));
+    } else items.push(h("p.banner", faucetState?.text ?? `This testnet account has ${amount(account.free, {dp: 2})} SILT. Test SILT is free and has no value.`, " ",
       faucetState?.busy ? null : faucetState?.done ? null
         : h("button.primary.small", {type: "button", on: {click: claimTestSilt}}, `Get ${ctx.faucet.amount} test SILT`),
       faucetState?.link ? [" ", h("a.inline", {href: ctx.faucet.page, rel: "noopener", target: "_blank"}, "Open the faucet ↗")] : null));
@@ -100,7 +106,7 @@ async function claimTestSilt() {
     faucetState = {text: "Couldn’t reach the faucet from this page. Your address is copied: paste it on the faucet’s page.", link: true};
   }
   renderBanners();
-  if (faucetState.done) setTimeout(() => { faucetState = null; renderBanners(); }, 30_000);
+  if (faucetState.done) setTimeout(() => { faucetState = null; renderBanners(); }, 60_000);
 }
 
 async function openConnect() {
@@ -137,7 +143,8 @@ async function route() {
   const seq = ++routeSeq;
   const [name = "markets", ...params] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const page = ROUTES[name] ?? "markets";
-  for (const a of document.querySelectorAll("nav.main a")) a.toggleAttribute("aria-current", a.dataset.page === page);
+  const navPage = NAV_OF[name] ?? page;
+  for (const a of document.querySelectorAll("nav.main a")) a.toggleAttribute("aria-current", a.dataset.page === navPage);
   cleanup?.(); cleanup = null;
   const view = $("view");
   if (!ctx.source) return;
@@ -186,6 +193,9 @@ async function main() {
     window.dispatchEvent(new Event("portal:wallet"));
   });
   ctx.wallet.resume();
+  // Search from every page (block, hash, address, subnet, validator name).
+  import("./pages/explorer.mjs").then(m => clear($("hsearch"), m.searchForm(ctx))).catch(() => {});
+  ctx.source.staking?.().then(s => { ctx.validators = s.validators.map(v => ({name: v.name, address: v.stash})); }).catch(() => {});
   document.addEventListener("click", e => { if (menuOpen && !$("wallet").contains(e.target)) { menuOpen = false; renderWallet(); } });
   window.addEventListener("hashchange", route);
   route();

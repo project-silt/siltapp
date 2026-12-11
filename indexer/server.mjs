@@ -47,6 +47,11 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now()} = {}) 
       if (!INTERVALS.has(interval)) return [400, {error: "interval is one of " + [...INTERVALS].join(", ") + " seconds."}];
       return [200, cached(`c${netuid}:${interval}`, () => store.candles(netuid, interval, chainNow() - interval * 1000 * MAX_CANDLES))];
     }
+    if (what === "tx") {
+      if (!/^0x[0-9a-f]{64}$/.test(arg ?? "")) return [400, {error: "A transaction hash is 0x and 64 hex digits."}];
+      const t = cached("x" + arg, () => store.tx(arg));
+      return [200, t]; // null when not indexed (not a 404: the portal asks about any 0x hash)
+    }
     if (what === "activity" || what === "rewards") {
       const account = normalize(arg ?? "");
       if (!account) return [400, {error: "Not a Silt address."}];

@@ -78,6 +78,16 @@ await step("activity", async () => {
   await page.goto(B + "#activity"); await page.waitForSelector("td:has-text('Register subnet')");
   await page.screenshot({path: S + "activity.png", fullPage: true});
 });
+await step("explorer: latest blocks, a transaction, search to a block and an account", async () => {
+  await page.goto(B + "#explorer"); await page.waitForSelector("text=Latest blocks");
+  await page.locator("section.panel").nth(1).locator("a.inline.mono").first().click();
+  await page.waitForSelector("dt:has-text('Result')");
+  await page.goto(B + "#explorer"); await page.fill("form.search.big input", "5"); await page.press("form.search.big input", "Enter");
+  await page.waitForSelector("h1:has-text('Block #5')");
+  await page.goto(B + "#explorer"); await page.fill("form.search.big input", "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"); await page.press("form.search.big input", "Enter");
+  await page.waitForSelector("h1:has-text('Account')"); await page.waitForSelector("h2:has-text('History')");
+  await page.screenshot({path: S + "explorer-account.png", fullPage: true});
+});
 await step("reject shows not sent", async () => {
   await page.goto(B + "#stake"); await page.waitForSelector("text=Stop nominating");
   await page.click("text=Stop nominating"); await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button:has-text('Reject')");

@@ -408,6 +408,27 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   const txHash = () => "0x" + (txSeq++).toString(16).padStart(8, "0") + Math.floor(r() * 2 ** 32).toString(16).padStart(8, "0").repeat(7);
   const fmt = g => (Number(g) / 1e9).toLocaleString("en-US", {maximumFractionDigits: 4});
 
+  // ---- Explorer: made-up blocks around what happened in this demo -------------------------------
+  // Each block has its time inherent, the demo's own transactions and some trades on the markets.
+  const hashOf = n => "0x" + (n >>> 0).toString(16).padStart(8, "0").repeat(8);
+  function mockBlock(id) {
+    const height = typeof id === "number" ? id : [...Array(64).keys()].map(k => head.best - k).find(n => hashOf(n) === id);
+    if (height === undefined || height < 0 || height > head.best) return null;
+    const time = head.time - (head.best - height) * BLOCK_MS;
+    const extrinsics = [{idx: 0, id: `${height}-0`, hash: hashOf(height ^ 0x5a5a), signer: null, pallet: "Timestamp", method: "set", args: {now: String(time)},
+      kind: "Block time", summary: new Date(time).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC"), ok: true, error: null, fee: null, events: 1}];
+    for (const [address, a] of accounts) for (const x of a.activity) if (x.block === height && x.hash)
+      extrinsics.push({idx: extrinsics.length, id: `${height}-${extrinsics.length}`, hash: x.hash, signer: address, pallet: "OrderBook", method: "place_offer", args: {},
+        kind: x.kind, summary: x.summary, ok: x.status !== "failed", error: null, fee: x.fee ?? FEE, events: 3});
+    for (const m of markets.values()) for (const t of m.trades) if (t.block === height)
+      extrinsics.push({idx: extrinsics.length, id: `${height}-${extrinsics.length}`, hash: hashOf(height * 31 + extrinsics.length), signer: VALIDATORS[0].stash, pallet: "OrderBook", method: "place_offer", args: {netuid: m.netuid},
+        kind: t.side === "Buy" ? "Limit buy" : "Limit sell", summary: `${t.side === "Buy" ? "Bought" : "Sold"} ${fmt(t.alpha)} ${m.ticker ?? "SN" + m.netuid} for ${fmt(t.silt)} SILT`, ok: true, error: null, fee: FEE, events: 4});
+    const events = extrinsics.flatMap(x => [{i: 0, extrinsic: x.idx, pallet: "System", name: "ExtrinsicSuccess", data: {}}]).map((e, i) => ({...e, i}));
+    return {height, hash: hashOf(height), parentHash: hashOf(height - 1), time, extrinsics, events, signed: extrinsics.filter(x => x.signer).length};
+  }
+  const mockBlocks = (n = 20) => Array.from({length: Math.min(n, head.best + 1)}, (_, k) => mockBlock(head.best - k));
+  const mockTx = hash => { for (let k = 0; k < 2000 && k <= head.best; k++) { const b = mockBlock(head.best - k); const x = b.extrinsics.find(e => e.hash === hash); if (x) return {hash, block: b.height, idx: x.idx, signer: x.signer}; } return null; };
+
   return {
     kind: "mock", label: "Mock chain", genesis, indexer: true, feeCeiling: async () => FEE,
     blockMs: BLOCK_MS,
@@ -435,6 +456,11 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     onAccount: (address, cb) => subscribe(listeners.account, address, cb, () => accountView(address)),
     offersOf: async address => ownOffers(address),
     activity: async address => acct(address).activity.map(x => ({...x, status: x.status === "in-block" && x.block <= head.finalized ? "final" : x.status})),
+    block: async id => mockBlock(id),
+    blocks: async n => mockBlocks(n),
+    onBlocks: (cb, n = 20) => { const run = () => cb(mockBlocks(n)); queueMicrotask(run); listeners.head.add(run); return () => listeners.head.delete(run); },
+    tx: async hash => mockTx(hash),
+    totalIssuance: async () => 2_100_000n * G,
     execute, tick, start, stop: () => { clearInterval(timer); timer = null; },
   };
 }

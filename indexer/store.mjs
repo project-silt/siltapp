@@ -30,6 +30,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
       validator TEXT, amount INTEGER NOT NULL, PRIMARY KEY (account, block, idx));
     CREATE INDEX IF NOT EXISTS rewards_era ON rewards (account, era);
     CREATE INDEX IF NOT EXISTS activity_newest ON activity (account, block DESC, idx DESC, seq ASC);
+    CREATE INDEX IF NOT EXISTS activity_hash ON activity (hash);
   `);
   const q = sql => { const s = db.prepare(sql); s.setReadBigInts(true); return s; };
   const getMeta = q("SELECT value FROM meta WHERE key = ?"), setMeta = q("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
@@ -59,6 +60,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     FROM trades INDEXED BY trades_time WHERE time >= ? GROUP BY netuid`);
   const before = q("SELECT price FROM trades WHERE netuid = ? AND time < ? ORDER BY time DESC, block DESC, idx DESC LIMIT 1");
   const lastAny = q("SELECT netuid, price FROM last_trade");
+  const txByHash = q("SELECT block, idx, account FROM activity WHERE hash = ? AND seq = 0 LIMIT 1");
   const activityOf = q("SELECT * FROM activity WHERE account = ? ORDER BY block DESC, idx DESC, seq ASC LIMIT ?");
   const rewardsOf = q(`SELECT era, validator, SUM(amount) AS amount, MAX(block) AS block FROM rewards WHERE account = ?
     GROUP BY era, validator ORDER BY era DESC LIMIT ?`);
@@ -109,6 +111,8 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
       fee: r.fee === null ? null : String(r.fee), failed: !!r.failed})),
     rewards: (account, limit) => rewardsOf.all(account, limit).map(r => ({
       era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true, block: Number(r.block)})),
+    // A signed transaction's place in the chain, from its hash (signed transactions only).
+    tx(hash) { const r = txByHash.get(hash); return r ? {hash, block: Number(r.block), idx: Number(r.idx), signer: r.account} : null; },
     close: () => db.close(),
   };
 }

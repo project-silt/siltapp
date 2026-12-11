@@ -108,7 +108,8 @@ test("API refuses bad input", () => {
 
 test("plain words for calls without events", () => {
   assert.equal(describe({pallet: "Staking", method: "nominate", args: {targets: [{Id: ALICE}, BOB]}}, []).summary, "Nominated 5Grwv…utQY, 5FHne…94ty");
-  assert.equal(describe({pallet: "Balances", method: "transfer_keep_alive", args: {}}, []).kind, "Balances.transfer_keep_alive");
+  assert.equal(describe({pallet: "Balances", method: "transfer_keep_alive", args: {dest: {Id: BOB}, value: "2000000000"}}, []).summary, "Sent 2 SILT to 5FHne…94ty");
+  assert.equal(describe({pallet: "Proxy", method: "proxy", args: {}}, []).kind, "Proxy.proxy");
 });
 
 // Optional: SILT_DEV_HTTP=http://127.0.0.1:9944 decodes the latest finalized blocks of a dev node.
@@ -199,6 +200,11 @@ test("every endpoint answers in under 200 ms with 60k trades", () => {
   assert.equal(markets[12].last, (1_000_000 + (blocks % 5000)) / 1_000_000); // the newest trade, block 86,400
   assert.equal(get("/v1/trades/12", "limit=1")[1][0].block, blocks);
   assert.equal(get("/v1/activity/" + BOB)[1][0].block, blocks);
+  const t0 = performance.now(), [txStatus, tx] = get("/v1/tx/0x" + "0".repeat(62) + "11");
+  assert.equal(txStatus, 200); assert.equal(tx, null); assert.ok(performance.now() - t0 < 200);
+  assert.equal(get("/v1/tx/nothex")[0], 400);
+  store.writeBlock({height: blocks + 1, hash: "0xff", time: T0, trades: [], activity: [{account: ALICE, idx: 3, seq: 0, hash: "0x" + "ab".repeat(32), kind: "Stake", summary: "Bonded 1 SILT", fee: 1, failed: false}], rewards: []});
+  assert.deepEqual(get("/v1/tx/0x" + "ab".repeat(32))[1], {hash: "0x" + "ab".repeat(32), block: blocks + 1, idx: 3, signer: ALICE});
 });
 
 test("a database from before last_trade gets it filled on open", async () => {
