@@ -240,7 +240,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     return value;
   }
   // Addresses (ADDRESS-WORDING.md): does the chain know an account, is it a v1 account, and its
-  // silt_ form. Known = a key record (HashedAccounts) or any transaction sent (nonce > 0). A failed
+  // silt_ form. Known = a post-quantum key record (HashedAccounts.MlDsaAccounts) or any transaction sent (nonce > 0). A failed
   // lookup counts as unknown, never known. Batched: one state_queryStorageAt for many accounts.
   const addrCache = new Map(); // address → {at, value}
   async function addressInfo(list) {
@@ -249,7 +249,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     for (let i = 0; i < need.length; i += 60) {
       const part = need.slice(i, i + 60), ks = [];
       for (const a of part) { const k = acc(a);
-        ks.push(storageKey("HashedAccounts", "MlDsaAccounts", [blake2_128Concat, k]), storageKey("HashedAccounts", "Accounts", [blake2_128Concat, k]), storageKey("System", "Account", [blake2_128Concat, k])); }
+        ks.push(storageKey("HashedAccounts", "MlDsaAccounts", [blake2_128Concat, k]), storageKey("System", "Account", [blake2_128Concat, k])); }
       let values = null;
       try {
         const [set] = await rpc.call("state_queryStorageAt", [ks]);
@@ -258,10 +258,10 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       part.forEach((a, j) => {
         let value = {known: false, v1: false, silt: null};
         if (values) {
-          const ml = values.get(ks[3 * j]), cl = values.get(ks[3 * j + 1]), sys = values.get(ks[3 * j + 2]);
+          const ml = values.get(ks[2 * j]), sys = values.get(ks[2 * j + 1]);
           const nonce = sys ? (() => { try { return decodeAccountInfo(sys).nonce; } catch { return 0; } })() : 0;
           if (ml) { const d = unhex(ml).subarray(0, 66); value = {known: true, v1: d[1] === 11, silt: d[1] === 11 ? null : siltFromDescriptor(d)}; }
-          else if (cl) value = {known: true, v1: false, silt: siltFromDescriptor(unhex(cl).subarray(0, 34))};
+          // A classical hashed record can't spend on Silt: it doesn't make the account known (W7 SA-H1).
           else if (nonce > 0) value = {known: true, v1: false, silt: null};
           addrCache.set(a, {at: Date.now(), value});
         }

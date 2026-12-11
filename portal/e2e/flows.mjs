@@ -80,10 +80,12 @@ await step("address rules: tao_ blocked, silt_ typo, unknown 5… stop screen wi
   const f = 'input[aria-label="Owner’s Silt address"]', note = () => page.locator(".addr-note").innerText();
   await page.fill(f, "tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l");
   if (!/Bittensor address/.test(await note())) throw new Error("tao_ not blocked: " + await note());
-  await page.fill(f, "silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWA");
-  if (!/has a typo/.test(await note())) throw new Error("typo not caught: " + await note());
   await page.fill(f, "silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt");
-  if (!/Pays 5EsP7/.test(await note())) throw new Error("silt_ not read: " + await note());
+  if (!/another network/.test(await note())) throw new Error("classical silt_ not refused: " + await note());
+  await page.fill(f, "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2A");
+  if (!/has a typo/.test(await note())) throw new Error("typo not caught: " + await note());
+  await page.fill(f, "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M");
+  if (!/Pays 5CSfB/.test(await note())) throw new Error("silt_ not read: " + await note());
   await page.fill(f, "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"); await page.waitForSelector(".addr-note:has-text(\"✓ Silt account\")");
   await page.fill(f, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForSelector(".addr-note:has-text(\"Not seen on Silt\")");
   await page.click("button.wide.primary");

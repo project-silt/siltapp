@@ -104,20 +104,25 @@ const fixedOk = descriptor => rejectsLegacyKeys(blake2b256(cat(te.encode(domains
  */
 export function siltFromDescriptor(descriptor) {
   const d = domains(descriptor);
-  if (!d || (d.fixed && !fixedOk(descriptor))) return null;
+  if (!d || descriptor.length !== 66 || (d.fixed && !fixedOk(descriptor))) return null; // post-quantum only
   return "silt_" + b64urlEncode(cat(descriptor, checksum(d.check, descriptor)));
 }
 
-/** Decode a silt_ address; throws Error with .code "typo" or "invalid". */
+/**
+ * Decode a silt_ address; throws Error with .code "typo", "other" or "invalid". Only the
+ * 104-character post-quantum form is a Silt address: the 61-character classical form names an
+ * account no key can spend from on Silt (W7 SA-H1, Dec 11), so it is refused as another network's.
+ */
 export function decodeSilt(text) {
   const fail = code => Object.assign(new Error(code), {code});
-  if (!text.startsWith("silt_") || (text.length !== 61 && text.length !== 104)) throw fail("invalid");
+  if (!text.startsWith("silt_")) throw fail("invalid");
+  if (text.length !== 104) throw fail("other");
   const body = b64urlDecode(text.slice(5));
-  if (!body || (body.length !== 42 && body.length !== 74)) throw fail("invalid");
+  if (!body || body.length !== 74) throw fail("typo");
   const descriptor = body.subarray(0, body.length - 8), sum = body.subarray(body.length - 8);
   const d = domains(descriptor);
   // A changed character almost always breaks the descriptor's shape or the checksum: both are typos.
-  if (!d || toHex(checksum(d.check, descriptor)) !== toHex(sum)) throw fail("typo");
+  if (!d || descriptor.length !== 66 || toHex(checksum(d.check, descriptor)) !== toHex(sum)) throw fail("typo");
   if (d.fixed && !fixedOk(descriptor)) throw fail("invalid"); // checksum fine, but no valid account
   return {descriptor, account: descriptorAccount(descriptor)};
 }
@@ -152,7 +157,7 @@ export function readAddress(input) {
   if (/^silt_/i.test(text)) {
     if (!text.startsWith("silt_")) return no("typo");
     try { const {account} = decodeSilt(text); return {ok: true, account: ss58(account), silt: text}; }
-    catch (e) { return no(e.code === "typo" ? "typo" : "invalid"); }
+    catch (e) { return no(e.code === "typo" || e.code === "other" ? e.code : "invalid"); }
   }
   if (/\s/.test(text)) return no("invalid");
   if (BASE58.test(text) && text.length >= 46 && text.length <= 50) {

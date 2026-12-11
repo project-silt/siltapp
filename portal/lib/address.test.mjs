@@ -9,16 +9,20 @@ const MLDSA = "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcH
 const ALICE = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
 
 test("silt_ addresses read to the same account as Silt Wallet", () => {
-  assert.deepEqual(readAddress(CLASSICAL), {ok: true, account: "5EsP7WBdbNc1DjdejDGRYgTtaRa7mhwrSptDYjB4sTtTX8c7", silt: CLASSICAL});
-  assert.equal(readAddress(MLDSA).account, "5CSfBmNByJVA3GVuH5CEGkba71yvYAUewfpJeNqbSTmTjX2q");
-  for (const a of [CLASSICAL, MLDSA]) assert.equal(siltFromDescriptor(decodeSilt(a).descriptor), a);
+  assert.deepEqual(readAddress(MLDSA), {ok: true, account: "5CSfBmNByJVA3GVuH5CEGkba71yvYAUewfpJeNqbSTmTjX2q", silt: MLDSA});
+  assert.equal(siltFromDescriptor(decodeSilt(MLDSA).descriptor), MLDSA);
+});
+test("the 61-character classical silt_ form is refused as another network's (W7 SA-H1)", () => {
+  assert.equal(readAddress(CLASSICAL).message, TEXT.other);
+  assert.equal(siltFromDescriptor(new Uint8Array([1, 1, ...Array(32).fill(7)])), null);
+  for (const t of ["silt_abc", "silt_" + MLDSA.slice(5) + "A"]) assert.equal(readAddress(t).message, TEXT.other, t);
 });
 test("a 5… address passes as it is", () => assert.deepEqual(readAddress(` ${ALICE} `), {ok: true, account: ALICE}));
 test("typos, other networks and junk get the exact texts", () => {
-  const typo = CLASSICAL.slice(0, -1) + "A";
+  const typo = MLDSA.slice(0, -1) + "A";
   assert.equal(readAddress(typo).message, TEXT.typo);
   assert.equal(readAddress(MLDSA.slice(0, 40) + "B" + MLDSA.slice(41)).message, TEXT.typo);
-  assert.equal(readAddress("SILT_" + CLASSICAL.slice(5)).message, TEXT.typo);
+  assert.equal(readAddress("SILT_" + MLDSA.slice(5)).message, TEXT.typo);
   assert.equal(readAddress(ALICE.slice(0, -1) + "Z").message, TEXT.typo);
   for (const t of ["tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l", "bth2_x", "TAO_abc"]) assert.equal(readAddress(t).message, TEXT.bittensor);
   // Other formats are blocked, never converted: a Polkadot (prefix 0) address, raw hex, an EVM 0x address.
@@ -46,4 +50,15 @@ test("fixed-key descriptors: silt_ when the stateless check passes, refused when
     else { refused++; assert.equal(silt, null); }
   }
   assert.ok(passed && refused, "both outcomes seen");
+});
+
+// curve25519-dalek edge cases: a non-canonical y (y ≥ p) is reduced and still decompresses
+// (ZIP-215), and so does x = 0 with the sign bit set; such accounts don't pass the stateless check.
+test("dalek edge cases for the stateless check", () => {
+  const le = n => Uint8Array.from({length: 32}, (_, i) => Number((n >> BigInt(8 * i)) & 255n));
+  const p = 2n ** 255n - 19n;
+  assert.equal(rejectsLegacyKeys(le(p + 1n)), false);          // y = p + 1 ≡ 1: the identity, non-canonical
+  const signed = le(1n); signed[31] |= 0x80;
+  assert.equal(rejectsLegacyKeys(signed), false);              // y = 1, x = 0, sign bit set
+  assert.equal(rejectsLegacyKeys(le(0n)), false);              // zero: Ristretto identity
 });

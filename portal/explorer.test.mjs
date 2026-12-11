@@ -20,7 +20,8 @@ test("search: what the input is", () => {
   assert.deepEqual(classify("kraken", {validators: [{name: "Kraken", address: ALICE}]}), {kind: "validator", value: ALICE});
   assert.match(classify("5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQZ").reason, /has a typo/); // bad checksum
   // Either form of a Silt address; other networks are refused with a reason (ADDRESS-WORDING.md).
-  assert.deepEqual(classify("silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt"), {kind: "account", value: "5EsP7WBdbNc1DjdejDGRYgTtaRa7mhwrSptDYjB4sTtTX8c7"});
+  assert.deepEqual(classify("silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M"), {kind: "account", value: "5CSfBmNByJVA3GVuH5CEGkba71yvYAUewfpJeNqbSTmTjX2q"});
+  assert.match(classify("silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt").reason, /address on another network/);
   assert.match(classify("tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l").reason, /Bittensor address/);
   assert.match(classify("15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5").reason, /address on another network/);
   assert.match(classify("0x52908400098527886E0F7030069857D2E4169EE7").reason, /address on another network/);
