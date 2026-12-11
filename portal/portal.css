@@ -132,7 +132,7 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 
 /* Advanced */
 .adv-head { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: center; margin-bottom: .75rem; padding: .7rem 1rem }
-.adv { display: grid; gap: .75rem; grid-template-columns: 17rem minmax(0, 1fr) 18.5rem; grid-template-rows: auto 1fr auto; grid-template-areas: "book chart form" "trades chart form" "orders orders orders" }
+.adv { display: grid; gap: .5rem; grid-template-columns: 18rem minmax(0, 1fr) 19rem; grid-template-areas: "book chart form" "trades orders balances" }
 .adv > .panel { padding: .8rem .9rem }
 .chart-box { min-height: 28rem; margin-top: .6rem; position: relative; flex: 1 }
 .adv > .panel[style*=chart], .adv .chart-panel { display: flex; flex-direction: column }
@@ -172,18 +172,19 @@ tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second
 .not-live { max-width: 38rem; margin: 3rem auto; display: grid; gap: .8rem }
 
 @media (max-width: 1180px) {
-  .adv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chart chart" "book form" "trades form" "orders orders" }
+  .adv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chart chart" "book form" "trades balances" "orders orders" }
 }
 @media (max-width: 900px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .swap-layout, .stake-layout, .cols-2 { grid-template-columns: minmax(0, 1fr) }
-  .adv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chart" "book" "form" "trades" "orders" }
+  .adv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chart" "book" "form" "balances" "trades" "orders" }
   nav.main { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: .2rem .2rem calc(.3rem + env(safe-area-inset-bottom)) }
   nav.main a { font-size: .72rem; padding: .55rem .3rem }
   nav.main a[data-page=explorer], nav.main a[data-page=activity], nav.main a[data-page=validators] { display: none }
   body { padding-bottom: 4rem }
   .bar { backdrop-filter: none; background: var(--surface) } /* a filter would trap the fixed tab bar */
-  .amount-box select { max-width: 7.5rem }
+  .amount-box select { max-width: 9.5rem; padding: .4rem .3rem; font-size: .86rem }
+  .amount-box input { min-width: 0 }
   .wallet .account .small { display: none }
   .net-text, .net-final { display: none } .net { gap: .35rem }
   .bar-inner { gap: .6rem }
@@ -274,3 +275,18 @@ button.connect .short, nav.main .more, .more-sheet { display: none }
   .wallet { flex-shrink: 1; min-width: 0 } .wallet .account { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis }
 }
 .tolerance .tip { white-space: nowrap } @media (max-width: 420px) { .tolerance { flex-wrap: wrap; justify-content: flex-end } }
+/* Market page (Advanced): full screen on desktop, like an exchange; no page scroll. */
+body.full main { width: calc(100% - 1rem); margin: .5rem auto }
+body.full .foot { display: none }
+.adv-page .adv-head { margin-bottom: .5rem }
+.big-price { font-size: 1.75rem; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums }
+dl.bal { display: grid; gap: .35rem; margin: .5rem 0 0; font-size: .875rem } dl.bal > div { display: flex; justify-content: space-between } dl.bal dd { margin: 0; font-family: var(--mono) }
+@media (min-width: 1181px) and (min-height: 680px) {
+  body.full { height: 100dvh; min-height: 0; overflow: hidden }
+  body.full main { flex: 1; min-height: 0; margin: .5rem auto }
+  .adv-page { height: 100%; display: flex; flex-direction: column; min-height: 0 }
+  .adv { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) minmax(0, 13rem) }
+  .adv > .panel { overflow: auto; min-height: 0 }
+  .adv > .chart-panel { overflow: hidden }
+  .adv .chart-box { min-height: 0 }
+}

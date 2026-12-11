@@ -164,7 +164,7 @@ async function route() {
   for (const a of document.querySelectorAll("nav.main a, #moresheet a")) a.toggleAttribute("aria-current", a.dataset.page === navPage);
   $("more").toggleAttribute("aria-current", ["validators", "activity", "explorer"].includes(navPage));
   setMore(false);
-  cleanup?.(); cleanup = null;
+  cleanup?.(); cleanup = null; document.body.classList.remove("full");
   const view = $("view");
   if (!ctx.source) return;
   try {

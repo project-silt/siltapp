@@ -153,3 +153,10 @@ phone items.
   figures by default (0.001 at a price of 1.8). S16: footer links GitHub, X and siltnetwork.org.
   S17: config.mjs WALLET_IN_STORE switches the install link to the Chrome Web Store; it is off
   until Lee says Silt Wallet 4.0.3 is published.
+
+## 7. Building to design/BENCHMARK-SPEC.md (Lee, Dec 11), in its §6 order
+- Step 1, Advanced full screen: done. On desktop (≥1181 × 680 px) the market page fills the
+  window with no page scroll: book and trades left, chart in the wide middle (≥55% at 1440 px)
+  with open orders under it, form and a new Balances panel right. Big last price in the top
+  strip; Candles / Line / Depth; the book shows as many levels as fit, spread always in view.
+  Narrower screens keep the stacked layout. (Also: the phone pair picker no longer clips.)

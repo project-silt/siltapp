@@ -17,14 +17,23 @@ export async function render(ctx, view, netuid) {
   const go = id => ctx.go("#trade/" + id + "/advanced");
 
   const head = h("div.panel.adv-head"), chartPanel = h("section.panel.chart-panel", {style: {gridArea: "chart"}}), bookPanel = h("section.panel.book", {style: {gridArea: "book"}});
-  const formPanel = h("section.panel", {style: {gridArea: "form"}}), tradesPanel = h("section.panel.trades", {style: {gridArea: "trades"}}), ordersPanel = h("section.panel", {style: {gridArea: "orders"}});
-  view.append(head, h("div.adv", chartPanel, bookPanel, formPanel, tradesPanel, ordersPanel));
+  const formPanel = h("section.panel.form-panel", {style: {gridArea: "form"}}), tradesPanel = h("section.panel.trades", {style: {gridArea: "trades"}}), ordersPanel = h("section.panel.orders", {style: {gridArea: "orders"}});
+  const balancesPanel = h("section.panel.balances", {style: {gridArea: "balances"}});
+  // A market page fills the screen like an exchange's: no page scroll on desktop.
+  document.body.classList.add("full");
+  view.append(h("div.adv-page", head, h("div.adv", chartPanel, bookPanel, formPanel, tradesPanel, ordersPanel, balancesPanel)));
+  function drawBalances() {
+    const a = ctx.account, connected = ctx.wallet.state.status === "connected", al = a?.alpha.find(x => x.netuid === netuid);
+    clear(balancesPanel, h("h3", "Balances"), !connected ? h("p.small.sub", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see balances.")
+      : h("dl.bal", h("div", h("dt", "SILT"), h("dd", a ? amount(a.free) : "—")), h("div", h("dt", unit()), h("dd", al ? amount(al.free) : "0")),
+        h("div", h("dt", h("span.sub", unit() + " staked")), h("dd.sub", al ? amount(al.staked) : "0"))));
+  }
 
   // ---- Header -----------------------------------------------------------------------------
   function drawHead() {
     const mk = m();
     clear(head, pairSelect(ctx, netuid, go),
-      hstat("Last", price(mk.last)), hstat("24 h", percent(mk.change24h), changeClass(mk.change24h)),
+      h("div.big-price", h("span.mono", price(mk.last)), h("span.small.sub", " SILT")), hstat("24 h", percent(mk.change24h), changeClass(mk.change24h)),
       hstat("24 h high / low", mk.high24h ? mk.high24h.toPrecision(5) + " / " + mk.low24h.toPrecision(5) : "—"),
       hstat("24 h volume", mk.volume24h == null ? "—" : compact(mk.volume24h) + " SILT"),
       hstat("Spread", book && spread(book) !== null ? percent(spread(book)).replace("+", "") : "—"),
@@ -34,11 +43,11 @@ export async function render(ctx, view, netuid) {
 
   // ---- Chart ------------------------------------------------------------------------------
   const chartBox = h("div.chart-box");
-  let chart = null, candleSeries = null, volumeSeries = null, lastCandleFetch = 0;
+  let chart = null, candleSeries = null, lineSeries = null, volumeSeries = null, lastCandleFetch = 0;
   const color = name => { const p = h("span", {style: {color: `var(${name})`}}); document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
   function drawChartPanel() {
     clear(chartPanel, h("div.row.between", tabs([[3600, "1h"], [4 * 3600, "4h"], [86400, "1d"]], interval, v => { interval = v; loadCandles(true); drawChartPanel(); }, "Candle interval"),
-      tabs([["candles", "Candles"], ["depth", "Depth"]], chartMode, v => { chartMode = v; drawChartPanel(); drawChart(); }, "Chart")), chartBox);
+      tabs([["candles", "Candles"], ["line", "Line"], ["depth", "Depth"]], chartMode, v => { chartMode = v; drawChartPanel(); drawChart(); }, "Chart")), chartBox);
   }
   async function ensureChart() {
     if (chart) return chart;
@@ -49,6 +58,7 @@ export async function render(ctx, view, netuid) {
     const up = color("--bid"), down = color("--ask");
     candleSeries = chart.addCandlestickSeries({upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false,
       priceFormat: axisFormat(m().last)});
+    lineSeries = chart.addLineSeries({color: color("--accent"), lineWidth: 2, priceFormat: axisFormat(m().last), visible: false});
     volumeSeries = chart.addHistogramSeries({priceScaleId: "", priceFormat: {type: "volume"}, color: color("--line"), lastValueVisible: false, priceLineVisible: false});
     volumeSeries.priceScale().applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
     candleSeries.priceScale().applyOptions({scaleMargins: {top: 0.08, bottom: 0.22}});
@@ -65,13 +75,18 @@ export async function render(ctx, view, netuid) {
     }
     if (!chart) { clear(chartBox); await ensureChart(); }
     candleSeries.setData(cs.map(c => ({time: c.time, open: c.open, high: c.high, low: c.low, close: c.close})));
+    lineSeries.setData(cs.map(c => ({time: c.time, value: c.close})));
+    candleSeries.applyOptions({visible: chartMode === "candles"}); lineSeries.applyOptions({visible: chartMode === "line"});
     volumeSeries.setData(cs.map(c => ({time: c.time, value: c.volume, color: c.close >= c.open ? color("--mint") : color("--rose")})));
     // fitContent on a young market stretches a handful of candles across the panel: below ~40
     // candles keep a normal bar width, pinned to the right edge.
     if (fit) { if (cs.length >= 40) chart.timeScale().fitContent(); else { chart.timeScale().applyOptions({barSpacing: 12}); chart.timeScale().scrollToRealTime(); } }
   }
   function drawChart() {
-    if (chartMode === "candles") { if (!chart) loadCandles(true); return; }
+    if (chartMode !== "depth") {
+      if (!chart) { loadCandles(true); return; }
+      candleSeries.applyOptions({visible: chartMode === "candles"}); lineSeries.applyOptions({visible: chartMode === "line"}); return;
+    }
     chart?.remove(); chart = null;
     clear(chartBox, depthSvg(book));
   }
@@ -82,7 +97,10 @@ export async function render(ctx, view, netuid) {
     const steps = groupingSteps(book.asks[0]?.price ?? book.bids[0]?.price);
     if (step === null || !steps.includes(step)) step = steps[1] ?? 0; // default: four significant figures
     const mine = new Set((ctx.account?.offers ?? []).filter(o => o.netuid === netuid).map(o => o.side + ":" + priceValue(o.price)));
-    const asks = groupLevels(book.asks.slice(0, 40), "ask", step).slice(0, 12), bids = groupLevels(book.bids.slice(0, 40), "bid", step).slice(0, 12);
+    // As many levels per side as the panel fits (full-screen layout), else 12.
+    const fit = document.body.classList.contains("full") && bookPanel.clientHeight > 0 && getComputedStyle(bookPanel).overflowY === "auto";
+    const per = fit ? Math.max(4, Math.min(12, Math.floor((bookPanel.clientHeight - 150) / 49))) : 12;
+    const asks = groupLevels(book.asks.slice(0, 40), "ask", step).slice(0, per), bids = groupLevels(book.bids.slice(0, 40), "bid", step).slice(0, per);
     const max = [...asks, ...bids].reduce((s, g) => g.silt > s ? g.silt : s, 1n);
     const dp = step > 0 ? Math.max(0, Math.round(-Math.log10(step))) : Math.max(2, 5 - Math.floor(Math.log10(asks[0]?.price ?? bids[0]?.price ?? 1)));
     const level = (g, side) => {
@@ -235,16 +253,19 @@ export async function render(ctx, view, netuid) {
   async function cancelAll() { for (const o of [...(ctx.account?.offers ?? [])]) { const r = await cancel(o); if (r.status === "rejected") break; } }
 
   // ---- Wiring -----------------------------------------------------------------------------
-  drawHead(); drawChartPanel(); drawBook(); drawForm(true); drawTrades(); drawOrders();
+  let lastBookH = 0;
+  const bookSize = new ResizeObserver(() => { const hh = bookPanel.clientHeight; if (Math.abs(hh - lastBookH) > 20) { lastBookH = hh; drawBook(); } });
+  bookSize.observe(bookPanel);
+  drawHead(); drawChartPanel(); drawBook(); drawForm(true); drawTrades(); drawOrders(); drawBalances();
   loadCandles(true);
   const unsubBook = ctx.source.onBook(netuid, b => { book = b; drawBook(); drawForm(); drawHead(); if (chartMode === "depth") clear(chartBox, depthSvg(book)); });
-  const unsubTrades = ctx.source.onTrades(netuid, t => { trades = t; drawTrades(); if (chartMode === "candles" && chart && Date.now() - lastCandleFetch > 10000) loadCandles(); });
+  const unsubTrades = ctx.source.onTrades(netuid, t => { trades = t; drawTrades(); if (chartMode !== "depth" && chart && Date.now() - lastCandleFetch > 10000) loadCandles(); });
   const onMarkets = () => drawHead();
-  const onAccount = () => { drawForm(); drawBook(); history = null; if (editing === null) drawOrders(); };
+  const onAccount = () => { drawForm(); drawBook(); drawBalances(); history = null; if (editing === null) drawOrders(); };
   window.addEventListener("portal:markets", onMarkets);
   window.addEventListener("portal:account", onAccount);
   window.addEventListener("portal:wallet", onAccount);
-  return () => { unsubBook(); unsubTrades(); chart?.remove(); window.removeEventListener("portal:markets", onMarkets); window.removeEventListener("portal:account", onAccount); window.removeEventListener("portal:wallet", onAccount); };
+  return () => { bookSize.disconnect(); document.body.classList.remove("full"); unsubBook(); unsubTrades(); chart?.remove(); window.removeEventListener("portal:markets", onMarkets); window.removeEventListener("portal:account", onAccount); window.removeEventListener("portal:wallet", onAccount); };
 }
 
 export const title = () => "Trade";
