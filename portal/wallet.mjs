@@ -84,6 +84,8 @@ export function createWallet({appName = "siltapp", genesis = () => null, win = g
     connect,
     /** Reconnect without a prompt if this browser connected before. */
     async resume() { if (saved()?.address) return connect({silent: true}); return state; },
+    /** No extension found: show the install path (without an error, since nothing was tried). */
+    markMissing() { if (state.status !== "connected") set({status: "missing", error: null}); },
     disconnect() { for (const u of unsubs) u(); unsubs = []; injected = null; save(null); set({status: "idle", accounts: [], address: null, network: null, error: null}); },
     select(address) { if (state.accounts.some(a => a.address === address)) { save({address}); set({address}); } },
     /** True when the wallet's network matches the chain the page shows. */

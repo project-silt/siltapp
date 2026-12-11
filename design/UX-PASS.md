@@ -1,0 +1,77 @@
+# siltapp UI/UX pass (Dec 11–19)
+
+Goal: someone used to StellarX (trading) or taostats (explorer, staking, validators, subnets) feels at
+home in siltapp, and siltapp matches taostats' standard across the board, on mainnet and testnet.
+Changes go in the shared portal code. Silt's own look; nothing copied from either site's branding.
+
+## 1. What the benchmarks do well
+
+**StellarX (trading)**
+- Markets: one dense table (pair, price, 24 h change, 24 h volume), star to favourite, quote-asset
+  tabs, search, top gainers and losers beside it. Click a row to trade.
+- Simple mode is "Swap": from, to (estimated), one button. Nothing else on screen.
+- Advanced mode is the market page: order book with running totals and the spread on the left,
+  candles / line / depth in the middle, market history (price, amount, seconds ago) under the book,
+  the pair's volume, price and 24 h change in a strip on top, the order form beside it once connected.
+- Live: trades tick in with "9s" ages; nothing needs a reload.
+
+**taostats (everything else)**
+- One search box for anything on the chain (block, hash, account, subnet, validator).
+- Top navigation by subject (Subnets, Blockchain, Validators), each a dense sortable table with a
+  rows-per-page control, then a detail page per item with tabs.
+- Blockchain: blocks (height, spec version, hash, events, extrinsics, time, auto-refresh), transfers,
+  extrinsics, events, accounts. Block page: extrinsics and events tabs.
+- Account page: balance with a free / staked breakdown, public key, first seen, then tabs for
+  balances (stake per validator), transactions, transfers, extrinsics.
+- Validators: rank, name or address, share of stake, nominators, 24 h change, total weight; validator
+  page with staked, rewards, nominators and extrinsics tabs.
+- Subnets: price, 1 h / 1 d / 1 w changes, market cap, volume, emission, a 7-day sparkline; subnet
+  page with chart, buy / sell box, transactions and holders.
+- Yield: stake totals and returns per validator, with a calculator.
+- Live counters in the header; addresses shortened with copy; every id is a link.
+
+**Doesn't apply to Silt:** USD prices and fiat on-ramps (no USD market yet), AMM pools, root vs alpha
+stake, metagraph / weights / miner stats (Silt subnets aren't Bittensor's), tax reports, paid plans,
+sign-in, the TAO-specific "eTao split".
+
+## 2. New-user walkthrough (testnet.siltapp.io, Dec 11)
+
+Install wallet → connect → test SILT → stake → swap (Simple) → limit order and cancel (Advanced) →
+rewards → look up an account, a block, a validator → browse subnets. Screenshots:
+`scratchpad/ux/before/` (desktop and phone) and the E12 run.
+
+## 3. Friction and gaps, ranked by impact on a first-time user
+
+| # | Where | Problem | Benchmark |
+| - | ----- | ------- | --------- |
+| 1 | Connect | No wallet installed: the dialog says "Open Silt Wallet" and then only "isn't installed". No link to get it. | both: connect explains and links |
+| 2 | Testnet | No way to find test SILT: no faucet link anywhere; a new account sees 0 and stops. | — |
+| 3 | Explorer | "Explorer" leads back to the portal (testnet) or to the old chain's explorer (mainnet). No block, transaction or account pages for v2, no search. A user can't look up anything. | taostats' core |
+| 4 | Search | No global search; Markets search only filters pairs. | taostats |
+| 5 | Validators | Only a table inside Stake; no validator page (nominators, commission, points and rewards history). Validators show as "Unnamed". | taostats Validators |
+| 6 | Subnets | No subnet page; emission "—"; rows don't open anything. | taostats subnet page |
+| 7 | Words | "Max price (guard)", "Deposit (refunded)", "Bought alpha: staked to your auto-stake validator, else free", "alpha in circulation", "era points", a 262,800 % yearly return without context in the stat itself. | plain labels + tooltips |
+| 8 | Advanced | Open orders and history sit below the fold; after placing an order nothing on screen points to it except the book's •. | StellarX keeps orders in view |
+| 9 | Feedback | Toasts only; the swap and stake forms don't show the result in place ("You got 0.0054 ORCA"). Empty states don't say what to do next. | both |
+| 10 | Markets | No 7-day sparkline, no top gainers / losers, no sort on every column. | both |
+| 11 | Mobile | Browse-only by decision; the block / finality status and most columns drop; explorer pages will need card layouts. | taostats is usable on a phone |
+| 12 | Account | Portfolio's "view any address" is hidden behind a button; no first-seen, no public key, no shareable URL per account. | taostats account page |
+
+## 4. Plan (order, rough size)
+
+1. **Onboarding** (S): install link (one `STORE_URL` setting; GitHub releases until the store listing),
+   testnet faucet built into the page ("Get test SILT"), empty states that say the next step. 
+2. **Explorer and search** (L): header search (block number or hash, transaction hash, address,
+   subnet, ticker, validator); Blocks (live), Block page (extrinsics and events in plain words),
+   Transaction page, Account page (balances, stake, orders, activity; shareable URL). Indexer: a
+   lookup from transaction hash to block. The Explorer link goes here.
+3. **Validators** (M): Validators page and validator page (nominators, commission, self-stake,
+   points and rewards per era), linked from Stake and search.
+4. **Subnets** (M): subnet page (price chart, book summary, owner, identity, emission, recent trades,
+   Trade button); rows link to it.
+5. **Plain words** (S): relabel the jargon, short explanations on hover, stat context.
+6. **Trading polish** (S–M): Advanced keeps open orders in view with a tab bar; results shown in
+   place after a swap, order or stake; Markets sparklines, gainers / losers, sortable columns.
+7. **Mobile** (M): status in the header, card layouts for the new pages, check every page at 390 px.
+
+Each batch: unit and mock checks, the E12 run, before / after screenshots, a commit, a report.

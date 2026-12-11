@@ -15,7 +15,10 @@ isn't set yet).
 
 - `testnet.siltapp.io`: `/` redirects to `/portal/`; serve the build's files; `/market/*` goes to
   the indexer at 127.0.0.1:8798 exactly as on the RPC host (the indexer's own CORS and cache headers
-  pass through; add none).
+  pass through; add none). `/faucet/*` goes to the testnet faucet, as on testnet-faucet.siltnetwork.org,
+  passing the client's IP (X-Forwarded-For) so the per-IP limit still applies: the portal's
+  "Get test SILT" button posts to `/faucet/v1/claim` on its own host. Without the route the button
+  falls back to a link to the faucet's page.
 - `.mjs` must be served as `text/javascript`.
 - Headers for the build's files:
   - `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss: https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`

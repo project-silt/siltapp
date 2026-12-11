@@ -1,6 +1,6 @@
 // siltapp v2 portal: shell, router and shared context. Pages live in ./pages and load on first use.
-import {pickNetwork, mockWalletAllowed} from "./config.mjs";
-import {createWallet, explain} from "./wallet.mjs";
+import {pickNetwork, mockWalletAllowed, WALLET_INSTALL_URL} from "./config.mjs";
+import {createWallet, explain, findWallet} from "./wallet.mjs";
 import {h, clear, toastHost, short, amount} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity"};
@@ -28,6 +28,7 @@ async function openSource() {
 
 const ctx = {
   pick, source: null, wallet: null, markets: [], pending: [],
+  faucet: pick.mode === "v2" ? pick.network.faucet ?? null : null,
   marketOf: netuid => ctx.markets.find(m => m.netuid === netuid) ?? null,
   go: hash => { location.hash = hash; },
   /** Transactions sent from this page, shown in Activity until the indexer has them. */
@@ -59,6 +60,7 @@ function renderWallet() {
         h("hr"),
         h("button", {type: "button", on: {click: () => { navigator.clipboard?.writeText(w.address); menuOpen = false; renderWallet(); }}}, "Copy address"),
         h("a", {href: "../#accounts/" + w.address, role: "menuitem"}, "View in Explorer"),
+        ctx.faucet ? h("button", {type: "button", on: {click: () => { menuOpen = false; renderWallet(); claimTestSilt(); }}}, "Get test SILT") : null,
         h("button", {type: "button", on: {click: () => { ctx.wallet.disconnect(); menuOpen = false; }}}, "Disconnect")) : null);
   } else {
     clear(el, h("button.connect", {type: "button", disabled: w.status === "connecting" || !ctx.source, on: {click: openConnect}}, w.status === "connecting" ? "Connecting…" : "Connect Silt Wallet"));
@@ -70,18 +72,52 @@ function renderBanners() {
   const w = ctx.wallet?.state, el = $("banners");
   const items = [];
   if (w?.status === "connected" && !ctx.wallet.networkMatches()) items.push(h("p.banner.warn", `Silt Wallet is on ${w.network?.name ?? "another network"}. Switch it to ${ctx.source?.label ?? "Silt v2"} in the wallet’s Network settings; nothing can be signed until they match.`));
-  if (w?.status === "connected" && account && account.free < LOW_FEE) items.push(h("p.banner.warn", "Keep a little SILT for fees: fees are paid in SILT only, and this account has less than 0.05 SILT free."));
+  if (w?.status === "connected" && ctx.faucet && (faucetState || (account && account.free < 1_000_000_000n))) {
+    // Testnet: a new account has nothing; offer test SILT right here.
+    items.push(h("p.banner", faucetState?.text ?? `This testnet account has ${amount(account.free, {dp: 2})} SILT. Test SILT is free and has no value.`, " ",
+      faucetState?.busy ? null : faucetState?.done ? null
+        : h("button.primary.small", {type: "button", on: {click: claimTestSilt}}, `Get ${ctx.faucet.amount} test SILT`),
+      faucetState?.link ? [" ", h("a.inline", {href: ctx.faucet.page, rel: "noopener", target: "_blank"}, "Open the faucet ↗")] : null));
+  } else if (w?.status === "connected" && account && account.free < LOW_FEE) items.push(h("p.banner.warn", "Keep a little SILT for fees: fees are paid in SILT only, and this account has less than 0.05 SILT free."));
   clear(el, items);
 }
 
-function openConnect() {
+// Testnet faucet: claim for the connected account. If the page can't reach the claim URL, link to
+// the faucet's own page with the address copied.
+let faucetState = null;
+async function claimTestSilt() {
+  const address = ctx.wallet.state.address;
+  if (!address || !ctx.faucet) return;
+  faucetState = {busy: true, text: "Asking the faucet…"}; renderBanners();
+  try {
+    const r = await fetch(ctx.faucet.claim, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({address}), signal: AbortSignal.timeout(20_000)});
+    const body = await r.json().catch(() => ({}));
+    if (r.ok) faucetState = {done: true, text: `On its way: ${ctx.faucet.amount} test SILT should arrive in a block or two.`};
+    else if (r.status === 429 || r.status === 400) faucetState = {text: "The faucet said: " + (body.error ?? "try again later") + ".", link: true};
+    else throw new Error(String(r.status));
+  } catch {
+    navigator.clipboard?.writeText(address).catch(() => {});
+    faucetState = {text: "Couldn’t reach the faucet from this page. Your address is copied: paste it on the faucet’s page.", link: true};
+  }
+  renderBanners();
+  if (faucetState.done) setTimeout(() => { faucetState = null; renderBanners(); }, 30_000);
+}
+
+async function openConnect() {
   const dlg = $("connect");
+  // Say "install" straight away when there's no wallet, rather than after a failed attempt.
+  if (ctx.wallet.state.status !== "connected" && !(await findWallet(window, 300))) ctx.wallet.markMissing?.();
   const w = ctx.wallet.state;
+  const store = /chromewebstore|chrome\.google\.com/.test(WALLET_INSTALL_URL);
   clear(dlg.querySelector(".dialog-body"),
     h("h2", w.status === "missing" ? "Install Silt Wallet" : "Connect Silt Wallet"),
     w.status === "missing"
-      ? [h("p", "Silt Wallet is a browser extension. It keeps your keys on your computer and signs Silt transactions."),
-         h("p", h("a.inline", {href: "https://github.com/project-silt/wallet/releases", rel: "noopener", target: "_blank"}, "Signed download on GitHub ↗")),
+      ? [h("p", "Silt Wallet is a browser extension for Chrome, Brave and Edge. It keeps your keys on your computer and signs every Silt transaction; siltapp never sees them."),
+         h("ol.steps",
+           h("li", h("a.inline", {href: WALLET_INSTALL_URL, rel: "noopener", target: "_blank"}, store ? "Add Silt Wallet from the Chrome Web Store ↗" : "Download the signed Silt Wallet release ↗"), store ? null : " and load it in your browser (the release page shows how)."),
+           h("li", "Create an account in the wallet and write down its recovery words."),
+           h("li", "Come back here and press ", h("b", "Try again"), "."),
+           ctx.faucet ? h("li", "On the testnet, get free test SILT from the button that appears once you’re connected.") : null),
          h("p.small.sub", "Just looking? Every page works without a wallet, and Portfolio can show any address read-only.")]
       : [h("p", "Silt Wallet will ask which accounts to share with this site. siltapp only sees addresses."),
          ctx.source?.kind === "mock" ? h("p.small.sub", "On this local demo a mock wallet answers instead of the real extension.") : null],

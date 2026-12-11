@@ -3,6 +3,10 @@
 // node, and `?data=mock` the mock.
 // Fill endpoint and genesis in a release, as for chain/config.mjs.
 
+// Where "Install Silt Wallet" leads. The signed GitHub release until the Chrome Web Store listing
+// is published; then the listing's URL here.
+export const WALLET_INSTALL_URL = "https://github.com/project-silt/wallet/releases";
+
 export const NETWORKS = Object.freeze({
   mainnet: Object.freeze({
     label: "Silt v2",
@@ -19,6 +23,9 @@ export const NETWORKS = Object.freeze({
     endpoint: "wss://testnet-rpc.siltnetwork.org/",
     genesis: "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534",
     indexer: "https://testnet.siltapp.io/market",
+    // Test SILT: claimed from the page through the portal's own host (same origin, like the
+    // indexer); if that isn't routed, the page links to the faucet's own page instead.
+    faucet: Object.freeze({claim: "https://testnet.siltapp.io/faucet/v1/claim", page: "https://testnet-faucet.siltnetwork.org/faucet/", amount: 10}),
     eraMs: 24 * 3600e3,
   }),
 });

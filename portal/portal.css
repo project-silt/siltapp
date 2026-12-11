@@ -82,6 +82,9 @@ nav.main a[aria-current] { color: var(--text); background: var(--mint) }
 #banners { width: min(90rem, calc(100% - 2rem)); margin: .6rem auto 0 }
 .banner { margin-bottom: .5rem; font-size: .86rem; padding: .6rem .9rem; border-radius: .5rem }
 .banner.warn { color: var(--warning-text); background: var(--warning-fill) }
+.banner:not(.warn) { background: var(--mint); color: var(--text) }
+.banner button { margin-left: .4rem; vertical-align: baseline }
+dialog ol.steps { padding-left: 1.2rem; display: block } dialog ol.steps li { margin: .35rem 0 }
 
 main { width: min(90rem, calc(100% - 2rem)); margin: 1.1rem auto 3rem; flex: 1; outline: none }
 main:focus, main:focus-visible { outline: none }
