@@ -125,7 +125,8 @@ export const alphaFor = (silt, p, round = "down") => {
 export const formatPercent = (x, dp = 2) => (x === null || x === undefined || !isFinite(x)) ? "—" :
   (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(dp) + "%";
 
-export const shortAddress = a => a ? a.slice(0, 5) + "…" + a.slice(-4) : "";
+// ADDRESS-WORDING.md: silt_AgQH…7Q4q / 5EPaW…kA3Yo (hashes use the 5…5 form too).
+export const shortAddress = a => !a ? "" : a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a;
 
 // Staking return as a simple yearly rate (no compounding): what the fixed daily staking reward
 // pays over a year, after the validator's commission, spread over everything staked now.
