@@ -1,6 +1,7 @@
 // siltapp v2 portal: shell, router and shared context. Pages live in ./pages and load on first use.
 import {pickNetwork, mockWalletAllowed, WALLET_INSTALL_URL} from "./config.mjs";
 import {createWallet, explain, findWallet} from "./wallet.mjs";
+import {installTooltips} from "./tooltip.mjs";
 import {h, clear, toastHost, short, amount, setAddressSource} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
@@ -191,7 +192,7 @@ async function route() {
 
 // ---- Start --------------------------------------------------------------------------------------
 async function main() {
-  toastHost($("toasts"));
+  toastHost($("toasts")); installTooltips();
   renderNetwork(null);
   if (pick.mode === "not-live") {
     clear($("view"), h("section.panel.not-live", h("h1", "The portal opens with Silt v2"),

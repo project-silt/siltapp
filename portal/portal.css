@@ -25,6 +25,7 @@
   --on-ask: #192019;
   --warning-fill: #3A3424;
   --warning-text: #EFD093;
+  --tip-bg: var(--second); --tip-fg: var(--text); --tip-line: var(--line); /* tooltips */
   --shadow: none;
   --sans: Inter, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
@@ -243,6 +244,9 @@ a.plain { color: inherit } a.plain:hover { text-decoration: none } a.plain:hover
 table.book-mini td, table.book-mini th { padding: .28rem .5rem; font-family: var(--mono); font-size: .84rem }
 table.book-mini th { font-family: var(--sans) } table.book-mini tr.spread td { text-align: center; color: var(--sub); font-size: .74rem; background: var(--second) }
 .tip { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; cursor: help }
+[data-tip] { cursor: help } [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px }
+#tooltip-box { position: fixed; z-index: 60; max-width: min(20rem, calc(100vw - 12px)); padding: .5rem .7rem; border-radius: .5rem; border: 1px solid var(--tip-line); background: var(--tip-bg); color: var(--tip-fg); font: 400 .8rem/1.4 var(--sans); text-align: left; white-space: normal; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.35) }
+#tooltip-box[hidden] { display: none }
 p.result { margin: .6rem 0 0; padding: .5rem .7rem; border-radius: 8px; font-size: .86rem; line-height: 1.4 }
 p.result.ok { background: color-mix(in srgb, var(--bid) 12%, transparent) } p.result.err { background: color-mix(in srgb, var(--ask) 12%, transparent) }
 p.result.wait, p.result.sub { background: var(--second); color: var(--sub) }
