@@ -6,9 +6,9 @@ import {h, clear, toastHost, short, amount, setAddressSource} from "./ui.mjs";
 
 const ROUTES = {markets: "markets", trade: "trade", stake: "stake", subnets: "subnets", portfolio: "portfolio", activity: "activity",
   validators: "validators", validator: "validator", subnet: "subnets",
-  explorer: "explorer", holders: "holders", network: "network", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
+  explorer: "explorer", network: "network", blocks: "explorer", block: "block", tx: "tx", account: "portfolio", accounts: "portfolio"};
 // Pages a nav link highlights for (an account page belongs to Explorer).
-const NAV_OF = {validator: "validators", block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer", holders: "explorer", network: "explorer"};
+const NAV_OF = {validator: "validators", block: "explorer", tx: "explorer", account: "explorer", accounts: "explorer", blocks: "explorer", network: "explorer"};
 const LOW_FEE = 50_000_000n; // 0.05 SILT
 
 const $ = id => document.getElementById(id);
@@ -78,7 +78,7 @@ function renderWallet() {
       h("span.dot.live"), h("span.mono", short(w.address)), account ? h("span.small.sub", amount(account.free, {dp: 2}) + " SILT") : null),
       menuOpen ? h("div.menu", {role: "menu"},
         w.accounts.map(x => h("button", {type: "button", role: "menuitemradio", "aria-checked": String(x.address === w.address), on: {click: () => { ctx.wallet.select(x.address); menuOpen = false; }}},
-          h("b", x.name || "Account"), " ", x.kind === "legacy" ? h("span.chip", "v1 account") : null, h("div.mono.small.sub", short(x.address)))),
+          h("b", x.name || "Account"), " ", h("div.mono.small.sub", short(x.address)))),
         h("hr"),
         h("a", {href: "#portfolio", role: "menuitem", on: {click: () => { menuOpen = false; renderWallet(); }}}, "Portfolio"),
         h("a", {href: "#activity", role: "menuitem", on: {click: () => { menuOpen = false; renderWallet(); }}}, "Activity"),

@@ -1,5 +1,5 @@
 // What taostats shows beyond the market, read from the chain's own storage: registration costs,
-// a subnet's neurons / settings / emission split, alpha holders and the SILT rich list.
+// a subnet's neurons / settings / emission split, alpha holders.
 // Storage keys and value types come from the runtime metadata (lib/meta.mjs `storage`), so a
 // runtime that renames or drops an item makes that value `undefined` rather than breaking the page.
 import {decodeValue} from "../lib/meta.mjs";
@@ -160,17 +160,7 @@ export function createReader({rpc, registry, call}) {
     for (const [netuid, m] of by) result.set(netuid, [...m].map(([address, e]) => ({address, staked: e.staked, free: e.free, total: e.staked + e.free})).sort((a, b) => (b.total > a.total) - (b.total < a.total)));
     return result;
   }
-  /** The accounts holding the most SILT (free + reserved), and the total issued. */
-  async function richList({max = 20000, top = 200} = {}) {
-    const keys = await keysPaged(storageKey("System", "Account"), max), vals = await rawMany(keys), rows = [];
-    for (const k of keys) { const w = vals.get(k); if (!w) continue; const s = new Scale(w); s.u32(); s.u32(); s.u32(); s.u32(); const free = s.u64(), reserved = s.u64(); rows.push({address: new Scale("0x" + tail(k)).account(), free, reserved, total: free + reserved}); }
-    rows.sort((a, b) => (b.total > a.total) - (b.total < a.total));
-    const wire = await rpc.call("state_getStorage", [storageKey("Balances", "TotalIssuance")]);
-    const issuance = wire ? (() => { const s = new Scale(wire); return s.rest >= 16 ? s.u128() : s.u64(); })() : null;
-    return {accounts: rows.length, issuance, rows: rows.slice(0, top)};
-  }
-
-  return {readMany, read, registrationSchedule, neuronCosts, subnetDetail, alphaHolders, richList};
+  return {readMany, read, registrationSchedule, neuronCosts, subnetDetail, alphaHolders};
 }
 
 /** The first block at which a new subnet may be registered (0 = any time). */

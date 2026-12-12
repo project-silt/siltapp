@@ -242,7 +242,8 @@ export const FEE_TITLE = "Charged when the transaction runs; the part it doesn't
 export const offerTemplate = (netuid, side) => ({pallet: "OrderBook", method: "place_offer", args: {netuid, side: side === "buy" ? "Buy" : "Sell", amount: "1000000", price: {n: 1, d: 1}, stake_to: null, from_hotkey: null, on_limit: "Rest"}});
 
 /** A label with a short explanation on hover (dotted underline). */
-export const tip = (label, text) => h("span.tip", {"data-tip": text, tabindex: "0"}, label);
+// A hint with no text is not drawn: the label shows plain.
+export const tip = (label, text) => String(text ?? "").trim() ? h("span.tip", {"data-tip": text, tabindex: "0"}, label) : h("span", label);
 
 // ---- Explorer links and times ------------------------------------------------------------------
 /** "12 s ago", "4 m ago", "3 h ago", "2 d ago". */
@@ -262,8 +263,8 @@ export const blockLink = (n, text) => h("a.inline", {href: "#block/" + n}, text 
 // Ids: shortened, the full value on hover, and a copy button beside them (taostats' convention).
 export const txLink = (hash, text) => h("span.id", h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6)), copyIcon(hash));
 // Addresses (ADDRESS-WORDING.md): other people's addresses show silt_… when the chain knows the
-// account's key, otherwise 5…; shortened, with copy and the full value on hover; v1 accounts carry
-// a "v1 account" label. Lookups are batched; app.mjs sets the source.
+// account's key, otherwise 5…; shortened, with copy and the full value on hover.
+// Lookups are batched; app.mjs sets the source.
 let addressSource = null;
 const addrQueue = new Map(); // address → [updaters]
 let addrTimer = null;
@@ -280,7 +281,7 @@ function lookupAddress(address, update) {
   }, 40);
 }
 const shortAny = a => a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.slice(0, 5) + "…" + a.slice(-5);
-/** An address for people: link (unless link: false), copy, full value on hover; upgrades to silt_ / v1 account. */
+/** An address for people: link (unless link: false), copy, full value on hover; upgrades to silt_. */
 export function addressView(address, {full = false, link = true} = {}) {
   if (!address) return "—";
   const text = h(link ? "a.inline.mono" : "span.mono", link ? {href: "#account/" + address, title: address} : {title: address}, full ? address : shortAny(address));
@@ -291,7 +292,6 @@ export function addressView(address, {full = false, link = true} = {}) {
       text.title = v.silt + "\nAlso works: " + address;
       box.querySelector(".copy-icon")?.replaceWith(copyIcon(v.silt));
     }
-    if (v.v1) box.append(h("span.chip.v1", {title: "Made before Silt v2 (Silt Wallet 3 or the v1 command-line tool). It keeps its address that starts with 5."}, "v1 account"));
   });
   return box;
 }

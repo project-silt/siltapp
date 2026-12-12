@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router"
 import { cn } from "@/util/cn"
 
-const TABS = [["/explorer", "Overview"], ["/holders", "Rich list"], ["/network", "Network"]] as const
+const TABS = [["/explorer", "Overview"], ["/network", "Network"]] as const
 
-/** The three Explorer sections: overview, rich list, network charts. */
+/** The three Explorer sections: overview and network charts. */
 export const ExplorerTabs = ({ current }: { current: string }) => (
 	<nav aria-label="Explorer sections" className="mb-4 flex gap-1 overflow-x-auto">
 		{TABS.map(([to, text]) => (

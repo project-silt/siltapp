@@ -31,6 +31,7 @@ export const Panel = ({ title, right, children, className }: { title?: ReactNode
 
 /** Talisman's own Tooltip: instant on hover, on keyboard focus and on a tap. No native title attributes. */
 export const Tip = ({ label, text, icon = false }: { label: ReactNode; text: string; icon?: boolean }) => {
+	if (!text || !text.trim()) return <>{label}</> // a hint with no text is not drawn
 	const content = typeof label === "string" ? <><b>{label.replace(/\s*[▴▾]/g, "")}</b><span className="mt-0.5 block">{text}</span></> : text
 	return (
 		<Tooltip content={content}>

@@ -1,5 +1,5 @@
 // Mock-chain data for the taostats-style pages: neurons, settings, emission, registration costs,
-// holders and the rich list. Deterministic per subnet, so the walkthrough and screenshots are stable.
+// and holders. Deterministic per subnet, so the walkthrough and screenshots are stable.
 const addr = (tag, i) => ("5Mock" + tag + String(i).padStart(2, "0") + "x".repeat(48)).slice(0, 48);
 
 export function mockDetail({G, head, markets, validators, burn, blockMs}) {
@@ -44,8 +44,5 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
       {kind: "enabled", block: b - 9000, time: t - 9000 * blockMs, enabled: false}, {kind: "enabled", block: b - 8800, time: t - 8800 * blockMs, enabled: true}] : []; },
     subnetDetail: async netuid => markets.has(netuid) ? detail(netuid) : null,
     alphaHolders: async () => { for (const n of markets.keys()) if (!holders.has(n)) holders.set(n, holdersFor(n)); return holders; },
-    richList: async () => { const r = rnd(99); const rows = Array.from({length: 40}, (_, i) => { const total = BigInt(Math.round(2_500_000 / (i + 1) ** 1.1 * (0.7 + r() * 0.6))) * G;
-        return {address: i === 0 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : addr("rich", i), free: total * 9n / 10n, reserved: total / 10n, total}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
-      return {accounts: 412, issuance: 4_773_000n * G, rows}; },
   };
 }

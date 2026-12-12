@@ -19,6 +19,7 @@ export const AccountPage = () => {
 		if (!source) return
 		return source.onAccount(address, setAcct)
 	}, [source, address])
+	const info = useRead<any>(source?.addressInfo && /^5/.test(address) ? () => source.addressInfo([address]) : null, [source, address])
 	const act = useRead<any[]>(source?.activity ? () => source.activity(address) : null, [source, address])
 
 	if (!acct && source) return <p className="text-foreground/60 py-8">Loading account…</p>
@@ -36,6 +37,7 @@ export const AccountPage = () => {
 	return (
 		<section className="py-4">
 			<PageHead title="Account" sub={<span className="font-mono text-xs break-all">{address} <CopyButton text={address} /></span>} />
+			{info.data?.get?.(address)?.v1 ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This is an older account type; it works normally.</p> : null}
 			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This address has never been used on Silt.</p> : null}
 			{acct.stakeUnread ? <ErrorBox>This account’s staked alpha couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">

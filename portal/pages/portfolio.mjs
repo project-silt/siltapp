@@ -28,10 +28,17 @@ export async function render(ctx, view, [address]) {
     draw();
   }
 
+  // An account made before Silt v2 says so, in plain words, on its own page only.
+  function olderNote(a) {
+    const p = h("p.small.sub", {hidden: true}, "This is an older account type; it works normally.");
+    if (/^5/.test(a)) Promise.resolve(ctx.source.addressInfo?.([a])).then(m => { if (m?.get(a)?.v1) p.hidden = false; }).catch(() => {});
+    return p;
+  }
   function draw() {
     const a = who();
     clear(headTitle, h("h1", readOnly() || location.hash.startsWith("#account") ? "Account" : "Portfolio"),
-      a ? h("p.sub.small", addressView(a, {full: true, link: false}), readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null);
+      a ? h("p.sub.small", addressView(a, {full: true, link: false}), readOnly() ? h("span.chip", {style: {marginLeft: ".5rem"}}, "read-only") : null) : null,
+      a ? olderNote(a) : null);
     if (!a) {
       clear(stats); clear(lower);
       clear(balances, h("div.empty", h("p", "Connect Silt Wallet to see your balances, orders and stake, or view any address read-only."),

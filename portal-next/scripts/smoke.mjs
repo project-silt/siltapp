@@ -7,7 +7,7 @@ import { chromium } from "playwright-core"
 
 const base = process.env.SMOKE_URL ?? "http://127.0.0.1:4173/"
 const net = process.env.SMOKE_NET ? `?net=${process.env.SMOKE_NET}` : ""
-const ROUTES = ["explorer", "holders", "network", "block/412600", "account/5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxx", "markets", "trade", "trade/1", "trade/1/advanced", "stake", "subnets", "subnets/register", "subnets/1", "validators", "portfolio", "activity"]
+const ROUTES = ["explorer", "network", "block/412600", "account/5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxx", "markets", "trade", "trade/1", "trade/1/advanced", "stake", "subnets", "subnets/register", "subnets/1", "validators", "portfolio", "activity"]
 const wait = Number(process.env.SMOKE_WAIT ?? 3000)
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME })

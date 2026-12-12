@@ -5,9 +5,9 @@ import {resolve} from "../search.mjs";
 
 export const title = () => "Explorer";
 
-// The Explorer's own sections: the live chain, who holds SILT, and network-wide charts and the staking calculator.
+// The Explorer's own sections: the live chain, network-wide charts and the staking calculator.
 export const explorerTabs = (ctx, current) => h("div", {style: {margin: "0 0 1rem"}},
-  tabs([["explorer", "Overview"], ["holders", "Rich list"], ["network", "Network"]], current, v => ctx.go("#" + v), "Explorer sections"));
+  tabs([["explorer", "Overview"], ["network", "Network"]], current, v => ctx.go("#" + v), "Explorer sections"));
 
 export function searchForm(ctx, {big = false} = {}) {
   const msg = h("p.small.sub.search-msg", {role: "status"});
