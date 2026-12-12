@@ -97,7 +97,7 @@ const globalStyle = (theme: Theme) => css`
 
   body,
   html {
-    font-family: 'Inter Variable', system-ui, sans-serif;
+    font-family: 'Figtree', system-ui, sans-serif;
     padding: 0;
     margin: 0;
     scroll-behavior: smooth;

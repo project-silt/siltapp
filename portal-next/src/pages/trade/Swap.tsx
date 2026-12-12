@@ -212,7 +212,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 							<p className="mb-2"><Tip label="Price limit" text="How far past the best price your swap may fill. Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." /></p>
 							<div className="flex gap-2">
 								{[50, 100, 200, 500].map((v) => (
-									<button key={v} type="button" aria-pressed={tol === v} onClick={() => { setTol(v); localStorage.setItem(TOL, String(v)) }} className={cn("rounded-full px-4 py-1.5 font-bold", tol === v ? "bg-primary text-black" : "bg-foreground/10")}>{side === "buy" ? "+" : "−"}{v / 100}%</button>
+									<button key={v} type="button" aria-pressed={tol === v} onClick={() => { setTol(v); localStorage.setItem(TOL, String(v)) }} className={cn("rounded-full px-4 py-1.5 font-bold", tol === v ? "bg-primary text-primary-foreground" : "bg-foreground/10")}>{side === "buy" ? "+" : "−"}{v / 100}%</button>
 								))}
 							</div>
 						</div>
@@ -222,7 +222,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 						{b ? (
 							<>
 								<span className="text-foreground/70">Balance {a4(balance)} {payUnit}</span>
-								<button type="button" onClick={setMax} className="bg-foreground/10 hover:bg-foreground/20 text-primary rounded-full px-3 py-0.5 font-bold">Max</button>
+								<button type="button" onClick={setMax} className="bg-foreground/10 hover:bg-foreground/20 text-link rounded-full px-3 py-0.5 font-bold">Max</button>
 							</>
 						) : null}
 					</div>

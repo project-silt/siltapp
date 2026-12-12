@@ -79,7 +79,7 @@ export const ExplorerHome = () => {
 			</div>
 			<div className="mt-4 flex justify-center"><Button variant="outlined" onClick={() => setMore((m) => !m)}>{more ? "Show fewer" : "Show 20"}</Button></div>
 			<p className="text-foreground/60 mt-4 text-sm">
-				<Tip label="Mining-era history" text="Before block 400,001 Silt v1 was mined; its blocks live in the v1 explorer." />: <a className="text-primary hover:underline" href="../#explorer">Silt v1 explorer</a>
+				<Tip label="Mining-era history" text="Before block 400,001 Silt v1 was mined; its blocks live in the v1 explorer." />: <a className="text-link hover:underline" href="../#explorer">Silt v1 explorer</a>
 			</p>
 		</section>
 	)

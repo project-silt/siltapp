@@ -89,7 +89,7 @@ const Advanced = ({ netuid }: { netuid: number }) => {
 				</div>
 			</div>
 			<div className="bg-card border-foreground/20 fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t p-3 lg:hidden" hidden={tab === "order"}>
-				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.5rem] font-bold text-black", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
+				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.5rem] font-bold text-primary-foreground", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
 			</div>
 			<div className="h-20 lg:hidden" />
 		</section>
@@ -321,7 +321,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 		<Panel>
 			<div className="mb-3 grid grid-cols-2 gap-2" role="tablist" aria-label="Side">
 				{(["buy", "sell"] as const).map((s) => (
-					<button key={s} type="button" role="tab" aria-selected={form.side === s} onClick={() => set({ side: s })} className={cn("rounded-full border py-2 text-[1.5rem] font-bold", form.side === s ? (s === "buy" ? "border-up bg-up text-black" : "border-down bg-down text-black") : "border-foreground/20 text-foreground/70")}>{s === "buy" ? "Buy" : "Sell"}</button>
+					<button key={s} type="button" role="tab" aria-selected={form.side === s} onClick={() => set({ side: s })} className={cn("rounded-full border py-2 text-[1.5rem] font-bold", form.side === s ? (s === "buy" ? "border-up bg-up text-primary-foreground" : "border-down bg-down text-primary-foreground") : "border-foreground/20 text-foreground/70")}>{s === "buy" ? "Buy" : "Sell"}</button>
 				))}
 			</div>
 			<div className="mb-3"><Tabs label="Order type" value={form.type} onChange={(t) => set({ type: t })} options={[["limit", "Limit"], ["market", "Market"]]} /></div>

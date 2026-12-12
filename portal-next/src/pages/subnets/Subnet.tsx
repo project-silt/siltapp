@@ -44,7 +44,7 @@ export const SubnetPage = () => {
 			<PageHead
 				title={<>{subnetName(s)} {s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}</>}
 				sub={[s.name, s.about].filter(Boolean).join(" · ") || "No description set by the owner."}
-				right={m ? <Link to="/trade/$netuid" params={{ netuid: String(netuid) }} className="bg-primary rounded-full px-5 py-2 text-sm font-bold text-black">Trade</Link> : <WithTip text="This subnet has no market yet."><span tabIndex={0} aria-disabled="true" className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</span></WithTip>}
+				right={m ? <Link to="/trade/$netuid" params={{ netuid: String(netuid) }} className="bg-primary rounded-full px-5 py-2 text-sm font-bold text-primary-foreground">Trade</Link> : <WithTip text="This subnet has no market yet."><span tabIndex={0} aria-disabled="true" className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</span></WithTip>}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />

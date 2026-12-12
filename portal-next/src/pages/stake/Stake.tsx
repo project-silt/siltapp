@@ -198,7 +198,7 @@ export const StakePage = () => {
 								<span className="text-foreground/60 text-xs"><Tip label={mode === "stake" ? "SILT to stake" : "SILT to unstake"} text={mode === "stake" ? "How much SILT to lock behind the validators you pick." : "How much of your stake to take back."} /></span>
 								<span className={cn(inputCls, "mt-1 flex items-center gap-2", over && "border-down")}>
 									<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label="Amount of SILT" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-lg outline-none" />
-									<button type="button" className="text-primary text-sm font-bold" onClick={setMax}>Max</button>
+									<button type="button" className="text-link text-sm font-bold" onClick={setMax}>Max</button>
 								</span>
 							</label>
 							{mode === "stake" && first ? <p className="text-foreground/60 mt-2 text-sm">First stake takes two wallet approvals: stake, then nominate {selected.size ? `the ${selected.size} validator${selected.size > 1 ? "s" : ""} you selected.` : "the active validator."}</p> : null}

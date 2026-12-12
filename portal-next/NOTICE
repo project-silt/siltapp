@@ -21,7 +21,12 @@ Third-party code, with the version we took
 
    Not used: Talisman's typefaces (Surt, AT Apoc Revelations). We found no licence that lets us
    redistribute them, so they are not shipped. The portal uses Inter, SIL Open Font License 1.1
-   (https://github.com/rsms/inter, via @fontsource-variable/inter).
+   (https://github.com/rsms/inter, via @fontsource-variable/inter). Inter is no longer shipped:
+   Silt's Estuary identity uses the two typefaces below.
+
+   Fonts shipped in src/assets/fonts/, both SIL Open Font License 1.1 (licence texts alongside):
+   - Bricolage Grotesque (display), bricolage-grotesque-OFL.txt
+   - Figtree (text and tables), figtree-OFL.txt
 
 2. Taostats Bittensor Explorer (as published at github.com/sb732/bittensor-explorer-ui)
    Commit 679b47d7fd45b5d3e3fc158297e5cac6316860ea

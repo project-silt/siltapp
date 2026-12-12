@@ -5,7 +5,7 @@
 
 @layer base {
 	:root {
-		--radius: 0.5rem;
+		--radius: 1.6rem; /* Estuary card radius (10px root): controls are 1rem, small 0.8rem */
 	}
 }
 

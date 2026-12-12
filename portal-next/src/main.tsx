@@ -1,4 +1,4 @@
-import "@fontsource-variable/inter"
+import "@/assets/fonts/fonts.css"
 import "./index.css"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"

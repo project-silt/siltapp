@@ -24,14 +24,16 @@ export default {
 				"3xl": ["3rem", { lineHeight: "3.6rem" }],
 			},
 			fontFamily: {
-				surtexpanded: ["Inter Variable", "system-ui", "sans-serif"],
-				surt: ["Inter Variable", "system-ui", "sans-serif"],
+				surtexpanded: ["Bricolage Grotesque", "Figtree", "system-ui", "sans-serif"],
+				surt: ["Figtree", "system-ui", "sans-serif"],
+				sans: ["Figtree", "system-ui", "sans-serif"],
 			},
 			colors: {
 				border: palette.border,
 				background: palette.background,
 				foreground: palette.foreground,
 				primary: { DEFAULT: palette.primary, foreground: palette.onPrimary },
+				link: palette.link,
 				muted: { foreground: palette.mutedForeground },
 				card: { DEFAULT: palette.card },
 				up: palette.up,
@@ -41,9 +43,9 @@ export default {
 				gray: palette.gray,
 			},
 			borderRadius: {
-				lg: "var(--radius)",
-				md: "calc(var(--radius) - 2px)",
-				sm: "calc(var(--radius) - 4px)",
+				lg: "var(--radius)", // cards: 16px
+				md: "1rem", // controls: 10px
+				sm: "0.8rem", // small: 8px
 			},
 			keyframes: {
 				"opacity-in": {

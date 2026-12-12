@@ -2,18 +2,24 @@
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, shortAddress, utc } from "@/lib/format"
+import banner from "@/assets/banner.svg"
 import { Tooltip } from "@/ui/atoms/Tooltip"
 import { explain } from "@silt/lib/glossary.mjs"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { cn } from "@/util/cn"
 
 export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) => (
-	<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
-			{sub ? <p className="text-foreground/60 mt-1 text-sm">{sub}</p> : null}
+	// Estuary banner art sits behind the title; a veil of the card colour keeps the words off the art (token rule 7).
+	<div className="bg-card relative mb-6 overflow-hidden rounded-lg">
+		<img src={banner} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right" />
+		<div className="from-card via-card/80 absolute inset-0 bg-gradient-to-r to-transparent to-80%" aria-hidden />
+		<div className="relative flex flex-wrap items-end justify-between gap-4 px-6 py-5">
+			<div>
+				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
+				{sub ? <p className="text-muted-foreground mt-1 text-sm">{sub}</p> : null}
+			</div>
+			{right}
 		</div>
-		{right}
 	</div>
 )
 
@@ -94,7 +100,7 @@ export const Tabs = <T extends string>({ options, value, onChange, label }: { op
 				role="tab"
 				aria-selected={v === value}
 				onClick={() => onChange(v)}
-				className={cn("whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold", v === value ? "bg-primary text-black" : "text-foreground/60 hover:text-foreground")}
+				className={cn("whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold", v === value ? "bg-primary text-primary-foreground" : "text-foreground/60 hover:text-foreground")}
 			>
 				{text}
 			</button>
@@ -332,7 +338,7 @@ export const ActionButton = ({ children, disabled, onClick, small, className, va
 		className={cn(
 			"rounded-full border font-bold whitespace-nowrap",
 			small ? "px-3 py-1 text-xs" : "px-5 py-2.5 text-sm",
-			disabled ? "border-foreground/20 bg-foreground/10 text-foreground/50 cursor-not-allowed" : variant === "primary" ? "border-primary bg-primary text-black hover:opacity-90" : variant === "danger" ? "border-foreground/40 text-foreground hover:border-down hover:bg-down/15 hover:text-down" : variant === "caution" ? "border-warn text-warn hover:bg-warn/15" : "border-foreground/40 text-foreground hover:bg-foreground/10",
+			disabled ? "border-foreground/20 bg-foreground/10 text-foreground/50 cursor-not-allowed" : variant === "primary" ? "border-primary bg-primary text-primary-foreground hover:opacity-90" : variant === "danger" ? "border-foreground/40 text-foreground hover:border-down hover:bg-down/15 hover:text-down" : variant === "caution" ? "border-warn text-warn hover:bg-warn/15" : "border-foreground/40 text-foreground hover:bg-foreground/10",
 			className,
 		)}
 	>
@@ -349,7 +355,7 @@ export const Check = ({ checked, disabled, onChange, label }: { checked: boolean
 		aria-label={label}
 		disabled={disabled}
 		onClick={(e) => { e.stopPropagation(); onChange(!checked) }}
-		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.4rem] leading-none text-black before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-foreground/40 bg-transparent", disabled && "opacity-30")}
+		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.4rem] leading-none text-primary-foreground before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-foreground/40 bg-transparent", disabled && "opacity-30")}
 	>
 		{checked ? "✓" : ""}
 	</button>

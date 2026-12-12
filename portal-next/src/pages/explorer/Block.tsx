@@ -81,7 +81,7 @@ export const BlockPage = () => {
 						empty="No events."
 						columns={[
 							{ key: "i", label: "#", cell: (e: any) => String(e.i) },
-							{ key: "x", label: "Transaction", hideOnPhone: true, cell: (e: any) => (e.extrinsic === null ? <span className="text-foreground/60 text-xs">block</span> : <Link to="/tx/$hash" params={{ hash: b.extrinsics[e.extrinsic]?.hash }} className="text-primary font-mono text-xs hover:underline">{b.height}-{e.extrinsic}</Link>) },
+							{ key: "x", label: "Transaction", hideOnPhone: true, cell: (e: any) => (e.extrinsic === null ? <span className="text-foreground/60 text-xs">block</span> : <Link to="/tx/$hash" params={{ hash: b.extrinsics[e.extrinsic]?.hash }} className="text-link font-mono text-xs hover:underline">{b.height}-{e.extrinsic}</Link>) },
 							{ key: "name", label: "Event", cell: (e: any) => <b>{e.pallet}.{e.name}</b> },
 							{ key: "data", label: "Details", cell: (e: any) => <span className="text-foreground/60 font-mono text-xs break-all">{valueText(e.data)}</span> },
 						]}
