@@ -1,7 +1,7 @@
 import { useParams } from "@tanstack/react-router"
 import { useState } from "react"
 import { AccountLink, BlockLink, Chip, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
-import { amount, ago, humanName, plainParts, rawJson, utc } from "@/lib/format"
+import { amount, ago, humanName, plainParts, rawJson, tidy, utc } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -25,7 +25,8 @@ export const TxPage = () => {
 	const { hash: raw } = useParams({ from: "/app/tx/$hash" })
 	const hash = raw.toLowerCase()
 	const valid = /^0x[0-9a-f]{64}$/.test(hash)
-	const { source, head } = useSilt()
+	const { source, head, markets } = useSilt()
+	const tickers = new Map<number, string>((markets ?? []).filter((m: any) => m.ticker).map((m: any) => [m.netuid, m.ticker]))
 	const [all, setAll] = useState(false)
 	const { data, error, loading } = useRead<any>(source && valid ? () => findTx(source, hash) : null, [source, hash])
 
@@ -45,10 +46,22 @@ export const TxPage = () => {
 		)
 	const { b, x } = data
 	const final = head?.finalized !== undefined && b.height <= head.finalized
-	const evs = b.events.filter((e: any) => e.extrinsic === x.idx)
+	const mine = b.events.filter((e: any) => e.extrinsic === x.idx)
+	// Fee bookkeeping (Withdraw, Deposit, fee paid) is one line; the events that say what happened come first.
+	const isFee = (e: any) => /^(Withdraw|Deposit|TransactionFeePaid)$/.test(e.name)
+	const feeEvs = mine.filter(isFee)
+	const head1 = (e: any) => (/^(OfferPlaced|Trade)$/.test(e.name) ? 0 : 1)
+	const evs = mine.filter((e: any) => !isFee(e)).sort((a: any, c: any) => head1(a) - head1(c))
+	// An order's "amount" is SILT to spend on a buy and subnet tokens on a sell.
+	const a: any = x.args ?? {}
+	const orderCall = x.pallet === "OrderBook" && (x.method === "place_offer" || x.method === "update_offer")
+	const unitFor = a.side === "Buy" ? "SILT" : a.netuid !== undefined ? "SN" + a.netuid : ""
+	const callText = orderCall && a.amount !== undefined && a.amount !== null
+		? plainParts({ ...a, amount: undefined }).replace(/^/, "") + (plainParts({ ...a, amount: undefined }) ? " · " : "") + `${a.side === "Buy" ? "spend" : "sell"} ${amount(BigInt(a.amount), { dp: 4 })} ${unitFor}`
+		: plainParts(x.args)
 	return (
 		<section className="py-4">
-			<PageHead title={x.kind} sub={x.summary} />
+			<PageHead title={x.kind} sub={tidy(x.summary, tickers)} />
 			<Panel>
 				<Kv
 					rows={[
@@ -63,10 +76,10 @@ export const TxPage = () => {
 				/>
 			</Panel>
 			<Panel title="Call details" className="mt-4">
-				<p className="break-words">{plainParts(x.args) || "No arguments."}</p>
+				<p className="break-words">{tidy(callText, tickers) || "No arguments."}</p>
 				<Raw label="Raw arguments" text={rawJson(x.args)} />
 			</Panel>
-			<Panel title={`Events (${evs.length})`} className="mt-4">
+			<Panel title={`Events (${mine.length})`} className="mt-4">
 				{!evs.length ? (
 					<p className="text-foreground/60 py-4 text-center">No events.</p>
 				) : (
@@ -74,12 +87,13 @@ export const TxPage = () => {
 						{evs.slice(0, all ? evs.length : 5).map((e: any) => (
 							<li key={e.i} className="py-3">
 								<div><b>{humanName(e.name)}</b> <span className="text-foreground/50 text-xs">{e.pallet}.{e.name}</span></div>
-								<p className="text-foreground/70 mt-0.5 break-words text-sm">{plainParts(e.data)}</p>
+								<p className="text-foreground/70 mt-0.5 break-words text-sm">{tidy(plainParts(e.data), tickers)}</p>
 								<Raw text={rawJson(e.data)} />
 							</li>
 						))}
 					</ul>
 				)}
+				{feeEvs.length ? <p className="text-foreground/60 border-foreground/10 mt-1 border-t pt-3 text-sm">Fees: {x.fee === null || x.fee === undefined ? "—" : `${amount(x.fee)} SILT`}</p> : null}
 				{evs.length > 5 ? (
 					<button type="button" className="mt-3 underline" onClick={() => setAll((v) => !v)}>
 						{all ? "Show fewer" : `Show all ${evs.length}`}

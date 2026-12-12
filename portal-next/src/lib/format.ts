@@ -22,8 +22,18 @@ export function ago(ms: number | null | undefined, now = Date.now()) {
 	const s = Math.max(0, Math.round((now - ms) / 1000))
 	return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} m ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`
 }
-export const utc = (ms: number | null | undefined) =>
-	ms ? new Date(ms).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") : "—"
+export const utc = (ms: number | null | undefined) => {
+	if (!ms) return "—"
+	const d = new Date(ms)
+	const day = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+	return `${day} ${d.toISOString().slice(11, 19)} UTC`
+}
+
+/** One way to write shortened addresses and subnet names in text from the chain or indexer: "5EKzV…pQiAw", "STOCK (SN3)". */
+export const tidy = (s: string, tickers?: Map<number, string>) => {
+	const t = s.replace(/(\w)\.\.\.(\w)/g, "$1…$2")
+	return tickers ? t.replace(/\bSN(\d+)\b/g, (m, n) => (tickers.get(Number(n)) ? `${tickers.get(Number(n))} (SN${n})` : m)) : t
+}
 
 /** Chain values for people: long hex is shortened, nested values compact. */
 export function valueText(v: unknown, max = 160, pretty = false) {
@@ -91,7 +101,16 @@ export function plainValue(key: string, v: any): string {
 export function plainParts(data: any): string {
 	if (data === null || data === undefined) return ""
 	if (Array.isArray(data) || typeof data !== "object") return plainValue("", data)
-	return Object.entries(data).map(([k, v]) => `${humanName(k).toLowerCase()} ${plainValue(k, v)}`).join(" · ")
+	const nu = (data as any).netuid
+	return Object.entries(data)
+		.filter(([, v]) => v !== null && v !== undefined)
+		.map(([k, v]) => {
+			let t = plainValue(k, v)
+			if (/^(silt|fee|deposit|refund|burn)/i.test(k) && typeof t === "string" && /^[\d.,]+$/.test(t)) t += " SILT"
+			else if (/alpha/i.test(k) && nu !== undefined && /^[\d.,]+$/.test(t)) t += ` SN${nu}`
+			return `${humanName(k).toLowerCase()} ${t}`
+		})
+		.join(" · ")
 }
 /** The whole value as indented JSON, long hex shortened, never cut off. */
 export const rawJson = (v: unknown) => valueText(v, 200_000, true)

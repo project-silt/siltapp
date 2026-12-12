@@ -12,7 +12,8 @@ export const AccountPage = () => {
 	const { address } = useParams({ from: "/app/account/$address" })
 	const { source, head, markets } = useSilt()
 	const [acct, setAcct] = useState<any | null>(null)
-	const [tab, setTab] = useState<"alpha" | "activity" | "orders">("alpha")
+	const [picked, setPicked] = useState<"alpha" | "activity" | "orders" | null>(null)
+	useEffect(() => setPicked(null), [address])
 	useEffect(() => {
 		setAcct(null)
 		if (!source) return
@@ -27,17 +28,21 @@ export const AccountPage = () => {
 		const m = markets.find((x: any) => x.netuid === a.netuid)
 		return m?.last ? s + siltFor(a.free + a.staked + (a.inOrders ?? 0n), m.last) : s
 	}, 0n)
-	const inBuys = acct.offers.filter((o: any) => o.side === "Buy").reduce((s: bigint, o: any) => s + o.amount, 0n)
-	const total = acct.stakeUnread ? null : acct.free + staked + inBuys + alphaValue
+	// Reserved is the SILT held for open buy orders plus each order’s 0.01 SILT deposit, so it is added once, as its own tile.
+	const total = acct.stakeUnread ? null : acct.free + staked + acct.reserved + alphaValue
+	const tab = picked ?? (acct.alpha.length ? "alpha" : acct.nonce > 0 ? "activity" : acct.offers.length ? "orders" : "alpha")
+	const setTab = setPicked
+	const never = acct.nonce === 0 && acct.free === 0n && staked === 0n && acct.reserved === 0n && !acct.alpha.length && !acct.offers.length
 	return (
 		<section className="py-4">
 			<PageHead title="Account" sub={<span className="font-mono text-xs break-all">{address} <CopyButton text={address} /></span>} />
+			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This address has never been used on Silt.</p> : null}
 			{acct.stakeUnread ? <ErrorBox>This account’s staked alpha couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-				<Stat label="Total value" tip="Free and staked SILT, SILT in orders, and alpha at each subnet’s last traded price. Alpha that has never traded adds nothing." value={total === null ? "—" : compact(total) + " SILT"} />
-				<Stat label="Free" value={<Amt g={acct.free} unit="SILT" />} />
+				<Stat label="Total value" tip="Free + Staked + Reserved SILT, plus subnet tokens at each subnet’s last traded price. Subnet tokens that have never traded add nothing." value={total === null ? "—" : amount(total, { dp: 2, min: 2 }) + " SILT"} note={alphaValue > 0n ? `includes ${amount(alphaValue, { dp: 2, min: 2 })} SILT of subnet tokens` : null} />
+				<Stat label="Free" tip="SILT you can spend right now." value={<Amt g={acct.free} unit="SILT" />} />
 				<Stat label="Staked" tip="SILT locked behind validators to earn rewards." value={<Amt g={staked} unit="SILT" />} />
-				<Stat label="Reserved" tip="SILT held by the chain, for example as order deposits." value={<Amt g={acct.reserved} unit="SILT" />} />
+				<Stat label="Reserved" tip="SILT the chain holds for you while orders are open: the money set aside for your buy orders plus a 0.01 SILT deposit on each order. It comes back when an order fills or is cancelled." value={<Amt g={acct.reserved} unit="SILT" />} />
 				<Stat label="Transactions sent" value={int(acct.nonce)} />
 			</dl>
 			<Panel
@@ -48,7 +53,7 @@ export const AccountPage = () => {
 					<DataTable
 						rows={acct.alpha}
 						rowKey={(a: any) => String(a.netuid)}
-						empty="No subnet balances."
+						empty="This account holds no subnet tokens yet."
 						columns={[
 							{ key: "sn", label: "Subnet", cell: (a: any) => <b>{markets.find((m: any) => m.netuid === a.netuid)?.ticker ?? "SN" + a.netuid}</b> },
 							{ key: "free", label: "Free", num: true, cell: (a: any) => amount(a.free, { dp: 2, min: 2 }) },

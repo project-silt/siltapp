@@ -1,7 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink, WithTip } from "@/components/silt/ui"
-import { amount, ago, utc, valueText } from "@/lib/format"
+import { amount, ago, tidy, utc, valueText } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -11,9 +11,10 @@ export const BlockPage = () => {
 	const { id } = useParams({ from: "/app/block/$id" })
 	const { source, head } = useSilt()
 	const [tab, setTab] = useState<"tx" | "ev">("tx")
+	const [chainRows, setChainRows] = useState(false)
 	const ref = /^\d+$/.test(id) ? Number(id) : /^0x[0-9a-f]{64}$/i.test(id) ? id.toLowerCase() : null
 	const { data: b, error, loading } = useRead<any>(source && ref !== null ? () => source.block(ref) : null, [source, ref])
-	useEffect(() => setTab("tx"), [id])
+	useEffect(() => { setTab("tx"); setChainRows(false) }, [id])
 
 	if (ref === null) return <ErrorBox search>That isn’t a block number or block hash.</ErrorBox>
 	if (error) return <ErrorBox>Couldn’t read this block: {error}</ErrorBox>
@@ -57,19 +58,22 @@ export const BlockPage = () => {
 				right={<Tabs label="Show" value={tab} onChange={setTab} options={[["tx", `Transactions (${b.extrinsics.length})`], ["ev", `Events (${b.events.length})`]]} />}
 			>
 				{tab === "tx" ? (
+					<>
 					<DataTable
-						rows={b.extrinsics}
+						rows={b.extrinsics.filter((x: any) => chainRows || x.signer || false)}
 						rowKey={(x: any) => x.id}
-						empty="No transactions."
+						empty={b.signed === 0 ? "No one signed a transaction in this block." : "No transactions."}
 						columns={[
 							{ key: "id", label: "ID", hideOnPhone: true, cell: (x: any) => <span className="font-mono text-xs">{x.id}</span> },
 							{ key: "hash", label: "Hash", cell: (x: any) => <TxLink hash={x.hash} /> },
-							{ key: "what", label: "What", cell: (x: any) => (<span><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
+							{ key: "what", label: "What", cell: (x: any) => (x.signer ? <span><b>{x.kind}</b> <span className="text-foreground/60">{tidy(x.summary)}</span></span> : <b className="text-foreground/80">{x.kind}</b>) },
 							{ key: "from", label: "From", hideOnPhone: true, cell: (x: any) => (x.signer ? <AccountLink address={x.signer} /> : <span className="text-foreground/60 text-xs">the chain</span>) },
 							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (x: any) => (x.fee === null ? "—" : amount(x.fee)) },
-							{ key: "ok", label: "Result", cell: (x: any) => (x.ok ? <span className="text-foreground/40" aria-label="Succeeded">✓</span> : <Chip tone="bad" title={x.error}>failed</Chip>) },
+							{ key: "ok", label: "Result", cell: (x: any) => (x.ok ? <Chip tone="ok">✓ ok</Chip> : <Chip tone="bad" title={x.error}>✗ failed</Chip>) },
 						]}
 					/>
+					{b.extrinsics.length > b.signed ? <button type="button" className="mt-3 underline" onClick={() => setChainRows((v) => !v)}>{chainRows ? "Hide chain rows" : `Show ${b.extrinsics.length - b.signed} chain rows`}</button> : null}
+					</>
 				) : (
 					<DataTable
 						rows={b.events}
