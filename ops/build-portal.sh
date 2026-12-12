@@ -16,6 +16,7 @@ for f in $(cd portal && find . -type f \( -name '*.mjs' -o -name '*.css' -o -nam
   mkdir -p "$output/portal/$(dirname "$f")"
   cp "portal/$f" "$output/portal/$f"
 done
+mkdir -p "$output/portal/icons" && cp portal/icons/* "$output/portal/icons/"
 cp chain/xxhash.mjs "$output/chain/"
 cp vendor/address.mjs vendor/LICENSE-noble vendor/LICENSE-scure "$output/vendor/"
 cp vendor/lightweight-charts/LICENSE vendor/lightweight-charts/lightweight-charts.standalone.production.mjs "$output/vendor/lightweight-charts/"
