@@ -17,6 +17,7 @@ import { SwapRoute } from "@/pages/trade/Swap"
 import { RichListPage } from "@/pages/explorer/RichList"
 import { NetworkPage } from "@/pages/explorer/Network"
 import { RegisterPage } from "@/pages/subnets/Register"
+import { ActivityPage } from "@/pages/portfolio/Activity"
 import { StakePage } from "@/pages/stake/Stake"
 import { TxPage } from "@/pages/explorer/Tx"
 
@@ -46,6 +47,7 @@ const routes = [
 	page("/validators", ValidatorsPage),
 	page("/validator/$stash", ValidatorPage),
 	page("/portfolio", PortfolioPage),
+	page("/activity", ActivityPage),
 	page("/_long", LongValuesPage),
 ]
 

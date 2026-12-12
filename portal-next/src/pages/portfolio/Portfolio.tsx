@@ -95,7 +95,7 @@ export const PortfolioPage = () => {
 					</dl>
 				</Panel>
 			</div>
-			<Panel className="mt-4" title="History">
+			<Panel className="mt-4" title="History" right={<Link to="/activity" className="text-sm underline">All activity</Link>}>
 				{act.loading ? <Empty>Loading history…</Empty> : act.data === null ? <Empty>{source?.indexer ? "Couldn’t load history." : "History appears when the indexer is running."}</Empty> : (
 					<DataTable rows={act.data} rowKey={(r: any, i) => r.hash ?? String(i)} empty="No transactions yet." columns={[
 						{ key: "k", label: "What", cell: (r: any) => <b>{r.kind}</b> },
