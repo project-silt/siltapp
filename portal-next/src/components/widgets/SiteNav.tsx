@@ -46,8 +46,8 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					backgroundSize: "100% 400%",
 				}}
 			/>
-			<div className={cn("flex h-24 items-center justify-between gap-6 min-[1200px]:h-32 min-[1200px]:gap-8", contentClassName)}>
-				<div className="flex flex-1 items-center gap-2 min-[1200px]:flex-initial">
+			<div className={cn("flex h-24 items-center justify-between gap-6 max-[399px]:gap-1 min-[1200px]:h-32 min-[1200px]:gap-8", contentClassName)}>
+				<div className="flex min-w-0 flex-1 items-center gap-2 max-[399px]:gap-1 min-[1200px]:flex-initial">
 					<Link to="/explorer">
 						<SiteLogo responsive />
 					</Link>
@@ -59,13 +59,13 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
 					))}
 				</nav>
-				<div className="flex items-center gap-3">
+				<div className="flex items-center gap-3 max-[399px]:[&_a]:px-3 max-[399px]:[&_button]:px-3 max-[399px]:[&_button]:text-sm">
 					<NetworkPill className="hidden sm:flex" />
 					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden text-sm underline underline-offset-4 sm:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
 					<ConnectButton />
 				</div>
 				<div className="flex items-center justify-end min-[1200px]:hidden">
-					<button className="block p-4" type="button" aria-label="Menu" onClick={() => setMobileNavOpen(true)}>
+					<button className="block p-4 max-[399px]:p-2" type="button" aria-label="Menu" onClick={() => setMobileNavOpen(true)}>
 						<Menu />
 					</button>
 				</div>
