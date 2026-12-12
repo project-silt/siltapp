@@ -18,12 +18,16 @@
   --bid: light-dark(#03776E, #6AFBEF);
   --ask: light-dark(#D10505, #FB6A6A);
   --on-accent: light-dark(#fff, #2A1206);
+  --fill: light-dark(#FFA56B, #FFB27A); /* Estuary primary: a fill, with --on-fill text. --accent is for links and text only. */
+  --on-fill: #2A1206;
+  --control: light-dark(#8C83A7, #7873A1); /* outlines of controls and buttons (3:1) */
+  --code: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
   --on-ask: light-dark(#fff, #0E0C21);
   --warning-fill: light-dark(#fff0cd, #382d1e);
   --warning-text: light-dark(#754b16, #f1cd91);
   --sans: Figtree, system-ui, "Helvetica Neue", Arial, sans-serif;
   --display: "Bricolage Grotesque", Figtree, system-ui, sans-serif;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --mono: var(--sans); /* labels and figures use the text face; --code is for addresses and hashes only */
   font: 100%/1.4 var(--sans);
   font-synthesis: none;
   color: var(--text);
@@ -124,7 +128,7 @@ footer{padding:1.4rem .1rem 2.6rem;display:flex;align-items:center;gap:1.4rem;fo
 .lookup form{display:flex;gap:.55rem;flex:0 1 40rem}
 .lookup input{min-width:0;flex:1;padding:.68rem .85rem;color:var(--text);border:1px solid var(--line);border-radius:.4rem;background:var(--surface)}
 .lookup button,.empty-market button,.primary,.compact{padding:.65rem .95rem;white-space:nowrap;background:var(--second)}
-.primary,.lookup button,.empty-market button{color:var(--on-accent);background:var(--accent);font-weight:650;border-color:transparent}
+.primary,.lookup button,.empty-market button{color:var(--on-fill);background:var(--fill);font-weight:650;border-color:transparent}
 .primary:hover,.lookup button:hover,.empty-market button:hover{background:light-dark(#271447, #c7b2ec)}
 .primary:disabled{background:var(--second);color:var(--sub)}
 
@@ -206,7 +210,7 @@ footer{padding:1.4rem .1rem 2.6rem;display:flex;align-items:center;gap:1.4rem;fo
   color: var(--sub); font-size: .86rem; font-weight: 600; cursor: pointer;
 }
 .stock-steps input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
-.stock-steps label:has(:checked) { background: var(--accent); color: var(--on-accent) }
+.stock-steps label:has(:checked) { background: var(--fill); color: var(--on-fill) }
 .stock-steps label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
 .stock-step-number { font: .74rem/1 var(--mono); font-variant-numeric: tabular-nums }
 .stock-step-content { margin-top: 1.2rem; min-height: 13rem }
@@ -982,7 +986,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 .eyebrow { font: 500 .68rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent) }
 .panel-note { margin-top: .75rem; color: var(--sub); font-size: .78rem; line-height: 1.5 }
 .meter { position: relative; height: .5rem; border-radius: 1rem; background: var(--quiet-line); overflow: hidden }
-.meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, light-dark(#512b93,#7149b6), var(--accent)); transition: width .6s cubic-bezier(.22,1,.36,1) }
+.meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, light-dark(#512b93,#7149b6), var(--fill)); transition: width .6s cubic-bezier(.22,1,.36,1) }
 .milestones { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .85rem; margin-top: .85rem }
 .milestone { padding: 1.15rem 1.3rem 1.05rem; border: 1px solid var(--line); border-radius: .78rem; background: linear-gradient(160deg, var(--sheet-tint), var(--surface) 55%); box-shadow: var(--surface-shadow); min-width: 0 }
 .milestone-head { display: flex; flex-direction: column; gap: .2rem }
@@ -1007,7 +1011,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 .share-name code { font: .78rem var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .share-name .holder-icon { width: 1.3rem; height: 1.3rem; border-radius: .32rem }
 .share-bar { position: relative; height: .42rem; border-radius: 1rem; background: var(--quiet-line); overflow: hidden }
-.share-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent) }
+.share-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fill) }
 .share-list li > :last-child { text-align: right; font: 500 .78rem var(--mono); font-variant-numeric: tabular-nums }
 .share-others { color: var(--sub) }
 .share-others .share-bar > span { background: var(--sub); opacity: .55 }
@@ -1061,16 +1065,23 @@ body.explorer-detail :is(#milestones, .v2-panel) { display: none !important }
 
 /* Plain-language help: dotted underline marks a label with a tooltip */
 .tip{border-bottom:1px dotted currentColor;cursor:help}
-.launch-notice{margin:0 0 1.2rem;padding:1rem 1.2rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:.6rem;background:var(--surface)}
+.launch-notice{margin:1.25rem 0 1.2rem;padding:1rem 1.2rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:.6rem;background:var(--surface)}
 .launch-notice h2{margin:0 0 .5rem;font-size:1.05rem}
 .launch-notice ul{margin:0;padding-left:1.1rem}
 .launch-notice li{margin:.2rem 0}
 .launch-notice p{margin:.6rem 0 0}
 
 /* Dec 19 lead: what happens, then two clear actions. */
-.launch-notice.lead { padding: 1.3rem 1.5rem; margin-bottom: 1.4rem }
+.launch-notice.lead { padding: 1.3rem 1.5rem; margin: 1.5rem 0 1.4rem }
 .launch-notice.lead h2 { font-size: 1.5rem; margin-bottom: .7rem }
 .launch-notice .lead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin: 1.1rem 0 0 }
-.launch-notice .lead-actions .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border: 1px solid var(--line); border-radius: 999px; font-weight: 650; text-decoration: none; color: inherit }
-.launch-notice .lead-actions .button.primary { background: var(--accent); border-color: var(--accent); color: light-dark(#ffffff, #120921) }
+.launch-notice .lead-actions .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border: 1px solid var(--control); border-radius: 999px; font-weight: 650; text-decoration: none; color: inherit }
+.launch-notice .lead-actions .button.primary { background: var(--fill); border-color: var(--fill); color: var(--on-fill) }
 .network-intro { color: var(--sub); max-width: 46rem; margin: 0 0 1rem }
+
+/* The page container takes focus after navigation (for screen readers); it needs no ring of its own. */
+#content:focus, #content:focus-visible { outline: none }
+/* Addresses and hashes keep a fixed-width face; everything else uses the text face with even-width figures. */
+body { font-variant-numeric: tabular-nums }
+code, .hash, .address-full, .address-short, .identity .hash, .share-name code, .history-row a { font-family: var(--code) }
+code, code * { font-family: var(--code) !important }
