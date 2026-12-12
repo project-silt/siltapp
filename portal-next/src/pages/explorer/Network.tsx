@@ -74,7 +74,7 @@ export const NetworkPage = () => {
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === undefined ? "…" : issuance === null ? "—" : amount(issuance, { dp: 0 })} note="SILT" />
 				<Stat label="Total staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? amount(staking.totalStaked, { dp: 0 }) : staking === null ? "—" : "…"} note={issuance && staking ? "SILT · " + ((Number(staking.totalStaked) / Number(issuance)) * 100).toFixed(1) + "% of supply" : "SILT"} />
-				<Stat label="Staking return" tip="A year's rewards if the current daily reward stayed the same, divided by everything staked, before a validator's commission." value={nowApr === null ? "—" : (nowApr * 100).toLocaleString("en-US", { maximumFractionDigits: 0 }) + "%"} />
+				<Stat label="Staking return" tip="A year's rewards if the current daily reward stayed the same, divided by everything staked, before a validator's commission." value={nowApr === null ? "—" : (nowApr * 100).toLocaleString("en-US", { maximumFractionDigits: 0 }) + "%"}  note={nowApr !== null && nowApr > 10 ? "Very high while few SILT are staked." : null} />
 				<Stat label="Validators" tip="Validators making blocks right now." value={staking ? String(staking.validators.filter((v: any) => v.active).length) : "—"} note="active" />
 			</dl>
 			{series === null ? <p className="bg-warn/10 text-warn mb-4 rounded-lg px-3 py-2 text-sm">History comes from the indexer, which isn’t answering right now. The figures above are read from the chain.</p> : null}
