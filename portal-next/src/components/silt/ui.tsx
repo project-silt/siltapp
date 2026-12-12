@@ -10,16 +10,17 @@ import { cn } from "@/util/cn"
 
 export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) => (
 	// Estuary banner art sits behind the title; a veil of the card colour keeps the words off the art (token rule 7).
-	<div className="bg-card relative mb-6 overflow-hidden rounded-lg">
-		<div className="pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${banner})` }} aria-hidden />
-		<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
-		<div className="relative flex flex-wrap items-end justify-between gap-4 px-6 py-5">
-			<div>
+	// Controls (tabs, filters, buttons) go on their own row below the banner, never on the art.
+	<div className="mb-6">
+		<div className="bg-card relative overflow-hidden rounded-lg">
+			<div className="pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${banner})` }} aria-hidden />
+			<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
+			<div className="relative px-6 py-5">
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
 				{sub ? <p className="text-muted-foreground mt-1 text-sm">{sub}</p> : null}
 			</div>
-			{right}
 		</div>
+		{right ? <div className="mt-3 flex flex-wrap items-center justify-end gap-3">{right}</div> : null}
 	</div>
 )
 
