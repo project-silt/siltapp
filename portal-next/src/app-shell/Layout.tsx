@@ -21,7 +21,15 @@ const Offline = () => {
 	if (!error && !late) return null
 	return (
 		<div className="mx-auto w-full max-w-screen-xl px-4 sm:px-8">
-			<ErrorBox>{error ?? (best ? "No new block for a while: the connection to the network may have dropped. Reconnecting…" : "Can’t reach the network right now. This page keeps trying; reload if it doesn’t come back.")}</ErrorBox>
+			<ErrorBox>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<span>
+						{error ?? (best ? "No new block for a while: the connection to the network may have dropped. Reconnecting…" : "Can’t reach the network right now. This page keeps trying.")}
+						{best ? <span className="text-foreground/60"> Last block seen: #{best.toLocaleString("en-US")}.</span> : null}
+					</span>
+					<button type="button" className="border-foreground/30 rounded-full border px-4 py-1.5 text-sm font-bold" onClick={() => location.reload()}>Retry</button>
+				</div>
+			</ErrorBox>
 		</div>
 	)
 }

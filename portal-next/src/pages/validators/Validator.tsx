@@ -1,15 +1,17 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useRead } from "@/hooks/useSilt"
-import { AccountLink, BlockLink, Chip, CopyButton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
+import { useState } from "react"
+import { AccountLink, BlockLink, Chip, CopyButton, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
 import { amount, compact, formatRate, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { useSilt } from "@/silt/SiltProvider"
 
 export const ValidatorPage = () => {
+	const [allNoms, setAllNoms] = useState(false)
 	const { stash } = useParams({ from: "/app/validator/$stash" })
 	const { source } = useSilt()
 	const r = useRead<any>(source?.validator ? () => source.validator(stash) : null, [source, stash])
-	if (r.loading) return <p className="text-foreground/60 py-8">Loading validator…</p>
+	if (r.loading) return <Panel><Skeleton rows={8} /></Panel>
 	if (r.error) return <ErrorBox>Couldn’t read this validator: {r.error}</ErrorBox>
 	const v = r.data
 	if (!v)
@@ -38,15 +40,16 @@ export const ValidatorPage = () => {
 				<Stat label="Total backing" value={compact(v.backing) + " SILT"} />
 				<Stat label="Self-stake" value={compact(v.selfStake) + " SILT"} />
 				<Stat label="Commission" value={(v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%"} />
-				<Stat label="Yearly return" value={<span className="text-[#21C91D]">{formatRate(rate)}</span>} />
+				<Stat label="Yearly return" tip="A simple rate at today’s numbers, after commission. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? formatRate(rate) : "—"} note={v.active ? "testnet figure" : "shown once active"} />
 			</dl>
-			<div className="grid gap-4 lg:grid-cols-2">
+			<div className="grid items-start gap-4 lg:grid-cols-2">
 				<Panel title={`Nominators (${v.nominatorStakes.length})`} right={<span className="text-foreground/60 text-sm">{compact(nominated)} SILT</span>}>
 					<p className="text-foreground/60 mb-2 text-sm">Accounts nominating this validator now. Stake counts from the next era’s snapshot.</p>
-					<DataTable rows={v.nominatorStakes} rowKey={(x: any) => x.who} empty="No nominators yet." columns={[
+					<DataTable rows={allNoms ? v.nominatorStakes : v.nominatorStakes.slice(0, 10)} rowKey={(x: any) => x.who} empty="No nominators yet." columns={[
 						{ key: "who", label: "Account", cell: (x: any) => <AccountLink address={x.who} /> },
-						{ key: "b", label: "Staked (SILT)", num: true, sort: (x: any) => Number(x.bonded), cell: (x: any) => amount(x.bonded, { dp: 2 }) },
+						{ key: "b", label: "Staked (SILT)", num: true, sort: (x: any) => Number(x.bonded), cell: (x: any) => amount(x.bonded, { dp: 2, min: 2 }) },
 					]} defaultSort={{ key: "b", dir: -1 }} />
+					{v.nominatorStakes.length > 10 ? <button type="button" className="mt-3 underline" onClick={() => setAllNoms((a) => !a)}>{allNoms ? "Show fewer" : `Show all ${v.nominatorStakes.length}`}</button> : null}
 				</Panel>
 				<Panel title="Era points">
 					<p className="text-foreground/60 mb-2 text-sm">Points decide each validator’s part of an era’s rewards: mostly one point set per block it makes.</p>

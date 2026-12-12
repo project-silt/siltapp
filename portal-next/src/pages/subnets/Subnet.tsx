@@ -1,7 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { Change, Sparkline } from "@/components/silt/Spark"
-import { AccountLink, BlockLink, Chip, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When } from "@/components/silt/ui"
+import { AccountLink, BlockLink, Chip, Skeleton, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -28,12 +28,12 @@ export const SubnetPage = () => {
 	const s = subnets.data?.find((x) => x.netuid === netuid)
 	const m = markets.find((x: any) => x.netuid === netuid) ?? null
 
-	if (subnets.loading) return <p className="text-foreground/60 py-8">Loading subnet…</p>
+	if (subnets.loading) return <Panel><Skeleton rows={8} /></Panel>
 	if (subnets.error) return <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox>
 	if (!s)
 		return (
 			<section className="py-4">
-				<PageHead title={`SN${raw}`} sub="There is no subnet with this number yet." />
+				<PageHead title="Subnet not found" sub={`There is no subnet SN${raw} yet.`} />
 				<Link to="/subnets" className="underline">All subnets</Link>
 			</section>
 		)
@@ -43,7 +43,7 @@ export const SubnetPage = () => {
 			<PageHead
 				title={<>{subnetName(s)} {s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}</>}
 				sub={[s.name, s.about].filter(Boolean).join(" · ") || "No description set by the owner."}
-				right={<span className="text-foreground/60 text-sm">Trading in the new portal is being built.</span>}
+				right={<button type="button" disabled title="Trading is being built in the new portal; it works in the current portal." className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</button>}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />

@@ -123,9 +123,16 @@ export const TxLink = ({ hash }: { hash: string }) => (
 	</Link>
 )
 export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
-	<Link to="/account/$address" params={{ address }} className={cn(linkCls, "font-mono text-sm")} title={address}>
+	<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-xs")} title={address}>
 		{label ?? shortAddress(address)}
 	</Link>
+)
+/** A long id: whole on wide screens, shortened on a phone, with a copy button either way. */
+export const HashText = ({ value }: { value: string }) => (
+	<span className="font-mono text-xs">
+		<span className="hidden break-all md:inline">{value}</span>
+		<span className="md:hidden">{value.slice(0, 12)}…{value.slice(-8)}</span> <CopyButton text={value} />
+	</span>
 )
 export const When = ({ ms }: { ms: number | null | undefined }) => (
 	<span className="text-foreground/60" title={utc(ms)}>
@@ -136,15 +143,34 @@ export const When = ({ ms }: { ms: number | null | undefined }) => (
 export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 	<dl className="divide-foreground/10 divide-y">
 		{rows.map(([k, v]) => (
-			<div key={k} className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
+			<div key={k} className="grid items-baseline gap-0.5 py-2.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
 				<dt className="text-foreground/60 text-sm">{k}</dt>
-				<dd className="min-w-0 break-words">{v}</dd>
+				<dd className="min-w-0 break-words text-sm">{v}</dd>
 			</div>
 		))}
 	</dl>
 )
 
 export const inputCls = "bg-card border-foreground/15 focus:border-primary min-w-0 rounded-full border px-5 py-2.5 text-sm outline-none"
+
+/** Placeholder rows at the final row height, so the page doesn't jump when the data arrives. */
+export const Skeleton = ({ rows = 6, className }: { rows?: number; className?: string }) => (
+	<div aria-busy="true" aria-label="Loading" className={cn("animate-pulse", className)}>
+		{Array.from({ length: rows }, (_, i) => (
+			<div key={i} className="border-foreground/5 flex h-[3.6rem] items-center border-b last:border-0">
+				<div className="bg-foreground/10 h-3 rounded" style={{ width: `${60 + ((i * 17) % 35)}%` }} />
+			</div>
+		))}
+	</div>
+)
+
+/** Collapsed raw chain data, for those who want it. */
+export const Raw = ({ label = "Raw data", text }: { label?: string; text: string }) => (
+	<details className="text-foreground/60 mt-2 text-xs">
+		<summary className="cursor-pointer select-none">{label}</summary>
+		<pre className="text-foreground/70 mt-1 max-h-72 overflow-auto font-mono whitespace-pre-wrap break-all">{text}</pre>
+	</details>
+)
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-foreground/60 py-6 text-center">{children}</p>
 export const ErrorBox = ({ children }: { children: ReactNode }) => (

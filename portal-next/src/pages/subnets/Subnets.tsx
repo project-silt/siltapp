@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { AccountLink, DataTable, inputCls, ErrorBox, PageHead, Panel, Stat, Tip } from "@/components/silt/ui"
+import { AccountLink, DataTable, inputCls, Skeleton, ErrorBox, PageHead, Panel, Stat, Tip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -45,7 +45,7 @@ export const SubnetsPage = () => {
 			<PageHead
 				title="Subnets"
 				sub="Every subnet is permanent. Registration burns SILT."
-				right={<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search subnets" className={cn(inputCls, "w-72 max-w-full")} />}
+				right={<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search subnets" className={cn(inputCls, "w-72 max-w-full")} />}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Subnets" value={subnets.data ? String(subnets.data.length) : "…"} />
@@ -59,7 +59,7 @@ export const SubnetsPage = () => {
 			{subnets.error ? <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox> : null}
 			<Panel>
 				{subnets.loading || (!subnets.data && !subnets.error) ? (
-					<p className="text-foreground/60 py-8 text-center">Loading subnets…</p>
+					<Skeleton rows={10} />
 				) : (
 					<DataTable
 						rows={rows}
@@ -74,7 +74,7 @@ export const SubnetsPage = () => {
 							{ key: "h1", label: "1 h", num: true, hideOnPhone: true, cell: (s: any) => <SpanChange netuid={s.netuid} hours={1} /> },
 							{ key: "d1", label: "24 h", num: true, sort: (s: any) => marketOf(s.netuid)?.change24h ?? null, cell: (s: any) => <Change x={marketOf(s.netuid)?.change24h} /> },
 							{ key: "d7", label: "7 d", num: true, hideOnPhone: true, cell: (s: any) => <SpanChange netuid={s.netuid} hours={24 * 7} /> },
-							{ key: "spark", label: <span className="sr-only">7-day price</span>, hideOnPhone: true, cell: (s: any) => <Trend netuid={s.netuid} /> },
+							{ key: "spark", label: "7 d chart", hideOnPhone: true, cell: (s: any) => <Trend netuid={s.netuid} /> },
 							{ key: "vol", label: "24 h volume (SILT)", num: true, hideOnPhone: true, sort: (s: any) => { const v = marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v) }, cell: (s: any) => { const v = marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v) } },
 							{ key: "cap", label: "Market cap (SILT)", num: true, hideOnPhone: true, sort: (s: any) => (s.last ? Number(siltFor(s.supply, s.last)) : null), cell: (s: any) => (s.last ? compact(siltFor(s.supply, s.last)) : "—") },
 							{

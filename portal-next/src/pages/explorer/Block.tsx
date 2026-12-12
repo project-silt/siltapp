@@ -1,6 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { AccountLink, Chip, CopyButton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink } from "@/components/silt/ui"
+import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink } from "@/components/silt/ui"
 import { amount, ago, utc, valueText } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
@@ -17,7 +17,7 @@ export const BlockPage = () => {
 
 	if (ref === null) return <ErrorBox>That isn’t a block number or block hash.</ErrorBox>
 	if (error) return <ErrorBox>Couldn’t read this block: {error}</ErrorBox>
-	if (loading || !source) return <p className="text-foreground/60 py-8">Loading block…</p>
+	if (loading || !source) return <Panel title="Block"><Skeleton rows={6} /></Panel>
 	if (!b)
 		return (
 			<Panel title={`Block ${typeof ref === "number" ? "#" + ref.toLocaleString("en-US") : ""}`}>
@@ -36,8 +36,8 @@ export const BlockPage = () => {
 				sub={`${utc(b.time)} · ${ago(b.time)}`}
 				right={
 					<div className="flex gap-2">
-						{b.height > 0 ? <Link to="/block/$id" params={{ id: String(b.height - 1) }} className={navBtn}>← Previous</Link> : null}
-						{head?.best && b.height < head.best ? <Link to="/block/$id" params={{ id: String(b.height + 1) }} className={navBtn}>Next →</Link> : null}
+						{b.height > 0 ? <Link to="/block/$id" params={{ id: String(b.height - 1) }} className={navBtn}>← Previous</Link> : <span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>← Previous</span>}
+						{head?.best && b.height < head.best ? <Link to="/block/$id" params={{ id: String(b.height + 1) }} className={navBtn}>Next →</Link> : <span aria-disabled="true" title="This is the latest block" className={navBtn + " cursor-not-allowed opacity-40"}>Next →</span>}
 					</div>
 				}
 			/>
@@ -45,7 +45,7 @@ export const BlockPage = () => {
 				<Kv
 					rows={[
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>Not yet confirmed · about {Math.max(1, b.height - (head?.finalized ?? b.height))} blocks to go</Chip>],
-						["Hash", <span key="h"><span className="font-mono text-sm break-all">{b.hash}</span> <CopyButton text={b.hash} /></span>],
+						["Hash", <HashText key="h" value={b.hash} />],
 						["Parent", b.height > 0 ? <span key="p"><BlockLink n={b.height - 1} /> <span className="text-foreground/60 font-mono text-xs">{b.parentHash.slice(0, 10)}…</span></span> : "—"],
 						["Transactions", `${b.signed} signed · ${b.extrinsics.length - b.signed} by the chain itself`],
 						["Events", String(b.events.length)],

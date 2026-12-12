@@ -1,6 +1,7 @@
 import { formatAmount, shortAddress } from "@silt/lib/units.mjs"
 
 export { shortAddress }
+import { formatPrice } from "@silt/lib/units.mjs"
 export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string =>
 	g === null || g === undefined ? "—" : formatAmount(g, opts)
 export const int = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("en-US"))
@@ -37,3 +38,37 @@ export function duration(ms: number) {
 	const m = Math.floor(ms / 60000), hh = Math.floor(m / 60), mm = m % 60
 	return hh ? `${hh} h ${String(mm).padStart(2, "0")} m` : `${mm} m`
 }
+
+// ---- Events and call arguments for people: tokens, not grains ----------------------------------
+const AMOUNT_KEY = /(amount|alpha|silt|refund|fee|deposit|stake|balance|reward|burn|value|tip|free|reserved|bonded|dust|left|remaining|issuance|emission)/i
+const ID_KEY = /(^|_)(id|offer_id|netuid|uid|index|era|block|nonce)$/i
+export const humanName = (s: string) => s.replace(/_/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().replace(/^./, (c) => c.toUpperCase())
+const isPrice = (v: any) => v && typeof v === "object" && "n" in v && "d" in v && Object.keys(v).length === 2
+const isAddr = (v: unknown) => typeof v === "string" && /^(5[1-9A-HJ-NP-Za-km-z]{40,}|silt_[a-z0-9]{20,})$/.test(v)
+
+/** One value for a person: price → "129.08", grains under an amount-like key → tokens, long ids shortened. */
+export function plainValue(key: string, v: any): string {
+	if (v === null || v === undefined) return "none"
+	if (isPrice(v)) return formatPrice({ n: Number(v.n), d: Number(v.d) }) + " SILT"
+	if (typeof v === "bigint" || typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v))) {
+		if (ID_KEY.test(key) || key === "netuid") return key.includes("netuid") ? "SN" + v : "#" + Number(v).toLocaleString("en-US")
+		if (AMOUNT_KEY.test(key)) return amount(BigInt(v), { dp: 4 })
+		return Number(v).toLocaleString("en-US")
+	}
+	if (typeof v === "string") return isAddr(v) ? shortAddress(v) : /^0x[0-9a-f]{40,}$/i.test(v) ? v.slice(0, 10) + "…" + v.slice(-6) : v.length > 48 ? v.slice(0, 48) + "…" : v
+	if (typeof v === "boolean") return v ? "yes" : "no"
+	if (Array.isArray(v)) return v.length > 3 ? `${v.length} items` : v.map((x) => plainValue(key, x)).join(", ")
+	if (typeof v === "object") {
+		const e = Object.entries(v)
+		return e.length === 1 ? plainValue(e[0]![0], e[0]![1]) : e.map(([k, x]) => `${humanName(k).toLowerCase()} ${plainValue(k, x)}`).join(", ")
+	}
+	return String(v)
+}
+/** "offer #1301910 · alpha 0.8388 · price 129.08 SILT" */
+export function plainParts(data: any): string {
+	if (data === null || data === undefined) return ""
+	if (Array.isArray(data) || typeof data !== "object") return plainValue("", data)
+	return Object.entries(data).map(([k, v]) => `${humanName(k).toLowerCase()} ${plainValue(k, v)}`).join(" · ")
+}
+/** The whole value as indented JSON, long hex shortened, never cut off. */
+export const rawJson = (v: unknown) => valueText(v, 200_000, true)

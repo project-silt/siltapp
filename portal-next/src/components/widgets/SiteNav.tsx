@@ -42,11 +42,11 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					backgroundSize: "100% 400%",
 				}}
 			/>
-			<div className={cn("flex h-24 items-center justify-between gap-6 lg:h-32 lg:gap-8", contentClassName)}>
-				<Link className="flex-1 lg:flex-initial" to="/explorer">
+			<div className={cn("flex h-24 items-center justify-between gap-6 min-[1200px]:h-32 min-[1200px]:gap-8", contentClassName)}>
+				<Link className="flex-1 min-[1200px]:flex-initial" to="/explorer">
 					<SiteLogo responsive />
 				</Link>
-				<nav aria-label="Main" className="hidden items-center gap-5 lg:flex xl:gap-8">
+				<nav aria-label="Main" className="hidden items-center gap-5 min-[1200px]:flex xl:gap-8">
 					{NAV.map((n) => (
 						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
 					))}
@@ -55,7 +55,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					<NetworkPill className="hidden sm:flex" />
 					<ConnectButton />
 				</div>
-				<div className="flex items-center justify-end lg:hidden">
+				<div className="flex items-center justify-end min-[1200px]:hidden">
 					<button className="block p-4" type="button" aria-label="Menu" onClick={() => setMobileNavOpen(true)}>
 						<Menu />
 					</button>

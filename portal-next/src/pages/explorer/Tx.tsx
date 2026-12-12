@@ -1,6 +1,7 @@
 import { useParams } from "@tanstack/react-router"
-import { AccountLink, BlockLink, Chip, CopyButton, DataTable, ErrorBox, Kv, PageHead, Panel } from "@/components/silt/ui"
-import { amount, ago, utc, valueText } from "@/lib/format"
+import { useState } from "react"
+import { AccountLink, BlockLink, Chip, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
+import { amount, ago, humanName, plainParts, rawJson, utc } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -25,11 +26,12 @@ export const TxPage = () => {
 	const hash = raw.toLowerCase()
 	const valid = /^0x[0-9a-f]{64}$/.test(hash)
 	const { source, head } = useSilt()
+	const [all, setAll] = useState(false)
 	const { data, error, loading } = useRead<any>(source && valid ? () => findTx(source, hash) : null, [source, hash])
 
 	if (!valid) return <ErrorBox>A transaction hash is 0x followed by 64 hex digits.</ErrorBox>
 	if (error) return <ErrorBox>Couldn’t look this up: {error}</ErrorBox>
-	if (loading || !source) return <p className="text-foreground/60 py-8">Looking for the transaction…</p>
+	if (loading || !source) return <Panel title="Transaction"><Skeleton rows={7} /></Panel>
 	if (!data)
 		return (
 			<Panel title="Transaction">
@@ -52,27 +54,37 @@ export const TxPage = () => {
 					rows={[
 						["Result", x.ok ? <Chip tone="ok">succeeded</Chip> : <Chip tone="bad">failed: {x.error}</Chip>],
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>In a block, not yet confirmed</Chip>],
-						["Hash", <span key="h"><span className="font-mono text-sm break-all">{x.hash}</span> <CopyButton text={x.hash} /></span>],
+						["Hash", <HashText key="h" value={x.hash} />],
 						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {x.id} · {utc(b.time)} ({ago(b.time)})</span></span>],
-						["From", x.signer ? <span key="f"><AccountLink address={x.signer} label={x.signer} /> <CopyButton text={x.signer} /></span> : "the chain itself"],
+						["From", x.signer ? <span key="f"><span className="hidden md:inline"><AccountLink address={x.signer} label={x.signer} /></span><span className="md:hidden"><AccountLink address={x.signer} /></span> <CopyButton text={x.signer} /></span> : "the chain itself"],
 						["Fee", x.fee === null ? "—" : `${amount(x.fee)} SILT`],
-						["Call", <span key="c" className="font-mono text-sm">{x.pallet}.{x.method}</span>],
+						["Call", <span key="c" className="font-mono text-xs">{x.pallet}.{x.method}</span>],
 					]}
 				/>
 			</Panel>
-			<Panel title="Arguments" className="mt-4">
-				<pre className="text-foreground/80 max-h-96 overflow-auto font-mono text-xs whitespace-pre-wrap break-all">{valueText(x.args, 6000, true)}</pre>
+			<Panel title="Call details" className="mt-4">
+				<p className="break-words">{plainParts(x.args) || "No arguments."}</p>
+				<Raw label="Raw arguments" text={rawJson(x.args)} />
 			</Panel>
 			<Panel title={`Events (${evs.length})`} className="mt-4">
-				<DataTable
-					rows={evs}
-					rowKey={(e: any) => String(e.i)}
-					empty="No events."
-					columns={[
-						{ key: "name", label: "Event", cell: (e: any) => <b>{e.pallet}.{e.name}</b> },
-						{ key: "data", label: "Details", cell: (e: any) => <span className="text-foreground/60 font-mono text-xs break-all">{valueText(e.data, 400)}</span> },
-					]}
-				/>
+				{!evs.length ? (
+					<p className="text-foreground/60 py-4 text-center">No events.</p>
+				) : (
+					<ul className="divide-foreground/10 divide-y">
+						{evs.slice(0, all ? evs.length : 5).map((e: any) => (
+							<li key={e.i} className="py-3">
+								<div><b>{humanName(e.name)}</b> <span className="text-foreground/50 text-xs">{e.pallet}.{e.name}</span></div>
+								<p className="text-foreground/70 mt-0.5 break-words text-sm">{plainParts(e.data)}</p>
+								<Raw text={rawJson(e.data)} />
+							</li>
+						))}
+					</ul>
+				)}
+				{evs.length > 5 ? (
+					<button type="button" className="mt-3 underline" onClick={() => setAll((v) => !v)}>
+						{all ? "Show fewer" : `Show all ${evs.length}`}
+					</button>
+				) : null}
 			</Panel>
 		</section>
 	)

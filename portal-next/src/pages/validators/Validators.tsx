@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs } from "@/components/silt/ui"
+import { Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs } from "@/components/silt/ui"
 import { compact, duration, formatRate, shortAddress, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -44,7 +44,7 @@ export const ValidatorsPage = () => {
 			) : null}
 			<Panel>
 				{!info ? (
-					<p className="text-foreground/60 py-8 text-center">{failed ? "Couldn’t load validators." : "Loading validators…"}</p>
+					failed ? <p className="text-foreground/60 py-8 text-center">Couldn’t load validators.</p> : <Skeleton rows={7} />
 				) : (
 					<DataTable
 						rows={rows}
