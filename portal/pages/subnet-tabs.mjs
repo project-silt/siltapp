@@ -67,7 +67,7 @@ export function drawEmission(ctx, s, d, box, history) {
         table({id: "eh2", rows: hist, pageSize: 10, columns: [
           {key: "time", label: "When", sort: c => c.time, cell: c => h("span", {title: utc(c.time)}, when(c.time))},
           {key: "block", label: "Block", num: true, cell: c => h("a.inline", {href: "#block/" + c.block}, "#" + c.block.toLocaleString("en-US"))},
-          {key: "what", label: "Change", cell: c => changeText(hist[hist.indexOf(c) + 1]?.split ?? null, c)}]}))));
+          {key: "what", label: "Change", cell: c => h("span", {style: {whiteSpace: "normal"}}, changeText(hist[hist.indexOf(c) + 1]?.split ?? null, c))}]}))));
 }
 
 // ---- Settings --------------------------------------------------------------------------------
