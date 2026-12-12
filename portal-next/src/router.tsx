@@ -16,6 +16,7 @@ import { AdvancedRoute } from "@/pages/trade/Advanced"
 import { SwapRoute } from "@/pages/trade/Swap"
 import { RichListPage } from "@/pages/explorer/RichList"
 import { NetworkPage } from "@/pages/explorer/Network"
+import { RegisterPage } from "@/pages/subnets/Register"
 import { StakePage } from "@/pages/stake/Stake"
 import { TxPage } from "@/pages/explorer/Tx"
 
@@ -40,6 +41,7 @@ const routes = [
 	page("/trade/$netuid/advanced", AdvancedRoute),
 	page("/stake", StakePage),
 	page("/subnets", SubnetsPage),
+	page("/subnets/register", RegisterPage),
 	page("/subnets/$netuid", SubnetPage),
 	page("/validators", ValidatorsPage),
 	page("/validator/$stash", ValidatorPage),

@@ -54,7 +54,7 @@ export const SubnetsPage = () => {
 					label="Cost to register a subnet"
 					tip="Registering a subnet burns this much SILT. Nothing is locked and nothing is refunded."
 					value={reg.data?.burn !== undefined ? amount(reg.data.burn, { dp: 2 }) + " SILT" : reg.error ? "—" : "…"}
-					note={<span className="text-foreground/60 text-xs">{next && next > (head?.best ?? 0) ? `Next registration possible from block #${next.toLocaleString("en-US")}. ` : ""}Registering is being built in the new portal.</span>}
+					note={<span className="text-foreground/60 text-xs">{next && next > (head?.best ?? 0) ? `Next registration possible from block #${next.toLocaleString("en-US")}. ` : ""}<Link to="/subnets/register" className="underline">Register a subnet</Link></span>}
 				/>
 			</dl>
 			{subnets.error ? <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox> : null}

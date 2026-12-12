@@ -60,6 +60,7 @@ declare module "@silt/lib/glossary.mjs" {
 	export const explain: (label: unknown) => string | null
 }
 declare module "@silt/ui.mjs" {
+	export const blockDate: (n: number, head: any, blockMs?: number) => string
 	export const feeFor: (ctx: any, call: any, redraw: () => void) => bigint | null
 	export const feeText: (f: bigint | null) => string
 	export const offerTemplate: (netuid: number, side: "buy" | "sell") => any
@@ -70,4 +71,11 @@ declare module "@silt/ui.mjs" {
 declare module "@silt/lib/units.mjs" {
 	export const parseAmount: (text: string) => bigint | null
 	export const GRAIN: bigint
+}
+declare module "@silt/lib/address.mjs" {
+	export const readAddress: (input: string) => { ok: true; account: string; silt?: string } | { ok: false; code: string; message: string }
+	export const TEXT: { known: string; unknownTitle: string; unknownBody: string; unknownTick: string }
+}
+declare module "@silt/pages/cost.mjs" {
+	export const costFacts: (sch: any, block: number) => { allowedAt: number; waitBlocks: number; waitMs: number; now: bigint; perBlock: bigint; perHour: bigint; toFloorMs: number; atFloor: boolean; nextAfterRegistration: bigint }
 }
