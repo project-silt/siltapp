@@ -269,6 +269,28 @@ test("the recipient of a transfer gets a Received row, including inside a batch,
   assert.equal(store.activity(BOB, 50).filter(r => r.kind === "Received").length, 3);
 });
 
+// Direction for the portal's Activity page: signed amounts from the events, never parsed from the summary text.
+test("activity rows carry a signed change per asset", () => {
+  const ev = (extrinsic, pallet, name, data) => ({extrinsic, pallet, name, data});
+  const rows = rowsForBlock({height: 21, hash: "0x21", time: T0, extrinsics: [
+    {hash: "0x2a", signer: ALICE, call: {pallet: "Balances", method: "transfer_keep_alive", args: {dest: BOB, value: String(5 * G)}}},
+    {hash: "0x2b", signer: ALICE, call: placeCall("Buy", 2 * G, {n: 1, d: 20}, "Cancel")},
+    {hash: "0x2c", signer: ALICE, call: {pallet: "Staking", method: "bond", args: {value: String(7 * G)}}},
+  ], events: [
+    ev(0, "Balances", "Transfer", {from: ALICE, to: BOB, amount: String(5 * G)}),
+    ev(1, "OrderBook", "Trade", {netuid: 2, price: {n: 1, d: 20}, alpha: String(20 * G), silt: String(1 * G), taker_side: "Buy", maker: BOB, taker: ALICE}),
+    ev(2, "Staking", "Bonded", {stash: ALICE, amount: String(7 * G)}),
+  ]}, () => "x").activity;
+  const of = (acct, hash, kind) => rows.find(r => r.account === acct && r.hash === hash && (!kind || r.kind === kind)).change;
+  assert.deepEqual(of(ALICE, "0x2a"), [{asset: "SILT", amount: String(-5 * G)}]);
+  assert.deepEqual(of(BOB, "0x2a", "Received"), [{asset: "SILT", amount: String(5 * G)}]);
+  assert.deepEqual(of(ALICE, "0x2b"), [{asset: "SILT", amount: String(-1 * G)}, {asset: "SN2", amount: String(20 * G)}]);
+  assert.deepEqual(of(BOB, "0x2b", "Sell order filled"), [{asset: "SILT", amount: String(1 * G)}, {asset: "SN2", amount: String(-20 * G)}]);
+  assert.deepEqual(of(ALICE, "0x2c"), [{asset: "SILT", amount: String(-7 * G)}]);
+  const store = openStore(); store.writeBlock({height: 21, hash: "0x21", time: T0, trades: [], rewards: [], activity: rows});
+  assert.deepEqual(store.activity(ALICE, 10).find(r => r.hash === "0x2c").change, [{asset: "SILT", amount: String(-7 * G)}]);
+});
+
 test("the follower backs off on repeated failures and starts over after a success", async () => {
   const {follow} = await import("./follow.mjs");
   const store = openStore(), logs = [], ctl = new AbortController();

@@ -23,7 +23,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     CREATE TABLE IF NOT EXISTS last_trade (netuid INTEGER PRIMARY KEY, block INTEGER NOT NULL, idx INTEGER NOT NULL, price REAL NOT NULL);
     CREATE TABLE IF NOT EXISTS activity (
       account TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, seq INTEGER NOT NULL, time INTEGER NOT NULL,
-      hash TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL, fee INTEGER, failed INTEGER NOT NULL DEFAULT 0,
+      hash TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL, fee INTEGER, failed INTEGER NOT NULL DEFAULT 0, change TEXT,
       PRIMARY KEY (account, block, idx, seq));
     CREATE TABLE IF NOT EXISTS rewards (
       account TEXT NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, era INTEGER NOT NULL,
@@ -39,11 +39,13 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     -- Subnet emission-split and on/off changes.
     CREATE TABLE IF NOT EXISTS changes (netuid INTEGER NOT NULL, block INTEGER NOT NULL, idx INTEGER NOT NULL, time INTEGER NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (netuid, block, idx));
   `);
+  // A database from before `change`: add the column. Old rows stay null (not recorded) until a reindex.
+  if (!db.prepare("PRAGMA table_info(activity)").all().some(c => c.name === "change")) db.exec("ALTER TABLE activity ADD COLUMN change TEXT");
   const q = sql => { const s = db.prepare(sql); s.setReadBigInts(true); return s; };
   const getMeta = q("SELECT value FROM meta WHERE key = ?"), setMeta = q("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
   const addTrade = q(`INSERT OR REPLACE INTO trades (block, idx, time, netuid, pn, pd, price, alpha, silt, side, maker, taker, maker_offer, taker_offer)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed, change) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const addReward = q("INSERT OR REPLACE INTO rewards (account, block, idx, era, validator, amount) VALUES (?, ?, ?, ?, ?, ?)");
   // A database from before last_trade: fill it once, using the index.
   if (!db.prepare("SELECT 1 FROM last_trade LIMIT 1").get() && db.prepare("SELECT 1 FROM trades LIMIT 1").get()) {
@@ -94,7 +96,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
           addTrade.run(height, t.idx, time, t.netuid, t.price.n, t.price.d, t.price.n / t.price.d, BigInt(t.alpha), BigInt(t.silt), t.side, t.maker, t.taker, t.makerOffer ?? null, t.takerOffer ?? null);
           setLast.run(t.netuid, height, t.idx, t.price.n / t.price.d);
         }
-        for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0);
+        for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0, a.change ? JSON.stringify(a.change) : null);
         for (const r of rewards) addReward.run(r.account, height, r.idx, r.era, r.validator ?? null, BigInt(r.amount));
         for (const c of changes) addChange.run(c.netuid, height, c.idx, time, c.kind, JSON.stringify(c.data));
         const signed = activity.filter(a => a.seq === 0 && a.hash);
@@ -131,7 +133,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     },
     activity: (account, limit) => activityOf.all(account, limit).map(r => ({
       hash: r.hash, block: Number(r.block), time: Number(r.time), kind: r.kind, summary: r.summary,
-      fee: r.fee === null ? null : String(r.fee), failed: !!r.failed})),
+      fee: r.fee === null ? null : String(r.fee), failed: !!r.failed, change: r.change ? JSON.parse(r.change) : null})),
     rewards: (account, limit) => rewardsOf.all(account, limit).map(r => ({
       era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true, block: Number(r.block)})),
     // A signed transaction's place in the chain, from its hash (signed transactions only).
