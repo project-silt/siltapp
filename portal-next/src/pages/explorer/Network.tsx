@@ -25,6 +25,7 @@ const Chart = ({ points, bars, fmt = short }: { points: Pt[]; bars?: boolean; fm
 	const d = points.map((p, i) => (i ? "L" : "M") + sx(i).toFixed(1) + " " + sy(p.y).toFixed(1)).join(" ")
 	return (
 		<div>
+			{bars && points.length < 7 ? <p className="text-foreground/60 mb-1 text-xs">Only {points.length} days of history so far.</p> : null}
 			<div className="flex gap-2">
 				<div className="text-foreground/60 flex flex-col justify-between py-1 text-xs tabular-nums"><span>{fmt(hi)}</span><span>{fmt(lo)}</span></div>
 				<svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" className="h-44 min-w-0 flex-1" onMouseLeave={() => setHover(null)}>
@@ -33,8 +34,7 @@ const Chart = ({ points, bars, fmt = short }: { points: Pt[]; bars?: boolean; fm
 							{points.map((_, i) => <rect key={i} x={sx(i) - W / points.length / 2} y={0} width={W / points.length} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />)}</>}
 				</svg>
 			</div>
-			{bars && points.length < 7 ? <p className="text-foreground/60 mt-1 pl-10 text-xs">Only {points.length} days of history so far.</p> : null}
-			<div className="text-foreground/60 mt-1 flex justify-between pl-10 text-xs"><span>{points[0]!.x}</span><span>{points.at(-1)!.x}</span></div>
+						{bars ? <div className="text-foreground/60 mt-1 flex pl-10 text-xs">{points.map((p, i) => <span key={i} className="text-center" style={{ width: `${(100 * bw) / W}%` }}>{p.x}</span>)}</div> : <div className="text-foreground/60 mt-1 flex justify-between pl-10 text-xs"><span>{points[0]!.x}</span><span>{points.at(-1)!.x}</span></div>}
 			<p className="text-foreground/80 mt-1 h-5 text-sm" aria-live="polite">{hover !== null ? points[hover]!.tip : ""}</p>
 		</div>
 	)

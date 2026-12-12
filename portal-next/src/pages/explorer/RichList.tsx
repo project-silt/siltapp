@@ -22,7 +22,7 @@ export const RichListPage = () => {
 			<ExplorerTabs current="/holders" />
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="SILT issued" tip="All the SILT that exists." value={data ? amount(data.issuance, { dp: 0 }) : "…"} note="SILT" />
-				<Stat label="Accounts" tip="Accounts that hold any SILT." value={data ? data.accounts.toLocaleString("en-US") : "…"} note="accounts" />
+				<Stat label="Accounts" tip="Accounts that hold any SILT." value={data ? data.accounts.toLocaleString("en-US") : "…"} note="funded accounts" />
 				<Stat label="Top 10 hold" tip="The share of all issued SILT held by the ten biggest accounts." value={data && issued ? ((top(10) / issued) * 100).toFixed(1) + "%" : "…"} note="of all SILT" />
 				<Stat label="Top 100 hold" tip="The share of all issued SILT held by the hundred biggest accounts." value={data && issued ? ((top(100) / issued) * 100).toFixed(1) + "%" : "…"} note="of all SILT" />
 			</dl>
@@ -41,7 +41,7 @@ export const RichListPage = () => {
 							{ key: "locked", label: <Tip label="Locked (SILT)" text="Reserved or staked: counted in the total but not spendable." />, num: true, hideOnPhone: true, sort: (r: any) => Number(r.reserved), cell: (r: any) => amount(r.reserved, { dp: 2, min: 2 }) },
 							{ key: "total", label: "Total (SILT)", num: true, sort: (r: any) => Number(r.total), cell: (r: any) => amount(r.total, { dp: 2, min: 2 }) },
 							{ key: "share", label: "Share", num: true, sort: (r: any) => Number(r.total), cell: (r: any) => (issued ? ((Number(r.total) / issued) * 100).toFixed(2) + "%" : "—") },
-							{ key: "cum", label: <Tip label="Running share" text="The share held by this account and every bigger one above it." />, num: true, hideOnPhone: true, sort: (r: any) => r.rank, cell: (r: any) => (issued ? ((r.cum / issued) * 100).toFixed(1) + "%" : "—") },
+							{ key: "cum", label: <Tip label="Running share" text="The share held by this account and every bigger one above it." />, num: true, hideOnPhone: true, sort: (r: any) => r.rank, cell: (r: any) => (issued ? ((r.cum / issued) * 100).toFixed(2) + "%" : "—") },
 						]}
 					/>
 				) : null}
