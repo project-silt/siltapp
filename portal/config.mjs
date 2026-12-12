@@ -7,6 +7,10 @@
 // is published; then the listing's URL here.
 // Where "Install Silt Wallet" points. Switch WALLET_IN_STORE on only once Silt Wallet 4.0.3 is
 // published on the Chrome Web Store (Lee's call): store 4.0.2 has no node address and can't connect.
+// Where the mining-era (v1) explorer lives. Today it is the site root, one level above the portal;
+// at launch siltapp.io opens the portal and the v1 explorer moves to /v1/, so the launch change is
+// "../v1/#explorer" (this line only).
+export const V1_EXPLORER_URL = "../#explorer";
 export const WALLET_IN_STORE = true; // on Dec 11: store listing verified at 4.0.3
 export const WALLET_STORE_URL = "https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib";
 export const WALLET_RELEASES_URL = "https://github.com/project-silt/wallet/releases";

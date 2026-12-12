@@ -7,6 +7,7 @@ declare module "@silt/config.mjs" {
 	export const pickNetwork: (loc: Location) => any
 	export const mockWalletAllowed: (pick: any) => boolean
 	export const WALLET_INSTALL_URL: string
+	export const V1_EXPLORER_URL: string
 }
 declare module "@silt/wallet.mjs" {
 	export const createWallet: (opts: any) => any

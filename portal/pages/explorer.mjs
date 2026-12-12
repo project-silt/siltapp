@@ -2,6 +2,7 @@
 // and the search box. Every number, hash and address links to its own page.
 import {tip, tabs, when, h, clear, table, stat, amount, ago, blockLink, txLink, accountLink} from "../ui.mjs";
 import {resolve} from "../search.mjs";
+import {V1_EXPLORER_URL} from "../config.mjs";
 
 export const title = () => "Explorer";
 
@@ -30,7 +31,7 @@ export async function render(ctx, view) {
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", "Latest blocks"), h("span.small.sub", "new block every ~" + Math.round((ctx.source.blockMs ?? 3000) / 1000) + " s")), blocksBox),
       h("section.panel", h("div.panel-head", h("h2", "Latest transactions"), h("span.small.sub", "signed by accounts")), txBox)),
-    ...(ctx.pick.network?.label === "Silt v2" ? [h("p.small.sub", {style: {marginTop: ".8rem"}}, "Mining-era history (before block 400,001): ", h("a.inline", {href: "../#explorer"}, "Silt v1 explorer"))] : []));
+    ...(ctx.pick.network?.label === "Silt v2" ? [h("p.small.sub", {style: {marginTop: ".8rem"}}, "Mining-era history (before block 400,001): ", h("a.inline", {href: V1_EXPLORER_URL}, "Silt v1 explorer"))] : []));
 
   function draw() {
     const gaps = (blocks ?? []).slice(0, 20).map((b, i, a) => i ? (a[i - 1].time - b.time) / (a[i - 1].height - b.height) / 1000 : null).filter(x => x > 0);

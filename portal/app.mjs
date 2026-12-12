@@ -1,5 +1,5 @@
 // siltapp v2 portal: shell, router and shared context. Pages live in ./pages and load on first use.
-import {pickNetwork, mockWalletAllowed, WALLET_INSTALL_URL} from "./config.mjs";
+import {pickNetwork, mockWalletAllowed, WALLET_INSTALL_URL, V1_EXPLORER_URL} from "./config.mjs";
 import {createWallet, explain, findWallet} from "./wallet.mjs";
 import {installTooltips} from "./tooltip.mjs";
 import {h, clear, toastHost, short, amount, setAddressSource} from "./ui.mjs";
@@ -215,7 +215,7 @@ async function main() {
   if (pick.mode === "not-live") {
     clear($("view"), h("section.panel.not-live", h("h1", "The portal opens with Silt v2"),
       h("p", "Trading, staking and subnets move here at block 400,001, when Silt v2 takes over from mining. Until then, follow the countdown in the Explorer."),
-      h("p", h("a.button.primary", {href: "../#explorer"}, "Open the Explorer"))));
+      h("p", h("a.button.primary", {href: V1_EXPLORER_URL}, "Open the Explorer"))));
     $("wallet").hidden = true;
     return;
   }
