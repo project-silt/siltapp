@@ -69,10 +69,11 @@ export const PortfolioPage = () => {
 		<section className="py-4">
 			<PageHead title="Portfolio" sub={<HashText value={address} />} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
 			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
-			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="Total value" value={<Amt g={c.total} unit="SILT" />} />
+			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1">
+				<Stat label="Total value" tip="Free + Staked + SILT in open orders + Alpha value." value={<Amt g={c.total} unit="SILT" />} />
 				<Stat label="Free SILT" value={<Amt g={acct.free} unit="SILT" />} />
 				<Stat label="Staked SILT" value={<Amt g={s.bonded} unit="SILT" />} />
+				<Stat label="SILT in open orders" tip="SILT set aside for your open buy orders. It comes back when an order fills or is cancelled." value={<Amt g={c.rows[0]!.inOrders} unit="SILT" />} />
 				<Stat label="Alpha value" value={<Amt g={c.alphaValue} unit="SILT" />} />
 			</dl>
 			<Panel title="Balances">

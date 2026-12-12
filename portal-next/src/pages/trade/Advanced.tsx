@@ -125,7 +125,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 			setMsg(null)
 			const v = last ? Number(last.n) / Number(last.d) : 1
 			const dp = Math.min(9, Math.max(2, 4 - Math.floor(Math.log10(v || 1))))
-			const fmt = { type: "price", precision: dp, minMove: 10 ** -dp }
+			const fmt = { type: "custom", minMove: 10 ** -dp, formatter: (p: number) => (p < 0 ? "" : p.toFixed(dp)) }
 			const line = "#ffffff1a"
 			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: palette.mutedForeground, fontFamily: "Inter, sans-serif" }, grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line }, timeScale: { borderColor: line, timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
 			if (mode === "candles") {
@@ -133,7 +133,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 				s.setData(cs.map((c: any) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })))
 				s.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } })
 				const vol = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false })
-				vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } })
+				vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false })
 				vol.setData(cs.map((c: any) => ({ time: c.time, value: c.volume, color: c.close >= c.open ? palette.up + "66" : palette.down + "66" })))
 			} else {
 				const s = chart.addLineSeries({ color: palette.primary, lineWidth: 2, priceFormat: fmt })

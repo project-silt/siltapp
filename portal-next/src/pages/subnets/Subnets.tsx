@@ -12,10 +12,9 @@ const SubnetCell = ({ s }: { s: any }) => (
 		<span aria-hidden className="bg-foreground/10 grid h-8 w-8 shrink-0 place-items-center rounded-full">
 			{s.glyph || "·"}
 		</span>
-		<span className="min-w-0 max-w-[22rem]">
-			<b>{subnetName(s)}</b>{" "}
-			<span className="text-foreground/60 inline-block max-w-[16rem] truncate align-bottom text-xs">{s.ticker ? "SN" + s.netuid + (s.name ? " · " + s.name : "") : s.name ?? "no ticker"}</span>
-			{!s.registeredAt && !s.ticker ? <div className="text-foreground/50 text-xs">made with the chain · no market yet</div> : null}
+		<span className="flex min-w-0 max-w-[22rem] items-baseline gap-1.5 whitespace-nowrap">
+			<b>{subnetName(s)}</b>
+			<span className="text-foreground/60 min-w-0 truncate text-xs" title={!s.registeredAt && !s.ticker ? "Created with the chain rather than registered. It has no ticker and no market yet." : undefined}>{s.ticker ? "SN" + s.netuid + (s.name ? " · " + s.name : "") : s.name ?? (!s.registeredAt ? "no market yet" : "no ticker")}</span>
 		</span>
 	</Link>
 )
@@ -72,9 +71,9 @@ export const SubnetsPage = () => {
 							{ key: "netuid", label: "Subnet", sort: (s: any) => s.netuid, cell: (s: any) => <SubnetCell s={s} /> },
 							{ key: "owner", label: "Owner", hideOnPhone: true, cell: (s: any) => (s.owner ? <AccountLink address={s.owner} /> : "—") },
 							{ key: "price", label: "Price (SILT)", num: true, sort: (s: any) => (s.last ? priceValue(s.last) : null), cell: (s: any) => (s.last ? price(s.last) : "—") },
-							{ key: "h1", label: "1 h %", num: true, hideOnPhone: true, cell: (s: any) => <SpanChange netuid={s.netuid} hours={1} /> },
+							{ key: "h1", label: "1 h %", num: true, hideOnPhone: true, wide: true, cell: (s: any) => <SpanChange netuid={s.netuid} hours={1} /> },
 							{ key: "d1", label: "24 h %", num: true, sort: (s: any) => marketOf(s.netuid)?.change24h ?? null, cell: (s: any) => <Change x={marketOf(s.netuid)?.change24h} /> },
-							{ key: "d7", label: "7 d %", num: true, hideOnPhone: true, cell: (s: any) => <SpanChange netuid={s.netuid} hours={24 * 7} /> },
+							{ key: "d7", label: "7 d %", num: true, hideOnPhone: true, wide: true, cell: (s: any) => <SpanChange netuid={s.netuid} hours={24 * 7} /> },
 							{ key: "spark", label: "7 d trend", hideOnPhone: true, cell: (s: any) => <Trend netuid={s.netuid} /> },
 							{ key: "vol", label: "24 h volume (SILT)", num: true, hideOnPhone: true, sort: (s: any) => { const v = marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v) }, cell: (s: any) => { const v = marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v) } },
 							{ key: "cap", label: "Market cap (SILT)", num: true, hideOnPhone: true, sort: (s: any) => (s.last ? Number(siltFor(s.supply, s.last)) : null), cell: (s: any) => (s.last ? compact(siltFor(s.supply, s.last)) : "—") },

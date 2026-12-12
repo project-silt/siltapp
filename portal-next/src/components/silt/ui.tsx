@@ -214,6 +214,8 @@ export type Column<R> = {
 	cell: (r: R) => ReactNode
 	num?: boolean
 	hideOnPhone?: boolean
+	/** Shown only on screens 1600 px and wider. */
+	wide?: boolean
 	/** Makes the column sortable: a number or text to compare; null sorts last. */
 	sort?: (r: R) => number | string | null | undefined
 }
@@ -285,7 +287,7 @@ export function DataTable<R>({
 								<th
 									key={c.key}
 									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
-									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c === columns[0] && "bg-card sticky left-0 z-[1]")}
+									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", c === columns[0] && "bg-card sticky left-0 z-[1]")}
 								>
 									{c.sort ? (
 										<button type="button" className={cn("hover:text-foreground", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
@@ -308,7 +310,7 @@ export function DataTable<R>({
 							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
 						>
 							{columns.map((c) => (
-								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c === columns[0] && "bg-card sticky left-0 z-[1] max-w-[9.5rem] md:max-w-none")}>
+								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", c === columns[0] && "bg-card sticky left-0 z-[1] max-w-[9.5rem] md:max-w-none")}>
 									{c.cell(r)}
 								</td>
 							))}

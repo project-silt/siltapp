@@ -184,7 +184,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 		<label className="block">
 			<span className="text-foreground/60 text-[1.3rem]">{title}</span>
 			<span className={cn("bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3", over && name === "pay" ? "border-down" : "border-foreground/20")}>
-				<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label={title} value={shown(name === "pay" ? payAmount : getAmount, name)} onChange={(e) => { setEdited(name); setText(e.target.value); setConfirm(null) }} className="min-w-0 flex-1 bg-transparent text-[2.3rem] outline-none" />
+				<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label={title} value={shown(name === "pay" ? payAmount : getAmount, name)} onChange={(e) => { setEdited(name); setText(e.target.value); setConfirm(null) }} className="min-w-0 flex-1 bg-transparent text-[3.6rem] leading-tight outline-none" />
 				{unitSlot}
 			</span>
 		</label>

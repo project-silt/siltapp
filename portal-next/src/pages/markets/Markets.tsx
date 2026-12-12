@@ -21,7 +21,7 @@ const Trend = ({ netuid }: { netuid: number }) => {
 }
 
 const Strip = ({ rows }: { rows: any[] }) => (
-	<div className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
+	<div className="flex gap-2 overflow-x-auto pb-1 min-[1600px]:hidden">
 		{rows.map((m) => (
 			<Link key={m.netuid} to="/subnets/$netuid" params={{ netuid: String(m.netuid) }} className="bg-card border-foreground/10 flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm">
 				<b>{subnetName(m)}</b><Change x={m.change24h} />
@@ -81,7 +81,7 @@ export const MarketsPage = () => {
 		<section className="py-4">
 			<PageHead title="Markets" sub={loaded ? `${markets.length} pairs${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""} · on Silt’s on-chain order book` : error ? "Markets are unavailable right now." : "Loading markets…"} />
 			{moved.length ? <div className="mb-3"><Strip rows={[...gainers, ...losers]} /></div> : null}
-			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<div className="grid items-start gap-4 min-[1600px]:grid-cols-[minmax(0,1fr)_20rem]">
 				<Panel>
 					<div className="mb-1 flex flex-wrap items-center justify-between gap-3">
 						<Tabs label="Filter markets" value={filter} onChange={setFilter} options={[["all", "All"], ["fav", "★ Starred"], ["new", "New"]]} />
@@ -120,7 +120,7 @@ export const MarketsPage = () => {
 					)}
 					{loaded && !markets.length ? <Empty>No markets yet.</Empty> : null}
 				</Panel>
-				<div className="hidden gap-4 lg:grid">
+				<div className="hidden gap-4 min-[1600px]:grid">
 					{gainers.length ? <Movers title="Top gainers" rows={gainers} /> : null}
 					{losers.length ? <Movers title="Top losers" rows={losers} /> : null}
 				</div>

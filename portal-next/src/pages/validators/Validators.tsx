@@ -12,6 +12,7 @@ export const ValidatorsPage = () => {
 	const [info, setInfo] = useState<any | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("all")
+	const [showWaiting, setShowWaiting] = useState(false)
 	useEffect(() => {
 		if (!source?.staking) return
 		let dead = false
@@ -23,7 +24,7 @@ export const ValidatorsPage = () => {
 
 	const active = info?.validators.filter((v: any) => v.active) ?? []
 	const left = info?.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null
-	const rows = (info?.validators ?? []).filter((v: any) => list === "all" || (list === "active") === v.active).map((v: any, i: number) => ({ ...v, rank: i + 1 }))
+	const rows = (info?.validators ?? []).filter((v: any) => (list === "all" ? showWaiting || v.active : (list === "active") === v.active)).map((v: any, i: number) => ({ ...v, rank: i + 1 }))
 	const rate = (v: any) => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)
 	const share = (v: any) => (v.active && info.totalStaked > 0n ? Number((v.backing * 10000n) / info.totalStaked) / 100 : null)
 	return (
@@ -56,7 +57,7 @@ export const ValidatorsPage = () => {
 							{ key: "rank", label: "#", hideOnPhone: true, sort: (v: any) => v.rank, cell: (v: any) => <span className="text-foreground/60">{v.rank}</span> },
 							{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 								<Link to="/validator/$stash" params={{ stash: v.stash }} className="hover:underline">
-									<b className={"block truncate " + (v.name ? "" : "font-mono")}>{validatorName(v)}</b>
+									<b className={"block truncate " + (v.name ? "" : "text-foreground/80 font-normal")}>{validatorName(v)}</b>
 									{v.name ? <div className="text-foreground/60 truncate font-mono text-xs">{shortAddress(v.stash)}</div> : null}
 								</Link>
 							) },
@@ -71,6 +72,7 @@ export const ValidatorsPage = () => {
 						]}
 					/>
 				)}
+				{info && list === "all" && info.validators.length > active.length ? <button type="button" className="mt-3 underline" onClick={() => setShowWaiting((v) => !v)}>{showWaiting ? "Hide waiting validators" : `Show ${info.validators.length - active.length} waiting validators`}</button> : null}
 			</Panel>
 			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Yearly return is a simple rate at today’s numbers, after commission.</p>
 		</section>
