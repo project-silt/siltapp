@@ -52,7 +52,7 @@ function renderIdentity() {
   const sourceName = describeSource();
   const height = String(snapshot.height).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const provisional = isProvisional(snapshot);
-  const label = provisional ? "Mined block" : "Finalized block";
+  const label = provisional ? "Latest block" : "Confirmed block";
   set("source-status", sourceName + " · " + label + " " + height);
   byId("identity").replaceChildren(
     identityItem("Source", sourceName), identityItem("Network", snapshot.network),
@@ -473,7 +473,7 @@ function blockLink(block) {
   row.href = "#explorer/" + block.hash;
   const height = element("strong", "#" + block.height.toLocaleString("en-US"));
   const provisional = Number.isInteger(state.snapshot.finalizedHeight) && state.snapshot.finalizedHeight < block.height;
-  const status = element("span", provisional ? "Mined" : "Finalized");
+  const status = element("span", provisional ? "Mined" : "Confirmed");
   status.className = "block-state " + (provisional ? "provisional" : "finalized");
   const time = element("time", "—");
   if (Number.isSafeInteger(block.timestampMs) && block.timestampMs <= 8640000000000000) {
@@ -620,7 +620,7 @@ function renderStats() {
   const stats = state.stats, s = state.snapshot;
   const live = state.source === "live" && stats;
   set("avg-block", live && stats.avgBlockMs ? (stats.avgBlockMs / 1000).toFixed(2) + " s" : "—");
-  set("avg-block-note", live && stats.avgBlockMs ? "Last " + plural(stats.avgWindow, "block") + " · target 3 s" : "");
+  set("avg-block-note", live && stats.avgBlockMs ? "Over the last " + plural(stats.avgWindow, "block") + " · aim: 3 s" : "");
   set("active-producers", live && stats.producers ? stats.producers.active.toLocaleString("en-US") : "—");
   set("active-producers-note", live && stats.producers ? stakingNote(stats.producers) + "last " + plural(stats.producers.window, "block") : "");
   renderMilestones();
@@ -679,18 +679,20 @@ function renderLedger(snapshot) {
 function renderExplorer() {
   const s = state.snapshot;
   if (state.source === "live") {
-    set("head-label", isProvisional(s) ? "Latest mined block" : "Latest finalized block");
+    set("head-label", "Latest block");
   } else {
     set("head-label", state.source === "demo" ? "Recorded block" : "Snapshot block");
     set("blocks-title", state.source === "demo" ? "Block in this recording" : "Block in this snapshot");
   }
   set("head-height", "#" + s.height.toLocaleString("en-US"));
+  // Until the switch to Silt v2, tell newcomers what is about to change.
+  byId("launch-notice").hidden = !(state.source === "live" && s.phase === "pow");
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
-  set("consensus", s.phase === "pow" ? "Proof of work" : s.phase === "v2" || s.phase === "npos" ? "Nominated PoS" : "Unreported");
-  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Mining until #400,000" : s.phase === "v2" ? "Chain validators elected by stake" : "");
-  set("final-note", state.source === "live" && s.phase === "pow" ? "Final from Silt v2" : "");
-  set("final-height", (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
+  set("consensus", s.phase === "pow" ? "Mining" : s.phase === "v2" || s.phase === "npos" ? "Staking" : "Unreported");
+  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Ends at block 400,000, around Dec 19" : s.phase === "v2" ? "Validators chosen by the SILT staked" : "");
+  set("final-note", state.source === "live" && s.phase === "pow" ? "Starts with Silt v2" : "");
+  set("final-height", s.phase === "pow" && !s.finalizedHeight ? "Not yet" : (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
   byId("mining-finality-note").hidden = !(s.phase === "pow" && s.finalizedHeight === 0);
   // Statistics from the previous read stay on screen until the next one arrives.
   const fresh = state.stats?.recent?.length ? state.stats.recent : null;
@@ -800,7 +802,7 @@ async function lookup(page, value) {
       const at = element("a", "#" + snapshot.height.toLocaleString("en-US"));
       at.href = "#explorer/" + snapshot.hash;
       at.className = "history-link";
-      byId("account-status").replaceChildren("Balances at block ", at, isProvisional(snapshot) ? " · provisional" : " · finalized");
+      byId("account-status").replaceChildren("Balances at block ", at, isProvisional(snapshot) ? " · not yet confirmed" : " · confirmed");
     }
   } catch (error) {
     if (lookupId === id) set(prefix + "-status", error.message);
@@ -916,7 +918,7 @@ function showFundedBlock() {
   at.href = "#explorer/" + fundedView.hash;
   at.className = "history-link";
   byId("funded-status").replaceChildren(fundedRanking.rows.length ? "At block " : "No accounts with a positive free balance at block ",
-    at, isProvisional(fundedView) ? " · provisional" : " · finalized");
+    at, isProvisional(fundedView) ? " · not yet confirmed" : " · confirmed");
 }
 
 async function showFundedAccounts(force = false) {

@@ -246,7 +246,7 @@ function recordedPage(rec, netuid, offline) {
     const a = link("Save the embedded localnet record (JSON)","data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(rec)));
     a.download="stocktensor.json"; p.append(a);
   }
-  if (rec.preGrade) p.append(details("Before the first grade",facts([["Finalized block",height(rec.preGrade.height)],
+  if (rec.preGrade) p.append(details("Before the first grade",facts([["Confirmed block",height(rec.preGrade.height)],
     ["Registered participants",String(rec.preGrade.memberCount)],["Published weight rows",String(rec.preGrade.gradedRows)],["Funded orders",rec.preGrade.bids+" bids · "+rec.preGrade.asks+" asks"],["Block hash",rec.preGrade.hash]])));
   if(rec.quietSubnet) p.append(el("p","Also in this rehearsal"),link("SN"+rec.quietSubnet.netuid+" · "+rec.quietSubnet.ticker+" (inactive subnet)","#subnets/recorded/SN"+rec.quietSubnet.netuid));
   const record = details("Inspect the full recording and receipts", recordWork(rec), recordPayout(rec,rows), recordedRedemption(rec), p);
