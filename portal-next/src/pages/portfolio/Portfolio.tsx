@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { ActionButton, Amt, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, price, shortAddress, siltFor, subnetName } from "@/lib/format"
+import { amount, amount4, price, shortAddress, siltFor, subnetName } from "@/lib/format"
+import { useState } from "react"
+import { validatorName } from "@/pages/validators/Validators"
 import { useSilt } from "@/silt/SiltProvider"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { Button } from "@/ui/atoms/Button"
@@ -15,7 +17,17 @@ export const PortfolioPage = () => {
 	const { source, markets, walletState: w, account: acct, wallet, head } = useSilt()
 	const address = w.status === "connected" ? w.address : undefined
 	const { send, state: txState } = useSendTx()
-	const cancel = (o: any) => send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: String(o.id) } }, { what: `Cancel ${o.side.toLowerCase()} order #${o.id}` })
+	const [cancelling, setCancelling] = useState<Set<string>>(new Set())
+	const staking = useRead<any>(source?.staking ? () => source.staking() : null, [source])
+	const cancel = async (o: any) => {
+		const id = String(o.id)
+		if (cancelling.has(id)) return
+		setCancelling((s) => new Set(s).add(id))
+		const unit = subnetName(markets.find((m: any) => m.netuid === o.netuid) ?? { netuid: o.netuid })
+		await send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: id } }, { what: `Cancel ${o.side.toLowerCase()} order, ${unit} / SILT, ${amount(o.amount, { dp: 2 })} left` })
+		setCancelling((s) => { const n = new Set(s); n.delete(id); return n })
+	}
+	const vName = (stash: string) => validatorName(staking.data?.validators?.find((v: any) => v.stash === stash) ?? { stash })
 	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address])
 	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
 
@@ -87,14 +99,14 @@ export const PortfolioPage = () => {
 						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
 						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
 						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
-						{ key: "x", label: "", cell: (o: any) => <ActionButton small variant="outline" onClick={() => cancel(o)}>Cancel</ActionButton> },
+						{ key: "x", label: "", cell: (o: any) => <ActionButton small variant="outline" disabled={cancelling.has(String(o.id))} onClick={() => cancel(o)}>{cancelling.has(String(o.id)) ? "Cancelling…" : "Cancel"}</ActionButton> },
 					]} />
 					<TxResult state={txState} />
 				</Panel>
-				<Panel title="Staking">
+				<Panel title="Staking" right={<Link to="/stake" className="text-sm underline">Manage stake →</Link>}>
 					<dl>
-						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded)} SILT</dd></div>
-						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="whitespace-nowrap font-mono text-xs underline decoration-foreground/30 underline-offset-2">{shortAddress(x)}</Link></span>) : "nobody"}</dd></div>
+						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded, { dp: 2, min: 2 })} SILT</dd></div>
+						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="whitespace-nowrap underline decoration-foreground/30 underline-offset-2"><WithTip text={x}><span>{vName(x)}</span></WithTip></Link></span>) : "nobody"}</dd></div>
 						<div className="flex justify-between gap-4 py-2 text-sm"><dt className="text-foreground/60">Last era reward</dt><dd>{s.rewards?.length ? <span className="text-up">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
 					</dl>
 				</Panel>

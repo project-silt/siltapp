@@ -74,6 +74,9 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 						<SiteMobileNav.Item label={n.label} icon={ICONS[n.label]!} />
 					</Link>
 				))}
+				<Link to="/activity" onClick={() => setMobileNavOpen(false)}>
+					<SiteMobileNav.Item label="Activity" icon={ICONS.Portfolio!} />
+				</Link>
 			</SiteMobileNav>
 		</header>
 	)
