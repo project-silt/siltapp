@@ -46,3 +46,5 @@ changed. Silt's own chain reading, indexer client and wallet code (../portal, im
 Changes to Talisman's code (GPL-3.0, kept under the same licence):
 - ui/atoms/Tooltip.tsx: opens on a tap (touch screens never fire hover), is placed against the term rather than the cursor, and reads its colours from src/palette.js.
 - ui/theme.tsx, App.Theme.tsx and the status indicators read their colours from src/palette.js, the one place the palette is defined.
+
+TradingView Lightweight Charts (Apache-2.0), vendored at ../vendor/lightweight-charts and loaded on the Advanced trading page for candles and lines. The page shows the attribution line.

@@ -14,7 +14,7 @@ const TOL = "siltapp.portal.tolerance"
 const DEPOSIT = 10_000_000n // every order holds this before matching; it comes back when the order closes
 const FEE_FALLBACK = 3_100_000n // until the chain answers
 const a4 = amount4
-const Chevron = ({ up }: { up?: boolean }) => (
+export const Chevron = ({ up }: { up?: boolean }) => (
 	<svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="inline-block align-middle"><path d={up ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
 const pct = (x: number) => formatPercent(x).replace("+", "")
@@ -24,7 +24,7 @@ export const TradeTabs = ({ netuid, mode }: { netuid: number; mode: "swap" | "ad
 	return <Tabs label="Trade mode" value={mode} onChange={(m) => nav(m === "swap" ? { to: "/trade/$netuid", params: { netuid: String(netuid) } } : { to: "/trade/$netuid/advanced", params: { netuid: String(netuid) } })} options={[["swap", "Swap"], ["advanced", "Advanced"]]} />
 }
 
-const pickDefault = (ms: any[]) => {
+export const pickDefault = (ms: any[]) => {
 	const traded = [...ms].filter((m) => m.bid || m.ask).sort((a, b) => Number((b.volume24h ?? 0n) - (a.volume24h ?? 0n)) || a.netuid - b.netuid)
 	return traded[0]?.netuid ?? ms[0]?.netuid ?? 1
 }
@@ -55,7 +55,7 @@ export const SwapRoute = () => {
 	return <Swap netuid={n} />
 }
 
-const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets: any[]; onPick: (n: number) => void }) => {
+export const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets: any[]; onPick: (n: number) => void }) => {
 	const [open, setOpen] = useState(false)
 	const [q, setQ] = useState("")
 	const box = useRef<HTMLDivElement>(null)
@@ -72,7 +72,7 @@ const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets: any[]
 	return (
 		<div ref={box} className="relative">
 			<button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-3 py-1.5 text-[1.5rem] font-bold whitespace-nowrap">
-				{subnetName(cur ?? { netuid })} <span aria-hidden>▾</span>
+				{subnetName(cur ?? { netuid })} <Chevron />
 			</button>
 			{open ? (
 				<div className="bg-card border-foreground/20 absolute right-0 z-20 mt-2 w-[30rem] max-w-[calc(100vw-3rem)] rounded-xl border p-2 shadow-xl">

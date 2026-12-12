@@ -25,6 +25,11 @@ declare module "@silt/search.mjs" {
 	export const resolve: (input: string, ctx: any) => Promise<{ to: string | null; reason?: string }>
 }
 declare module "@silt/lib/units.mjs" {
+	export const parsePrice: (text: string, round?: string) => any
+	export const siltFor: (alpha: bigint, p: any, round?: string) => bigint
+	export const alphaFor: (silt: bigint, p: any, round?: string) => bigint
+	export const comparePrice: (a: any, b: any) => number
+	export const formatPrice: (p: any, sig?: number) => string
 	export const formatPercent: (x: number | null | undefined, ...r: any[]) => string
 	export const formatAmount: (g: bigint, o?: any) => string
 	export const shortAddress: (a: string) => string
@@ -34,6 +39,9 @@ declare module "@silt/lib/units.mjs" {
 	export const siltFor: (alpha: bigint, p: { n: number | bigint; d: number | bigint }, round?: string) => bigint
 }
 declare module "@silt/lib/book.mjs" {
+	export const groupingSteps: (p: any) => number[]
+	export const depthCurve: (book: any) => { bids: number[][]; asks: number[][] }
+	export const spread: (book: any) => number | null
 	export const quoteBuy: (book: any, o: { spend?: bigint | null; receive?: bigint | null }) => any
 	export const quoteSell: (book: any, o: { spend?: bigint | null; receive?: bigint | null }) => any
 	export const guardPrice: (q: any, bps: number, side: "buy" | "sell") => any
@@ -41,7 +49,7 @@ declare module "@silt/lib/book.mjs" {
 	export const ownCrossed: (own: any[], side: "buy" | "sell", guard: any) => any[]
 	export const effectiveImpact: (q: any, last: any) => { impact: number | null; vsLast: number | null }
 	export const impactLevel: (i: number | null) => "low" | "medium" | "high"
-	export const groupLevels: (levels: any[], side: "bid" | "ask") => { exact: any; alpha: bigint; silt: bigint }[]
+	export const groupLevels: (levels: any[], side: "bid" | "ask", step?: number) => { price: number; exact: any; alpha: bigint; silt: bigint; offers: number; cumAlpha: bigint; cumSilt: bigint }[]
 }
 declare module "@silt/lib/units.mjs" {
 	export const yearlyRate: (dailyReward: bigint, totalStaked: bigint, commission?: number) => number | null

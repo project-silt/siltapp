@@ -12,6 +12,7 @@ import { ValidatorPage } from "@/pages/validators/Validator"
 import { ValidatorsPage } from "@/pages/validators/Validators"
 import { PortfolioPage } from "@/pages/portfolio/Portfolio"
 import { LongValuesPage } from "@/pages/LongValues"
+import { AdvancedRoute } from "@/pages/trade/Advanced"
 import { SwapRoute } from "@/pages/trade/Swap"
 import { StakePage } from "@/pages/stake/Stake"
 import { TxPage } from "@/pages/explorer/Tx"
@@ -32,7 +33,7 @@ const routes = [
 	page("/markets", MarketsPage),
 	page("/trade", SwapRoute),
 	page("/trade/$netuid", SwapRoute),
-	page("/trade/$netuid/advanced", () => <Placeholder title="Advanced trading" from="StellarTerm Exchange" />),
+	page("/trade/$netuid/advanced", AdvancedRoute),
 	page("/stake", StakePage),
 	page("/subnets", SubnetsPage),
 	page("/subnets/$netuid", SubnetPage),
