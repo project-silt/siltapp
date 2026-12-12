@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { type ReactElement, useState } from "react"
 import { ConnectButton } from "@/components/molecules/ConnectButton"
 import { NetworkPill } from "@/components/molecules/NetworkPill"
-import { Activity, BarChart, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
+import { Activity, BarChart, Check, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
 import { cn } from "@/util/cn"
 
 import { SiteFooter } from "./SiteFooter"
@@ -17,6 +17,7 @@ const ICONS: Record<string, ReactElement<{ className?: string }>> = {
 	Trade: <Repeat />,
 	Stake: <Zap />,
 	Subnets: <Activity />,
+	Validators: <Check />,
 	Portfolio: <PieChart />,
 }
 

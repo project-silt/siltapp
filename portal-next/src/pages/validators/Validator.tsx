@@ -1,0 +1,71 @@
+import { Link, useParams } from "@tanstack/react-router"
+import { useRead } from "@/hooks/useSilt"
+import { AccountLink, BlockLink, Chip, CopyButton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
+import { amount, compact, formatRate, yearlyRate } from "@/lib/format"
+import { validatorName } from "@/pages/validators/Validators"
+import { useSilt } from "@/silt/SiltProvider"
+
+export const ValidatorPage = () => {
+	const { stash } = useParams({ from: "/app/validator/$stash" })
+	const { source } = useSilt()
+	const r = useRead<any>(source?.validator ? () => source.validator(stash) : null, [source, stash])
+	if (r.loading) return <p className="text-foreground/60 py-8">Loading validator…</p>
+	if (r.error) return <ErrorBox>Couldn’t read this validator: {r.error}</ErrorBox>
+	const v = r.data
+	if (!v)
+		return (
+			<section className="py-4">
+				<PageHead title="Validator" sub={<span className="font-mono text-sm break-all">{stash}</span>} />
+				<p>This address isn’t a validator on this chain.</p>
+				<p className="mt-2"><Link to="/account/$address" params={{ address: stash }} className="underline">Open it as an account</Link> · <Link to="/validators" className="underline">All validators</Link></p>
+			</section>
+		)
+	const rate = yearlyRate(v.rewardPerDay, v.totalStaked, v.commission)
+	const nominated = v.nominatorStakes.reduce((s: bigint, x: any) => s + x.bonded, 0n)
+	const id = v.identity
+	return (
+		<section className="py-4">
+			<p className="mb-3 text-sm"><Link to="/validators" className="text-foreground/60 hover:underline">← All validators</Link></p>
+			<PageHead
+				title={validatorName(v)}
+				sub={<span className="font-mono text-sm break-all">{v.stash} <CopyButton text={v.stash} /> <Chip tone={v.blocked ? "bad" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip></span>}
+				right={<Link to="/account/$address" params={{ address: v.stash }} className="border-foreground/20 rounded-lg border px-4 py-2 text-sm">Account</Link>}
+			/>
+			{id && (id.description || id.url) ? (
+				<p className="text-foreground/70 mb-4">{id.description || ""} {id.url && /^https:\/\//.test(id.url) ? <a className="underline" href={id.url} rel="noopener nofollow" target="_blank">{id.url.replace(/^https:\/\//, "")} ↗</a> : null}</p>
+			) : null}
+			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+				<Stat label="Total backing" value={compact(v.backing) + " SILT"} />
+				<Stat label="Self-stake" value={compact(v.selfStake) + " SILT"} />
+				<Stat label="Commission" value={(v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%"} />
+				<Stat label="Yearly return" value={<span className="text-[#21C91D]">{formatRate(rate)}</span>} />
+			</dl>
+			<div className="grid gap-4 lg:grid-cols-2">
+				<Panel title={`Nominators (${v.nominatorStakes.length})`} right={<span className="text-foreground/60 text-sm">{compact(nominated)} SILT</span>}>
+					<p className="text-foreground/60 mb-2 text-sm">Accounts nominating this validator now. Stake counts from the next era’s snapshot.</p>
+					<DataTable rows={v.nominatorStakes} rowKey={(x: any) => x.who} empty="No nominators yet." columns={[
+						{ key: "who", label: "Account", cell: (x: any) => <AccountLink address={x.who} /> },
+						{ key: "b", label: "Staked (SILT)", num: true, sort: (x: any) => Number(x.bonded), cell: (x: any) => amount(x.bonded, { dp: 2 }) },
+					]} defaultSort={{ key: "b", dir: -1 }} />
+				</Panel>
+				<Panel title="Era points">
+					<p className="text-foreground/60 mb-2 text-sm">Points decide each validator’s part of an era’s rewards: mostly one point set per block it makes.</p>
+					<DataTable rows={v.history} rowKey={(x: any) => String(x.era)} empty="No eras yet." columns={[
+						{ key: "e", label: "Era", cell: (x: any) => String(x.era) + (x.era === v.era.index ? " (now)" : "") },
+						{ key: "p", label: "Points", num: true, cell: (x: any) => (x.points ? x.points.toLocaleString("en-US") : "—") },
+						{ key: "s", label: "Share of era", num: true, cell: (x: any) => (x.total ? ((x.points / x.total) * 100).toFixed(1) + "%" : "—") },
+					]} />
+				</Panel>
+			</div>
+			<Panel className="mt-4" title="Rewards paid to the validator">
+				{v.rewards === null ? <Empty>Reward history appears when the indexer is running.</Empty> : (
+					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per era (24 h), after the era ends." columns={[
+						{ key: "e", label: "Era", cell: (x: any) => String(x.era) },
+						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-[#21C91D]">+{amount(x.reward)}</span> },
+						{ key: "b", label: "Paid in", num: true, cell: (x: any) => (x.block ? <BlockLink n={x.block} /> : "—") },
+					]} />
+				)}
+			</Panel>
+		</section>
+	)
+}

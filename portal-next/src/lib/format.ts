@@ -31,3 +31,9 @@ export function valueText(v: unknown, max = 160, pretty = false) {
 export { formatCompact as compact, formatPrice as price } from "@silt/lib/units.mjs"
 export { priceValue, siltFor } from "@silt/lib/units.mjs"
 export const subnetName = (m: { ticker?: string | null; netuid: number }) => m?.ticker ?? "SN" + m?.netuid
+export { yearlyRate, formatRate } from "@silt/lib/units.mjs"
+export function duration(ms: number) {
+	if (!isFinite(ms) || ms < 0) return "—"
+	const m = Math.floor(ms / 60000), hh = Math.floor(m / 60), mm = m % 60
+	return hh ? `${hh} h ${String(mm).padStart(2, "0")} m` : `${mm} m`
+}

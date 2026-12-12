@@ -35,3 +35,7 @@ declare module "@silt/lib/units.mjs" {
 declare module "@silt/lib/book.mjs" {
 	export const groupLevels: (levels: any[], side: "bid" | "ask") => { exact: any; alpha: bigint; silt: bigint }[]
 }
+declare module "@silt/lib/units.mjs" {
+	export const yearlyRate: (dailyReward: bigint, totalStaked: bigint, commission?: number) => number | null
+	export const formatRate: (x: number | null | undefined) => string
+}
