@@ -8,6 +8,11 @@ import { createRoot } from "react-dom/client"
 import ThemeProvider from "@/App.Theme"
 import { router } from "@/router"
 import { SiltProvider } from "@/silt/SiltProvider"
+import { applyLegacyHash } from "@/legacyHash"
+
+applyLegacyHash() // #account/5… (the wallet, the old portal, old links) becomes #/account/5…
+// a hash typed or clicked in the page fires popstate before the router looks; registered first, this runs first
+window.addEventListener("popstate", applyLegacyHash)
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, retry: 1 } } })
 
