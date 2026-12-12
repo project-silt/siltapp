@@ -60,7 +60,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") setMore(fals
 let lastBest = 0, lastBlockAt = 0;
 function renderNetwork(head) {
   const el = $("network");
-  el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · latest block #${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · final #${head.finalized.toLocaleString("en-US")}` : "") + (lastBlockAt ? ` · ${Math.round((Date.now() - lastBlockAt) / 1000)} s ago` : "");
+  el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · latest block #${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · confirmed #${head.finalized.toLocaleString("en-US")}` : "") + (lastBlockAt ? ` · ${Math.round((Date.now() - lastBlockAt) / 1000)} s ago` : "");
   if (head?.best && head.best !== lastBest) { lastBest = head.best; lastBlockAt = Date.now(); }
   const badge = ctx.source?.kind === "mock" ? h("span.chip.warn", {title: "Made-up markets for trying the portal. Nothing here is on chain."}, "Demo data")
     : pick.network?.badge ? h("span.chip.netbadge", {title: "Test network: test SILT has no value."}, pick.network.badge) : null;

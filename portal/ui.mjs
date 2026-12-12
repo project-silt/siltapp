@@ -156,7 +156,7 @@ export async function sendTx(ctx, call, {what, memo, onInBlock, until = "final",
     if (s.status === "awaiting-approval") t.update("Waiting for approval in Silt Wallet", what, "wait");
     else if (s.status === "submitted") t.update("Submitted", short(s.txHash), "wait");
     else if (s.status === "in-block") { t.update("In block " + s.blockNumber?.toLocaleString("en-US"), summarizeEvents(s.events, ctx) || what, "ok"); onInBlock?.(s); }
-    else if (s.status === "final") t.update("Final", what, "ok", 6000);
+    else if (s.status === "final") t.update("Confirmed", what, "ok", 6000);
     else if (s.status === "rejected") t.update("Not sent", explain(s.error), "error", 6000);
     else t.update(s.status === "dropped" ? "Dropped" : "Failed", explain(s.error), "error", 12000);
   }});
@@ -244,6 +244,12 @@ export function ago(ms, now = Date.now()) {
   return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} m ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
 }
 export const utc = ms => ms ? new Date(ms).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") : "—";
+/** "block 400,000 · about Dec 19": a block's approximate date from the newest block and the block time. */
+export function blockDate(n, head, blockMs = 3000, now = Date.now()) {
+  if (!head?.best || !Number.isFinite(Number(n))) return "";
+  const t = new Date(now + (Number(n) - head.best) * blockMs);
+  return t.toLocaleDateString("en-US", {month: "short", day: "numeric", year: Math.abs(t - now) > 300 * 86400e3 ? "numeric" : undefined});
+}
 export const blockLink = (n, text) => h("a.inline", {href: "#block/" + n}, text ?? "#" + Number(n).toLocaleString("en-US"));
 // Ids: shortened, the full value on hover, and a copy button beside them (taostats' convention).
 export const txLink = (hash, text) => h("span.id", h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6)), copyIcon(hash));

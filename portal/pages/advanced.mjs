@@ -230,7 +230,7 @@ export async function render(ctx, view, netuid) {
         table({id: "oh", rows, empty: "No orders yet.", columns: [
           {key: "kind", label: "Order", cell: r => h("b", r.kind)}, {key: "s", label: "Details", cell: r => r.summary},
           {key: "b", label: "Block", num: true, cell: r => r.block?.toLocaleString("en-US") ?? "—"},
-          {key: "st", label: "Status", cell: r => h("span.chip", {class: r.status === "final" ? "ok" : r.status === "failed" ? "warn" : ""}, r.status)}]}));
+          {key: "st", label: "Status", cell: r => h("span.chip", {class: r.status === "final" ? "ok" : r.status === "failed" ? "warn" : ""}, r.status === "final" ? "confirmed" : r.status)}]}));
       return;
     }
     clear(ordersPanel, head, ordersResult, h("div.scroll", table({rows: offers, empty: "No open orders.", columns: [

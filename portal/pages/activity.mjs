@@ -7,7 +7,7 @@ import {explain} from "../wallet.mjs";
 export const title = () => "Activity";
 
 const KINDS = {all: () => true, trades: k => /swap|buy|sell/i.test(k), orders: k => /order/i.test(k), received: k => /received/i.test(k), staking: k => /stake|nominat|reward|unstake/i.test(k), subnets: k => /subnet/i.test(k)};
-const LABEL = {"awaiting-approval": "waiting for approval", submitted: "submitted", "in-block": "in block · finalizing", final: "final", failed: "failed", rejected: "not sent", dropped: "dropped"};
+const LABEL = {"awaiting-approval": "waiting for approval", submitted: "submitted", "in-block": "in a block · confirming", final: "confirmed", failed: "failed", rejected: "not sent", dropped: "dropped"};
 
 export async function render(ctx, view) {
   let filter = "all", rows = null, head = ctx.source.head();

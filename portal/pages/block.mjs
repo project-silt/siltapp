@@ -23,7 +23,7 @@ export async function render(ctx, view, [id]) {
       h("div.page-head", h("div", h("h1", "Block #" + b.height.toLocaleString("en-US")), h("p.sub", utc(b.time) + " · " + ago(b.time))),
         h("div.row", b.height > 0 ? h("a.button", {href: "#block/" + (b.height - 1)}, "← Previous") : null, b.height < head.best ? h("a.button", {href: "#block/" + (b.height + 1)}, "Next →") : null)),
       h("section.panel", h("dl.kvs",
-        field("Status", h("span.chip", {class: final ? "ok" : ""}, final ? "final" : `in block · final in ~${Math.max(1, b.height - head.finalized)} blocks`)),
+        field("Status", h("span.chip", {class: final ? "ok" : ""}, final ? "Confirmed: can’t be undone" : `Not yet confirmed · about ${Math.max(1, b.height - head.finalized)} blocks to go`)),
         field("Hash", h("span", h("span.mono.small.break", b.hash), " ", copyButton(b.hash))),
         field("Parent", b.height > 0 ? h("span", blockLink(b.height - 1), " ", h("span.mono.small.sub", b.parentHash.slice(0, 10) + "…")) : "—"),
         field("Transactions", `${b.signed} signed · ${b.extrinsics.length - b.signed} by the chain itself`),

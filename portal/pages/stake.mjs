@@ -11,7 +11,7 @@ export async function render(ctx, view, [preselect]) {
   let info = null, list = "active", selected = new Set(preselect ? [preselect] : []), mode = "stake", text = "";
   const stats = h("div.stake-top"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
-    h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Nominate validators with SILT. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Nominators are never slashed and can unstake at once."))),
+    h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Your stake can’t be cut, and you can unstake at once."))),
     stats, h("div.stake-layout", h("div.grid", validatorsPanel, rewardsPanel), h("div.grid", stakePanel)));
 
   const amountInput = h("input", {inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": "Amount of SILT", on: {input: e => { text = e.target.value; drawStakeAction(); }}});
@@ -27,7 +27,7 @@ export async function render(ctx, view, [preselect]) {
     if (!info) return;
     const left = info.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null;
     // One line, as on taostats: era and countdown, total staked, paid a day, return now.
-    clear(stats, h("p.totals", "Era ", h("b.mono", String(info.era.index)), left !== null ? " · next era in " + duration(left) : "",
+    clear(stats, h("p.totals", tip("Reward period", "Rewards are worked out and paid once per period of 24 hours. The chain calls it an era."), " ", h("b.mono", String(info.era.index)), left !== null ? " · next payout in " + duration(left) : "",
         " · ", h("span.mono", compact(info.totalStaked)), " SILT staked · ≈ ", h("span.mono", amount(info.rewardPerDay, {dp: 0})), " SILT a day to stakers · ",
         tip("return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), " ≈ ", h("b.mono.bid", formatRate(networkRate()))),
       h("p.small.sub.rate-note", RATE_NOTE));

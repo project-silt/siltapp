@@ -27,7 +27,7 @@ export async function render(ctx, view, [hash]) {
       h("div.page-head", h("div", h("h1", x.kind), h("p.sub", x.summary))),
       h("section.panel", h("dl.kvs",
         field("Result", h("span.chip", {class: x.ok ? "ok" : "bad"}, x.ok ? "succeeded" : "failed: " + x.error)),
-        field("Status", h("span.chip", {class: final ? "ok" : ""}, final ? "final" : "in block · finalizing")),
+        field("Status", h("span.chip", {class: final ? "ok" : ""}, final ? "Confirmed: can’t be undone" : "In a block, not yet confirmed")),
         field("Hash", h("span", h("span.mono.small.break", x.hash), " ", copyButton(x.hash))),
         field("Block", h("span", blockLink(b.height), h("span.sub", ` · transaction ${x.id} · ${utc(b.time)} (${ago(b.time)})`))),
         field("From", x.signer ? h("span", accountLink(x.signer, x.signer), " ", copyButton(x.signer)) : "the chain itself"),

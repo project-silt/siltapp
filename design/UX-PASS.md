@@ -233,3 +233,12 @@ history (split changes, daily totals) comes from the indexer.
   History needs the indexer: it now records per-day transaction/account counts, hourly supply and
   staked samples (/v1/network) and subnet emission-split changes (/v1/subnet/N/changes). The indexer
   needs a new image from W6 and fills in from the day it starts (re-index from block 1 for full history).
+
+## 9. Plain-language pass (Lee, Dec 11)
+Both sites must make sense to a newcomer. Portal: Explorer tiles are Latest block (with how long ago), Confirmed,
+Time per block, SILT issued, Staked, each with a one-line tooltip; "final/finalized" shows as "Confirmed", and a
+block not yet confirmed says how many blocks to go. Stake says "Stake your SILT behind validators" and "Reward
+period" (the chain's "era"). Block numbers carry an approximate date where it helps (subnet registered, next
+subnet allowed). Search and lookup say "Silt address" (ADDRESS-WORDING.md). Technical terms (hotkey, trust,
+consensus) stay on detail pages, with tooltips. The siltapp.io changes (tiles, "Confirmed", the "What happens on
+Dec 19" notice, plain milestone and v2 copy, "Practice demo" link) are in draft PR #7, not deployed.

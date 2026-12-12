@@ -1,7 +1,7 @@
 // The subnet registration cost and how it falls (runtime: max(2 × last paid − last paid × elapsed ÷
 // interval, 1 SILT)). It is recomputed from the chain's own figures as blocks pass, so "next drop"
 // is exact rather than a guess.
-import {h, clear, amount} from "../ui.mjs";
+import {h, clear, amount, blockDate} from "../ui.mjs";
 import {networkCostAt, blocksToFloor, nextAllowedBlock} from "../data/chain-read.mjs";
 
 const span = ms => { const m = Math.round(ms / 60000); return m < 1 ? "under a minute" : m < 90 ? m + " min" : m < 48 * 60 ? (m / 60).toFixed(1).replace(/\.0$/, "") + " h" : Math.round(m / 1440) + " days"; };
@@ -27,7 +27,7 @@ export function costBox(schedule, {compact = false} = {}) {
           h("div", h("dt", "Burn now"), h("dd", h("b", amount(f.now, {dp: 4}) + " SILT"))),
           h("div", h("dt", "Next drop"), h("dd", f.atFloor ? "none: it's at the floor" : "falls every block: −" + amount(f.perBlock, {dp: 6}) + " SILT (about " + fall + " an hour)")),
           h("div", h("dt", "Reaches the " + amount(schedule.floor, {dp: 4}) + " SILT floor"), h("dd", f.atFloor ? "now" : ["in " + span(f.toFloorMs) + " · ", new Date(Date.now() + f.toFloorMs).toISOString().slice(0, 10)])),
-          ...(!schedule.spacing ? [] : [h("div", h("dt", "Next subnet can be registered"), h("dd", f.waitBlocks ? [h("b", "block " + f.allowedAt.toLocaleString("en-US")), " · in about " + span(f.waitMs)] : h("b", "now"))),
+          ...(!schedule.spacing ? [] : [h("div", h("dt", "Next subnet can be registered"), h("dd", f.waitBlocks ? [h("b", "block " + f.allowedAt.toLocaleString("en-US")), " · " + blockDate(f.allowedAt, {best: block}, schedule.blockMs) + ", in about " + span(f.waitMs)] : h("b", "now"))),
           h("div", h("dt", "Limit"), h("dd", "one new subnet a day for the whole network (" + schedule.spacing.toLocaleString("en-US") + " blocks)"))]),
           h("div", h("dt", "If someone registers now"), h("dd", "the next price is " + amount(f.nextAfterRegistration, {dp: 3}) + " SILT"))));
   };

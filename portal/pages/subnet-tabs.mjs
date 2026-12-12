@@ -1,7 +1,7 @@
 // The taostats-style tabs on a subnet's page: Miners and validators, Emission, Settings, Holders.
 // Each draws into its own box from what the source returns (data/chain-read.mjs), and says so
 // plainly when the runtime doesn't hold a value.
-import {h, clear, table, stat, amount, compact, accountLink, when, tip, tabs, utc} from "../ui.mjs";
+import {h, clear, table, stat, amount, compact, accountLink, when, tip, tabs, utc, blockDate} from "../ui.mjs";
 
 const frac = x => x ? (x * 100).toFixed(2) + "%" : h("span.sub", "0");
 const shortDur = ms => { const m = Math.round(ms / 60000); return m < 1 ? "under a minute" : m < 120 ? m + " min" : (m / 60).toFixed(1).replace(/\.0$/, "") + " h"; };
@@ -93,7 +93,7 @@ export function drawSettings(ctx, s, d, box) {
       row("Burn half-life", "The cost halves this often when nobody registers.", x.burnHalfLife === null ? "—" : blocksToText(x.burnHalfLife, blockMs)))),
     h("section.panel", h("h2", "Owner"), h("dl.quote",
       row("Owner", "Registered the subnet and receives the owner cut.", s.owner ? accountLink(s.owner) : "—"),
-      row("Registered", "The block at which the subnet was registered.", s.registeredAt ? h("a.inline", {href: "#block/" + s.registeredAt}, "block " + s.registeredAt.toLocaleString("en-US")) : "with the chain")))));
+      row("Registered", "The block at which the subnet was registered.", s.registeredAt ? [h("a.inline", {href: "#block/" + s.registeredAt}, "block " + s.registeredAt.toLocaleString("en-US")), " · " + blockDate(s.registeredAt, ctx.source.head?.(), ctx.source.blockMs)] : "with the chain")))));
 }
 
 // ---- Holders ---------------------------------------------------------------------------------
