@@ -56,9 +56,9 @@ export function adopt(root) {
 // Headings and labels with no explanation of their own get the shared one (lib/glossary.mjs).
 export function explainHeadings(root) {
   if (!(root instanceof Element)) return;
-  for (const el of [root, ...root.querySelectorAll("th, dt, .stat-label")]) {
-    if (!el.matches?.("th, dt, .stat-label") || el.closest("[data-tip]") && !el.hasAttribute("data-tip") || el.querySelector("[data-tip]") || el.hasAttribute("data-tip")) continue;
-    const label = el.textContent.trim(), text = explain(label) ?? (el.matches("th") && /^[A-Z][A-Z0-9]{1,7}$/.test(label) ? `${label}: the amount of this subnet’s alpha token.` : null);
+  for (const el of [root, ...root.querySelectorAll("th, dt, .stat-label, label > span:first-child")]) {
+    if (!el.matches?.("th, dt, .stat-label, label > span:first-child") || el.closest("[data-tip]") && !el.hasAttribute("data-tip") || el.querySelector("[data-tip]") || el.hasAttribute("data-tip")) continue;
+    const text = explain(el.textContent);
     if (!text) continue;
     el.setAttribute("data-tip", text); el.setAttribute("tabindex", "0"); el.classList.add("tip");
   }

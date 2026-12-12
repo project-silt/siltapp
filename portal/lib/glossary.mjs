@@ -40,6 +40,20 @@ export const GLOSSARY = {
   "limit": "The worst price you will accept. The order won't go past it.",
   "amount": "How much.",
   // Subnets
+  "free silt": "SILT in your account that you can spend right now.",
+  "staked silt": "SILT you have locked behind validators to earn rewards.",
+  "alpha value": "What your alpha is worth in SILT, at each subnet's last traded price. Alpha that has never traded adds nothing.",
+  "asset": "What you hold: SILT, or a subnet's alpha.",
+  "nominating": "The validators you have backed with your SILT.",
+  "last era reward": "What you earned in the most recent era (about 24 hours).",
+  "your stake": "What you have staked behind this validator.",
+  "reward": "What you earned.",
+  "rewards go to": "Where your rewards are paid: back into your stake, or to your free balance.",
+  "silt to stake": "How much SILT to lock behind the validators you pick.",
+  "you pay": "What you hand over.",
+  "you get": "What you receive. For a swap it is an estimate until the trade lands.",
+  "filled": "How much of the order has traded already.",
+  "placed": "When the order was placed.",
   "subnets": "How many subnets exist. Every subnet is permanent.",
   "subnet": "A separate market with its own token (alpha), miners and validators. Every subnet is permanent.",
   "owner": "The account that registered the subnet and receives its owner share.",
@@ -111,6 +125,15 @@ export const GLOSSARY = {
   "last active": "When it last set weights.",
   "delegated": "Alpha other accounts have staked to this validator.",
 };
+const TICKER = /^[A-Z][A-Z0-9]{1,7}$/;
 const clean = s => s.toLowerCase().replace(/[▴▾▲▼↑↓]/g, "").replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
 /** The explanation for a heading, or null. `label` may carry a unit ("Stake (VEC)") and sort arrows. */
-export const explain = label => GLOSSARY[clean(String(label ?? ""))] ?? null;
+export const explain = label => {
+  const raw = String(label ?? "").trim(), hit = GLOSSARY[clean(raw)];
+  if (hit) return hit;
+  const [t, rest] = raw.split(/ (.+)/);
+  if (TICKER.test(raw)) return `${raw} is this subnet’s alpha token.`;
+  if (TICKER.test(t) && rest === "staked") return `${t} you have staked behind a validator: it earns dividends.`;
+  if (TICKER.test(t) && rest === "free") return `${t} you hold that is not staked.`;
+  return null;
+};
