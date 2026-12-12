@@ -75,8 +75,8 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 	}, [source, netuid])
 	const pts = useMemo(() => (candles.data ?? []).slice(-range).map((c) => [c.time, c.close] as [number, number]), [candles.data, range])
 	const unit = subnetName(s)
-	const asks = book ? groupLevels(book.asks.slice(0, 6), "ask").reverse() : []
-	const bids = book ? groupLevels(book.bids.slice(0, 6), "bid") : []
+	const asks = book ? groupLevels(book.asks.slice(0, 8), "ask").reverse() : []
+	const bids = book ? groupLevels(book.bids.slice(0, 8), "bid") : []
 	const noMarket = !s.last && book !== undefined && trades !== undefined && !(book?.bids.length || book?.asks.length) && !(trades && trades.length)
 	if (noMarket)
 		return (
@@ -102,9 +102,11 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 						<table className="w-full text-sm tabular-nums">
 							<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s alpha token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
 							<tbody>
-								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5"><span aria-label="Sell">▼</span> {price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
+								<tr><td colSpan={3} className="text-down pb-0.5 text-xs">Sell orders (asks)</td></tr>
+								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
 								<tr><td colSpan={3} className="text-foreground/60 border-foreground/10 border-y py-1 text-center text-xs">{book.bids[0] && book.asks[0] ? "spread " + ((priceValue(book.asks[0].price) / priceValue(book.bids[0].price) - 1) * 100).toFixed(2) + "%" : "one-sided book"}</td></tr>
-								{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-0.5"><span aria-label="Buy">▲</span> {price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
+								<tr><td colSpan={3} className="text-up pt-1 pb-0.5 text-xs">Buy orders (bids)</td></tr>
+								{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
 							</tbody>
 						</table>
 					)}
@@ -116,9 +118,10 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 							rowKey={(t: any, i) => t.id ?? String(i)}
 							empty="No trades yet."
 							columns={[
-								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}><span aria-label={t.side}>{t.side === "Buy" ? "▲" : "▼"}</span> {price(t.price)}</span> },
-								{ key: "a", label: unit, num: true, cell: (t: any) => amount(t.alpha) },
-								{ key: "s", label: "SILT", num: true, cell: (t: any) => amount(t.silt) },
+								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{price(t.price)}</span> },
+								{ key: "side", label: "Side", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{t.side}</span> },
+								{ key: "a", label: unit, num: true, cell: (t: any) => amount(t.alpha, { dp: 4, min: 4 }) },
+								{ key: "s", label: "SILT", num: true, cell: (t: any) => amount(t.silt, { dp: 4, min: 4 }) },
 								{ key: "b", label: "Block", num: true, cell: (t: any) => <BlockLink n={t.block} /> },
 							]}
 						/>

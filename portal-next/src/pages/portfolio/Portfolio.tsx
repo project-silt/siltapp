@@ -82,7 +82,7 @@ export const PortfolioPage = () => {
 				<Panel title={`Open orders (${acct.offers.length})`}>
 					<DataTable rows={acct.offers} rowKey={(o: any) => String(o.id)} empty="No open orders." columns={[
 						{ key: "pair", label: "Pair", cell: (o: any) => subnetName(marketOf(o.netuid) ?? { netuid: o.netuid }) },
-						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side === "Buy" ? "▲ Buy" : "▼ Sell"}</span> },
+						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
 						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
 						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
 					]} />

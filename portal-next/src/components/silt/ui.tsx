@@ -159,7 +159,7 @@ export const When = ({ ms }: { ms: number | null | undefined }) => (
 export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 	<dl className="divide-foreground/10 divide-y">
 		{rows.map(([k, v]) => (
-			<div key={k} className="grid items-baseline gap-0.5 py-2.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
+			<div key={k} className="grid items-baseline gap-0.5 py-2.5 sm:grid-cols-[16rem_1fr] sm:gap-4">
 				<dt className="text-foreground/60 text-sm"><Termed label={k} icon /></dt>
 				<dd className="min-w-0 break-words text-sm">{v}</dd>
 			</div>
