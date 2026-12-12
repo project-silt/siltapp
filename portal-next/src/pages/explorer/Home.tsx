@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/ui/atoms/Button"
 import { AccountLink, BlockLink, Chip, DataTable, PageHead, Panel, Skeleton, Stat, Tip, TxLink, When, WithTip } from "@/components/silt/ui"
+import { ExplorerTabs } from "@/components/silt/ExplorerTabs"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { amount, int } from "@/lib/format"
 import { useBlocks } from "@/hooks/useSilt"
@@ -31,6 +32,7 @@ export const ExplorerHome = () => {
 	return (
 		<section className="py-4">
 			<PageHead title="Explorer" sub={`Blocks, transactions and accounts on ${source?.label ?? "Silt"}, live.`} />
+			<ExplorerTabs current="/explorer" />
 			<SearchBox />
 			<dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
 				<Stat label="Latest block" tip="The newest block on the network. A block is a batch of transactions, added about every 3 seconds." value={head?.best ? <BlockLink n={head.best} /> : "—"} note={blocks?.[0] ? <When ms={blocks[0].time} /> : null} />

@@ -52,7 +52,7 @@ export function useSendTx() {
 					else if (s.status === "submitted") setState({ kind: "wait", step: 1, what: o.what })
 					else if (s.status === "in-block" || s.status === "final") {
 						if (s.status === "in-block") o.onInBlock?.()
-						setState({ kind: "ok", what: o.what, step: s.status === "final" ? 3 : 2, text: <><b>{s.status === "final" ? "Done. " : "In a block. "}</b>{summarize(s.events, ctx, o.requested) || o.what}{link(s)}</> })
+						setState({ kind: "ok", what: o.what, step: s.status === "final" ? 3 : 2, text: <><b>{s.status === "final" ? "Done. " : "In a block: waiting for confirmation. "}</b>{s.status === "final" ? summarize(s.events, ctx, o.requested) || o.what : o.what}{link(s)}</> })
 					} else if (s.status === "rejected") setState({ kind: "declined", what: o.what, text: "Not sent: you declined in Silt Wallet." })
 					else setState({ kind: "err", what: o.what, text: <><b>{s.status === "dropped" ? "Dropped. " : "Failed. "}</b>{explain(s.error)}{link(s)}</> })
 				},

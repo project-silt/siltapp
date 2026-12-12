@@ -14,6 +14,8 @@ import { PortfolioPage } from "@/pages/portfolio/Portfolio"
 import { LongValuesPage } from "@/pages/LongValues"
 import { AdvancedRoute } from "@/pages/trade/Advanced"
 import { SwapRoute } from "@/pages/trade/Swap"
+import { RichListPage } from "@/pages/explorer/RichList"
+import { NetworkPage } from "@/pages/explorer/Network"
 import { StakePage } from "@/pages/stake/Stake"
 import { TxPage } from "@/pages/explorer/Tx"
 
@@ -27,6 +29,8 @@ const page = <P extends string>(path: P, component: () => React.ReactNode) =>
 const routes = [
 	createRoute({ getParentRoute: () => layout, path: "/", component: () => <Navigate to="/explorer" /> }),
 	page("/explorer", ExplorerHome),
+	page("/holders", RichListPage),
+	page("/network", NetworkPage),
 	page("/block/$id", BlockPage),
 	page("/tx/$hash", TxPage),
 	page("/account/$address", AccountPage),

@@ -76,14 +76,16 @@ const Advanced = ({ netuid }: { netuid: number }) => {
 			<div className="mb-3 lg:hidden">
 				<Tabs label="Market panels" value={tab} onChange={setTab} options={[["chart", "Chart"], ["book", "Book"], ["trades", "Trades"], ["order", "Order"], ["orders", "My orders"]]} />
 			</div>
-			<div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-				<div className={cn("min-w-0 lg:col-start-1 lg:row-start-1", hide("chart"))}><ChartPanel netuid={netuid} book={book} unit={unit} last={market.last} /></div>
-				<div className={cn("min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1", hide("book"))}><BookPanel book={book} unit={unit} netuid={netuid} onFill={fillFrom} /></div>
-				<div className={cn("min-w-0 lg:col-start-3 lg:row-start-1", hide("order"))}><OrderForm netuid={netuid} book={book} unit={unit} market={market} form={form} setForm={setForm} /></div>
-				<div className={cn("min-w-0 lg:col-start-1 lg:row-start-2", hide("orders"))}><OrdersPanel netuid={netuid} /></div>
-				<div className={cn("grid min-w-0 gap-4 lg:col-start-3 lg:row-start-2", hide("trades"))}>
-					<TradesPanel trades={trades} unit={unit} />
-					<BalancesPanel netuid={netuid} unit={unit} />
+			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+				<div className="grid min-w-0 content-start gap-4">
+					<div className={cn("min-w-0", hide("chart"))}><ChartPanel netuid={netuid} book={book} unit={unit} last={market.last} /></div>
+					<div className={cn("min-w-0", hide("orders"))}><OrdersPanel netuid={netuid} /></div>
+				</div>
+				<div className={cn("min-w-0", hide("book"))}><BookPanel book={book} unit={unit} netuid={netuid} onFill={fillFrom} /></div>
+				<div className="grid min-w-0 content-start gap-4">
+					<div className={cn("min-w-0", hide("order"))}><OrderForm netuid={netuid} book={book} unit={unit} market={market} form={form} setForm={setForm} /></div>
+					<div className={cn("min-w-0", hide("trades"))}><TradesPanel trades={trades} unit={unit} /></div>
+					<div className={cn("min-w-0", hide("trades"))}><BalancesPanel netuid={netuid} unit={unit} /></div>
 				</div>
 			</div>
 			<div className="bg-card border-foreground/20 fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t p-3 lg:hidden" hidden={tab === "order"}>
@@ -265,6 +267,14 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 				crossing = form.side === "buy" ? quoteBuy({ asks: open.asks.filter((l: any) => comparePrice(l.price, limit) <= 0) }, { receive: qty }) : quoteSell({ bids: open.bids.filter((l: any) => comparePrice(l.price, limit) >= 0) }, { spend: qty })
 		}
 	}
+	let limitWarning: string | null = null
+	if (form.type === "limit" && limit && qty) {
+		const lv = Number(limit.n) / Number(limit.d), lastV = market.last ? Number(market.last.n) / Number(market.last.d) : null
+		const best = form.side === "buy" ? open?.asks[0]?.price : open?.bids[0]?.price
+		const bestV = best ? Number(best.n) / Number(best.d) : null
+		if (crossing) limitWarning = `Your ${form.side} limit crosses the book, so it will fill straight away at the book’s prices.`
+		else if (lastV && Math.abs(lv - lastV) / lastV > 0.1) limitWarning = `Your ${form.side} limit is ${Math.round((Math.abs(lv - lastV) / lastV) * 100)}% ${lv > lastV ? "above" : "below"} the last price${bestV ? "" : ""}. Check the price.`
+	}
 	const avail: bigint | null = form.side === "buy" ? (a?.free ?? null) : (al?.free ?? (a ? 0n : null))
 	const feeMax = feeFor(ctx.current, offerTemplate(netuid, form.side), () => tick((x) => x + 1))
 	const FEE = feeMax ?? FEE_FALLBACK
@@ -324,6 +334,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 				<label className="block"><span className="text-foreground/60 text-[1.2rem]">Amount ({unit})</span>
 					<span className={cn(input, "flex items-center gap-2", over ? "border-down" : "border-foreground/20")}><input inputMode="decimal" autoComplete="off" aria-label="Amount" placeholder="0.0000" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.3rem]">{unit}</span></span></label>
 				<div className="flex gap-2">{[25n, 50n, 75n, 100n].map((p) => <button key={String(p)} type="button" disabled={avail === null} onClick={() => pctFill(p)} className="bg-foreground/10 hover:bg-foreground/20 flex-1 rounded-full py-1 text-[1.3rem] font-bold disabled:opacity-40">{String(p)}%</button>)}</div>
+				{limitWarning ? <p className="border-warn/40 bg-warn/10 text-warn rounded-lg border px-3 py-2 text-[1.3rem]">{limitWarning}</p> : null}
 				{book && !book.asks.length && !book.bids.length ? <p className="text-foreground/70 text-[1.3rem]">No orders yet: your limit order sets the first price.</p> : null}
 				<dl>
 					{row("Available", avail === null ? "—" : amount4(avail) + " " + (form.side === "buy" ? "SILT" : unit))}
@@ -421,12 +432,11 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 				)
 			) : (
 				<DataTable rowKey={(o: any) => String(o.id)} rows={offers} empty="No open orders." columns={[
-					{ key: "pair", label: "Pair", cell: (o: any) => <Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="underline">{nameOf(o.netuid)} / SILT</Link> },
+					{ key: "pair", label: "Pair", cell: (o: any) => <WithTip text={o.block ? "Placed at block " + o.block.toLocaleString("en-US") : undefined}><Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="whitespace-nowrap underline">{nameOf(o.netuid)} / SILT</Link></WithTip> },
 					{ key: "side", label: "Side", cell: (o: any) => <span className={o.side === "Buy" ? "text-up" : "text-down"}>{o.side}</span> },
-					{ key: "price", label: "Price", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Price" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} className="bg-card border-foreground/20 w-28 rounded border px-2 py-1" /> : formatPrice(o.price) },
-					{ key: "left", label: "Left", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} className="bg-card border-foreground/20 w-28 rounded border px-2 py-1" /> : orderLeft(ctx, o) },
+					{ key: "price", label: "Price", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Price" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} className="bg-card border-foreground/20 w-24 rounded border px-2 py-1" /> : formatPrice(o.price) },
+					{ key: "left", label: "Left", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} className="bg-card border-foreground/20 w-24 rounded border px-2 py-1" /> : orderLeft(ctx, o) },
 					{ key: "filled", label: "Filled", num: true, hideOnPhone: true, cell: (o: any) => (o.original ? pct(Number(o.original - o.amount) / Number(o.original)) : "—") },
-					{ key: "placed", label: "Placed", num: true, hideOnPhone: true, cell: (o: any) => (o.block ? "block " + o.block.toLocaleString("en-US") : "—") },
 					{ key: "act", label: <span className="sr-only">Actions</span>, cell: (o: any) => editing === String(o.id) ? (
 						<span className="flex gap-2"><ActionButton small onClick={() => save(o)}>Save</ActionButton><button type="button" className="underline" onClick={() => setEditing(null)}>Keep</button></span>
 					) : (
