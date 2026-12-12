@@ -210,11 +210,14 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       get(storageKey("SubtensorModule", "NetworkRegisteredAt", ...k)), get(storageKey("SubtensorModule", "SubnetAlphaOut", ...k)),
       get(storageKey("SubtensorModule", "SubnetIdentitiesV3", [blake2_128Concat, enc.u16(netuid)])),
       get(storageKey("SubtensorModule", "SubnetAlphaOutEmission", ...k))]);
+    // SubnetAlphaOut counts alpha the subnet burned; nobody holds that, so it is not supply (W7 BA-1).
+    const burned = BigInt((await reader.readMany([["AlphaAssets", "AlphaBurned", enc.u16(netuid)]]).catch(() => [0n]))[0] ?? 0n);
+    const supplyOut = out ? new Scale(out).u64() : 0n;
     let name = "", about = "", ticker = null;
     if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); s.bytes(); ticker = tickerFrom(s.text()); } catch { /* identity layout differs: keep what was read */ } }
     return {netuid, glyph: sym ? new Scale(sym).text() : "", ticker, name, about,
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
-      supply: out ? new Scale(out).u64() : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, split: {miners: 41, validators: 41, owner: 18}, tickerHistory: []};
+      supply: supplyOut > burned ? supplyOut - burned : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, tickerHistory: []};
   }
   async function marketList() {
     const ns = await netuids();

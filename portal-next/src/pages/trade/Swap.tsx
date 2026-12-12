@@ -2,7 +2,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router"
 import { Change } from "@/components/silt/Spark"
 import { useEffect, useRef, useState } from "react"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, price, subnetName } from "@/lib/format"
+import { amount, amount4, price, round4, subnetName } from "@/lib/format"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -13,8 +13,7 @@ import { FEE_TITLE, feeFor, feeText, offerTemplate, orderLeft } from "@silt/ui.m
 const TOL = "siltapp.portal.tolerance"
 const DEPOSIT = 10_000_000n // every order holds this before matching; it comes back when the order closes
 const FEE_FALLBACK = 3_100_000n // until the chain answers
-const round4 = (g: bigint) => ((g + 50_000n) / 100_000n) * 100_000n // 4 decimals, rounded (not cut)
-const a4 = (g: bigint | null) => (g === null ? "—" : amount(round4(g), { dp: 4, min: 4 }))
+const a4 = amount4
 const pct = (x: number) => formatPercent(x).replace("+", "")
 
 export const TradeTabs = ({ netuid, mode }: { netuid: number; mode: "swap" | "advanced" }) => {
@@ -79,7 +78,7 @@ const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets: any[]
 						{list.map((m: any) => (
 							<li key={m.netuid}>
 								<button type="button" role="option" aria-selected={m.netuid === netuid} onClick={() => { setOpen(false); setQ(""); onPick(m.netuid) }} className={cn("hover:bg-foreground/10 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[1.4rem]", m.netuid === netuid && "bg-foreground/10")}>
-									<span><b>{subnetName(m)}</b> <span className="text-foreground/60 text-[1.2rem]">SN{m.netuid}</span></span>
+									<span><b>{subnetName(m)}</b> {m.ticker ? <span className="text-foreground/60 text-[1.2rem]">SN{m.netuid}</span> : null}</span>
 									<span className="flex items-center gap-3 tabular-nums"><span>{m.last ? price(m.last) : "—"}</span><span className="w-20 text-right"><Change x={m.change24h} /></span></span>
 								</button>
 							</li>
@@ -141,14 +140,14 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	else if (!(side === "buy" ? book.asks.length : book.bids.length)) reason = side === "buy" ? `No one is selling ${unit} yet` : `No one is buying ${unit} yet`
 	else if (!q) reason = "Enter an amount"
 	else if (!q.alpha) reason = "Amount too small"
-	else if (!q.complete) reason = `Only ${a4(side === "buy" ? q.alpha : q.silt)} ${getUnit} can be filled at your price limit; lower the amount`
+	else if (!q.complete) reason = `Only ${a4(side === "buy" ? q.alpha : q.silt)} ${getUnit} can be filled within your max price. The book is thin, and a swap that can’t fully fill isn’t sent.`
 	else if (!connected) { disabled = false; action = () => wallet?.connect() }
 	else if (!wallet?.networkMatches()) reason = "Switch Silt Wallet’s network"
 	else if (balance !== null && payAmount! > balance) reason = `Not enough ${payUnit}`
 	else if (side === "buy" && b && payAmount! + FEE + DEPOSIT > b.silt) reason = "Keep a little SILT for the fee and order deposit"
 	else if (side === "sell" && b && b.silt < FEE + DEPOSIT) reason = "Not enough SILT for the fee and order deposit"
 	else if (mine === null) reason = "Reading your open orders…"
-	else if (busy) reason = "Waiting for Silt Wallet…"
+	else if (busy) reason = null
 	else {
 		disabled = false
 		action = submit
@@ -163,9 +162,9 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	async function submit() {
 		if (!q?.guard) return
 		const arg: bigint = side === "buy" ? (edited === "pay" ? q.input : q.silt) : edited === "pay" ? q.input : q.alpha
-		const what = side === "buy" ? `Buy ${amount(q.alpha)} ${unit} · ${amount(arg)} SILT` : `Sell ${amount(arg)} ${unit} · ≈ ${amount(q.silt)} SILT`
+		const what = side === "buy" ? `Buy ${a4(q.alpha)} ${unit} · ${a4(arg)} SILT` : `Sell ${a4(arg)} ${unit} · ≈ ${a4(q.silt)} SILT`
 		setBusy(true)
-		await send({ pallet: "OrderBook", method: "place_offer", args: { netuid, side: side === "buy" ? "Buy" : "Sell", amount: String(arg), price: q.guard, stake_to: null, from_hotkey: null, on_limit: "Cancel" } }, { what, onInBlock: () => setText("") })
+		await send({ pallet: "OrderBook", method: "place_offer", args: { netuid, side: side === "buy" ? "Buy" : "Sell", amount: String(arg), price: q.guard, stake_to: null, from_hotkey: null, on_limit: "Cancel" } }, { what, requested: arg, onInBlock: () => setText("") })
 		setBusy(false)
 		setConfirm(null)
 	}
@@ -202,7 +201,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 					<div className="mb-3 flex items-center justify-between gap-3">
 						<p className="text-foreground/80">{side === "buy" ? `Buying ${unit} with SILT` : `Selling ${unit} for SILT`}</p>
 						<WithTip text="The most you will pay above the best price (or the least you accept below it). If the price moves further than this before your swap runs, that part does not fill. Anything not filled stays on the book as an open order you can cancel." focusable>
-							<button type="button" aria-label="Max price setting" aria-expanded={gear} onClick={() => setGear(!gear)} className="text-foreground/80 hover:text-foreground flex items-center gap-1 text-[1.3rem] whitespace-nowrap"><span aria-hidden>⚙</span> {side === "buy" ? "Max price" : "Min price"} {side === "buy" ? "+" : "−"}{tol / 100}%</button>
+							<button type="button" aria-label="Max price setting" aria-expanded={gear} onClick={() => setGear(!gear)} className="text-foreground/80 hover:text-foreground flex items-center gap-1 text-[1.3rem] whitespace-nowrap"><span aria-hidden className="text-[1.6rem] leading-none">⚙</span> {side === "buy" ? "Max price" : "Min price"} {side === "buy" ? "+" : "−"}{tol / 100}%</button>
 						</WithTip>
 					</div>
 					{gear ? (
@@ -229,7 +228,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 					{q ? (
 						<>
 							<button type="button" aria-expanded={details} onClick={() => setDetails(!details)} className="mt-3 flex w-full items-center justify-between gap-2 text-left text-[1.3rem]">
-								<span className="text-foreground/80 underline decoration-dotted underline-offset-4">Details {details ? "▴" : "▾"}</span>
+								<span className="text-foreground/80 underline decoration-dotted underline-offset-4">Details <span aria-hidden className="text-[1.6rem] leading-none">{details ? "▴" : "▾"}</span></span>
 								<span className="text-foreground/70">impact <span className={impactCls}>{pct(eff.impact ?? 0)}</span></span>
 							</button>
 							{!details ? <p className="text-foreground/60 mt-1 text-[1.3rem]">1 {unit} = {q.average ? q.average.toPrecision(5) : "—"} SILT · fee {feeText(feeMax).replace("up to ", "≤ ")}</p> : null}
@@ -255,6 +254,9 @@ const Swap = ({ netuid }: { netuid: number }) => {
 					) : null}
 					<ActionButton className="mt-4 w-full !py-3.5 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
 					{reason ? <p className={cn("mt-2 text-center text-[1.3rem]", over ? "text-down" : "text-foreground/70")}>{reason}</p> : null}
+					{partial && q?.alpha ? (
+						<p className="mt-2 text-center"><button type="button" className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-4 py-1.5 text-[1.3rem] font-bold" onClick={() => { setEdited(side === "buy" ? "get" : "pay"); setText(formatAmount(q.alpha, { dp: 4, group: false })); setConfirm(null) }}>{sideWord} {formatAmount(q.alpha, { dp: 4, min: 4 })} {unit} instead</button></p>
+					) : null}
 					<TxResult state={state} />
 					{state.kind === "ok" ? <p className="mt-2 text-[1.3rem]"><Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">See your open orders in Advanced</Link></p> : null}
 				</div>

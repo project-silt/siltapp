@@ -27,12 +27,13 @@ const Trend = ({ netuid }: { netuid: number }) => {
 const SpanChange = ({ netuid, hours }: { netuid: number; hours: number }) => <Change x={changeOver(useSpark(netuid), hours)} />
 
 export const SubnetsPage = () => {
-	const { source, markets } = useSilt()
+	const { source, markets, head } = useSilt()
 	const nav = useNavigate()
 	const [q, setQ] = useState("")
 	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
 	const costs = useRead<Map<number, any>>(source?.neuronCosts ? () => source.neuronCosts() : null, [source])
 	const reg = useRead<any>(source?.registration ? () => source.registration() : null, [source])
+	const next: number | null = reg.data?.schedule?.nextAllowed ?? (reg.data?.schedule?.lastBlock && reg.data?.schedule?.spacing ? reg.data.schedule.lastBlock + reg.data.schedule.spacing : null)
 	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
 
 	const rows = useMemo(() => {
@@ -53,7 +54,7 @@ export const SubnetsPage = () => {
 					label="Cost to register a subnet"
 					tip="Registering a subnet burns this much SILT. Nothing is locked and nothing is refunded."
 					value={reg.data?.burn !== undefined ? amount(reg.data.burn, { dp: 2 }) + " SILT" : reg.error ? "—" : "…"}
-					note={<span className="text-foreground/60 text-xs">Registering is being built in the new portal.</span>}
+					note={<span className="text-foreground/60 text-xs">{next && next > (head?.best ?? 0) ? `Next registration possible from block #${next.toLocaleString("en-US")}. ` : ""}Registering is being built in the new portal.</span>}
 				/>
 			</dl>
 			{subnets.error ? <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox> : null}

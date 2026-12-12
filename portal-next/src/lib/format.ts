@@ -95,3 +95,7 @@ export function plainParts(data: any): string {
 }
 /** The whole value as indented JSON, long hex shortened, never cut off. */
 export const rawJson = (v: unknown) => valueText(v, 200_000, true)
+
+/** Amounts shown to people in trading: 4 decimals, rounded (not cut), so a field, a button and a receipt agree. */
+export const round4 = (g: bigint) => ((g + 50_000n) / 100_000n) * 100_000n
+export const amount4 = (g: bigint | null | undefined): string => (g === null || g === undefined ? "—" : amount(round4(g), { dp: 4, min: 4 }))
