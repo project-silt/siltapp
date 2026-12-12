@@ -321,7 +321,7 @@ export function DataTable<R>({
 }
 
 /** A real button: filled when it can be pressed, outlined and flat grey (never invisible) when it can't. */
-export const ActionButton = ({ children, disabled, onClick, small, className }: { children: ReactNode; disabled?: boolean; onClick?: () => void; small?: boolean; className?: string }) => (
+export const ActionButton = ({ children, disabled, onClick, small, className, variant = "primary" }: { children: ReactNode; disabled?: boolean; onClick?: () => void; small?: boolean; className?: string; variant?: "primary" | "outline" | "danger" | "caution" }) => (
 	<button
 		type="button"
 		disabled={disabled}
@@ -329,7 +329,7 @@ export const ActionButton = ({ children, disabled, onClick, small, className }: 
 		className={cn(
 			"rounded-full border font-bold whitespace-nowrap",
 			small ? "px-3 py-1 text-xs" : "px-5 py-2.5 text-sm",
-			disabled ? "border-foreground/20 bg-foreground/10 text-foreground/50 cursor-not-allowed" : "border-primary bg-primary text-black hover:opacity-90",
+			disabled ? "border-foreground/20 bg-foreground/10 text-foreground/50 cursor-not-allowed" : variant === "primary" ? "border-primary bg-primary text-black hover:opacity-90" : variant === "danger" ? "border-foreground/40 text-foreground hover:border-down hover:bg-down/15 hover:text-down" : variant === "caution" ? "border-warn text-warn hover:bg-warn/15" : "border-foreground/40 text-foreground hover:bg-foreground/10",
 			className,
 		)}
 	>
@@ -351,3 +351,32 @@ export const Check = ({ checked, disabled, onChange, label }: { checked: boolean
 		{checked ? "✓" : ""}
 	</button>
 )
+
+/** A pill that opens a short list: the portal's own select. */
+export const OptionPill = ({ value, options, onChange, label }: { value: string; options: [string, string][]; onChange: (v: string) => void; label: string }) => {
+	const [open, setOpen] = useState(false)
+	const box = useRef<HTMLDivElement>(null)
+	useEffect(() => {
+		if (!open) return
+		const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+		const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
+		document.addEventListener("mousedown", away); document.addEventListener("keydown", esc)
+		return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc) }
+	}, [open])
+	const cur = options.find(([v]) => v === value)?.[1] ?? value
+	return (
+		<div ref={box} className="relative">
+			<button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className="bg-foreground/10 hover:bg-foreground/20 flex items-center gap-1 rounded-full px-3 py-1 text-[1.2rem] font-bold whitespace-nowrap">
+				{cur}
+				<svg aria-hidden width="14" height="14" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+			</button>
+			{open ? (
+				<ul role="listbox" className="bg-card border-foreground/20 absolute right-0 z-20 mt-1 min-w-[12rem] rounded-xl border p-1 shadow-xl">
+					{options.map(([v, t]) => (
+						<li key={v}><button type="button" role="option" aria-selected={v === value} onClick={() => { setOpen(false); onChange(v) }} className={cn("hover:bg-foreground/10 w-full rounded-lg px-3 py-1.5 text-left text-[1.3rem]", v === value && "bg-foreground/10 font-bold")}>{t}</button></li>
+					))}
+				</ul>
+			) : null}
+		</div>
+	)
+}

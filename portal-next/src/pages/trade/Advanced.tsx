@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Change } from "@/components/silt/Spark"
-import { ActionButton, DataTable, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { ActionButton, DataTable, Empty, OptionPill, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { ago, amount, amount4, compact, price, subnetName } from "@/lib/format"
 import { palette } from "@/palette"
 import { TxResult, useSendTx } from "@/silt/sendTx"
@@ -32,12 +32,12 @@ const useTrades = (netuid: number) => {
 
 export const AdvancedRoute = () => {
 	const { netuid } = useParams({ strict: false }) as { netuid?: string }
-	const { markets } = useSilt()
+	const { markets, error } = useSilt()
 	const nav = useNavigate()
 	useEffect(() => {
 		if (!netuid && markets.length) nav({ to: "/trade/$netuid/advanced", params: { netuid: String(pickDefault(markets)) }, replace: true })
 	}, [netuid, markets, nav])
-	if (!markets.length) return <section className="py-4"><PageHead title="Trade" /><Panel><Skeleton rows={8} /></Panel></section>
+	if (!markets.length) return <section className="py-4"><PageHead title="Trade" sub={error ? "The market is unavailable right now." : undefined} />{error ? null : <Panel><Skeleton rows={8} /></Panel>}</section>
 	if (!netuid) return null
 	if (!markets.some((m: any) => m.netuid === Number(netuid)))
 		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/markets" className="underline">All markets</Link></section>
@@ -77,21 +77,25 @@ const Advanced = ({ netuid }: { netuid: number }) => {
 				<Tabs label="Market panels" value={tab} onChange={setTab} options={[["chart", "Chart"], ["book", "Book"], ["trades", "Trades"], ["order", "Order"], ["orders", "My orders"]]} />
 			</div>
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-				<div className={cn("min-w-0", hide("chart"))}><ChartPanel netuid={netuid} book={book} unit={unit} last={market.last} /></div>
-				<div className={cn("min-w-0", hide("book"))}><BookPanel book={book} unit={unit} netuid={netuid} onFill={fillFrom} /></div>
-				<div className={cn("min-w-0", hide("order"))}><OrderForm netuid={netuid} book={book} unit={unit} market={market} form={form} setForm={setForm} /></div>
-				<div className={cn("min-w-0 lg:col-span-2", hide("orders"))}><OrdersPanel netuid={netuid} /></div>
-				<div className={cn("grid min-w-0 gap-4", hide("trades"))}>
+				<div className={cn("min-w-0 lg:col-start-1 lg:row-start-1", hide("chart"))}><ChartPanel netuid={netuid} book={book} unit={unit} last={market.last} /></div>
+				<div className={cn("min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1", hide("book"))}><BookPanel book={book} unit={unit} netuid={netuid} onFill={fillFrom} /></div>
+				<div className={cn("min-w-0 lg:col-start-3 lg:row-start-1", hide("order"))}><OrderForm netuid={netuid} book={book} unit={unit} market={market} form={form} setForm={setForm} /></div>
+				<div className={cn("min-w-0 lg:col-start-1 lg:row-start-2", hide("orders"))}><OrdersPanel netuid={netuid} /></div>
+				<div className={cn("grid min-w-0 gap-4 lg:col-start-3 lg:row-start-2", hide("trades"))}>
 					<TradesPanel trades={trades} unit={unit} />
 					<BalancesPanel netuid={netuid} unit={unit} />
 				</div>
 			</div>
+			<div className="bg-card border-foreground/20 fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t p-3 lg:hidden" hidden={tab === "order"}>
+				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.5rem] font-bold text-black", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
+			</div>
+			<div className="h-20 lg:hidden" />
 		</section>
 	)
 }
 
 const Head = ({ label, children }: { label: string; children: React.ReactNode }) => (
-	<dl><dt className="text-foreground/60 text-[1.2rem]"><Tip label={label} text={label === "Spread" ? "The gap between the best buy price and the best sell price. A small gap means a busy market." : label.startsWith("24 h high") ? "The highest and lowest trade prices in the last 24 hours." : label === "24 h volume" ? "SILT traded on this pair in the last 24 hours." : "How the price moved over the last 24 hours."} /></dt><dd className="text-[1.5rem] font-bold tabular-nums">{children}</dd></dl>
+	<dl><dt className="text-foreground/60 text-[1.2rem] [&_*]:!no-underline hover:[&_*]:!underline"><Tip label={label} text={label === "Spread" ? "The gap between the best buy price and the best sell price. A small gap means a busy market." : label.startsWith("24 h high") ? "The highest and lowest trade prices in the last 24 hours." : label === "24 h volume" ? "SILT traded on this pair in the last 24 hours." : "How the price moved over the last 24 hours."} /></dt><dd className="text-[1.5rem] font-bold tabular-nums">{children}</dd></dl>
 )
 
 // ---- Chart --------------------------------------------------------------------------------------------
@@ -121,7 +125,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 			const dp = Math.min(9, Math.max(2, 4 - Math.floor(Math.log10(v || 1))))
 			const fmt = { type: "price", precision: dp, minMove: 10 ** -dp }
 			const line = "#ffffff1a"
-			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: palette.mutedForeground, fontFamily: "Inter, sans-serif" }, grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line }, timeScale: { borderColor: line, timeVisible: true }, crosshair: { mode: 1 } })
+			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: palette.mutedForeground, fontFamily: "Inter, sans-serif" }, grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line }, timeScale: { borderColor: line, timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
 			if (mode === "candles") {
 				const s = chart.addCandlestickSeries({ upColor: palette.up, downColor: palette.down, wickUpColor: palette.up, wickDownColor: palette.down, borderVisible: false, priceFormat: fmt })
 				s.setData(cs.map((c: any) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })))
@@ -144,7 +148,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 				{mode !== "depth" ? <Tabs label="Candle interval" value={String(interval)} onChange={(v) => { setMsg("Loading…"); setIv(Number(v)) }} options={[["3600", "1h"], ["14400", "4h"], ["86400", "1d"]]} /> : <span className="text-foreground/60 text-[1.3rem]">Cumulative SILT: buys on the left, sells on the right</span>}
 				<Tabs label="Chart" value={mode} onChange={(m) => { setMsg("Loading…"); setMode(m) }} options={[["candles", "Candles"], ["line", "Line"], ["depth", "Depth"]]} />
 			</div>
-			<div className="relative h-[40rem]">
+			<div className="relative h-[48rem]">
 				{mode === "depth" ? <DepthChart book={book} /> : (
 					<>
 						<div ref={box} className="absolute inset-0" />
@@ -161,24 +165,31 @@ const DepthChart = ({ book }: { book: any }) => {
 	if (!book) return <Skeleton rows={6} />
 	const { bids, asks } = depthCurve(book)
 	if (!bids.length && !asks.length) return <Empty>The book is empty.</Empty>
-	const W = 800, H = 360
+	const W = 800, H = 640, L = 70, B = 50, T = 30
 	const all = [...bids, ...asks]
 	const x0 = Math.min(...all.map((p) => p[0]!)), x1 = Math.max(...all.map((p) => p[0]!)), y1 = Math.max(...all.map((p) => p[1]!)) || 1
-	const sx = (x: number) => 40 + ((x - x0) / (x1 - x0 || 1)) * (W - 80)
-	const sy = (y: number) => H - 24 - (y / y1) * (H - 48)
+	const sx = (x: number) => L + ((x - x0) / (x1 - x0 || 1)) * (W - L - 20)
+	const sy = (y: number) => H - B - (y / y1) * (H - B - T)
 	const path = (pts: number[][], dir: number) => {
 		if (!pts.length) return ""
 		let d = `M${sx(pts[0]![0]!)} ${sy(0)}`, prev = 0
 		for (const [x, y] of pts) { d += ` L${sx(x!)} ${sy(prev)} L${sx(x!)} ${sy(y!)}`; prev = y! }
 		return d + ` L${sx(dir < 0 ? x0 : x1)} ${sy(prev)} L${sx(dir < 0 ? x0 : x1)} ${sy(0)} Z`
 	}
+	const fp = (x: number) => formatPrice({ n: Math.round(x * 1e6), d: 1e6 })
+	const bestBid = bids[0]?.[0], bestAsk = asks[0]?.[0]
+	const mid = bestBid !== undefined && bestAsk !== undefined ? (bestBid + bestAsk) / 2 : null
+	const fs = 18
 	return (
 		<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cumulative depth: buy orders on the left, sell orders on the right, in SILT" className="h-full w-full">
 			<path d={path(bids, -1)} fill={palette.up} fillOpacity=".5" />
 			<path d={path(asks, 1)} fill={palette.down} fillOpacity=".5" />
-			<text x={sx(x0)} y={H - 6} fill={palette.mutedForeground} fontSize="12">{formatPrice({ n: Math.round(x0 * 1e6), d: 1e6 })}</text>
-			<text x={sx(x1)} y={H - 6} textAnchor="end" fill={palette.mutedForeground} fontSize="12">{formatPrice({ n: Math.round(x1 * 1e6), d: 1e6 })}</text>
-			<text x={40} y={16} fill={palette.mutedForeground} fontSize="12">{y1.toLocaleString("en-US", { maximumFractionDigits: 0 })} SILT</text>
+			{[0.5, 1].map((f) => <g key={f}><line x1={L} x2={W - 20} y1={sy(y1 * f)} y2={sy(y1 * f)} stroke="#ffffff1a" /><text x={L - 8} y={sy(y1 * f) + 6} textAnchor="end" fill={palette.mutedForeground} fontSize={fs}>{(y1 * f).toLocaleString("en-US", { maximumFractionDigits: 0 })}</text></g>)}
+			<text x={L - 8} y={H - B + 6} textAnchor="end" fill={palette.mutedForeground} fontSize={fs}>0</text>
+			<text x={L} y={H - 16} fill={palette.mutedForeground} fontSize={fs}>{fp(x0)}</text>
+			<text x={W - 20} y={H - 16} textAnchor="end" fill={palette.mutedForeground} fontSize={fs}>{fp(x1)}</text>
+			{mid !== null ? <g><line x1={sx(mid)} x2={sx(mid)} y1={T} y2={H - B} stroke={palette.foreground} strokeOpacity=".5" strokeDasharray="4 4" /><text x={sx(mid)} y={H - 16} textAnchor="middle" fill={palette.foreground} fontSize={fs}>mid {fp(mid)}</text></g> : null}
+			<text x={L} y={20} fill={palette.mutedForeground} fontSize={fs}>SILT (cumulative)</text>
 		</svg>
 	)
 }
@@ -207,7 +218,7 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 		)
 	}
 	return (
-		<Panel title="Order book" right={<select aria-label="Group prices" value={cur} onChange={(e) => setStep(Number(e.target.value))} className="bg-card border-foreground/20 rounded-md border px-2 py-1 text-[1.2rem]">{steps.map((s) => <option key={s} value={s}>{s === 0 ? "exact" : "group " + s.toPrecision(1)}</option>)}</select>}>
+		<Panel title="Order book" right={<OptionPill label="Group prices" value={String(cur)} onChange={(v) => setStep(Number(v))} options={steps.map((s) => [String(s), s === 0 ? "Exact prices" : "Group " + s.toPrecision(1)] as [string, string])} />}>
 			<table className="w-full text-[1.3rem]">
 				<thead><tr className="text-foreground/60 text-[1.2rem]"><th className="pl-1 text-left font-normal">Price (SILT)</th><th className="text-right font-normal">{unit}</th><th className="pr-1 text-right font-normal">SILT</th></tr></thead>
 				<tbody>
@@ -306,12 +317,14 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 			<div className="mb-3"><Tabs label="Order type" value={form.type} onChange={(t) => set({ type: t })} options={[["limit", "Limit"], ["market", "Market"]]} /></div>
 			<div className="grid gap-3 text-[1.4rem]">
 				{form.type === "limit" ? (
-					<label className="block"><span className="text-foreground/60 text-[1.2rem]">Price (SILT per {unit})</span>
-						<input inputMode="decimal" autoComplete="off" aria-label="Price in SILT" value={form.price} onChange={(e) => set({ price: e.target.value })} className={cn(input, "border-foreground/20")} /></label>
-				) : <p className="text-foreground/60 text-[1.3rem]">Market: fills now at the best prices, up to 1% past the last level the quote needs. Anything the price limit stops stays on the book as an open order.</p>}
+					<div className="block"><span className="text-foreground/60 flex items-center justify-between text-[1.2rem]"><label htmlFor="adv-price">Price (SILT per {unit})</label>
+						{(form.side === "buy" ? book?.asks[0] : book?.bids[0]) ? <button type="button" className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-2 py-0.5 font-bold" onClick={() => set({ price: formatPrice((form.side === "buy" ? book.asks[0] : book.bids[0]).price, 9).replace(/,/g, "") })}>{form.side === "buy" ? "Best ask " : "Best bid "}{formatPrice((form.side === "buy" ? book.asks[0] : book.bids[0]).price)}</button> : null}</span>
+						<span className={cn(input, "border-foreground/20 flex items-center gap-2")}><input id="adv-price" inputMode="decimal" autoComplete="off" aria-label="Price in SILT" placeholder="0.0000" value={form.price} onChange={(e) => set({ price: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.3rem]">SILT</span></span></div>
+				) : <p className="text-foreground/60 text-[1.3rem]"><Tip label="Market: fills now at the best prices." text="Fills now at the best prices, up to 1% past the last level the quote needs. Unlike Swap, an order that the price limit stops part-way keeps the rest on the book as an open order; Swap refuses an amount the book can’t fill." /></p>}
 				<label className="block"><span className="text-foreground/60 text-[1.2rem]">Amount ({unit})</span>
-					<input inputMode="decimal" autoComplete="off" aria-label="Amount" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={cn(input, over ? "border-down" : "border-foreground/20")} /></label>
+					<span className={cn(input, "flex items-center gap-2", over ? "border-down" : "border-foreground/20")}><input inputMode="decimal" autoComplete="off" aria-label="Amount" placeholder="0.0000" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.3rem]">{unit}</span></span></label>
 				<div className="flex gap-2">{[25n, 50n, 75n, 100n].map((p) => <button key={String(p)} type="button" disabled={avail === null} onClick={() => pctFill(p)} className="bg-foreground/10 hover:bg-foreground/20 flex-1 rounded-full py-1 text-[1.3rem] font-bold disabled:opacity-40">{String(p)}%</button>)}</div>
+				{book && !book.asks.length && !book.bids.length ? <p className="text-foreground/70 text-[1.3rem]">No orders yet: your limit order sets the first price.</p> : null}
 				<dl>
 					{row("Available", avail === null ? "—" : amount4(avail) + " " + (form.side === "buy" ? "SILT" : unit))}
 					{row("Total", total === null ? "—" : (form.type === "market" ? "≈ " : "") + amount4(total) + " SILT")}
@@ -370,6 +383,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 	const [tab, setTab] = useState("open")
 	const [history, setHistory] = useState<any[] | false | null>(null)
 	const [editing, setEditing] = useState<string | null>(null)
+	const [confirmAll, setConfirmAll] = useState(false)
 	const [edit, setEdit] = useState({ price: "", amount: "" })
 	const connected = w.status === "connected"
 	const offers: any[] = a?.offers ?? []
@@ -393,7 +407,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 		<Panel>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<Tabs label="Your orders" value={tab} onChange={setTab} options={[["open", `Open orders (${offers.length})`], ["history", "Order history"]]} />
-				{tab === "open" && offers.length > 1 ? <ActionButton small onClick={cancelAll}>Cancel all</ActionButton> : null}
+				{tab === "open" && offers.length > 1 ? (confirmAll ? <span className="flex items-center gap-2 text-[1.3rem]">Cancel all {offers.length} orders? <ActionButton small variant="caution" onClick={() => { setConfirmAll(false); cancelAll() }}>Yes, cancel all</ActionButton><button type="button" className="underline" onClick={() => setConfirmAll(false)}>No</button></span> : <ActionButton small variant="caution" onClick={() => setConfirmAll(true)}>Cancel all</ActionButton>) : null}
 			</div>
 			{!connected ? <Empty><button type="button" className="underline" onClick={() => wallet?.connect()}>Connect Silt Wallet</button> to see and manage your orders.</Empty>
 			: tab === "history" ? (
@@ -416,7 +430,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 					{ key: "act", label: <span className="sr-only">Actions</span>, cell: (o: any) => editing === String(o.id) ? (
 						<span className="flex gap-2"><ActionButton small onClick={() => save(o)}>Save</ActionButton><button type="button" className="underline" onClick={() => setEditing(null)}>Keep</button></span>
 					) : (
-						<span className="flex gap-2"><ActionButton small onClick={() => { setEditing(String(o.id)); setEdit({ price: formatPrice(o.price, 9).replace(/,/g, ""), amount: formatAmount(o.amount, { dp: 9, group: false }) }) }}>Edit</ActionButton><ActionButton small onClick={() => cancel(o)}>Cancel</ActionButton></span>
+						<span className="flex gap-2"><ActionButton small variant="outline" onClick={() => { setEditing(String(o.id)); setEdit({ price: formatPrice(o.price, 9).replace(/,/g, ""), amount: formatAmount(o.amount, { dp: 9, group: false }) }) }}>Edit</ActionButton><ActionButton small variant="danger" onClick={() => cancel(o)}>Cancel</ActionButton></span>
 					) },
 				]} />
 			)}

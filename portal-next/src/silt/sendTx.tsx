@@ -6,7 +6,7 @@ import { amount, amount4, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
 
-export type TxState = { kind: "idle" | "wait" | "ok" | "declined" | "err"; text?: ReactNode; step?: 0 | 1 | 2 | 3 }
+export type TxState = { kind: "idle" | "wait" | "ok" | "declined" | "err"; text?: ReactNode; step?: 0 | 1 | 2 | 3; what?: string }
 
 /** One line from a transaction's events, with trade amounts rounded the way the form shows them. */
 function summarize(events: any[] | undefined, ctx: any, requested?: bigint): string {
@@ -36,7 +36,7 @@ export function useSendTx() {
 			const ctx = { marketOf: (n: number) => markets.find((m: any) => m.netuid === n) ?? null }
 			let early: (s: any) => void = () => {}
 			const inBlock = new Promise<any>((r) => (early = r))
-			setState({ kind: "wait", step: 0 })
+			setState({ kind: "wait", step: 0, what: o.what })
 			const link = (s: any) =>
 				s.txHash ? (
 					<>
@@ -48,13 +48,13 @@ export function useSendTx() {
 				memo: o.memo ?? o.what,
 				onStatus: (s: any) => {
 					if (s.status === "in-block" && o.until === "in-block") early(s)
-					if (s.status === "awaiting-approval") setState({ kind: "wait", step: 0 })
-					else if (s.status === "submitted") setState({ kind: "wait", step: 1 })
+					if (s.status === "awaiting-approval") setState({ kind: "wait", step: 0, what: o.what })
+					else if (s.status === "submitted") setState({ kind: "wait", step: 1, what: o.what })
 					else if (s.status === "in-block" || s.status === "final") {
 						if (s.status === "in-block") o.onInBlock?.()
-						setState({ kind: "ok", step: s.status === "final" ? 3 : 2, text: <><b>{s.status === "final" ? "Done. " : "In a block. "}</b>{summarize(s.events, ctx, o.requested) || o.what}{link(s)}</> })
-					} else if (s.status === "rejected") setState({ kind: "declined", text: "Not sent: you declined in Silt Wallet." })
-					else setState({ kind: "err", text: <><b>{s.status === "dropped" ? "Dropped. " : "Failed. "}</b>{explain(s.error)}{link(s)}</> })
+						setState({ kind: "ok", what: o.what, step: s.status === "final" ? 3 : 2, text: <><b>{s.status === "final" ? "Done. " : "In a block. "}</b>{summarize(s.events, ctx, o.requested) || o.what}{link(s)}</> })
+					} else if (s.status === "rejected") setState({ kind: "declined", what: o.what, text: "Not sent: you declined in Silt Wallet." })
+					else setState({ kind: "err", what: o.what, text: <><b>{s.status === "dropped" ? "Dropped. " : "Failed. "}</b>{explain(s.error)}{link(s)}</> })
 				},
 			})
 			return Promise.race([done, inBlock]) as Promise<{ status: string }>
@@ -70,6 +70,7 @@ const STEPS = ["Approve in wallet", "Sent", "In block", "Confirmed"]
 export const TxResult = ({ state }: { state: TxState }) =>
 	state.kind === "idle" ? null : (
 		<div role="status" aria-live="polite" className="mt-3 text-[1.3rem]">
+			{state.what && state.kind === "wait" ? <p className="mb-1 font-bold">{state.what}…</p> : null}
 			{state.step !== undefined ? (
 				<p className="text-foreground/60 flex flex-wrap gap-x-2">
 					{STEPS.map((t, i) => (
