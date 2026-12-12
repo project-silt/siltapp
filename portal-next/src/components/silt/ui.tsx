@@ -319,3 +319,35 @@ export function DataTable<R>({
 		</ScrollBox>
 	)
 }
+
+/** A real button: filled when it can be pressed, outlined and flat grey (never invisible) when it can't. */
+export const ActionButton = ({ children, disabled, onClick, small, className }: { children: ReactNode; disabled?: boolean; onClick?: () => void; small?: boolean; className?: string }) => (
+	<button
+		type="button"
+		disabled={disabled}
+		onClick={onClick}
+		className={cn(
+			"rounded-full border font-bold whitespace-nowrap",
+			small ? "px-3 py-1 text-xs" : "px-5 py-2.5 text-sm",
+			disabled ? "border-foreground/20 bg-foreground/10 text-foreground/50 cursor-not-allowed" : "border-primary bg-primary text-black hover:opacity-90",
+			className,
+		)}
+	>
+		{children}
+	</button>
+)
+
+/** A 20 px checkbox in the portal's own style. */
+export const Check = ({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) => (
+	<button
+		type="button"
+		role="checkbox"
+		aria-checked={checked}
+		aria-label={label}
+		disabled={disabled}
+		onClick={(e) => { e.stopPropagation(); onChange(!checked) }}
+		className={cn("grid h-5 w-5 shrink-0 place-items-center rounded border-2 text-xs leading-none text-black", checked ? "border-primary bg-primary" : "border-foreground/40 bg-transparent", disabled && "opacity-30")}
+	>
+		{checked ? "✓" : ""}
+	</button>
+)

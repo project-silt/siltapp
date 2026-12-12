@@ -13,7 +13,7 @@ export const ConnectButton = () => {
 			<WithTip text="Disconnect your wallet" focusable>
 			<button type="button" onClick={() => wallet.disconnect()} aria-label="Disconnect" className="border-foreground/30 hover:border-foreground/60 flex items-center whitespace-nowrap rounded-full border px-4 py-2 text-sm font-bold">
 				<span className="font-mono">{short(w.address)}</span>
-				{account ? <span className="text-foreground/60 ml-2 hidden sm:inline">{(Number(account.free) / 1e9).toFixed(2)} SILT</span> : null}
+				{account ? <span className="text-foreground/60 ml-2 hidden min-[1500px]:inline">{(Number(account.free) / 1e9).toFixed(2)} SILT</span> : null}
 			</button>
 			</WithTip>
 		)
