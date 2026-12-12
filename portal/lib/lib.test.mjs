@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {parseAmount, formatAmount, fitPrice, parsePrice, scalePrice, formatPrice, siltFor, alphaFor, comparePrice, U32, formatPercent} from "./units.mjs";
-import {quoteBuy, quoteSell, guardPrice, spread, depthWithin, groupLevels, isOrdered, impactLevel, bookChanges, effectiveImpact} from "./book.mjs";
+import {quoteBuy, quoteSell, guardPrice, spread, depthWithin, groupLevels, isOrdered, impactLevel, bookChanges, effectiveImpact, excludeOwn, ownCrossed} from "./book.mjs";
 
 const G = 10n ** 9n;
 const p = (n, d) => ({n, d});
@@ -121,4 +121,31 @@ test("a lone offer far from the last trade price is flagged even though book imp
   assert.ok(e.impact > 50);
   assert.equal(impactLevel(e.impact), "high");
   assert.equal(effectiveImpact(q, null).impact, 0);
+});
+
+test("price impact keeps its sign against the last trade: better than last is not worse", () => {
+  const G = 1_000_000_000n;
+  const asks = {asks: [{price: {n: 1, d: 1}, amount: String(5n * G)}], bids: []};
+  const buy = quoteBuy(asks, {receive: 2n * G});
+  assert.ok(effectiveImpact(buy, {n: 2, d: 1}).vsLast < 0);   // buying at 1 when the last trade was 2: better
+  assert.equal(effectiveImpact(buy, {n: 2, d: 1}).impact, 0);
+  assert.ok(effectiveImpact(buy, {n: 1, d: 2}).vsLast > 0);   // worse
+  const bids = {asks: [], bids: [{price: {n: 1, d: 1}, amount: String(5n * G)}]};
+  const sell = quoteSell(bids, {spend: 2n * G});
+  assert.ok(effectiveImpact(sell, {n: 2, d: 1}).vsLast > 0);  // selling at 1 when last was 2: worse
+  assert.ok(effectiveImpact(sell, {n: 1, d: 2}).vsLast < 0);
+});
+
+test("own offers are removed from the book before quoting; they are named as cancelled", () => {
+  const G = 1_000_000_000n, p1 = {n: 1, d: 1}, p2 = {n: 2, d: 1};
+  const book = {asks: [{price: p1, amount: String(3n * G), offers: 2}, {price: p2, amount: String(5n * G), offers: 1}], bids: []};
+  const mine = [{id: 7, netuid: 1, side: "Sell", price: p1, amount: String(3n * G)}];
+  assert.equal(quoteBuy(book, {receive: 3n * G}).worst.n, 1);          // counting your own offer would quote too low a price
+  const own = excludeOwn(book, "buy", mine);
+  assert.equal(own.asks.length, 1);                                    // the whole level was mine
+  assert.equal(quoteBuy(own, {receive: 3n * G}).worst.n, 2);
+  assert.equal(excludeOwn(book, "buy", [{...mine[0], amount: String(1n * G)}]).asks[0].amount, 2n * G);
+  assert.deepEqual(excludeOwn(book, "sell", mine).asks, book.asks);   // a sell order trades against bids; asks are untouched
+  assert.equal(ownCrossed(mine, "buy", p2).length, 1);
+  assert.equal(ownCrossed(mine, "buy", {n: 1, d: 2}).length, 0);
 });

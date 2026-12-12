@@ -96,13 +96,37 @@ export function guardPrice(quote, toleranceBps, side) {
 }
 
 /**
+ * The chain never trades an account against its own offers: it cancels and refunds them instead.
+ * So a quote must come from the book WITHOUT the account's own offers. `own` is the account's open
+ * offers on this market; `takerSide` is "buy" or "sell". Subtracts them per price level.
+ */
+export function excludeOwn(book, takerSide, own) {
+  if (!book || !own?.length) return book;
+  const key = takerSide === "buy" ? "asks" : "bids", ownSide = takerSide === "buy" ? "Sell" : "Buy";
+  const levels = [];
+  for (const l of book[key] ?? []) {
+    const mine = own.filter(o => o.side === ownSide && comparePrice(o.price, l.price) === 0);
+    const amount = BigInt(l.amount) - mine.reduce((t, o) => t + BigInt(o.amount), 0n);
+    if (amount > 0n) levels.push({...l, amount, offers: Math.max(1, (l.offers ?? 1) - mine.length)});
+  }
+  return {...book, [key]: levels};
+}
+
+/** Own offers an order at `guard` would run into, and so cancel (the chain refunds them). */
+export function ownCrossed(own, takerSide, guard) {
+  if (!guard || !own?.length) return [];
+  return own.filter(o => takerSide === "buy" ? o.side === "Sell" && comparePrice(o.price, guard) <= 0 : o.side === "Buy" && comparePrice(o.price, guard) >= 0);
+}
+
+/**
  * How far the average price is from the best price AND from the last trade price, whichever is
  * worse. A lone offer at any price shows 0% against the book, so the last trade is the second check.
  */
 export function effectiveImpact(q, last) {
   const vsBook = q?.impact ?? null;
   const l = last ? priceValue(last) : null;
-  const vsLast = q?.average != null && l ? Math.abs(q.average - l) / l : null;
+  // Signed against the trader: positive = worse than the last trade, negative = better.
+  const vsLast = q?.average != null && l ? (q.side === "sell" ? l - q.average : q.average - l) / l : null;
   if (vsBook === null && vsLast === null) return {impact: null, vsLast: null};
   return {impact: Math.max(vsBook ?? 0, vsLast ?? 0), vsLast};
 }

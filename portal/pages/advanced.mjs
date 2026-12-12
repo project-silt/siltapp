@@ -2,7 +2,7 @@
 import {restingNote, change, ago, tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
-import {effectiveImpact, impactLevel, quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
+import {excludeOwn, ownCrossed, effectiveImpact, impactLevel, quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
 
 const FEE_FALLBACK = 3_100_000n, DEPOSIT = 10_000_000n;
 const CHARTS = "../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs";
@@ -147,27 +147,33 @@ export async function render(ctx, view, netuid) {
     if (syncInputs || document.activeElement !== amountInput) amountInput.value = form.amount;
     const a = ctx.account, al = a?.alpha.find(x => x.netuid === netuid);
     const qty = parseAmount(form.amount), limit = form.type === "limit" ? parsePrice(form.price, form.side === "buy" ? "down" : "up") : null;
-    let q = null, total = null, crossing = null, eff = {impact: null}, guard = null;
+    let q = null, total = null, crossing = null, eff = {impact: null}, guard = null, cancels = [];
+    // The chain never trades you against your own offers (it cancels them), so quote without them.
+    const mine = ctx.wallet.state.status !== "connected" ? [] : Array.isArray(a?.offers) ? a.offers.filter(o => o.netuid === netuid) : null;
+    const open = excludeOwn(book, form.side, mine ?? []);
     if (qty && book) {
-      if (form.type === "market") { q = form.side === "buy" ? quoteBuy(book, {receive: qty}) : quoteSell(book, {spend: qty}); total = q.silt; eff = effectiveImpact(q, m().last); guard = guardPrice(q, 100, form.side); }
+      if (form.type === "market") { q = form.side === "buy" ? quoteBuy(open, {receive: qty}) : quoteSell(open, {spend: qty}); total = q.silt; eff = effectiveImpact(q, m().last); guard = guardPrice(q, 100, form.side); cancels = ownCrossed(mine ?? [], form.side, guard); }
       else if (limit) {
         total = siltFor(qty, limit, form.side === "buy" ? "up" : "down");
-        const best = form.side === "buy" ? book.asks[0]?.price : book.bids[0]?.price;
-        if (best && (form.side === "buy" ? comparePrice(best, limit) <= 0 : comparePrice(best, limit) >= 0)) crossing = form.side === "buy" ? quoteBuy({asks: book.asks.filter(l => comparePrice(l.price, limit) <= 0)}, {receive: qty}) : quoteSell({bids: book.bids.filter(l => comparePrice(l.price, limit) >= 0)}, {spend: qty});
+        const best = form.side === "buy" ? open.asks[0]?.price : open.bids[0]?.price; cancels = ownCrossed(mine ?? [], form.side, limit);
+        if (best && (form.side === "buy" ? comparePrice(best, limit) <= 0 : comparePrice(best, limit) >= 0)) crossing = form.side === "buy" ? quoteBuy({asks: open.asks.filter(l => comparePrice(l.price, limit) <= 0)}, {receive: qty}) : quoteSell({bids: open.bids.filter(l => comparePrice(l.price, limit) >= 0)}, {spend: qty});
       }
     }
     const avail = form.side === "buy" ? a?.free ?? null : al?.free ?? null;
     const feeMax = feeFor(ctx, offerTemplate(netuid, form.side), () => drawForm());
     const FEE_HINT = feeMax ?? FEE_FALLBACK;
     const connected = ctx.wallet.state.status === "connected";
+    const impactKey = form.side + ":" + netuid + ":" + String(qty ?? ""), okHigh = !!confirmHigh && confirmHigh.key === impactKey && eff.impact <= confirmHigh.impact + 0.0005;
     let label = `${form.side === "buy" ? "Buy" : "Sell"} ${unit()}`, disabled = true, action = null;
     if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = ctx.openConnect; }
+    else if (mine === null) label = "Reading your open orders…";
     else if (!qty) label = "Enter an amount";
     else if (form.type === "limit" && !limit) label = "Enter a price";
     else if (form.type === "market" && !q?.complete) label = "Not enough on the book";
     else if (form.side === "buy" && avail !== null && total + FEE_HINT + DEPOSIT > avail) label = "Not enough SILT";
     else if (form.side === "sell" && avail !== null && qty > avail) label = `Not enough free ${unit()}`;
-    else if (form.type === "market" && impactLevel(eff.impact) === "high" && !confirmHigh) { disabled = false; action = () => { confirmHigh = true; drawForm(); }; label = `Price impact ${percent(eff.impact).replace("+", "")}: review`; }
+    else if (form.side === "sell" && a && a.free < FEE_HINT + DEPOSIT) label = "Not enough SILT for the fee and order deposit";
+    else if (form.type === "market" && impactLevel(eff.impact) === "high" && !okHigh) { disabled = false; action = () => { confirmHigh = {key: impactKey, impact: eff.impact}; drawForm(); }; label = `Price impact ${percent(eff.impact).replace("+", "")}: review`; }
     else { disabled = false; action = () => place(qty, limit, q, total); label = form.type === "market" ? (impactLevel(eff.impact) === "high" ? "Confirm: " : "") + `${form.side === "buy" ? "Buy" : "Sell"} ${amount(qty)} ${unit()} now` : `Place ${form.side} order`; }
 
     clear(formTop, h("div.tabs.sides", ["buy", "sell"].map(s => h("button", {type: "button", "data-side": s, class: form.side === s ? "on" : "", "aria-pressed": String(form.side === s), on: {click: () => { form.side = s; confirmHigh = false; drawForm(); }}}, s === "buy" ? "Buy" : "Sell"))),
@@ -180,7 +186,7 @@ export async function render(ctx, view, netuid) {
         else {
           const usable = avail > FEE_HINT + DEPOSIT ? (avail - FEE_HINT - DEPOSIT) * BigInt(p) / 100n : 0n;
           const at = limit ?? (book?.asks[0]?.price ?? null);
-          form.amount = at ? formatAmount(form.type === "market" ? quoteBuy(book, {spend: usable}).alpha : alphaFor(usable, at), {dp: 4, group: false}) : "";
+          form.amount = at ? formatAmount(form.type === "market" ? quoteBuy(open, {spend: usable}).alpha : alphaFor(usable, at), {dp: 4, group: false}) : "";
         }
         drawForm(true);
       }}}, p + "%")));
@@ -189,6 +195,7 @@ export async function render(ctx, view, netuid) {
         frow("Total", total === null ? "—" : (form.type === "market" ? "≈ " : "") + amount(total) + " SILT"),
         form.type === "market" && q?.complete ? frow(tip("Price impact", "How much worse your average price is than the best price now, or than the last trade price, whichever is bigger."), h("span", {class: "impact-" + impactLevel(eff.impact)}, percent(eff.impact ?? 0).replace("+", ""))) : null,
         form.type === "market" && guard ? frow(tip(form.side === "buy" ? "Highest price you pay" : "Lowest price you accept", "1% past the worst price your order needs. Anything the book can’t fill at this price or better stays on the book as an open order."), formatPrice(guard) + " SILT") : null,
+        cancels.length ? frow(tip("Cancels your own order", "Silt never trades you against yourself. Your own offers at this price or better are cancelled and refunded first, and the order fills from other people’s offers."), cancels.map(o => orderLeft(ctx, o)).join("; ")) : null,
         crossing ? frow("Fills now", `${amount(crossing.alpha)} ${unit()}; the rest rests on the book`) : null,
         form.type === "limit" ? frow(tip("Order deposit", "Every resting order holds a small SILT deposit so the book can’t be spammed. You get it back in full when the order fills or you cancel it."), amount(DEPOSIT) + " SILT, returned") : null,
         frow(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));

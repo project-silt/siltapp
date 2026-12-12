@@ -1,9 +1,10 @@
 // E4 · Trade, simple mode (swap). "#trade/<netuid>" · advanced mode is "#trade/<netuid>/advanced".
-import {restingNote, h, clear, tip, subnetName, price, percent, amount, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {orderLeft, restingNote, h, clear, tip, subnetName, price, percent, amount, sendTx, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {parseAmount, formatAmount} from "../lib/units.mjs";
-import {quoteBuy, quoteSell, guardPrice, impactLevel, effectiveImpact} from "../lib/book.mjs";
+import {quoteBuy, quoteSell, guardPrice, impactLevel, effectiveImpact, excludeOwn, ownCrossed} from "../lib/book.mjs";
 
 const TOL = "siltapp.portal.tolerance";
+const DEPOSIT = 10_000_000n; // every order holds this before matching, returned when it closes
 const FEE_FALLBACK = 3_100_000n; // until the chain answers
 
 export const title = () => "Trade";
@@ -65,6 +66,7 @@ async function swap(ctx, view, netuid) {
   let lastUnitKey = "", buttonAction = null;
   const tolBox = h("div.tolerance.gear-pop", {hidden: true});
   const gear = h("button.gear", {type: "button", "aria-label": "Price limit", "aria-expanded": "false", title: "Price limit", on: {click: () => { gearOpen = !gearOpen; draw(); }}}, gearIcon());
+  const cancelNote = h("p.small.warn");
   const summaryBtn = h("button.quote-line", {type: "button", "aria-expanded": "false", on: {click: () => { detailsOpen = !detailsOpen; draw(); }}});
   const payUnitSlot = h("span"), getUnitSlot = h("span");
   const balanceLine = h("p.small.sub", {style: {textAlign: "right", marginTop: ".25rem"}});
@@ -77,13 +79,17 @@ async function swap(ctx, view, netuid) {
     balanceLine,
     h("div.flip", h("button", {type: "button", "aria-label": "Swap direction", on: {click: () => { side = side === "buy" ? "sell" : "buy"; edited = edited === "pay" ? "get" : "pay"; confirmHigh = false; draw(); }}}, "⇅")),
     h("label.field", h("span", "You get (estimate)"), h("div.amount-box", getInput, getUnitSlot)),
-    summaryBtn, quoteDl, button, resultBox);
+    summaryBtn, quoteDl, cancelNote, button, resultBox);
 
+  // The account's open offers on this market; null while connected but not yet read.
+  const myOffers = () => ctx.wallet.state.status !== "connected" ? [] : Array.isArray(ctx.account?.offers) ? ctx.account.offers.filter(o => o.netuid === netuid) : null;
   function quote() {
     const g = parseAmount(text);
     if (!book || !g) return null;
-    const q = side === "buy" ? quoteBuy(book, edited === "pay" ? {spend: g} : {receive: g}) : quoteSell(book, edited === "pay" ? {spend: g} : {receive: g});
-    return {...q, input: g, guard: guardPrice(q, tol, side)};
+    const mine = myOffers() ?? [], own = excludeOwn(book, side, mine);   // the chain never trades you against yourself
+    const q = side === "buy" ? quoteBuy(own, edited === "pay" ? {spend: g} : {receive: g}) : quoteSell(own, edited === "pay" ? {spend: g} : {receive: g});
+    const guard = guardPrice(q, tol, side);
+    return {...q, input: g, guard, cancels: ownCrossed(mine, side, guard)};
   }
 
   function balances() {
@@ -106,7 +112,7 @@ async function swap(ctx, view, netuid) {
 
     // Button state, in order of what the user needs to fix first.
     let label, action = null, cls = side === "buy" ? "buy" : "sell", disabled = true;
-    const eff = effectiveImpact(q, ctx.marketOf?.(netuid)?.last), level = impactLevel(eff.impact);
+    const impactKey = side + ":" + netuid + ":" + String(q?.input ?? ""), eff = effectiveImpact(q, ctx.marketOf?.(netuid)?.last), level = impactLevel(eff.impact);
     if (!book) label = "Loading the order book…";
     else if (!(side === "buy" ? book.asks.length : book.bids.length)) label = side === "buy" ? `No one is selling ${unit()} yet` : `No one is buying ${unit()} yet`;
     else if (!q) label = "Enter an amount";
@@ -114,20 +120,24 @@ async function swap(ctx, view, netuid) {
     else if (!connected) { label = "Connect Silt Wallet"; action = ctx.openConnect; disabled = false; cls = "primary"; }
     else if (!ctx.wallet.networkMatches()) label = "Switch Silt Wallet’s network";
     else if (balance !== null && payAmount > balance) label = `Not enough ${payUnit}`;
-    else if (side === "buy" && b && payAmount + FEE_HINT > b.silt) label = "Keep a little SILT for the fee";
-    else if (side === "sell" && b && b.silt < FEE_HINT) label = "Not enough SILT for the fee";
+    else if (side === "buy" && b && payAmount + FEE_HINT + DEPOSIT > b.silt) label = "Keep a little SILT for the fee and order deposit";
+    else if (side === "sell" && b && b.silt < FEE_HINT + DEPOSIT) label = "Not enough SILT for the fee and order deposit";
+    else if (myOffers() === null) label = "Reading your open orders…";
     else if (!q.complete) label = `Only ${amount(side === "buy" ? q.alpha : q.silt)} ${getUnit} available under your max price`;
     else if (busy) label = "Waiting for Silt Wallet…";
     else {
       disabled = false; action = submit;
-      label = level === "high" && !confirmHigh ? `Price impact ${percent(eff.impact).replace("+", "")}: review` : `${side === "buy" ? "Buy" : "Sell"} ${amount(q.alpha)} ${unit()}`;
-      if (level === "high" && !confirmHigh) action = () => { confirmHigh = true; draw(); };
+      const ok = !!confirmHigh && confirmHigh.key === impactKey && eff.impact <= confirmHigh.impact + 0.0005;
+      label = level === "high" && !ok ? `Price impact ${percent(eff.impact).replace("+", "")}: review` : `${side === "buy" ? "Buy" : "Sell"} ${amount(q.alpha)} ${unit()}`;
+      if (level === "high" && !ok) action = () => { confirmHigh = {key: impactKey, impact: eff.impact}; draw(); };
       else if (level === "high") label = "Confirm: " + label;
     }
 
+    cancelNote.hidden = !q?.cancels?.length;
+    if (q?.cancels?.length) clear(cancelNote, "You have your own open ", q.cancels.length === 1 ? "order" : "orders", " at this price: ", q.cancels.map(o => orderLeft(ctx, o)).join("; "), ". Silt never trades you against yourself, so ", q.cancels.length === 1 ? "it will be cancelled and refunded" : "they will be cancelled and refunded", " and this swap fills from other people’s offers only.");
     tolBox.hidden = !gearOpen; gear.setAttribute("aria-expanded", String(gearOpen));
     summaryBtn.hidden = !q; quoteDl.hidden = !q || !detailsOpen; summaryBtn.setAttribute("aria-expanded", String(detailsOpen));
-    if (q) clear(summaryBtn, h("span.mono", `1 ${unit()} = ${q.average ? fmtNum(q.average) : "—"} SILT`), " · impact ", h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")), " · fee ", feeText(feeMax).replace("up to ", "≤ "), h("span.chev", detailsOpen ? " ▴" : " ▾"));
+    if (q) clear(summaryBtn, h("span.mono", `1 ${unit()} = ${q.average ? fmtNum(q.average) : "—"} SILT`), " · impact ", h("span", {class: "impact-" + level}, percent(eff.impact ?? 0).replace("+", "")), " · fee ", feeText(feeMax).replace("up to ", "≤ "), h("span.chev", detailsOpen ? " ▴" : " ▾"));
     clear(tolBox, tip("Price limit", "How far past the worst price your swap needs it may fill. Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it."), [50, 100, 200, 500].map(v => h("button", {type: "button", "aria-pressed": String(tol === v), on: {click: () => { tol = v; localStorage.setItem(TOL, String(v)); draw(); }}}, "+" + v / 100 + "%")));
     const unitKey = side + ":" + ctx.markets.length + ":" + netuid;
     if (unitKey !== lastUnitKey) {
@@ -135,11 +145,11 @@ async function swap(ctx, view, netuid) {
       clear(payUnitSlot, side === "buy" ? h("span.chip", "SILT") : pairSelect(ctx, netuid, go));
       clear(getUnitSlot, side === "sell" ? h("span.chip", "SILT") : pairSelect(ctx, netuid, go));
     }
-    clear(balanceLine, b ? ["Balance ", amount(balance), " ", payUnit, " · ", h("button.link", {type: "button", on: {click: () => { edited = "pay"; text = formatAmount(side === "buy" ? (balance > FEE_HINT * 2n ? balance - FEE_HINT * 2n : 0n) : balance, {dp: 9, group: false}); draw(); }}}, "Max")] : "\u00a0");
+    clear(balanceLine, b ? ["Balance ", amount(balance), " ", payUnit, " · ", h("button.link", {type: "button", on: {click: () => { edited = "pay"; text = formatAmount(side === "buy" ? (balance > FEE_HINT * 2n + DEPOSIT ? balance - FEE_HINT * 2n - DEPOSIT : 0n) : balance, {dp: 9, group: false}); draw(); }}}, "Max")] : "\u00a0");
     clear(quoteDl,
         row("Average price", q?.average ? fmtNum(q.average) + " SILT" : "—"),
         row("Best price now", price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price) + " SILT"),
-        row(tip("Price impact", "How much worse your average price is than the best price now, or than the last trade price, whichever is bigger. A bigger swap reaches deeper into the book."), q ? h("span", {class: "impact-" + level}, percent(eff.impact ?? 0).replace("+", "")) : "—"),
+        row(tip("Price impact", "How much worse your average price is than the best price now, or than the last trade price, whichever is bigger. A bigger swap reaches deeper into the book."), q ? h("span", {class: "impact-" + level}, percent(eff.impact ?? 0).replace("+", ""), eff.vsLast !== null && eff.vsLast <= -0.005 ? h("span.sub", ` · ${percent(-eff.vsLast).replace("+", "")} better than the last trade`) : "") : "—"),
         row(tip(side === "buy" ? "Highest price you pay" : "Lowest price you accept", "Set by your price limit. Every part of the swap fills at this price or better, never worse."), q?.guard ? price(q.guard) + " SILT" : "—"),
         row(tip("Left on the book", "Nothing, at today’s book: the swap is sized to fill within your price limit. If the book moves before it is included, any part that can’t fill at your limit stays on the book as an open order (with a refundable deposit) until it fills or you cancel it."), "nothing now"),
         side === "buy" ? row(tip("Goes to", "If you’ve chosen an auto-stake validator in Silt Wallet, the alpha you buy is staked to it and earns from day one; otherwise it stays free in your account."), h("span.small", "your account")) : null,
