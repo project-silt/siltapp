@@ -32,3 +32,7 @@ and examples from RaoFoundation/subtensor, revision
 24e1fc7b12ea7ce9d390925dac602ba961997824 (Apache License 2.0).
 The fixed-point exponential calculation adapts substrate-fixed's
 transcendental::exp (Alain Brenzikofer, 2019; Apache License 2.0).
+
+Fonts served from /fonts/, both SIL Open Font License 1.1 (the licence texts are in that folder):
+- Bricolage Grotesque (display)
+- Figtree (text and tables)

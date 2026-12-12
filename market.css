@@ -1,11 +1,11 @@
 /* Market surfaces share one price scale and one set of bid and ask colors. */
 [data-page="trade"], [data-page="subnets"], .market-directory {
-  --desk: light-dark(#e6ede6, #14211b);
-  --desk-line: light-dark(#c8d5cd, #344740);
-  --bid: light-dark(#007059, #6ce0b8);
+  --desk: light-dark(#e8e4ef, #181223);
+  --desk-line: light-dark(#ccc3da, #3a2f4c);
+  --bid: light-dark(#301957, #9871db);
   --ask: light-dark(#ab512a, #ffab80);
-  --terminal-ink: #102e27;
-  --lime: #d0ed87;
+  --terminal-ink: #1b0e30;
+  --lime: #af91e3;
 }
 .market-symbols { position: absolute; width: 0; height: 0; overflow: hidden }
 .instrument-label, .pair-denomination, .market-stats dt, .market-table-wrap th {
@@ -14,19 +14,19 @@
 }
 .instrument-label, .market-stats dt, .market-table-wrap th, .pair-denomination { text-transform: uppercase }
 .market-landing, .replay-feature, .market-header {
-  background: linear-gradient(112deg, #102e27, #234b37);
-  color: #f5faef;
+  background: linear-gradient(112deg, #1b0e30, #31204e);
+  color: #f3effa;
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 .market-landing, .replay-feature {
   background-color: var(--terminal-ink);
-  background-image: radial-gradient(#74928055 .8px, transparent 1px), radial-gradient(ellipse at 85% 28%, #30563c, transparent 65%);
+  background-image: radial-gradient(#7c689e55 .8px, transparent 1px), radial-gradient(ellipse at 85% 28%, #3d2b5b, transparent 65%);
   background-size: 13px 13px, cover;
   box-shadow: var(--raised-shadow);
 }
-.contour-art { color: #a7cf79; position: absolute; z-index: -1; pointer-events: none }
+.contour-art { color: #9877d1; position: absolute; z-index: -1; pointer-events: none }
 .market-landing {
   border-radius: .6rem;
   min-height: clamp(19rem, 28vw, 25rem);
@@ -43,14 +43,14 @@
 .instrument-label { color: var(--lime); display: block; margin-bottom: .9rem }
 .market-landing .instrument-label { font-size: .75rem }
 .market-landing h2 { font-size: clamp(1.95rem, 3.8vw, 3.7rem); line-height: 1.1; letter-spacing: -.025em }
-.market-landing p { max-width: 27rem; margin-top: 1rem; color: #edf4ef; font-size: 1.0625rem; line-height: 1.55 }
+.market-landing p { max-width: 27rem; margin-top: 1rem; color: #efecf5; font-size: 1.0625rem; line-height: 1.55 }
 .landing-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1.4rem; margin-top: 1.7rem }
 .landing-actions .landing-primary, .replay-copy a {
-  background: var(--lime); color: #1c321d; border: 0; border-radius: .32rem; font-weight: 650;
+  background: var(--lime); color: #231935; border: 0; border-radius: .32rem; font-weight: 650;
   display: inline-flex; align-items: center; gap: 1rem; padding: .7rem .95rem; font-size: .85rem; text-decoration: none;
 }
-.landing-actions .landing-primary:hover, .replay-copy a:hover { background: #e0fba1; text-decoration: none }
-.landing-actions a { color: #e3efdf; text-decoration: underline; text-underline-offset: .23rem; font-size: .87rem }
+.landing-actions .landing-primary:hover, .replay-copy a:hover { background: #c6b1eb; text-decoration: none }
+.landing-actions a { color: #e5def0; text-decoration: underline; text-underline-offset: .23rem; font-size: .87rem }
 #workspace[data-mode] {
   border: 1px solid var(--desk-line); border-radius: .72rem; overflow: hidden; box-shadow: var(--raised-shadow);
   display: grid; background: var(--desk); min-width: 0; gap: 0;
@@ -66,16 +66,16 @@
   grid-area: pair; border: 0; border-radius: 0; padding: 1.15rem 1.4rem;
   display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
 }
-#workspace .market-header { box-shadow: inset 0 1px 0 #9ec7a82e, inset 0 -1px 0 #051d1370 }
+#workspace .market-header { box-shadow: inset 0 1px 0 #ac99cc2e, inset 0 -1px 0 #0f081a70 }
 .market-pair-row, .pair-signature { display: flex; align-items: center; gap: .75rem; min-width: 0 }
 .market-pair-row { gap: clamp(.8rem,3.5vw,3.2rem) }
 .market-asset { font-size: clamp(1.35rem,2vw,1.8rem); font-weight: 700; letter-spacing: -.055em; overflow-wrap: anywhere }
-.market-counter { color: #b7ccc2; font-size: 1.05rem }
-.pair-denomination { display: block; color: #b6c9bf; font-size: .59rem; letter-spacing: .12em }
+.market-counter { color: #bdb2d1; font-size: 1.05rem }
+.pair-denomination { display: block; color: #bbb0cf; font-size: .59rem; letter-spacing: .12em }
 .asset-mark {
-  --mark-bg: #bce5d4; --mark-fg: #204d3e;
+  --mark-bg: #cbbbe6; --mark-fg: #301d50;
   height: 2.05rem; width: 2.05rem; flex: none; display: inline-grid; place-items: center;
-  background: linear-gradient(148deg,#ffffff55,transparent 57%,#0000000e), var(--mark-bg); box-shadow: inset 0 0 0 1px #ffffff3d, 0 1px 2px #163b2821; color: var(--mark-fg); border-radius: 50%;
+  background: linear-gradient(148deg,#ffffff55,transparent 57%,#0000000e), var(--mark-bg); box-shadow: inset 0 0 0 1px #ffffff3d, 0 1px 2px #23143d21; color: var(--mark-fg); border-radius: 50%;
   font: 700 1.08rem/1 var(--mono); position: relative; isolation: isolate; overflow: hidden;
 }
 .asset-mark::before {
@@ -86,14 +86,14 @@
 .asset-mark[data-tone="2"] { --mark-bg: #c7e6ff; --mark-fg: #265777 }
 .asset-mark[data-tone="3"] { --mark-bg: #f4cdaf; --mark-fg: #784b32 }
 .pair-signature .asset-mark { width: 2.6rem; height: 2.6rem; font-size: 1.35rem }
-.market-header .metrics-toggle { background: #0d241f; border-color: #46645a; border-radius: .35rem }
-.market-header .metrics-toggle button { padding: .43rem .8rem; color: #c4d6c9; border-radius: .21rem }
-.market-header .metrics-toggle button[aria-pressed=true] { color: #1a3021; background: var(--lime); box-shadow: none }
+.market-header .metrics-toggle { background: #150c25; border-color: #4f3f6b; border-radius: .35rem }
+.market-header .metrics-toggle button { padding: .43rem .8rem; color: #c9c0da; border-radius: .21rem }
+.market-header .metrics-toggle button[aria-pressed=true] { color: #211733; background: var(--lime); box-shadow: none }
 .market-stats { display: flex; gap: 0 }
-.market-stats > div { border-left: 1px solid #466257; padding: 0 clamp(.7rem,2vw,2rem) }
-.market-stats dt { color: #c2d1ca; font-size: .61rem }
+.market-stats > div { border-left: 1px solid #4e3f69; padding: 0 clamp(.7rem,2vw,2rem) }
+.market-stats dt { color: #c6bdd6; font-size: .61rem }
 .market-stats dd { font: 620 1.3rem/1.4 var(--mono); margin-top: .17rem; overflow-wrap: anywhere }
-.market-stats dd small { color: #c2d1ca; font: .75rem var(--sans) }
+.market-stats dd small { color: #c6bdd6; font: .75rem var(--sans) }
 .market-back { display: inline-block; margin-bottom: .85rem }
 .trade-walkthrough { margin: 0 0 .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); padding: .7rem 1rem }
 .trade-walkthrough summary, .price-guide summary { color: var(--accent); cursor: pointer; font-weight: 600; font-size: .85rem }
@@ -122,7 +122,7 @@
 }
 .native-chip::before { content: "≋"; font: 700 1rem/0 var(--mono); color: var(--accent); margin-right: .32rem }
 #workspace .lot { margin: .45rem 0 .7rem; font: .69rem/1.4 var(--mono) }
-#workspace .primary { min-height: 2.65rem; border: 0; background: var(--lime); color: #19351f; font-weight: 650 }
+#workspace .primary { min-height: 2.65rem; border: 0; background: var(--lime); color: #231638; font-weight: 650 }
 #workspace .primary:disabled { background: var(--second); color: var(--sub); border: 1px solid var(--line); opacity: 1 }
 .estimate > div { padding: .35rem 0 }
 #workspace .quote-detail { font-size: .8rem; margin: .6rem 0 .85rem; padding-top: 0 }
@@ -191,12 +191,12 @@
 .replay-feature { border-radius: .43rem; padding: 5rem 1.15rem 1.2rem }
 .replay-feature .contour-art { top: -4.4rem; right: -23%; width: 122%; height: 12rem; opacity: .8; mask-image: linear-gradient(black 50%, transparent 100%) }
 .replay-copy h2 { font-size: 1.85rem; letter-spacing: -.05em }
-.replay-copy p { color: #cfdfd4; font-size: .84rem; line-height: 1.55; margin: .55rem 0 1rem }
+.replay-copy p { color: #d4cce2; font-size: .84rem; line-height: 1.55; margin: .55rem 0 1rem }
 .replay-copy .instrument-label { font-size: .63rem; margin-bottom: .35rem }
 .replay-copy a { font-size: .78rem; padding: .55rem .7rem }
-#subnet-content .subnet-hero { border-radius: .43rem; background: linear-gradient(115deg,#133a2c,#234d39); color: #eff7ef; box-shadow: var(--raised-shadow) }
-#subnet-content .subnet-hero :is(dt,.subnet-label) { color: #bcd2c3 }
-#subnet-content .subnet-hero-metrics { border-color: #456156 }
+#subnet-content .subnet-hero { border-radius: .43rem; background: linear-gradient(115deg,#21113c,#312050); color: #f2eef8; box-shadow: var(--raised-shadow) }
+#subnet-content .subnet-hero :is(dt,.subnet-label) { color: #c3b7d7 }
+#subnet-content .subnet-hero-metrics { border-color: #4d3e68 }
 @media (max-width: 65rem) {
   #workspace[data-mode="advanced"] { grid-template-columns: minmax(15rem,.9fr) minmax(0,1.5fr); grid-template-areas: "pair pair" "book depth" "quote depth" }
   .market-directory { grid-template-columns: minmax(0,1fr) minmax(13rem,27%) }

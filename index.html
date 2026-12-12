@@ -4,11 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f4f5f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#FAF7FF" media="(prefers-color-scheme: light)">
   <meta name="description" content="Explore Silt blocks, accounts and subnets. Trade alpha tokens against SILT on the native order book.">
-  <meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#151233" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./silt.svg" type="image/svg+xml">
+  <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="alternate icon" href="./favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./market.css">
   <script type="module" src="./app.mjs"></script>
@@ -123,18 +128,18 @@
         <div class="block-hero">
           <svg class="head-formation" aria-hidden="true" focusable="false" viewBox="0 0 258 172">
             <defs>
-              <linearGradient id="stone-top" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#f0f6bc"/><stop offset="1" stop-color="#b3d991"/></linearGradient>
-              <linearGradient id="stone-edge" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#478e70"/><stop offset=".53" stop-color="#bbd794"/><stop offset=".54" stop-color="#91b979"/><stop offset="1" stop-color="#4c8162"/></linearGradient>
-              <pattern id="survey-grid" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="matrix(1 -.44 .98 .43 12 5)"><path d="M24 0H0V24" fill="none" stroke="#a8c99c" stroke-width=".8"/></pattern>
-              <g id="block-stratum"><path d="m46 84 87-39 88 39v8l-88 39-87-39z" fill="url(#stone-edge)"/><path d="m46 84 87-39 88 39-88 39z" fill="currentColor"/><path d="m46 84 87 39 88-39" fill="none" stroke="#e8f7c5" stroke-opacity=".65"/></g>
+              <linearGradient id="stone-top" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#d3c2f0"/><stop offset="1" stop-color="#ab8fdb"/></linearGradient>
+              <linearGradient id="stone-edge" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#5f4095"/><stop offset=".53" stop-color="#ac92d9"/><stop offset=".54" stop-color="#8f73bf"/><stop offset="1" stop-color="#5d4489"/></linearGradient>
+              <pattern id="survey-grid" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="matrix(1 -.44 .98 .43 12 5)"><path d="M24 0H0V24" fill="none" stroke="#ab97ce" stroke-width=".8"/></pattern>
+              <g id="block-stratum"><path d="m46 84 87-39 88 39v8l-88 39-87-39z" fill="url(#stone-edge)"/><path d="m46 84 87-39 88 39-88 39z" fill="currentColor"/><path d="m46 84 87 39 88-39" fill="none" stroke="#d9caf2" stroke-opacity=".65"/></g>
             </defs>
             <rect width="258" height="172" fill="url(#survey-grid)" opacity=".2"/>
-            <path d="m37 116 96-43 98 43-98 43z" fill="#051e19" opacity=".65"/>
-            <use href="#block-stratum" y="17" color="#467d63"/>
-            <use href="#block-stratum" y="0" color="#71a984"/>
-            <use href="#block-stratum" y="-17" color="#9bbf82"/>
+            <path d="m37 116 96-43 98 43-98 43z" fill="#0f081b" opacity=".65"/>
+            <use href="#block-stratum" y="17" color="#583f84"/>
+            <use href="#block-stratum" y="0" color="#8369b1"/>
+            <use href="#block-stratum" y="-17" color="#977dc4"/>
             <g transform="translate(0 -34)"><use href="#block-stratum"/><path d="m46 84 87-39 88 39-88 39z" fill="url(#stone-top)"/>
-              <path transform="matrix(.191 -.085 .184 .082 37 85)" d="M88 149h107l70-42h159v57H265l-70 42H88z M88 249h107l70-42h159v57H265l-70 42H88z M88 349h107l70-42h159v57H265l-70 42H88z" fill="#457657"/>
+              <path transform="matrix(.191 -.085 .184 .082 37 85)" d="M88 149h107l70-42h159v57H265l-70 42H88z M88 249h107l70-42h159v57H265l-70 42H88z M88 349h107l70-42h159v57H265l-70 42H88z" fill="#553e7d"/>
             </g>
           </svg>
           <span id="head-label" title="The newest block on the network. A block is a batch of transactions, added about every 3 seconds.">Latest block</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a>
@@ -324,7 +329,7 @@
       <dl class="identity" id="identity"></dl>
       <p id="proof" class="proof"></p></div></details>
     </section>
-    <footer><span>Siltapp</span><a data-localnet-link data-mainnet-only href="https://localnet.siltapp.io/#localnet">Practice demo <span aria-hidden="true">↗</span></a><a href="https://github.com/project-silt/wallet/releases/latest" target="_blank" rel="noopener" aria-description="Opens in a new tab">Silt Wallet</a><a data-mainnet-only href="https://siltnetwork.org/docs/siltcli.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Mac CLI (Apple Silicon)</a><a href="https://siltnetwork.org/docs/alpha-markets.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Alpha Market guide</a><a href="https://github.com/project-silt/silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chain source</a><a href="https://x.com/siltnetwork" target="_blank" rel="noopener" aria-description="Opens in a new tab">X</a><a href="https://github.com/project-silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">GitHub</a></footer>
+    <footer><span>Siltapp</span><a data-localnet-link data-mainnet-only href="https://localnet.siltapp.io/#localnet">Practice demo <span aria-hidden="true">↗</span></a><a href="https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib" target="_blank" rel="noopener" aria-description="Opens in a new tab">Silt Wallet</a><a data-mainnet-only href="https://siltnetwork.org/docs/siltcli.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Mac CLI (Apple Silicon)</a><a href="https://siltnetwork.org/docs/alpha-markets.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Alpha Market guide</a><a href="https://github.com/project-silt/silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chain source</a><a href="https://x.com/siltnetwork" target="_blank" rel="noopener" aria-description="Opens in a new tab">X</a><a href="https://github.com/project-silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">GitHub</a></footer>
     <noscript>Enable JavaScript to explore Silt.</noscript>
   </main>
 </body>

@@ -11,6 +11,9 @@ cp theme.js style.css market.css silt.svg snapshot.json \
   wallet-bridge.mjs "$output/"
 cp vendor/address.mjs vendor/wallet-network.mjs vendor/LICENSE-noble \
   vendor/LICENSE-scure "$output/vendor/"
+cp favicon.ico favicon-16.png favicon-32.png apple-touch-icon.png "$output/"
+mkdir "$output/fonts"
+cp fonts/fonts.css fonts/*.woff2 fonts/*-OFL.txt "$output/fonts/"
 cp evidence/stocktensor.json "$output/evidence/"
 cp chain/config.mjs chain/index.mjs chain/legacy.mjs chain/milestones.mjs chain/v2.mjs "$output/chain/"
 

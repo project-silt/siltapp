@@ -17,7 +17,7 @@
   function paint() {
     const theme = resolvedTheme();
     root.dataset.theme = theme;
-    if (toolbar) toolbar.content = theme === "dark" ? "#101614" : "#f4f5f5";
+    if (toolbar) toolbar.content = theme === "dark" ? "#151233" : "#FAF7FF";
   }
 
   function apply(value, animate = false) {
