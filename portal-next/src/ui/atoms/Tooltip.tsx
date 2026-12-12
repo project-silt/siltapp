@@ -1,6 +1,8 @@
 import { useTheme } from "@emotion/react"
 import {
+	arrow,
 	autoUpdate,
+	FloatingArrow,
 	flip,
 	offset,
 	shift,
@@ -14,7 +16,7 @@ import {
 } from "@floating-ui/react"
 import { motion } from "motion/react"
 import type { PropsWithChildren, ReactNode } from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { FloatingPortal } from "./FloatingPortal"
 import { palette } from "@/palette"
@@ -32,13 +34,14 @@ export const Tooltip = ({ placement = "top", ...props }: TooltipProps) => {
 	const [open, setOpen] = useState(false)
 	// The wrapper is display: contents (it has no box), so position against its first child instead.
 	const [anchor, setAnchor] = useState<Element | null>(null)
+	const arrowRef = useRef<SVGSVGElement>(null)
 
 	const { x, y, strategy, refs, context } = useFloating({
 		open,
 		onOpenChange: setOpen,
 		placement,
 		strategy: "fixed",
-		middleware: [offset({ mainAxis: 8 }), flip(), shift()],
+		middleware: [offset({ mainAxis: 10 }), flip(), shift({ padding: 8 }), arrow({ element: arrowRef })],
 		whileElementsMounted: autoUpdate,
 	})
 
@@ -91,6 +94,7 @@ export const Tooltip = ({ placement = "top", ...props }: TooltipProps) => {
 						}}
 						{...getFloatingProps()}
 					>
+						<FloatingArrow ref={arrowRef} context={context} width={14} height={7} fill={palette.tooltip.background} stroke={palette.outlineVariant} strokeWidth={1} />
 						<Text.Body as="div">{props.content}</Text.Body>
 					</motion.div>
 				)}

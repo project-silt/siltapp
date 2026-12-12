@@ -2,8 +2,19 @@ import { formatAmount, shortAddress } from "@silt/lib/units.mjs"
 
 export { shortAddress }
 import { formatPrice } from "@silt/lib/units.mjs"
-export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string =>
-	g === null || g === undefined ? "—" : formatAmount(g, opts)
+const BILLION = 1_000_000_000n * 1_000_000_000n // 1e9 tokens, in grains
+/** Tokens for people. From a billion up it is compact (123.5B, 9.99T) so it fits a tile; use amountFull for the whole number. */
+export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string => {
+	if (g === null || g === undefined) return "—"
+	const abs = g < 0n ? -g : g
+	if (abs >= BILLION) {
+		const t = Number(abs / 1_000_000n) / 1000 // tokens
+		const [v, u] = t >= 1e12 ? [t / 1e12, "T"] : [t / 1e9, "B"]
+		return (g < 0n ? "−" : "") + (v >= 100 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$|(\.\d*[1-9])0+$/, "$1") + u
+	}
+	return formatAmount(g, opts)
+}
+export const amountFull = (g: bigint | null | undefined, opts?: { dp?: number; min?: number }): string => (g === null || g === undefined ? "—" : formatAmount(g, opts))
 export const int = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("en-US"))
 
 export function ago(ms: number | null | undefined, now = Date.now()) {
@@ -29,7 +40,19 @@ export function valueText(v: unknown, max = 160, pretty = false) {
 	return s && s.length > max ? s.slice(0, max) + "…" : (s ?? "")
 }
 
-export { formatCompact as compact, formatPrice as price } from "@silt/lib/units.mjs"
+export { formatCompact as compact } from "@silt/lib/units.mjs"
+const SUB = "₀₁₂₃₄₅₆₇₈₉"
+/** A price with 5 significant figures; below 0.0001 as 0.0₇12345 (the subscript counts the zeros). */
+export function price(p: { n: number | bigint; d: number | bigint } | null | undefined, sig = 5): string {
+	if (!p) return "—"
+	const v = Number(p.n) / Number(p.d)
+	if (v > 0 && v < 1e-4) {
+		const zeros = -Math.floor(Math.log10(v)) - 1
+		const digits = Math.round(v * 10 ** (zeros + sig)).toString().padStart(sig, "0").slice(0, sig)
+		return "0.0" + String(zeros).split("").map((c) => SUB[Number(c)]).join("") + digits
+	}
+	return formatPrice(p, sig)
+}
 export { priceValue, siltFor } from "@silt/lib/units.mjs"
 export const subnetName = (m: { ticker?: string | null; netuid: number }) => m?.ticker ?? "SN" + m?.netuid
 export { yearlyRate, formatRate } from "@silt/lib/units.mjs"

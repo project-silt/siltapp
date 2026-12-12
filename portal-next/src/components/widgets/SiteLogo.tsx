@@ -6,8 +6,8 @@ export const SiteLogo = ({ responsive }: { responsive?: boolean }) => (
 	<div className="flex select-none items-center gap-2">
 		<Logo width="2rem" height="2rem" />
 		<div className="text-foreground flex items-center gap-1">
-			<div className={cn("font-surtexpanded text-3xl leading-none", responsive ? "hidden lg:block" : "")}>Silt</div>
-			<div className={cn("font-surtexpanded text-3xl leading-none", responsive ? "lg:text-foreground/60 hidden md:block" : "text-foreground/60")}>
+			<div className={cn("font-surtexpanded text-3xl leading-none", responsive ? "hidden sm:block" : "")}>Silt</div>
+			<div className={cn("font-surtexpanded text-3xl leading-none", responsive ? "text-foreground/60 hidden md:block" : "text-foreground/60")}>
 				Portal
 			</div>
 		</div>

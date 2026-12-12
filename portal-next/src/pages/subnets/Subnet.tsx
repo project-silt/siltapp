@@ -222,7 +222,7 @@ function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data:
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Emission" value={e.enabled ? <Chip tone="ok">On</Chip> : <Chip>Off</Chip>} note={e.enabled ? "The subnet mints alpha every block." : "No new alpha is minted for this subnet."} />
 				<Stat label="Owner cut" tip="The share of the subnet's emission the owner receives. It is part of the split below." value={e.split ? e.split.owner.toFixed(2) + "%" : e.ownerCut === null ? "—" : (Math.round(e.ownerCut * 100) / 100).toFixed(2) + "%"} />
-				<Stat label="Alpha a day" value={s.emissionPerDay === null || s.emissionPerDay === undefined ? "not indexed yet" : compact(s.emissionPerDay)} note={s.emissionPerDay === null || s.emissionPerDay === undefined ? "The runtime hasn’t reported a daily amount." : null} />
+				<Stat label="Alpha a day" value={s.emissionPerDay === null || s.emissionPerDay === undefined ? "not indexed yet" : compact(s.emissionPerDay)} muted={s.emissionPerDay === null || s.emissionPerDay === undefined} note={s.emissionPerDay === null || s.emissionPerDay === undefined ? "The runtime hasn’t reported a daily amount." : null} />
 				<Stat label="Next payout" value={left === null ? "—" : shortDur(left * blockMs)} note={left === null ? null : `${left.toLocaleString("en-US")} blocks · every ${shortDur((e.tempo ?? 0) * blockMs)}`} />
 			</dl>
 			<div className="grid gap-4 lg:grid-cols-2">
@@ -258,12 +258,12 @@ function Settings({ s, d, blockMs }: { s: any; d: any; blockMs: number }) {
 	const dash = (v: any) => (v === null || v === undefined ? "—" : String(v))
 	const Row = ({ label, help, children }: { label: string; help: string; children: React.ReactNode }) => (
 		<div className="border-foreground/5 flex items-baseline justify-between gap-4 border-b py-2 last:border-0">
-			<dt className="text-foreground/60"><Tip label={label} text={help} /></dt>
-			<dd className="text-right">{children}</dd>
+			<dt className="text-foreground/60 text-sm"><Tip label={label} text={help} icon /></dt>
+			<dd className="text-right text-sm">{children}</dd>
 		</div>
 	)
 	return (
-		<div className="grid gap-4 lg:grid-cols-2">
+		<div className="grid items-start gap-4 lg:grid-cols-2">
 			<Panel title="Network"><dl>
 				<Row label="Tempo" help="How often the subnet pays out and re-scores its neurons.">{x.tempo ? blocksToText(x.tempo, blockMs) : "—"}</Row>
 				<Row label="Max UIDs" help="The most neurons (miners and validators) this subnet can hold.">{dash(x.maxUids)}</Row>

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
+import { Amt, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -56,10 +56,10 @@ export const PortfolioPage = () => {
 			<PageHead title="Portfolio" sub={<span className="font-mono text-sm break-all">{address}</span>} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
 			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="Total value" value={amount(c.total, { dp: 2, min: 2 }) + " SILT"} />
-				<Stat label="Free SILT" value={amount(acct.free, { dp: 2 })} />
-				<Stat label="Staked SILT" value={amount(s.bonded, { dp: 2 })} />
-				<Stat label="Alpha value" value={amount(c.alphaValue, { dp: 2, min: 2 }) + " SILT"} />
+				<Stat label="Total value" value={<Amt g={c.total} unit="SILT" />} />
+				<Stat label="Free SILT" value={<Amt g={acct.free} unit="SILT" />} />
+				<Stat label="Staked SILT" value={<Amt g={s.bonded} unit="SILT" />} />
+				<Stat label="Alpha value" value={<Amt g={c.alphaValue} unit="SILT" />} />
 			</dl>
 			<Panel title="Balances">
 				<DataTable

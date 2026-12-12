@@ -56,11 +56,11 @@ export const ValidatorsPage = () => {
 							{ key: "rank", label: "#", hideOnPhone: true, sort: (v: any) => v.rank, cell: (v: any) => <span className="text-foreground/60">{v.rank}</span> },
 							{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 								<Link to="/validator/$stash" params={{ stash: v.stash }} className="hover:underline">
-									<b className={v.name ? "" : "font-mono"}>{validatorName(v)}</b>
-									{v.name ? <div className="text-foreground/60 font-mono text-xs">{shortAddress(v.stash)}</div> : null}
+									<b className={"block truncate " + (v.name ? "" : "font-mono")}>{validatorName(v)}</b>
+									{v.name ? <div className="text-foreground/60 truncate font-mono text-xs">{shortAddress(v.stash)}</div> : null}
 								</Link>
 							) },
-							{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "bad" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> },
+							{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> },
 							{ key: "share", label: "Share", num: true, sort: (v: any) => share(v) ?? -1, cell: (v: any) => (share(v) === null ? "—" : share(v)!.toFixed(2) + "%") },
 							{ key: "backing", label: "Total backing (SILT)", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
 							{ key: "noms", label: "Nominators", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the era’s exposure). Its page lists everyone nominating it now."><span>—</span></WithTip>) },

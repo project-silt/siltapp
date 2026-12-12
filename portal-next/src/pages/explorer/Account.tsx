@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { Chip, CopyButton, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
+import { Amt, Chip, CopyButton, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
 import { amount, compact, int, siltFor } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
@@ -35,9 +35,9 @@ export const AccountPage = () => {
 			{acct.stakeUnread ? <ErrorBox>This account’s staked alpha couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
 				<Stat label="Total value" tip="Free and staked SILT, SILT in orders, and alpha at each subnet’s last traded price. Alpha that has never traded adds nothing." value={total === null ? "—" : compact(total) + " SILT"} />
-				<Stat label="Free" value={amount(acct.free, { dp: 2 }) + " SILT"} />
-				<Stat label="Staked" tip="SILT locked behind validators to earn rewards." value={amount(staked, { dp: 2 }) + " SILT"} />
-				<Stat label="Reserved" tip="SILT held by the chain, for example as order deposits." value={amount(acct.reserved, { dp: 2 }) + " SILT"} />
+				<Stat label="Free" value={<Amt g={acct.free} unit="SILT" />} />
+				<Stat label="Staked" tip="SILT locked behind validators to earn rewards." value={<Amt g={staked} unit="SILT" />} />
+				<Stat label="Reserved" tip="SILT held by the chain, for example as order deposits." value={<Amt g={acct.reserved} unit="SILT" />} />
 				<Stat label="Transactions sent" value={int(acct.nonce)} />
 			</dl>
 			<Panel

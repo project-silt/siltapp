@@ -1,7 +1,7 @@
 // Small building blocks in Talisman Portal's look (Tailwind tokens from its theme).
 import { Link } from "@tanstack/react-router"
-import { type ReactNode, useMemo, useState } from "react"
-import { ago, shortAddress, utc } from "@/lib/format"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import { ago, amount, amountFull, shortAddress, utc } from "@/lib/format"
 import { Tooltip } from "@/ui/atoms/Tooltip"
 import { explain } from "@silt/lib/glossary.mjs"
 import { SearchBox } from "@/components/silt/SearchBox"
@@ -30,13 +30,23 @@ export const Panel = ({ title, right, children, className }: { title?: ReactNode
 )
 
 /** Talisman's own Tooltip: instant on hover, on keyboard focus and on a tap. No native title attributes. */
-export const Tip = ({ label, text }: { label: ReactNode; text: string }) => (
-	<Tooltip content={text}>
-		<span tabIndex={0} className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4">
-			{label}
-		</span>
-	</Tooltip>
-)
+export const Tip = ({ label, text, icon = false }: { label: ReactNode; text: string; icon?: boolean }) => {
+	const content = typeof label === "string" ? <><b>{label.replace(/\s*[▴▾]/g, "")}</b><span className="mt-0.5 block">{text}</span></> : text
+	return (
+		<Tooltip content={content}>
+			{icon ? (
+				<span>
+					{label}
+					<span tabIndex={0} role="img" aria-label={`About ${typeof label === "string" ? label : "this"}`} className="text-foreground/40 hover:text-foreground focus:text-foreground ml-1.5 cursor-help text-xs">ⓘ</span>
+				</span>
+			) : (
+				<span tabIndex={0} className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4">
+					{label}
+				</span>
+			)}
+		</Tooltip>
+	)
+}
 /** Explains an element that is already focusable (a link or button), or plain text, without changing its look. */
 export const WithTip = ({ text, children, focusable = false }: { text?: string | null; children: ReactNode; focusable?: boolean }) =>
 	text ? (
@@ -45,26 +55,27 @@ export const WithTip = ({ text, children, focusable = false }: { text?: string |
 		<>{children}</>
 	)
 /** A heading or label: its own explanation, or the shared glossary's. */
-export const Termed = ({ label, tip }: { label: ReactNode; tip?: string | null }) => {
+export const Termed = ({ label, tip, icon }: { label: ReactNode; tip?: string | null; icon?: boolean }) => {
 	const text = tip ?? (typeof label === "string" ? (explain(label) ?? (/^[A-Z][A-Z0-9]{1,7}$/.test(label) ? `${label} is this subnet’s alpha token.` : null)) : null)
-	return text ? <Tip label={label} text={text} /> : <>{label}</>
+	return text ? <Tip label={label} text={text} icon={icon} /> : <>{label}</>
 }
 
-export const Stat = ({ label, tip, value, note }: { label: string; tip?: string; value: ReactNode; note?: ReactNode }) => (
+export const Stat = ({ label, tip, value, note, muted }: { label: string; tip?: string; value: ReactNode; note?: ReactNode; muted?: boolean }) => (
 	<div className="bg-card border-foreground/10 min-h-[7.2rem] rounded-lg border p-4">
 		<dt className="text-foreground/60 text-xs"><Termed label={label} tip={tip} /></dt>
-		<dd className="mt-1 whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
+		<dd className={cn("mt-1 whitespace-nowrap tabular-nums", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-xs">{note}</p> : null}
 	</div>
 )
 
-export const Chip = ({ tone = "neutral", children, title }: { tone?: "ok" | "bad" | "neutral"; children: ReactNode; title?: string }) => (
+export const Chip = ({ tone = "neutral", children, title }: { tone?: "ok" | "bad" | "warn" | "neutral"; children: ReactNode; title?: string }) => (
 	<WithTip text={title}>
 	<span
 		className={cn(
 			"inline-block rounded-full px-2 py-0.5 text-xs font-bold",
 			tone === "ok" && "bg-up/15 text-up",
 			tone === "bad" && "bg-down/15 text-down",
+			tone === "warn" && "bg-warn/15 text-warn",
 			tone === "neutral" && "bg-foreground/10 text-foreground/70",
 		)}
 	>
@@ -127,7 +138,7 @@ export const TxLink = ({ hash }: { hash: string }) => (
 )
 export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
 	<WithTip text={label && label === address ? null : address} focusable>
-		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-xs")}>
+		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.92em]")}>
 			{label ?? shortAddress(address)}
 		</Link>
 	</WithTip>
@@ -149,7 +160,7 @@ export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 	<dl className="divide-foreground/10 divide-y">
 		{rows.map(([k, v]) => (
 			<div key={k} className="grid items-baseline gap-0.5 py-2.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
-				<dt className="text-foreground/60 text-sm"><Termed label={k} /></dt>
+				<dt className="text-foreground/60 text-sm"><Termed label={k} icon /></dt>
 				<dd className="min-w-0 break-words text-sm">{v}</dd>
 			</div>
 		))}
@@ -168,6 +179,13 @@ export const Skeleton = ({ rows = 6, className }: { rows?: number; className?: s
 		))}
 	</div>
 )
+
+/** An amount that fits its tile; compacted from a billion up, with the whole number on hover. */
+export const Amt = ({ g, dp = 2, min = 2, unit }: { g: bigint | null | undefined; dp?: number; min?: number; unit?: string }) => {
+	const short = amount(g, { dp, min }), full = amountFull(g, { dp, min })
+	const text = short + (unit ? " " + unit : "")
+	return short === full ? <>{text}</> : <WithTip text={full + (unit ? " " + unit : "")}>{text}</WithTip>
+}
 
 /** Collapsed raw chain data, for those who want it. */
 export const Raw = ({ label = "Raw data", text }: { label?: string; text: string }) => (
@@ -200,6 +218,30 @@ export type Column<R> = {
 	sort?: (r: R) => number | string | null | undefined
 }
 /** A table that scrolls sideways on a phone instead of squeezing; columns can be hidden on phones and sorted. */
+/** A horizontally scrolling box with a fade on the right edge while there is more to scroll to. */
+function ScrollBox({ children }: { children: ReactNode }) {
+	const ref = useRef<HTMLDivElement>(null)
+	const [more, setMore] = useState(false)
+	const check = () => {
+		const el = ref.current
+		if (el) setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4)
+	}
+	useEffect(() => {
+		check()
+		const ro = new ResizeObserver(check)
+		if (ref.current) ro.observe(ref.current)
+		return () => ro.disconnect()
+	})
+	return (
+		<div className="relative">
+			<div ref={ref} onScroll={check} className="-mx-4 overflow-x-auto px-4">
+				{children}
+			</div>
+			{more ? <div aria-hidden className="from-card pointer-events-none absolute inset-y-0 -right-0 w-10 bg-gradient-to-l to-transparent md:hidden" /> : null}
+		</div>
+	)
+}
+
 export function DataTable<R>({
 	rows,
 	columns,
@@ -229,7 +271,7 @@ export function DataTable<R>({
 	}, [rows, col, sort])
 	if (!rows.length) return <Empty>{empty}</Empty>
 	return (
-		<div className="-mx-4 overflow-x-auto px-4">
+		<ScrollBox>
 			<table className="w-full text-left text-sm">
 				<thead>
 					<tr className="text-foreground/60 border-foreground/10 border-b">
@@ -239,7 +281,7 @@ export function DataTable<R>({
 								<th
 									key={c.key}
 									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
-									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell")}
+									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c === columns[0] && "bg-card sticky left-0 z-[1]")}
 								>
 									{c.sort ? (
 										<button type="button" className={cn("hover:text-foreground", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
@@ -262,7 +304,7 @@ export function DataTable<R>({
 							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
 						>
 							{columns.map((c) => (
-								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell")}>
+								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c === columns[0] && "bg-card sticky left-0 z-[1] max-w-[9.5rem] md:max-w-none")}>
 									{c.cell(r)}
 								</td>
 							))}
@@ -270,6 +312,6 @@ export function DataTable<R>({
 					))}
 				</tbody>
 			</table>
-		</div>
+		</ScrollBox>
 	)
 }

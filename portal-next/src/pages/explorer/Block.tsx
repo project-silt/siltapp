@@ -67,7 +67,7 @@ export const BlockPage = () => {
 							{ key: "what", label: "What", cell: (x: any) => (<span><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
 							{ key: "from", label: "From", hideOnPhone: true, cell: (x: any) => (x.signer ? <AccountLink address={x.signer} /> : <span className="text-foreground/60 text-xs">the chain</span>) },
 							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (x: any) => (x.fee === null ? "—" : amount(x.fee)) },
-							{ key: "ok", label: "Result", cell: (x: any) => (x.ok ? <Chip tone="ok">ok</Chip> : <Chip tone="bad">failed: {x.error}</Chip>) },
+							{ key: "ok", label: "Result", cell: (x: any) => (x.ok ? <span className="text-foreground/40" aria-label="Succeeded">✓</span> : <Chip tone="bad" title={x.error}>failed</Chip>) },
 						]}
 					/>
 				) : (
