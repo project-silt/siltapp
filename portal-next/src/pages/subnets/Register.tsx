@@ -117,8 +117,8 @@ export const RegisterPage = () => {
 					<div className="mb-1 flex items-center justify-between gap-2">
 						<label htmlFor="owner" className="text-[1.4rem] font-bold">Owner’s Silt address</label>
 						<span className="flex gap-2">
-							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-foreground/30 rounded-full border px-3 py-1 text-[1.2rem] font-bold">Use my wallet address</button> : null}
-							<button type="button" onClick={paste} className="border-foreground/30 rounded-full border px-3 py-1 text-[1.2rem] font-bold">Paste</button>
+							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-control rounded-full border px-3 py-1 text-[1.2rem] font-bold">Use my wallet address</button> : null}
+							<button type="button" onClick={paste} className="border-control rounded-full border px-3 py-1 text-[1.2rem] font-bold">Paste</button>
 						</span>
 					</div>
 					<p className="text-foreground/60 mb-2 text-[1.3rem]">Who owns the subnet. It is your own address unless you change it.</p>

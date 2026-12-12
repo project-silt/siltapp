@@ -34,6 +34,7 @@ export default {
 				foreground: palette.foreground,
 				primary: { DEFAULT: palette.primary, foreground: palette.onPrimary },
 				link: palette.link,
+				control: palette.borderControl,
 				muted: { foreground: palette.mutedForeground },
 				card: { DEFAULT: palette.card },
 				up: palette.up,

@@ -59,7 +59,7 @@ export const StopScreen = ({ open, address, onDone }: { open: boolean; address: 
 			<p className="mb-3 text-[1.4rem]">If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can’t be recovered. Addresses from Silt Wallet start with silt_.</p>
 			<div className="mb-4 flex items-start gap-3 text-[1.4rem]"><Check checked={tick} onChange={setTick} label={TEXT.unknownTick} /><span>{TEXT.unknownTick}</span></div>
 			<div className="flex justify-end gap-2">
-				<button type="button" autoFocus onClick={() => onDone(false)} className="border-foreground/40 rounded-full border px-5 py-2 text-[1.4rem] font-bold">Go back</button>
+				<button type="button" autoFocus onClick={() => onDone(false)} className="border-control rounded-full border px-5 py-2 text-[1.4rem] font-bold">Go back</button>
 				<ActionButton disabled={!tick} onClick={() => tick && onDone(true)}>Continue</ActionButton>
 			</div>
 		</dialog>

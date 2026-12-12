@@ -11,8 +11,8 @@ import { cn } from "@/util/cn"
 export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) => (
 	// Estuary banner art sits behind the title; a veil of the card colour keeps the words off the art (token rule 7).
 	<div className="bg-card relative mb-6 overflow-hidden rounded-lg">
-		<img src={banner} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right" />
-		<div className="from-card via-card/80 absolute inset-0 bg-gradient-to-r to-transparent to-80%" aria-hidden />
+		<div className="pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${banner})` }} aria-hidden />
+		<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
 		<div className="relative flex flex-wrap items-end justify-between gap-4 px-6 py-5">
 			<div>
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
@@ -174,7 +174,7 @@ export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 	</dl>
 )
 
-export const inputCls = "bg-card border-foreground/15 focus:border-primary min-w-0 rounded-full border px-5 py-2.5 text-sm outline-none"
+export const inputCls = "bg-card border-control focus:border-primary min-w-0 rounded-full border px-5 py-2.5 text-sm outline-none"
 
 /** Placeholder rows at the final row height, so the page doesn't jump when the data arrives. */
 export const Skeleton = ({ rows = 6, className, rowClass = "h-[3.6rem]" }: { rows?: number; className?: string; rowClass?: string }) => (
@@ -355,7 +355,7 @@ export const Check = ({ checked, disabled, onChange, label }: { checked: boolean
 		aria-label={label}
 		disabled={disabled}
 		onClick={(e) => { e.stopPropagation(); onChange(!checked) }}
-		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.4rem] leading-none text-primary-foreground before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-foreground/40 bg-transparent", disabled && "opacity-30")}
+		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.4rem] leading-none text-primary-foreground before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-control bg-transparent", disabled && "opacity-30")}
 	>
 		{checked ? "✓" : ""}
 	</button>

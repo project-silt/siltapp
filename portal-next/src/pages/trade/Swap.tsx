@@ -76,7 +76,7 @@ export const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets
 			</button>
 			{open ? (
 				<div className="bg-card border-foreground/20 absolute right-0 z-20 mt-2 w-[30rem] max-w-[calc(100vw-3rem)] rounded-xl border p-2 shadow-xl">
-					<input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search subnets" className="bg-background border-foreground/20 mb-2 w-full rounded-lg border px-3 py-2 text-[1.4rem] outline-none" />
+					<input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search subnets" className="bg-background border-control mb-2 w-full rounded-lg border px-3 py-2 text-[1.4rem] outline-none" />
 					<ul role="listbox" className="max-h-80 overflow-y-auto">
 						{list.map((m: any) => (
 							<li key={m.netuid}>
@@ -183,7 +183,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	const field = (name: "pay" | "get", title: string, unitSlot: React.ReactNode) => (
 		<label className="block">
 			<span className="text-foreground/60 text-[1.3rem]">{title}</span>
-			<span className={cn("bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3", over && name === "pay" ? "border-down" : "border-foreground/20")}>
+			<span className={cn("bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3", over && name === "pay" ? "border-down" : "border-control")}>
 				<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label={title} value={shown(name === "pay" ? payAmount : getAmount, name)} onChange={(e) => { setEdited(name); setText(e.target.value); setConfirm(null) }} className="min-w-0 flex-1 bg-transparent text-[3.6rem] leading-tight outline-none" />
 				{unitSlot}
 			</span>
