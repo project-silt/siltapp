@@ -1,7 +1,8 @@
 import {formatGrains} from "./data.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 
-const API = "https://rpc.siltnetwork.org/history/v1";
+import {LEGACY} from "./chain/config.mjs";
+const API = LEGACY.history;
 const HASH = /^0x[0-9a-f]{64}$/i;
 const HEIGHT = /^(0|[1-9]\d{0,9})$/;
 const SUBNET_ID = /^SN([1-9]\d{0,19})$/;

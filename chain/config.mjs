@@ -18,10 +18,14 @@ export const MINED_SUPPLY_GRAINS = BigInt(MILESTONES.lastMined) * BLOCK_SUBSIDY_
 export const UNIT_GRAINS = UNIT;
 export const TARGET_BLOCK_MS = 3000;
 
+// Where the mining-era (v1) explorer reads the old chain and its history. One setting. At the launch
+// switch rpc.siltnetwork.org serves v2 only, so the launch change is this line: "https://v1-rpc.siltnetwork.org".
+export const LEGACY_RPC_BASE = "https://rpc.siltnetwork.org";
+
 export const LEGACY = Object.freeze({
   name: "Silt mainnet",
-  endpoint: "https://rpc.siltnetwork.org/",
-  history: "https://rpc.siltnetwork.org/history/v1",
+  endpoint: LEGACY_RPC_BASE + "/",
+  history: LEGACY_RPC_BASE + "/history/v1",
   genesis: "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
 });
 

@@ -3,9 +3,10 @@ import {resolveSubnet,subnetDetail,subnetPosition} from "./subnet-read.mjs";
 import {accountId} from "./vendor/address.mjs";
 import {formatGrains, validateSnapshot} from "./data.mjs";
 import {miningTimestamp} from "./block-clock.mjs";
+import {LEGACY} from "./chain/config.mjs";
 
 const MAINNET = {
-  endpoint: "https://rpc.siltnetwork.org/",
+  endpoint: LEGACY.endpoint,
   genesis: "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
 };
 export const MAINNET_GENESIS = MAINNET.genesis;
