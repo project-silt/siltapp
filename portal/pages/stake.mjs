@@ -54,7 +54,7 @@ export async function render(ctx, view, [preselect]) {
         {key: "noms", label: "Nominators", num: true, sort: v => v.active ? v.nominators ?? 0 : null, cell: v => v.active ? (v.nominators ?? 0).toLocaleString("en-US") : h("span.sub", {title: "Counted once the validator is active (from the era’s exposure)."}, "—")},
         {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
         {key: "backing", label: "Total backing", num: true, sort: v => Number(v.backing), cell: v => compact(v.backing)},
-        {key: "rate", label: "Yearly return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => h("span.bid", {title: RATE_NOTE}, formatRate(yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)))},
+        {key: "rate", label: "Network avg. return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => h("span.bid", {title: RATE_NOTE}, formatRate(yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)))},
         {key: "points", phone: "hide", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, sort: v => v.points ?? 0, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),

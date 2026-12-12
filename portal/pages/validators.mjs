@@ -12,7 +12,7 @@ export async function render(ctx, view) {
   view.append(
     h("div.page-head", h("div", h("h1", "Validators"), h("p.sub", "The validators that make Silt’s blocks. Nominate them with SILT to share the rewards; nominators are never slashed.")), tabBox),
     stats, h("section.panel", body),
-    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Yearly return is a simple rate at today’s numbers, after commission."));
+    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Network avg. return is the network’s average yearly return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT."));
 
   function draw() {
     if (!info) { clear(body, h("p.empty", "Loading validators…")); return; }
@@ -35,7 +35,7 @@ export async function render(ctx, view) {
         {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
         {key: "commission", label: "Commission", num: true, sort: v => v.commission, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
         {key: "points", phone: "hide", label: "Era points", num: true, sort: v => v.points, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
-        {key: "rate", label: "Yearly return", num: true, sort: v => rate(v), cell: v => h("span.bid", formatRate(rate(v)))},
+        {key: "rate", label: "Network avg. return", num: true, sort: v => rate(v), cell: v => h("span.bid", formatRate(rate(v)))},
       ]}));
   }
   draw();

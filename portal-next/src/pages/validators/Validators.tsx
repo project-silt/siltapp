@@ -68,13 +68,13 @@ export const ValidatorsPage = () => {
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
 							{ key: "points", label: "Era points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
-							{ key: "rate", label: "Yearly return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatRate(rate(v))}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
+							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatRate(rate(v))}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
 						]}
 					/>
 				)}
 				{info && list === "all" && info.validators.length > active.length ? <button type="button" className="mt-3 underline" onClick={() => setShowWaiting((v) => !v)}>{showWaiting ? "Hide waiting validators" : `Show ${info.validators.length - active.length} waiting validators`}</button> : null}
 			</Panel>
-			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Yearly return is a simple rate at today’s numbers, after commission.</p>
+			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Network avg. return is the network’s average yearly return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT.</p>
 		</section>
 	)
 }
