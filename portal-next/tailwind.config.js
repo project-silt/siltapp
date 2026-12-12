@@ -13,8 +13,8 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				surtexpanded: ["SurtExpanded", "sans-serif"],
-				surt: ["Surt", "sans-serif"],
+				surtexpanded: ["Inter Variable", "system-ui", "sans-serif"],
+				surt: ["Inter Variable", "system-ui", "sans-serif"],
 			},
 			colors: {
 				border: "hsl(var(--border))",

@@ -14,10 +14,14 @@ Third-party code, with the version we took
    Licence: GPL-3.0-or-later. Copyright Talisman Society and contributors.
    Used for: the app shell and navigation (Layout, SiteNav, SiteNavItem, SiteMobileNav,
    SiteFooter, SiteLogo), the UI kit (src/ui, src/icons, src/App.Theme.tsx, src/index.css),
-   fonts, the Tailwind setup, and the portfolio and staking page layouts as they are ported.
+   the Tailwind setup, and the portfolio and staking page layouts as they are ported.
    Changed: Silt logo, name, pages and wallet; Talisman's Identicon (which used @talismn/orb)
    is replaced by a plain gradient disc; Polkadot-specific staking, chains, NFTs, bridge and
    privacy dialogs are not used.
+
+   Not used: Talisman's typefaces (Surt, AT Apoc Revelations). We found no licence that lets us
+   redistribute them, so they are not shipped. The portal uses Inter, SIL Open Font License 1.1
+   (https://github.com/rsms/inter, via @fontsource-variable/inter).
 
 2. Taostats Bittensor Explorer (as published at github.com/sb732/bittensor-explorer-ui)
    Commit 679b47d7fd45b5d3e3fc158297e5cac6316860ea

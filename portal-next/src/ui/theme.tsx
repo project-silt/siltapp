@@ -100,13 +100,13 @@ const greenDark: Theme = {
 	controlBackground: "38,38,38",
 
 	typography: {
-		h1: { fontFamily: "'SurtExpanded', sans-serif", fontSize: 56, margin: 0 },
-		h2: { fontFamily: "'SurtExpanded', sans-serif", fontSize: 32, margin: 0 },
-		h3: { fontFamily: "'SurtExpanded', sans-serif", fontSize: 24, margin: 0 },
-		h4: { fontFamily: "'SurtExpanded', sans-serif", fontSize: 18, margin: 0 },
-		bodyLarge: { fontFamily: "'Surt', sans-serif", fontSize: 16, fontWeight: "normal", margin: 0 },
-		body: { fontFamily: "'Surt', sans-serif", fontSize: 14, fontWeight: "normal", margin: 0 },
-		bodySmall: { fontFamily: "'Surt', sans-serif", fontSize: 12, fontWeight: "normal", margin: 0 },
+		h1: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 56, margin: 0 },
+		h2: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 32, margin: 0 },
+		h3: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 24, margin: 0 },
+		h4: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 18, margin: 0 },
+		bodyLarge: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 16, fontWeight: "normal", margin: 0 },
+		body: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 14, fontWeight: "normal", margin: 0 },
+		bodySmall: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 12, fontWeight: "normal", margin: 0 },
 	},
 	color: {
 		primary: "#d5ff5c",

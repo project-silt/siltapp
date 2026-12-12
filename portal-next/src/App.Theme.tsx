@@ -2,11 +2,6 @@ import isPropValid from "@emotion/is-prop-valid"
 import { css, Global } from "@emotion/react"
 import { MotionConfig } from "motion/react"
 import type { PropsWithChildren } from "react"
-import ATApocRevelations from "@/assets/fonts/AT-Apoc-Revelations.woff"
-import SurtRegular from "@/assets/fonts/Surt-Regular.woff"
-import SurtSemiBold from "@/assets/fonts/Surt-SemiBold.woff2"
-import SurtSemiBoldExpanded from "@/assets/fonts/Surt-SemiBoldExp.woff2"
-import SurtSemiBoldExtended from "@/assets/fonts/Surt-SemiBoldExtended.woff2"
 import type { Theme } from "@/ui/theme"
 import { ThemeProvider, theme } from "@/ui/theme"
 
@@ -88,45 +83,10 @@ const globalStyle = (theme: Theme) => css`
     --talisman-connect-button-foreground: #fafafa;
   }
 
-  @font-face {
-    font-family: 'Surt';
-    font-style: light;
-    font-weight: 300;
-    font-display: auto;
-    src: url(${SurtRegular}) format('woff');
-  }
 
-  @font-face {
-    font-family: 'Surt';
-    font-style: bold;
-    font-weight: 800;
-    font-display: auto;
-    src: url(${SurtSemiBold}) format('woff2');
-  }
 
-  @font-face {
-    font-family: 'SurtExpanded';
-    font-style: bold;
-    font-weight: 800;
-    font-display: auto;
-    src: url(${SurtSemiBoldExpanded}) format('woff2');
-  }
 
-  @font-face {
-    font-family: 'SurtExtended';
-    font-style: bold;
-    font-weight: 800;
-    font-display: auto;
-    src: url(${SurtSemiBoldExtended}) format('woff2');
-  }
 
-  @font-face {
-    font-family: 'ATApocRevelations';
-    font-style: normal;
-    font-weight: 400;
-    font-display: auto;
-    src: url(${ATApocRevelations}) format('woff');
-  }
 
   * {
     box-sizing: border-box;
@@ -136,7 +96,7 @@ const globalStyle = (theme: Theme) => css`
 
   body,
   html {
-    font-family: 'Surt', sans-serif;
+    font-family: 'Inter Variable', system-ui, sans-serif;
     padding: 0;
     margin: 0;
     scroll-behavior: smooth;
