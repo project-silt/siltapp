@@ -1,19 +1,21 @@
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { Amt, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
+import { ActionButton, Amt, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
+import { TxResult, useSendTx } from "@/silt/sendTx"
 import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
 
 type Row = { netuid: number; unit: string; glyph: string; free: bigint; staked: bigint; inOrders: bigint; value: bigint | null; price: any }
 
 // The connected account: what it holds, what that is worth, its open orders, its staking and its history.
-// Read-only for now: staking, unstaking and cancelling orders are being built here, and still work in the current portal.
 export const PortfolioPage = () => {
 	const { source, markets, walletState: w, account: acct, wallet, head } = useSilt()
 	const address = w.status === "connected" ? w.address : undefined
+	const { send, state: txState } = useSendTx()
+	const cancel = (o: any) => send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: String(o.id) } }, { what: `Cancel ${o.side.toLowerCase()} order #${o.id}` })
 	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address])
 	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
 
@@ -76,7 +78,7 @@ export const PortfolioPage = () => {
 					]}
 				/>
 				{acct.free < 50_000_000n ? <p className="mt-3 text-warn">Keep a little SILT for fees: fees are paid in SILT only.</p> : null}
-				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total. Staking, unstaking and cancelling orders are being built in this portal and still work in the current one.</p>
+				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total. Staking and unstaking are on the Stake page. Cancelling an order refunds its escrow and 0.01 SILT deposit.</p>
 			</Panel>
 			<div className="mt-4 grid gap-4 lg:grid-cols-2">
 				<Panel title={`Open orders (${acct.offers.length})`}>
@@ -85,7 +87,9 @@ export const PortfolioPage = () => {
 						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
 						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
 						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
+						{ key: "x", label: "", cell: (o: any) => <ActionButton small variant="outline" onClick={() => cancel(o)}>Cancel</ActionButton> },
 					]} />
+					<TxResult state={txState} />
 				</Panel>
 				<Panel title="Staking">
 					<dl>
