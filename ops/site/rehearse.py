@@ -60,7 +60,7 @@ def probe(main_digest, demo_digest, evidence_digest):
         assert "frame-ancestors 'none'" in policy
         expected_connect = "connect-src 'self'"
         if host == HOST:
-            expected_connect += " https://rpc.siltnetwork.org wss://rpc.siltnetwork.org"
+            expected_connect += " https://rpc.siltnetwork.org wss://rpc.siltnetwork.org https://v1-rpc.siltnetwork.org wss://v1-rpc.siltnetwork.org"
         assert expected_connect in policy
         for module in ("/app.mjs", "/site.mjs"):
             status, headers, _, _ = request(host, module)
