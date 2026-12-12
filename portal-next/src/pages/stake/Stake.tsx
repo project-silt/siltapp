@@ -16,7 +16,7 @@ const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to
 // Stake SILT behind validators: pick validators, stake, unstake, rewards per era. Same calls as the current portal
 // (Staking.bond / bond_extra / nominate / unbond / chill / set_payee / withdraw_unbonded / payout_stakers).
 export const StakePage = () => {
-	const { source, account: a, walletState: w, wallet } = useSilt()
+	const { source, account: a, walletState: w, wallet, error: netError } = useSilt()
 	const { send, state, clear } = useSendTx()
 	const [info, setInfo] = useState<any | null>(null)
 	const [failed, setFailed] = useState(false)
@@ -49,7 +49,7 @@ export const StakePage = () => {
 	const max = info?.maxNominations ?? 16
 	const toggle = (stash: string, on: boolean) => setSelected((s) => { const n = new Set(s); on ? n.add(stash) : n.delete(stash); return n })
 
-	if (failed && !info) return <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox>
+	if ((failed || netError) && !info) return <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox>
 	const rows = info ? info.validators.filter((v: any) => (list === "active" ? v.active : !v.active)) : []
 	const mine = new Set<string>(me?.nominations ?? [])
 
@@ -100,8 +100,8 @@ export const StakePage = () => {
 				<>
 					<dl className="mb-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
 						<Stat label="Reward period" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it an era." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
-						<Stat label="Staked" tip="All the SILT locked behind validators." value={a4(info.totalStaked) + " SILT"} />
-						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={"≈ " + a4(info.rewardPerDay) + " SILT"} />
+						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{a4(info.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
+						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={<>≈ {a4(info.rewardPerDay)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note="High while little SILT is staked." />
 					</dl>
 				</>

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { DataTable, Empty, inputCls, PageHead, Panel, Skeleton, Tabs } from "@/components/silt/ui"
+import { DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Tabs, Tip } from "@/components/silt/ui"
 import { compact, price, priceValue, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -50,7 +50,7 @@ const Movers = ({ title, rows }: { title: string; rows: any[] }) => (
 
 // Every SILT/alpha pair: filter bar, search, the table, top gainers and losers.
 export const MarketsPage = () => {
-	const { markets, source } = useSilt()
+	const { markets, source, error } = useSilt()
 	const nav = useNavigate()
 	const [filter, setFilter] = useState("all")
 	const [q, setQ] = useState("")
@@ -79,7 +79,7 @@ export const MarketsPage = () => {
 
 	return (
 		<section className="py-4">
-			<PageHead title="Markets" sub={loaded ? `${markets.length} pairs${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""} · on Silt’s on-chain order book` : "Loading markets…"} />
+			<PageHead title="Markets" sub={loaded ? `${markets.length} pairs${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""} · on Silt’s on-chain order book` : error ? "Markets are unavailable right now." : "Loading markets…"} />
 			{moved.length ? <div className="mb-3"><Strip rows={[...gainers, ...losers]} /></div> : null}
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 				<Panel>
@@ -88,7 +88,7 @@ export const MarketsPage = () => {
 						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
 					</div>
 					<p className="text-foreground/60 mb-3 text-xs">{filter === "new" ? "New: subnets registered in the last 7 days." : filter === "fav" ? "Starred: the pairs you marked with ☆ (kept on this device)." : "All: every subnet’s SILT pair."}</p>
-					{!loaded ? <Skeleton rows={10} /> : (
+					{!loaded && error ? <ErrorBox>Couldn’t read the markets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={10} /> : (
 						<DataTable
 							rows={rows}
 							rowKey={(m: any) => String(m.netuid)}
@@ -111,8 +111,8 @@ export const MarketsPage = () => {
 								{ key: "last", label: "Last price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? <span className="flex flex-col items-end">{price(m.last)}{m.volume24h ? <span className="text-foreground/60 text-xs md:hidden">Vol {compact(m.volume24h)}</span> : null}</span> : "—") },
 								{ key: "change", label: "24 h", num: true, sort: (m: any) => m.change24h ?? null, cell: (m: any) => <Change x={m.change24h} /> },
 								{ key: "spark", label: "7 d trend", hideOnPhone: true, cell: (m: any) => <Trend netuid={m.netuid} /> },
-								{ key: "spread", label: "Spread", num: true, hideOnPhone: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => (m.spread === null || m.spread === undefined ? "—" : (m.spread * 100).toFixed(2) + "%") },
-								{ key: "depth", label: "Depth ±2% (SILT)", num: true, hideOnPhone: true, cell: (m: any) => (m.depth ? `${compact(m.depth.bid)} / ${compact(m.depth.ask)}` : "—") },
+								{ key: "spread", label: "Spread", num: true, hideOnPhone: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => <span className="pl-6">{m.spread === null || m.spread === undefined ? "—" : (m.spread * 100).toFixed(2) + "%"}</span> },
+								{ key: "depth", label: <Tip label="Depth ±2% bid / ask (SILT)" text="How much SILT is waiting to buy (bid) and to sell (ask) within 2% of the middle price. More depth means bigger orders move the price less." />, num: true, hideOnPhone: true, cell: (m: any) => (m.depth && (m.depth.bid || m.depth.ask) ? `${compact(m.depth.bid)} / ${compact(m.depth.ask)}` : <span className="text-foreground/50 text-xs">none within 2%</span>) },
 								{ key: "volume", label: "Volume 24 h (SILT)", num: true, hideOnPhone: true, sort: (m: any) => (m.volume24h === null ? null : Number(m.volume24h)), cell: (m: any) => (m.volume24h === null ? "—" : compact(m.volume24h)) },
 								{ key: "cap", label: "Market cap (SILT)", num: true, hideOnPhone: true, sort: (m: any) => (m.cap === null ? null : Number(m.cap)), cell: (m: any) => (m.cap === null ? "—" : compact(m.cap)) },
 							]}
