@@ -72,6 +72,8 @@ function renderNetwork(head) {
 let account = null, menuOpen = false;
 function renderWallet() {
   const w = ctx.wallet.state, el = $("wallet");
+  $("get-wallet").hidden = w.status === "connected"; // a small header link until a wallet is connected
+  $("get-wallet").href = WALLET_INSTALL_URL;
   if (w.status === "connected") {
     const a = w.accounts.find(x => x.address === w.address);
     clear(el, h("button.account", {type: "button", "aria-haspopup": "true", "aria-expanded": String(menuOpen), on: {click: () => { menuOpen = !menuOpen; renderWallet(); }}},

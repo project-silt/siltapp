@@ -4,6 +4,8 @@ import { ConnectButton } from "@/components/molecules/ConnectButton"
 import { NetworkPill } from "@/components/molecules/NetworkPill"
 import { Activity, BarChart, Check, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
 import { cn } from "@/util/cn"
+import { useSilt } from "@/silt/SiltProvider"
+import { WALLET_INSTALL_URL } from "@silt/config.mjs"
 
 import { SiteFooter } from "./SiteFooter"
 import { SiteLogo } from "./SiteLogo"
@@ -23,6 +25,7 @@ const ICONS: Record<string, ReactElement<{ className?: string }>> = {
 
 // Talisman Portal's SiteNav, with Silt's pages, network pill and wallet button.
 export const SiteNav = ({ className, contentClassName }: { className?: string; contentClassName?: string }) => {
+	const { walletState } = useSilt()
 	const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
 	return (
@@ -53,6 +56,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 				</nav>
 				<div className="flex items-center gap-3">
 					<NetworkPill className="hidden sm:flex" />
+					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden text-sm underline underline-offset-4 sm:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
 					<ConnectButton />
 				</div>
 				<div className="flex items-center justify-end min-[1200px]:hidden">

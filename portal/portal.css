@@ -419,3 +419,6 @@ svg.netchart { width: 100%; height: 100%; display: block }
 svg.netchart .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke }
 svg.netchart .area { fill: var(--up-fill); opacity: .55 }
 svg.netchart .bar { fill: var(--accent) }
+
+.get-wallet { font-size: .85rem; white-space: nowrap; color: var(--sub); text-decoration: underline; text-underline-offset: .2em; padding: .5rem .4rem } .get-wallet:hover { color: var(--text) }
+@media (max-width: 520px) { .get-wallet { display: none } } /* phones: the wallet button and the More sheet carry it */
