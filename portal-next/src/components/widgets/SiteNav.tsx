@@ -1,0 +1,79 @@
+import { Link } from "@tanstack/react-router"
+import { type ReactElement, useState } from "react"
+import { ConnectButton } from "@/components/molecules/ConnectButton"
+import { NetworkPill } from "@/components/molecules/NetworkPill"
+import { Activity, BarChart, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
+import { cn } from "@/util/cn"
+
+import { SiteFooter } from "./SiteFooter"
+import { SiteLogo } from "./SiteLogo"
+import { SiteMobileNav } from "./SiteMobileNav"
+import { SiteNavItem } from "./SiteNavItem"
+import { NAV } from "./nav"
+
+const ICONS: Record<string, ReactElement<{ className?: string }>> = {
+	Explorer: <Search />,
+	Markets: <BarChart />,
+	Trade: <Repeat />,
+	Stake: <Zap />,
+	Subnets: <Activity />,
+	Portfolio: <PieChart />,
+}
+
+// Talisman Portal's SiteNav, with Silt's pages, network pill and wallet button.
+export const SiteNav = ({ className, contentClassName }: { className?: string; contentClassName?: string }) => {
+	const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+	return (
+		// z-50 keeps this above the fullscreen suspense loader, so you can still navigate while a page loads
+		<header className={cn("relative z-50", className)}>
+			<div
+				className="pointer-events-none absolute bottom-0 left-0 right-0 top-0 z-0 opacity-5"
+				style={{
+					backgroundColor: "hsla(50,78%,75%,1)",
+					backgroundImage: `
+              radial-gradient(at 31% 67%, hsla(178,35%,52%,1) 0px, transparent 50%),
+              radial-gradient(at 69% 30%, hsla(253,45%,72%,1) 0px, transparent 50%),
+              radial-gradient(at 61% 49%, hsla(237,80%,74%,1) 0px, transparent 50%),
+              radial-gradient(at 27% 27%, hsla(100,48%,70%,1) 0px, transparent 50%),
+              radial-gradient(at 70% 0%, hsla(39,77%,77%,1) 0px, transparent 50%)`,
+					backgroundPosition: "center",
+					backgroundSize: "100% 400%",
+				}}
+			/>
+			<div className={cn("flex h-24 items-center justify-between gap-6 md:h-32 md:gap-8", contentClassName)}>
+				<Link className="flex-1 md:flex-initial" to="/explorer">
+					<SiteLogo responsive />
+				</Link>
+				<nav aria-label="Main" className="hidden items-center gap-6 md:flex lg:gap-10">
+					{NAV.map((n) => (
+						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
+					))}
+				</nav>
+				<div className="flex items-center gap-3">
+					<NetworkPill className="hidden sm:flex" />
+					<ConnectButton />
+				</div>
+				<div className="flex items-center justify-end md:hidden">
+					<button className="block p-4" type="button" aria-label="Menu" onClick={() => setMobileNavOpen(true)}>
+						<Menu />
+					</button>
+				</div>
+			</div>
+
+			{/* Mobile nav drawer */}
+			<SiteMobileNav
+				open={mobileNavOpen}
+				onRequestDismiss={() => setMobileNavOpen(false)}
+				headerIcon={<SiteLogo />}
+				footer={<SiteFooter />}
+			>
+				{NAV.map((n) => (
+					<Link key={n.to} to={n.to} onClick={() => setMobileNavOpen(false)}>
+						<SiteMobileNav.Item label={n.label} icon={ICONS[n.label]!} />
+					</Link>
+				))}
+			</SiteMobileNav>
+		</header>
+	)
+}
