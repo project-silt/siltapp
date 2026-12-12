@@ -1,6 +1,7 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, Navigate, Outlet } from "@tanstack/react-router"
 
 import { Layout } from "@/app-shell/Layout"
+import { MarketsPage } from "@/pages/markets/Markets"
 import { Placeholder } from "@/pages/Placeholder"
 import { AccountPage } from "@/pages/explorer/Account"
 import { BlockPage } from "@/pages/explorer/Block"
@@ -27,7 +28,7 @@ const routes = [
 	page("/block/$id", BlockPage),
 	page("/tx/$hash", TxPage),
 	page("/account/$address", AccountPage),
-	page("/markets", () => <Placeholder title="Markets" from="Silt markets list (StellarTerm Markets)" />),
+	page("/markets", MarketsPage),
 	page("/trade", () => <Placeholder title="Trade" from="StellarTerm Swap and Exchange" />),
 	page("/stake", StakePage),
 	page("/subnets", SubnetsPage),
