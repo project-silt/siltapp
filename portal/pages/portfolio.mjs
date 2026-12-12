@@ -51,10 +51,10 @@ export async function render(ctx, view, [address]) {
     }
     clear(stats, stat("Total value", compact(rows[0].value + alphaValue) + " SILT"), stat("Free SILT", amount(acct.free, {dp: 2})),
       stat("Staked SILT", amount(acct.staking.bonded, {dp: 2})), stat("Alpha value", compact(alphaValue) + " SILT"));
-    clear(balances, h("h2", "Balances"), h("div.scroll", table({rows, columns: [
+    clear(balances, h("h2", "Balances"), acct.stakeUnread ? h("p.small.warn", "Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.") : null, h("div.scroll", table({rows, columns: [
       {key: "asset", phone: "title", label: "Asset", cell: r => r.netuid ? h("span.subnet", h("span.glyph", r.m.glyph || "·"), h("b", r.unit), h("span.sub.small", r.m.ticker ? "SN" + r.netuid : "")) : h("span.subnet", h("span.glyph", "S"), h("b", "SILT"))},
       {key: "free", label: "Free", num: true, cell: r => amount(r.free)},
-      {key: "staked", label: "Staked", num: true, cell: r => amount(r.staked)},
+      {key: "staked", label: "Staked", num: true, cell: r => r.netuid !== 0 && acct.stakeUnread ? h("span.warn", {title: "Your staked alpha could not be read just now. It has not gone anywhere; reload to try again."}, "couldn’t be read") : amount(r.staked)},
       {key: "orders", label: "In open orders", num: true, cell: r => amount(r.inOrders)},
       {key: "price", label: "Price (SILT)", num: true, cell: r => r.netuid ? price(r.price) : "1"},
       {key: "value", label: "Value (SILT)", num: true, cell: r => r.value === null ? h("span.sub", "no price") : amount(r.value, {dp: 2})},

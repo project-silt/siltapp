@@ -345,7 +345,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     for (const x of alpha.values()) x.inOrders = offers.filter(o => o.netuid === x.netuid && o.side === "Sell").reduce((t, o) => t + o.amount, 0n);
     const l = decodeLedger(ledger), n = decodeNominations(noms);
     const rewards = await fromIndexer("/v1/rewards/" + address);
-    return {address, nonce: bal.nonce, free: bal.free, reserved: bal.reserved, frozen: bal.frozen,
+    return {address, stakeUnread: stakeInfo === null, nonce: bal.nonce, free: bal.free, reserved: bal.reserved, frozen: bal.frozen,
       alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
       staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
         rewards: rewards ? rewards.map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})) : null}};
