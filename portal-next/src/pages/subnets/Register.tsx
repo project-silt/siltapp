@@ -63,6 +63,8 @@ export const RegisterPage = () => {
 	const addr = useAddress(owner)
 
 	const cost = useCost(reg?.schedule)
+	const burn: bigint | null = cost ? cost.f.now : reg ? reg.burn : null
+	const burnText = burn === null ? "…" : amount(burn, { dp: 4, min: 4 })
 	const wait = cost && cost.f.waitBlocks > 0 ? cost : null
 	let label = "Burn and register", reason: string | null = null, disabled = true, action: (() => void) | null = null
 	if (wait) { label = `Available in ${span(wait.f.waitMs)}`; reason = `A new subnet can be registered from block ${wait.f.allowedAt.toLocaleString("en-US")}.` }
@@ -70,9 +72,9 @@ export const RegisterPage = () => {
 	else if (!reg) reason = "Reading the burn…"
 	else if (!addr.ok) reason = addr.message ? "Check the owner’s Silt address" : "Enter the owner’s Silt address"
 	else if (addr.known === null) reason = "Checking the address…"
-	else if (account && account.free < reg.burn + 5_000_000n) reason = "Not enough SILT for the burn and fee"
+	else if (account && account.free < (burn ?? reg.burn) + 5_000_000n) reason = "Not enough SILT for the burn and fee"
 	else if (busy) reason = null
-	else { label = `Burn ${amount(reg.burn)} SILT and register`; disabled = false; action = submit }
+	else { label = `Burn ${burnText} SILT and register`; disabled = false; action = submit }
 
 	const askStop = () => new Promise<boolean>((done) => { stopDone.current = (go) => { setStop(false); done(go) }; setStop(true) })
 	async function submit() {
@@ -80,7 +82,7 @@ export const RegisterPage = () => {
 		// The owner's own address is theirs; any other address the chain has never seen goes through the stop screen first.
 		if (addr.account !== w.address && !addr.known && !(await askStop())) return
 		setBusy(true)
-		const res: any = await send({ pallet: "SubtensorModule", method: "register_network", args: { hotkey: addr.account } }, { what: `Register a subnet · burn ${amount(reg.burn)} SILT` })
+		const res: any = await send({ pallet: "SubtensorModule", method: "register_network", args: { hotkey: addr.account } }, { what: `Register a subnet · burn ${burnText} SILT` })
 		setBusy(false)
 		const added = res?.events?.find((e: any) => e.name === "NetworkAdded")
 		source.registration().then(setReg, () => {})
@@ -88,8 +90,7 @@ export const RegisterPage = () => {
 		if (n !== undefined) nav({ to: "/subnets/$netuid", params: { netuid: String(n) } })
 	}
 
-	const burnNow = cost ? amount(cost.f.now, { dp: 4, min: 4 }) : reg ? amount(reg.burn, { dp: 4, min: 4 }) : "…"
-	const paste = async () => { try { setTouched(true); setOwner((await navigator.clipboard.readText()).trim()) } catch { /* clipboard blocked: the person can still type */ } }
+		const paste = async () => { try { setTouched(true); setOwner((await navigator.clipboard.readText()).trim()) } catch { /* clipboard blocked: the person can still type */ } }
 	return (
 		<section className="py-4">
 			<p className="mb-2"><Link to="/subnets" className="text-foreground/70 text-sm underline">← All subnets</Link></p>
@@ -101,7 +102,7 @@ export const RegisterPage = () => {
 							<div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
 								<div>
 									<p className="text-foreground/60 text-[1.3rem]">Burn now</p>
-									<p className="text-[3rem] font-bold leading-tight">{burnNow} <span className="text-foreground/60 text-[1.5rem] font-normal">SILT</span></p>
+									<p className="text-[3rem] font-bold leading-tight">{burnText} <span className="text-foreground/60 text-[1.5rem] font-normal">SILT</span></p>
 								</div>
 								<div className="text-[1.4rem]">
 									{wait ? <p><b className="text-warn">Opens in {span(wait.f.waitMs)}</b> <span className="text-foreground/60">· block {wait.f.allowedAt.toLocaleString("en-US")}, {blockDate(wait.f.allowedAt, { best: wait.block }, reg.schedule.blockMs)}</span></p> : <p><b className="text-up">Open now</b> <span className="text-foreground/60">· registers as SN{reg.nextNetuid}</span></p>}
@@ -124,13 +125,13 @@ export const RegisterPage = () => {
 					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Owner’s Silt address" />
 					<AddressNote state={addr} />
 					<p className="text-foreground/60 mt-3 text-[1.3rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–8 letters or digits, unique, that explorers show beside the subnet number. SILT is reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
-					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.4rem]">This burns {amount(reg.burn)} SILT and cannot be undone. The subnet is permanent.</p> : null}
+					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.4rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
 					<ActionButton className="mt-4 w-full !py-3 !text-[1.5rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
 					{reason ? <p className="text-foreground/70 mt-2 text-center text-[1.3rem]">{reason}</p> : null}
 					<TxResult state={state} />
 				</Panel>
 			</div>
-			<StopScreen open={stop} onDone={(go) => stopDone.current(go)} />
+			<StopScreen address={addr.ok ? addr.account : ""} open={stop} onDone={(go) => stopDone.current(go)} />
 		</section>
 	)
 }
