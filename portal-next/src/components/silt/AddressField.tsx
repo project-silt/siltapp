@@ -38,8 +38,8 @@ export const AddressNote = ({ state }: { state: AddrState }) => {
 	return state.known ? <p className="text-up mt-1 text-sm" role="status">{TEXT.known}</p> : <p className="text-foreground/60 mt-1 text-sm" role="status">Not seen on Silt yet: you’ll be asked to check it.</p>
 }
 
-export const AddressInput = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => (
-	<input value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} aria-label={label} placeholder="Silt address (silt_… or 5…)" className={cn(inputCls, "!rounded-lg w-full font-mono !text-[1.3rem]")} />
+export const AddressInput = ({ value, onChange, label, id }: { value: string; onChange: (v: string) => void; label: string; id?: string }) => (
+	<input id={id} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} aria-label={label} placeholder="Silt address (silt_… or 5…)" className={cn(inputCls, "!rounded-lg w-full font-mono !text-[1.3rem]")} />
 )
 
 /** The stop screen for a 5… address the chain has never seen. Go back is the default. */

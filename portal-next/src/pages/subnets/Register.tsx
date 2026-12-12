@@ -10,23 +10,33 @@ import { blockDate } from "@silt/ui.mjs"
 
 const span = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? "under a minute" : m < 90 ? m + " min" : m < 48 * 60 ? (m / 60).toFixed(1).replace(/\.0$/, "") + " h" : Math.round(m / 1440) + " days" }
 
-/** The registration cost and how it falls, recomputed from the chain's own figures as blocks pass. */
-const CostBox = ({ schedule }: { schedule: any }) => {
+const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+
+/** The cost schedule as it stands now, recomputed from the chain's figures as blocks pass. */
+const useCost = (schedule: any) => {
 	const [, tick] = useState(0)
 	const started = useRef(Date.now())
 	useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 3000); return () => clearInterval(t) }, [])
-	if (!schedule) return <p className="text-foreground/60 text-sm">The registration schedule isn’t available right now.</p>
+	if (!schedule) return null
 	const block = schedule.block + Math.floor((Date.now() - started.current) / schedule.blockMs)
-	const f = costFacts(schedule, block)
-	const row = (k: React.ReactNode, v: React.ReactNode) => <div className="border-foreground/5 flex justify-between gap-4 border-b py-2 last:border-0"><dt className="text-foreground/60 shrink-0">{k}</dt><dd className="text-right">{v}</dd></div>
+	return { f: costFacts(schedule, block), block }
+}
+
+const Row = ({ k, v }: { k: React.ReactNode; v: React.ReactNode }) => (
+	<div className="border-foreground/5 flex flex-col gap-0.5 border-b py-2 last:border-0 sm:flex-row sm:justify-between sm:gap-4">
+		<dt className="text-foreground/60 shrink-0">{k}</dt>
+		<dd className="sm:text-right">{v}</dd>
+	</div>
+)
+
+const Details = ({ schedule, c }: { schedule: any; c: NonNullable<ReturnType<typeof useCost>> }) => {
+	const { f } = c
 	return (
 		<dl className="text-[1.4rem]">
-			{row("Burn now", <b>{amount(f.now, { dp: 4, min: 4 })} SILT</b>)}
-			{row("Next drop", f.atFloor ? "none: it’s at the floor" : `falls every block: −${amount(f.perBlock, { dp: 6 })} SILT (about ${amount(f.perHour, { dp: 3 })} an hour)`)}
-			{row(`Reaches the ${amount(schedule.floor, { dp: 4 })} SILT floor`, f.atFloor ? "now" : `in ${span(f.toFloorMs)} · ${new Date(Date.now() + f.toFloorMs).toISOString().slice(0, 10)}`)}
-			{schedule.spacing ? row("Next subnet can be registered", f.waitBlocks ? <><b>block {f.allowedAt.toLocaleString("en-US")}</b> · {blockDate(f.allowedAt, { best: block }, schedule.blockMs)}, in {span(f.waitMs)}</> : "now") : null}
-			{schedule.spacing ? row("Limit", `one new subnet a day for the whole network (${schedule.spacing.toLocaleString("en-US")} blocks)`) : null}
-			{row("If someone registers now", `the next price is ${amount(f.nextAfterRegistration, { dp: 3 })} SILT`)}
+			<Row k="Next drop" v={f.atFloor ? "none: it’s at the minimum" : `falls every block: −${amount(f.perBlock, { dp: 6 })} SILT (about ${amount(f.perHour, { dp: 3 })} an hour)`} />
+			<Row k={<Tip label="Lowest price" text="The price never falls below this minimum." />} v={`${amount(schedule.floor, { dp: 4 })} SILT, ${f.atFloor ? "reached now" : `reached in ${span(f.toFloorMs)} (${dateOf(Date.now() + f.toFloorMs)})`}`} />
+			{schedule.spacing ? <Row k="Limit" v={`one new subnet a day for the whole network (${schedule.spacing.toLocaleString("en-US")} blocks)`} /> : null}
+			<Row k="If someone registers now" v={`the next price is ${amount(f.nextAfterRegistration, { dp: 3 })} SILT`} />
 		</dl>
 	)
 }
@@ -52,8 +62,11 @@ export const RegisterPage = () => {
 	useEffect(() => { if (!touched && w.address) setOwner(w.address) }, [w.address, touched])
 	const addr = useAddress(owner)
 
+	const cost = useCost(reg?.schedule)
+	const wait = cost && cost.f.waitBlocks > 0 ? cost : null
 	let label = "Burn and register", reason: string | null = null, disabled = true, action: (() => void) | null = null
-	if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = () => wallet?.connect() }
+	if (wait) { label = `Available in ${span(wait.f.waitMs)}`; reason = `A new subnet can be registered from block ${wait.f.allowedAt.toLocaleString("en-US")}.` }
+	else if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = () => wallet?.connect() }
 	else if (!reg) reason = "Reading the burn…"
 	else if (!addr.ok) reason = addr.message ? "Check the owner’s Silt address" : "Enter the owner’s Silt address"
 	else if (addr.known === null) reason = "Checking the address…"
@@ -75,23 +88,43 @@ export const RegisterPage = () => {
 		if (n !== undefined) nav({ to: "/subnets/$netuid", params: { netuid: String(n) } })
 	}
 
+	const burnNow = cost ? amount(cost.f.now, { dp: 4, min: 4 }) : reg ? amount(reg.burn, { dp: 4, min: 4 }) : "…"
+	const paste = async () => { try { setTouched(true); setOwner((await navigator.clipboard.readText()).trim()) } catch { /* clipboard blocked: the person can still type */ } }
 	return (
 		<section className="py-4">
 			<p className="mb-2"><Link to="/subnets" className="text-foreground/70 text-sm underline">← All subnets</Link></p>
 			<PageHead title="Register a subnet" sub="Registration burns SILT. Nothing is locked and nothing is refunded. The subnet is permanent." />
-			<div className="max-w-[58rem]">
+			<div className="grid max-w-[58rem] gap-4">
 				<Panel>
-					{reg === undefined ? <Skeleton rows={4} /> : reg === null ? <ErrorBox>Couldn’t read the registration cost from the chain. Reload to try again.</ErrorBox> : <CostBox schedule={reg.schedule} />}
-					<dl className="text-[1.4rem]">
-						<div className="border-foreground/5 flex justify-between border-b py-2"><dt className="text-foreground/60">Next subnet</dt><dd>{reg ? "SN" + reg.nextNetuid : "…"}</dd></div>
-						<div className="flex justify-between py-2"><dt className="text-foreground/60">Your free SILT</dt><dd>{account ? amount(account.free, { dp: 4, min: 4 }) : "—"}</dd></div>
-					</dl>
-					<label className="mt-3 block text-[1.4rem]">
-						<span className="text-foreground/60 text-[1.2rem]"><Tip label="Owner’s Silt address" text="Who owns the subnet. It is your own address unless you change it." /></span>
-						<AddressInput value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Owner’s Silt address" />
-					</label>
+					{reg === undefined ? <Skeleton rows={4} /> : reg === null ? <ErrorBox>Couldn’t read the registration cost from the chain. Reload to try again.</ErrorBox> : (
+						<>
+							<div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+								<div>
+									<p className="text-foreground/60 text-[1.3rem]">Burn now</p>
+									<p className="text-[3rem] font-bold leading-tight">{burnNow} <span className="text-foreground/60 text-[1.5rem] font-normal">SILT</span></p>
+								</div>
+								<div className="text-[1.4rem]">
+									{wait ? <p><b className="text-warn">Opens in {span(wait.f.waitMs)}</b> <span className="text-foreground/60">· block {wait.f.allowedAt.toLocaleString("en-US")}, {blockDate(wait.f.allowedAt, { best: wait.block }, reg.schedule.blockMs)}</span></p> : <p><b className="text-up">Open now</b> <span className="text-foreground/60">· registers as SN{reg.nextNetuid}</span></p>}
+									<p className="text-foreground/60">Your free SILT: {account ? amount(account.free, { dp: 4, min: 4 }) : "—"}</p>
+								</div>
+							</div>
+							{cost ? <div className="mt-4"><p className="text-foreground/60 mb-1 text-[1.2rem] font-bold uppercase tracking-wide">Details</p><Details schedule={reg.schedule} c={cost} /></div> : <p className="text-foreground/60 mt-3 text-sm">The registration schedule isn’t available right now.</p>}
+						</>
+					)}
+				</Panel>
+				<Panel>
+					<div className="mb-1 flex items-center justify-between gap-2">
+						<label htmlFor="owner" className="text-[1.4rem] font-bold">Owner’s Silt address</label>
+						<span className="flex gap-2">
+							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-foreground/30 rounded-full border px-3 py-1 text-[1.2rem] font-bold">Use my wallet address</button> : null}
+							<button type="button" onClick={paste} className="border-foreground/30 rounded-full border px-3 py-1 text-[1.2rem] font-bold">Paste</button>
+						</span>
+					</div>
+					<p className="text-foreground/60 mb-2 text-[1.3rem]">Who owns the subnet. It is your own address unless you change it.</p>
+					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Owner’s Silt address" />
 					<AddressNote state={addr} />
-					<p className="text-foreground/60 mt-2 text-[1.3rem]">You can set a ticker (2–8 letters or digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it.</p>
+					<p className="text-foreground/60 mt-3 text-[1.3rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–8 letters or digits, unique, that explorers show beside the subnet number. SILT is reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
+					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.4rem]">This burns {amount(reg.burn)} SILT and cannot be undone. The subnet is permanent.</p> : null}
 					<ActionButton className="mt-4 w-full !py-3 !text-[1.5rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
 					{reason ? <p className="text-foreground/70 mt-2 text-center text-[1.3rem]">{reason}</p> : null}
 					<TxResult state={state} />
