@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 import containerQueries from "@tailwindcss/container-queries"
 import animate from "tailwindcss-animate"
+import { palette } from "./src/palette.js"
 
 export default {
 	darkMode: ["class"],
@@ -27,52 +28,17 @@ export default {
 				surt: ["Inter Variable", "system-ui", "sans-serif"],
 			},
 			colors: {
-				border: "hsl(var(--border))",
-				input: "hsl(var(--input))",
-				ring: "hsl(var(--ring))",
-				background: "hsl(var(--background))",
-				foreground: "hsl(var(--foreground))",
-				primary: {
-					DEFAULT: "hsl(var(--primary))",
-					foreground: "hsl(var(--primary-foreground))",
-				},
-				secondary: {
-					DEFAULT: "hsl(var(--secondary))",
-					foreground: "hsl(var(--secondary-foreground))",
-				},
-				destructive: {
-					DEFAULT: "hsl(var(--destructive))",
-					foreground: "hsl(var(--destructive-foreground))",
-				},
-				muted: {
-					DEFAULT: "hsl(var(--muted))",
-					foreground: "hsl(var(--muted-foreground))",
-				},
-				accent: {
-					DEFAULT: "hsl(var(--accent))",
-					foreground: "hsl(var(--accent-foreground))",
-				},
-				popover: {
-					DEFAULT: "hsl(var(--popover))",
-					foreground: "hsl(var(--popover-foreground))",
-				},
-				card: {
-					DEFAULT: "hsl(var(--card))",
-					foreground: "hsl(var(--card-foreground))",
-				},
-				gray: {
-					50: "#fafafa",
-					100: "#f2f2f2f",
-					200: "#e4e4e4",
-					300: "#d4d4d4",
-					400: "#a5a5a5",
-					500: "#717171",
-					600: "#5a5a5a",
-					700: "#3f3f3f",
-					750: "#2f2f2f",
-					800: "#262626",
-					900: "#1b1b1b",
-				},
+				border: palette.border,
+				background: palette.background,
+				foreground: palette.foreground,
+				primary: { DEFAULT: palette.primary, foreground: palette.onPrimary },
+				muted: { foreground: palette.mutedForeground },
+				card: { DEFAULT: palette.card },
+				up: palette.up,
+				down: palette.down,
+				warn: palette.warn,
+				tooltip: { DEFAULT: palette.tooltip.background, foreground: palette.tooltip.foreground },
+				gray: palette.gray,
 			},
 			borderRadius: {
 				lg: "var(--radius)",

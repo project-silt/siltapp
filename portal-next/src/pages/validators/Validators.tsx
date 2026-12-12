@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs } from "@/components/silt/ui"
+import { Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
 import { compact, duration, formatRate, shortAddress, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -63,11 +63,11 @@ export const ValidatorsPage = () => {
 							{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "bad" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> },
 							{ key: "share", label: "Share", num: true, sort: (v: any) => share(v) ?? -1, cell: (v: any) => (share(v) === null ? "—" : share(v)!.toFixed(2) + "%") },
 							{ key: "backing", label: "Total backing (SILT)", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
-							{ key: "noms", label: "Nominators", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <span title="Counted once the validator is active (from the era’s exposure). Its page lists everyone nominating it now.">—</span>) },
+							{ key: "noms", label: "Nominators", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the era’s exposure). Its page lists everyone nominating it now."><span>—</span></WithTip>) },
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
 							{ key: "points", label: "Era points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
-							{ key: "rate", label: "Yearly return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-[#21C91D]">{formatRate(rate(v))}</span> : <span className="text-foreground/50" title="Shown once the validator is active.">—</span>) },
+							{ key: "rate", label: "Yearly return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatRate(rate(v))}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
 						]}
 					/>
 				)}

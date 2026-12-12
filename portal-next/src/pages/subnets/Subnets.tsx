@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { AccountLink, DataTable, inputCls, Skeleton, ErrorBox, PageHead, Panel, Stat, Tip } from "@/components/silt/ui"
+import { AccountLink, DataTable, inputCls, Skeleton, ErrorBox, PageHead, Panel, Stat, Tip, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -83,7 +83,7 @@ export const SubnetsPage = () => {
 								num: true,
 								hideOnPhone: true,
 								sort: (s: any) => (costs.data?.get(s.netuid) ? Number(costs.data.get(s.netuid).burn) : null),
-								cell: (s: any) => { const c = costs.data?.get(s.netuid); return !c ? (costs.loading ? "…" : "—") : c.open ? amount(c.burn, { dp: 4 }) : <span className="text-foreground/60" title="Registration on this subnet is closed.">closed</span> },
+								cell: (s: any) => { const c = costs.data?.get(s.netuid); return !c ? (costs.loading ? "…" : "—") : c.open ? amount(c.burn, { dp: 4 }) : <WithTip text="Registration on this subnet is closed."><span className="text-foreground/60">closed</span></WithTip> },
 							},
 							{ key: "em", label: <Tip label="Emission / day (alpha)" text="New alpha this subnet mints a day, shared by its miners, validators and owner. This is alpha, not SILT." />, num: true, hideOnPhone: true, sort: (s: any) => (s.emissionPerDay === null ? null : Number(s.emissionPerDay)), cell: (s: any) => (s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)) },
 						]}

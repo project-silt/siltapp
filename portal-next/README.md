@@ -14,3 +14,15 @@ The current portal in `../portal` is untouched and stays live as the fallback.
 Content-Security-Policy: scripts stay `'self'` only. Talisman's UI kit writes its styles at run time
 (emotion), so styles need `style-src 'self' 'unsafe-inline'`, in the page's meta tag and in the
 server's header for /portal-next/.
+
+## Colours
+
+Every colour is defined once, in `src/palette.js`. Tailwind (`tailwind.config.js`), Talisman's theme (`src/ui/theme.tsx`),
+the status colours (`src/App.Theme.tsx`) and the charts all read it. To change the look, edit that file.
+Components use role names (`text-up`, `text-down`, `text-warn`, `bg-card`), never hex values.
+
+## Tooltips
+
+Terms are explained with Talisman's own Tooltip (`src/ui/atoms/Tooltip.tsx`): instant on hover, on keyboard focus, and on a tap.
+Table headings, tile labels and detail labels pick up their explanation from the shared glossary
+(`../portal/lib/glossary.mjs`) unless the page passes its own. No native `title` attributes.

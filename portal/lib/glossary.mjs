@@ -40,6 +40,7 @@ export const GLOSSARY = {
   "limit": "The worst price you will accept. The order won't go past it.",
   "amount": "How much.",
   // Subnets
+  "subnets": "How many subnets exist. Every subnet is permanent.",
   "subnet": "A separate market with its own token (alpha), miners and validators. Every subnet is permanent.",
   "owner": "The account that registered the subnet and receives its owner share.",
   "netuid": "The subnet's number on the chain. It never changes.",

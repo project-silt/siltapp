@@ -1,6 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink } from "@/components/silt/ui"
+import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink, WithTip } from "@/components/silt/ui"
 import { amount, ago, utc, valueText } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
@@ -37,7 +37,7 @@ export const BlockPage = () => {
 				right={
 					<div className="flex gap-2">
 						{b.height > 0 ? <Link to="/block/$id" params={{ id: String(b.height - 1) }} className={navBtn}>← Previous</Link> : <span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>← Previous</span>}
-						{head?.best && b.height < head.best ? <Link to="/block/$id" params={{ id: String(b.height + 1) }} className={navBtn}>Next →</Link> : <span aria-disabled="true" title="This is the latest block" className={navBtn + " cursor-not-allowed opacity-40"}>Next →</span>}
+						{head?.best && b.height < head.best ? <Link to="/block/$id" params={{ id: String(b.height + 1) }} className={navBtn}>Next →</Link> : <WithTip text="This is the latest block"><span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>Next →</span></WithTip>}
 					</div>
 				}
 			/>

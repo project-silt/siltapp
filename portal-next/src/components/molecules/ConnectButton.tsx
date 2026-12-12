@@ -1,3 +1,4 @@
+import { WithTip } from "@/components/silt/ui"
 import { Button } from "@/ui/atoms/Button"
 import { useSilt } from "@/silt/SiltProvider"
 import { WALLET_INSTALL_URL } from "@silt/config.mjs"
@@ -9,10 +10,12 @@ export const ConnectButton = () => {
 	const { wallet, walletState: w, source, account } = useSilt()
 	if (w.status === "connected" && w.address)
 		return (
-			<button type="button" onClick={() => wallet.disconnect()} title="Disconnect" className="border-foreground/30 hover:border-foreground/60 flex items-center rounded-full border px-4 py-2 text-sm font-bold">
+			<WithTip text="Disconnect your wallet" focusable>
+			<button type="button" onClick={() => wallet.disconnect()} aria-label="Disconnect" className="border-foreground/30 hover:border-foreground/60 flex items-center rounded-full border px-4 py-2 text-sm font-bold">
 				<span className="font-mono">{short(w.address)}</span>
 				{account ? <span className="text-foreground/60 ml-2 hidden sm:inline">{(Number(account.free) / 1e9).toFixed(2)} SILT</span> : null}
 			</button>
+			</WithTip>
 		)
 	if (w.status === "missing")
 		return (

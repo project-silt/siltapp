@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/ui/atoms/Button"
-import { AccountLink, BlockLink, Chip, DataTable, PageHead, Panel, Skeleton, Stat, Tip, TxLink, When } from "@/components/silt/ui"
+import { AccountLink, BlockLink, Chip, DataTable, PageHead, Panel, Skeleton, Stat, Tip, TxLink, When, WithTip } from "@/components/silt/ui"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { amount, int } from "@/lib/format"
 import { useBlocks } from "@/hooks/useSilt"
@@ -69,7 +69,7 @@ export const ExplorerHome = () => {
 								{ key: "hash", label: "Transaction", cell: (x) => <TxLink hash={x.hash} /> },
 								{ key: "what", label: "What", cell: (x) => (<span><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
 								{ key: "from", label: "From", hideOnPhone: true, cell: (x) => <AccountLink address={x.signer} /> },
-								{ key: "ok", label: "", cell: (x) => (x.ok ? <span className="text-foreground/40" title="Succeeded">✓</span> : <Chip tone="bad" title={x.error}>failed</Chip>) },
+								{ key: "ok", label: "", cell: (x) => (x.ok ? <WithTip text="Succeeded"><span className="text-foreground/40">✓</span></WithTip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
 							]}
 						/>
 					)}

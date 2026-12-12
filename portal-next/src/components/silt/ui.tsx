@@ -2,6 +2,8 @@
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useMemo, useState } from "react"
 import { ago, shortAddress, utc } from "@/lib/format"
+import { Tooltip } from "@/ui/atoms/Tooltip"
+import { explain } from "@silt/lib/glossary.mjs"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { cn } from "@/util/cn"
 
@@ -27,50 +29,48 @@ export const Panel = ({ title, right, children, className }: { title?: ReactNode
 	</section>
 )
 
-/** A label with an explanation: hover (title) on a mouse, tap or Enter to show it under the label on touch. */
-export const Tip = ({ label, text }: { label: ReactNode; text: string }) => {
-	const [open, setOpen] = useState(false)
-	return (
-		<span className="relative inline-block">
-			<button
-				type="button"
-				title={text}
-				aria-expanded={open}
-				onClick={() => setOpen((o) => !o)}
-				onBlur={() => setOpen(false)}
-				className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4"
-			>
-				{label}
-			</button>
-			{open ? (
-				<span role="tooltip" className="bg-gray-800 border-foreground/15 text-foreground absolute left-0 top-full z-20 mt-1 block w-64 max-w-[70vw] whitespace-normal rounded-md border p-2 text-left text-xs font-normal">
-					{text}
-				</span>
-			) : null}
+/** Talisman's own Tooltip: instant on hover, on keyboard focus and on a tap. No native title attributes. */
+export const Tip = ({ label, text }: { label: ReactNode; text: string }) => (
+	<Tooltip content={text}>
+		<span tabIndex={0} className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4">
+			{label}
 		</span>
+	</Tooltip>
+)
+/** Explains an element that is already focusable (a link or button), or plain text, without changing its look. */
+export const WithTip = ({ text, children, focusable = false }: { text?: string | null; children: ReactNode; focusable?: boolean }) =>
+	text ? (
+		<Tooltip content={text}>{focusable ? <>{children}</> : <span tabIndex={0} className="cursor-help">{children}</span>}</Tooltip>
+	) : (
+		<>{children}</>
 	)
+/** A heading or label: its own explanation, or the shared glossary's. */
+export const Termed = ({ label, tip }: { label: ReactNode; tip?: string | null }) => {
+	const text = tip ?? (typeof label === "string" ? (explain(label) ?? (/^[A-Z][A-Z0-9]{1,7}$/.test(label) ? `${label} is this subnet’s alpha token.` : null)) : null)
+	return text ? <Tip label={label} text={text} /> : <>{label}</>
 }
 
 export const Stat = ({ label, tip, value, note }: { label: string; tip?: string; value: ReactNode; note?: ReactNode }) => (
 	<div className="bg-card border-foreground/10 min-h-[7.2rem] rounded-lg border p-4">
-		<dt className="text-foreground/60 text-xs">{tip ? <Tip label={label} text={tip} /> : label}</dt>
+		<dt className="text-foreground/60 text-xs"><Termed label={label} tip={tip} /></dt>
 		<dd className="mt-1 whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-xs">{note}</p> : null}
 	</div>
 )
 
 export const Chip = ({ tone = "neutral", children, title }: { tone?: "ok" | "bad" | "neutral"; children: ReactNode; title?: string }) => (
+	<WithTip text={title}>
 	<span
-		title={title}
 		className={cn(
 			"inline-block rounded-full px-2 py-0.5 text-xs font-bold",
-			tone === "ok" && "bg-[#21C91D]/15 text-[#21C91D]",
-			tone === "bad" && "bg-[#F34A4A]/15 text-[#F34A4A]",
+			tone === "ok" && "bg-up/15 text-up",
+			tone === "bad" && "bg-down/15 text-down",
 			tone === "neutral" && "bg-foreground/10 text-foreground/70",
 		)}
 	>
 		{children}
 	</span>
+	</WithTip>
 )
 
 export const Tabs = <T extends string>({ options, value, onChange, label }: { options: [T, string][]; value: T; onChange: (v: T) => void; label: string }) => (
@@ -93,9 +93,10 @@ export const Tabs = <T extends string>({ options, value, onChange, label }: { op
 export const CopyButton = ({ text }: { text: string }) => {
 	const [done, setDone] = useState<string | null>(null)
 	return (
+		<Tooltip content="Copy to clipboard">
 		<button
 			type="button"
-			title="Copy to clipboard"
+			aria-label="Copy to clipboard"
 			className="text-foreground/60 hover:text-foreground text-xs underline"
 			onClick={async () => {
 				try {
@@ -109,6 +110,7 @@ export const CopyButton = ({ text }: { text: string }) => {
 		>
 			{done ?? "Copy"}
 		</button>
+		</Tooltip>
 	)
 }
 
@@ -124,9 +126,11 @@ export const TxLink = ({ hash }: { hash: string }) => (
 	</Link>
 )
 export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
-	<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-xs")} title={address}>
-		{label ?? shortAddress(address)}
-	</Link>
+	<WithTip text={label && label === address ? null : address} focusable>
+		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-xs")}>
+			{label ?? shortAddress(address)}
+		</Link>
+	</WithTip>
 )
 /** A long id: whole on wide screens, shortened on a phone, with a copy button either way. */
 export const HashText = ({ value }: { value: string }) => (
@@ -136,16 +140,16 @@ export const HashText = ({ value }: { value: string }) => (
 	</span>
 )
 export const When = ({ ms }: { ms: number | null | undefined }) => (
-	<span className="text-foreground/60" title={utc(ms)}>
-		{ago(ms)}
-	</span>
+	<WithTip text={ms ? utc(ms) : null}>
+		<span className="text-foreground/60">{ago(ms)}</span>
+	</WithTip>
 )
 
 export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 	<dl className="divide-foreground/10 divide-y">
 		{rows.map(([k, v]) => (
 			<div key={k} className="grid items-baseline gap-0.5 py-2.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
-				<dt className="text-foreground/60 text-sm">{k}</dt>
+				<dt className="text-foreground/60 text-sm"><Termed label={k} /></dt>
 				<dd className="min-w-0 break-words text-sm">{v}</dd>
 			</div>
 		))}
@@ -181,7 +185,7 @@ export const ErrorBox = ({ children, search }: { children: ReactNode; search?: b
 	</>
 )
 const ErrorBoxInner = ({ children }: { children: ReactNode }) => (
-	<div role="alert" className="border-[#F34A4A]/40 bg-[#F34A4A]/10 rounded-lg border p-4">
+	<div role="alert" className="border-down/40 bg-down/10 rounded-lg border p-4">
 		{children}
 	</div>
 )
@@ -239,11 +243,11 @@ export function DataTable<R>({
 								>
 									{c.sort ? (
 										<button type="button" className={cn("hover:text-foreground", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
-											{c.label}
+											<Termed label={c.label} />
 											{on ? (sort!.dir === 1 ? " ▲" : " ▼") : ""}
 										</button>
 									) : (
-										c.label
+										<Termed label={c.label} />
 									)}
 								</th>
 							)

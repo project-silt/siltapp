@@ -85,7 +85,7 @@ export const AccountPage = () => {
 						columns={[
 							{ key: "id", label: "Order", cell: (o: any) => `#${o.id}` },
 							{ key: "sn", label: "Subnet", cell: (o: any) => `SN${o.netuid}` },
-							{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-[#21C91D]" : "text-[#F34A4A]")}>{o.side}</span> },
+							{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
 							{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount, { dp: 2, min: 2 }) },
 						]}
 					/>

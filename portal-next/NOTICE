@@ -42,3 +42,7 @@ Third-party code, with the version we took
 Where a file is taken from one of these projects it keeps its original header and is marked as
 changed. Silt's own chain reading, indexer client and wallet code (../portal, imported here as
 @silt) is Silt's, Apache-2.0.
+
+Changes to Talisman's code (GPL-3.0, kept under the same licence):
+- ui/atoms/Tooltip.tsx: opens on a tap (touch screens never fire hover), is placed against the term rather than the cursor, and reads its colours from src/palette.js.
+- ui/theme.tsx, App.Theme.tsx and the status indicators read their colours from src/palette.js, the one place the palette is defined.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useSilt } from "@/silt/SiltProvider"
+import { WithTip } from "@/components/silt/ui"
 import { cn } from "@/util/cn"
 
 type Pt = [number, number]
@@ -63,7 +64,7 @@ export function Sparkline({ points, width = 110, height = 30, className }: { poi
 	const d = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ")
 	const up = ys[ys.length - 1]! >= ys[0]!
 	return (
-		<svg role="img" aria-label={up ? "Price rose over the period" : "Price fell over the period"} viewBox={`0 0 ${width} ${height}`} width={width} height={height} className={cn(up ? "text-[#21C91D]" : "text-[#F34A4A]", className)}>
+		<svg role="img" aria-label={up ? "Price rose over the period" : "Price fell over the period"} viewBox={`0 0 ${width} ${height}`} width={width} height={height} className={cn(up ? "text-up" : "text-down", className)}>
 			<path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
 		</svg>
 	)
@@ -73,5 +74,5 @@ export const Change = ({ x }: { x: number | null | undefined }) => {
 	if (x === null || x === undefined || Number.isNaN(x)) return <span className="text-foreground/50">—</span>
 	const v = Math.abs(x) * 100
 	const pct = v >= 1000 ? (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : (v / 1000).toFixed(1) + "k") + "%" : v.toFixed(2) + "%"
-	return <span title={v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%" : undefined} className={cn("whitespace-nowrap tabular-nums", x > 0 ? "text-[#21C91D]" : x < 0 ? "text-[#F34A4A]" : "text-foreground/60")}>{x > 0 ? "▲ " : x < 0 ? "▼ " : ""}{pct}</span>
+	return <WithTip text={v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%" : undefined}><span className={cn("whitespace-nowrap tabular-nums", x > 0 ? "text-up" : x < 0 ? "text-down" : "text-foreground/60")}>{x > 0 ? "▲ " : x < 0 ? "▼ " : ""}{pct}</span></WithTip>
 }

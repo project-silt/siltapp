@@ -4,7 +4,7 @@ import {
 	flip,
 	offset,
 	shift,
-	useClientPoint,
+	useClick,
 	useDismiss,
 	useFloating,
 	useFocus,
@@ -14,10 +14,10 @@ import {
 } from "@floating-ui/react"
 import { motion } from "motion/react"
 import type { PropsWithChildren, ReactNode } from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { FloatingPortal } from "./FloatingPortal"
-import { useSurfaceColorAtElevation } from "./Surface"
+import { palette } from "@/palette"
 import { Text } from "./Text"
 
 export type TooltipProps = PropsWithChildren<{
@@ -26,24 +26,30 @@ export type TooltipProps = PropsWithChildren<{
 	disabled?: boolean
 }>
 
-export const Tooltip = ({ placement = "right", ...props }: TooltipProps) => {
+export const Tooltip = ({ placement = "top", ...props }: TooltipProps) => {
 	const theme = useTheme()
-	const surfaceColor = useSurfaceColorAtElevation((x) => x + 1)
 
 	const [open, setOpen] = useState(false)
+	// The wrapper is display: contents (it has no box), so position against its first child instead.
+	const [anchor, setAnchor] = useState<Element | null>(null)
 
 	const { x, y, strategy, refs, context } = useFloating({
 		open,
 		onOpenChange: setOpen,
 		placement,
 		strategy: "fixed",
-		middleware: [offset({ mainAxis: 10, crossAxis: 10 }), flip(), shift()],
+		middleware: [offset({ mainAxis: 8 }), flip(), shift()],
 		whileElementsMounted: autoUpdate,
 	})
 
+	useEffect(() => {
+		if (anchor) refs.setPositionReference(anchor)
+	}, [anchor, refs])
+
 	const { getReferenceProps, getFloatingProps } = useInteractions([
 		useHover(context, { move: false }),
-		useClientPoint(context),
+		// Silt change: a tap opens it on touch screens (hover never fires there); Enter/Space on the focused term too.
+		useClick(context, { ignoreMouse: true }),
 		useFocus(context),
 		useDismiss(context),
 		useRole(context, { role: "tooltip" }),
@@ -55,7 +61,12 @@ export const Tooltip = ({ placement = "right", ...props }: TooltipProps) => {
 
 	return (
 		<>
-			<div ref={refs.setReference} css={{ display: "contents" }} {...getReferenceProps()}>
+			<div
+				ref={(el) => {
+					refs.setReference(el)
+					setAnchor(el?.firstElementChild ?? null)
+				}}
+				css={{ display: "contents" }} {...getReferenceProps()}>
 				{props.children}
 			</div>
 			<FloatingPortal>
@@ -64,8 +75,11 @@ export const Tooltip = ({ placement = "right", ...props }: TooltipProps) => {
 						ref={refs.setFloating}
 						css={{
 							pointerEvents: "none",
-							backgroundColor: surfaceColor,
-							padding: "0.6rem",
+							backgroundColor: palette.tooltip.background,
+							color: palette.tooltip.foreground,
+							border: `1px solid ${palette.outlineVariant}`,
+							maxWidth: "min(32rem, calc(100vw - 2rem))",
+							padding: "0.6rem 0.8rem",
 							borderRadius: theme.shape.extraSmall,
 							zIndex: 50,
 						}}

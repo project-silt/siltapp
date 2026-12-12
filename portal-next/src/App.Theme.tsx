@@ -3,6 +3,7 @@ import { css, Global } from "@emotion/react"
 import { MotionConfig } from "motion/react"
 import type { PropsWithChildren } from "react"
 import type { Theme } from "@/ui/theme"
+import { palette } from "@/palette"
 import { ThemeProvider, theme } from "@/ui/theme"
 
 /*
@@ -12,11 +13,11 @@ import { ThemeProvider, theme } from "@/ui/theme"
 */
 
 // status color defs
-const statusColors = {
-	"21C91D": ["ok", "success", "online", "positive"],
-	FFCF96: ["concern", "warning"],
-	F34A4A: ["failure", "error", "negative"],
-	B9D9FF: ["neutral", "default"],
+const statusColors: Record<string, string[]> = {
+	[palette.up.slice(1)]: ["ok", "success", "online", "positive"],
+	[palette.concern.slice(1)]: ["concern", "warning"],
+	[palette.down.slice(1)]: ["failure", "error", "negative"],
+	[palette.neutral.slice(1)]: ["neutral", "default"],
 }
 
 // font size defs
@@ -47,7 +48,7 @@ const globalStyle = (theme: Theme) => css`
 
     /* status color mappings */
     ${Object.keys(statusColors).map((hex) =>
-			statusColors[hex as keyof typeof statusColors].map(
+			statusColors[hex]!.map(
 				(status) => css`--color-status-${status}: #${hex};`
 			)
 		)}
@@ -73,14 +74,14 @@ const globalStyle = (theme: Theme) => css`
     --talisman-connect-border-radius: 2rem;
     --talisman-connect-modal-header-font-size: 2.4rem;
 
-    --talisman-connect-control-background: #383838;
+    --talisman-connect-control-background: ${palette.activeBackground};
     --talisman-connect-control-foreground: inherit;
-    --talisman-connect-active-background: #5a5a5a;
+    --talisman-connect-active-background: ${palette.gray[600]};
     --talisman-connect-active-foreground: inherit;
     --talisman-connect-modal-background: #222;
-    --talisman-connect-modal-foreground: #fafafa;
+    --talisman-connect-modal-foreground: ${palette.foreground};
     --talisman-connect-button-background: var(--talisman-connect-control-background);
-    --talisman-connect-button-foreground: #fafafa;
+    --talisman-connect-button-foreground: ${palette.foreground};
   }
 
 
@@ -168,20 +169,8 @@ const globalStyle = (theme: Theme) => css`
   }
 `
 
-const appTheme = {
-	...theme.greenDark,
-	primary: "213,255,92",
-	secondary: "0,0,255",
-	background: "18,18,18",
-	foreground: "165,165,165", // #a5a5a5
-	mid: "150,150,150",
-	dim: "90,90,90", // #5a5a5a
-	light: "250,250,250", // #fafafa
-	dark: "0,0,0",
-	text: "250,250,250", // #fafafa
-	activeBackground: "56,56,56", // #383838
-	controlBackground: "38,38,38",
-}
+// The theme is Talisman's (ui/theme.tsx), which already reads the palette.
+const appTheme = { ...theme.greenDark }
 
 const Provider = ({ children }: PropsWithChildren) => (
 	<ThemeProvider theme={appTheme}>

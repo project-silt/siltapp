@@ -39,3 +39,7 @@ declare module "@silt/lib/units.mjs" {
 	export const yearlyRate: (dailyReward: bigint, totalStaked: bigint, commission?: number) => number | null
 	export const formatRate: (x: number | null | undefined) => string
 }
+declare module "@silt/lib/glossary.mjs" {
+	export const GLOSSARY: Record<string, string>
+	export const explain: (label: unknown) => string | null
+}

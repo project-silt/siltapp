@@ -63,7 +63,7 @@ export const ValidatorPage = () => {
 				{v.rewards === null ? <Empty>Reward history appears when the indexer is running.</Empty> : (
 					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per era (24 h), after the era ends." columns={[
 						{ key: "e", label: "Era", cell: (x: any) => String(x.era) },
-						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-[#21C91D]">+{amount(x.reward)}</span> },
+						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-up">+{amount(x.reward)}</span> },
 						{ key: "b", label: "Paid in", num: true, cell: (x: any) => (x.block ? <BlockLink n={x.block} /> : "—") },
 					]} />
 				)}

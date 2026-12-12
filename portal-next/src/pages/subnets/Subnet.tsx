@@ -1,10 +1,11 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { Change, Sparkline } from "@/components/silt/Spark"
-import { AccountLink, BlockLink, Chip, Skeleton, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When } from "@/components/silt/ui"
+import { AccountLink, BlockLink, Chip, Skeleton, Termed, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
+import { palette } from "@/palette"
 import { cn } from "@/util/cn"
 import { groupLevels } from "@silt/lib/book.mjs"
 
@@ -43,7 +44,7 @@ export const SubnetPage = () => {
 			<PageHead
 				title={<>{subnetName(s)} {s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}</>}
 				sub={[s.name, s.about].filter(Boolean).join(" · ") || "No description set by the owner."}
-				right={<button type="button" disabled title="Trading is being built in the new portal; it works in the current portal." className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</button>}
+				right={<WithTip text="Trading is being built in the new portal; it works in the current portal."><span tabIndex={0} aria-disabled="true" className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</span></WithTip>}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />
@@ -99,11 +100,11 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 				<Panel title="Order book">
 					{book === undefined ? <Empty>Loading…</Empty> : !book || (!book.bids.length && !book.asks.length) ? <Empty>The book is empty.</Empty> : (
 						<table className="w-full text-sm tabular-nums">
-							<thead><tr className="text-foreground/60"><th className="py-1 text-left font-normal">Price (SILT)</th><th className="text-right font-normal">{unit}</th><th className="text-right font-normal">SILT</th></tr></thead>
+							<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s alpha token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
 							<tbody>
-								{asks.map((g, i) => <tr key={"a" + i}><td className="text-[#F34A4A] py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
+								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
 								<tr><td colSpan={3} className="text-foreground/60 border-foreground/10 border-y py-1 text-center text-xs">{book.bids[0] && book.asks[0] ? "spread " + ((priceValue(book.asks[0].price) / priceValue(book.bids[0].price) - 1) * 100).toFixed(2) + "%" : "one-sided book"}</td></tr>
-								{bids.map((g, i) => <tr key={"b" + i}><td className="text-[#21C91D] py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
+								{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
 							</tbody>
 						</table>
 					)}
@@ -115,7 +116,7 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 							rowKey={(t: any, i) => t.id ?? String(i)}
 							empty="No trades yet."
 							columns={[
-								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-[#21C91D]" : "text-[#F34A4A]")}>{price(t.price)}</span> },
+								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{price(t.price)}</span> },
 								{ key: "a", label: unit, num: true, cell: (t: any) => amount(t.alpha) },
 								{ key: "s", label: "SILT", num: true, cell: (t: any) => amount(t.silt) },
 								{ key: "b", label: "Block", num: true, cell: (t: any) => <BlockLink n={t.block} /> },
@@ -195,7 +196,7 @@ function Neurons({ s, d }: { s: any; d: any }) {
 	)
 }
 
-const SPLIT: [string, string, string][] = [["owner", "Owner", "#F3B14A"], ["validators", "Validators", "#5A8CFF"], ["miners", "Miners", "#B07CFF"], ["burn", "Burned", "#F34A4A"], ["recycle", "Recycled", "#8A8A8A"]]
+const SPLIT: [string, string, string][] = [["owner", "Owner", palette.split.owner], ["validators", "Validators", palette.split.validators], ["miners", "Miners", palette.split.miners], ["burn", "Burned", palette.split.burn], ["recycle", "Recycled", palette.split.recycle]]
 /** Shares rounded to 2 dp so they add up to exactly 100 (largest remainder). */
 function roundSplit(split: Record<string, number> | null): Record<string, number> | null {
 	if (!split) return null
@@ -229,7 +230,7 @@ function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data:
 					{e.split ? (
 						<>
 							<div role="img" aria-label={SPLIT.filter(([k]) => e.split[k]).map(([k, l]) => `${l} ${e.split[k]}%`).join(", ")} className="flex h-4 overflow-hidden rounded-full">
-								{SPLIT.filter(([k]) => e.split[k] > 0).map(([k, l, c]) => <span key={k} title={`${l} ${e.split[k].toFixed(2)}%`} style={{ width: e.split[k] + "%", background: c }} />)}
+								{SPLIT.filter(([k]) => e.split[k] > 0).map(([k, l, c]) => <WithTip key={k} text={`${l} ${e.split[k].toFixed(2)}%`}><span style={{ width: e.split[k] + "%", background: c }} /></WithTip>)}
 							</div>
 							<ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
 								{SPLIT.filter(([k]) => e.split[k] > 0).map(([k, l, c]) => <li key={k} className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{l} {e.split[k].toFixed(2)}%</li>)}

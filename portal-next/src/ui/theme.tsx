@@ -5,6 +5,7 @@ import {
 	useTheme as useEmotionTheme,
 } from "@emotion/react"
 import type { PropsWithChildren } from "react"
+import { palette, rgb } from "@/palette"
 import { createContext, useContext } from "react"
 
 type Typography = {
@@ -87,17 +88,17 @@ declare module "@emotion/react" {
 }
 
 const greenDark: Theme = {
-	primary: "213,255,92",
+	primary: rgb(palette.primary),
 	secondary: "0,0,255",
-	background: "18,18,18",
-	foreground: "165,165,165", // #a5a5a5
+	background: rgb(palette.background),
+	foreground: rgb(palette.gray[400]),
 	mid: "150,150,150",
-	dim: "90,90,90", // #5a5a5a
-	light: "250,250,250", // #fafafa
+	dim: rgb(palette.gray[600]),
+	light: rgb(palette.foreground),
 	dark: "0,0,0",
-	text: "250,250,250", // #fafafa
-	activeBackground: "56,56,56", // #383838
-	controlBackground: "38,38,38",
+	text: rgb(palette.foreground),
+	activeBackground: rgb(palette.activeBackground),
+	controlBackground: rgb(palette.controlBackground),
 
 	typography: {
 		h1: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 56, margin: 0 },
@@ -109,21 +110,21 @@ const greenDark: Theme = {
 		bodySmall: { fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: 12, fontWeight: "normal", margin: 0 },
 	},
 	color: {
-		primary: "#d5ff5c",
-		onPrimary: "#121212",
-		primaryContainer: "#d5ff5c",
-		onPrimaryContainer: "#121212",
-		background: "#121212",
-		onBackground: "#fafafa",
-		surface: "#1b1b1b",
-		onSurface: "#fafafa",
-		surfaceTint: "#fafafa",
-		error: "#d22424",
-		onError: "#fafafa",
-		errorContainer: "#fd48483e",
-		onErrorContainer: "#d22424",
-		outline: "#fafafa",
-		outlineVariant: "#2f2f2f",
+		primary: palette.primary,
+		onPrimary: palette.onPrimary,
+		primaryContainer: palette.primary,
+		onPrimaryContainer: palette.onPrimary,
+		background: palette.background,
+		onBackground: palette.foreground,
+		surface: palette.surface,
+		onSurface: palette.foreground,
+		surfaceTint: palette.foreground,
+		error: palette.error,
+		onError: palette.foreground,
+		errorContainer: palette.errorContainer,
+		onErrorContainer: palette.error,
+		outline: palette.foreground,
+		outlineVariant: palette.outlineVariant,
 	},
 	contentAlpha: {
 		disabled: 0.5,
