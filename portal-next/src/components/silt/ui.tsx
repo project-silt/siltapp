@@ -1,6 +1,6 @@
 // Small building blocks in Talisman Portal's look (Tailwind tokens from its theme).
 import { Link } from "@tanstack/react-router"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useMemo, useState } from "react"
 import { ago, shortAddress, utc } from "@/lib/format"
 import { cn } from "@/util/cn"
 
@@ -133,25 +133,77 @@ export const ErrorBox = ({ children }: { children: ReactNode }) => (
 	</div>
 )
 
-export type Column<R> = { key: string; label: ReactNode; cell: (r: R) => ReactNode; num?: boolean; hideOnPhone?: boolean }
-/** A table that scrolls sideways on a phone instead of squeezing; columns can be hidden on phones. */
-export function DataTable<R>({ rows, columns, empty, rowKey }: { rows: R[]; columns: Column<R>[]; empty: ReactNode; rowKey: (r: R, i: number) => string }) {
+export type Column<R> = {
+	key: string
+	label: ReactNode
+	cell: (r: R) => ReactNode
+	num?: boolean
+	hideOnPhone?: boolean
+	/** Makes the column sortable: a number or text to compare; null sorts last. */
+	sort?: (r: R) => number | string | null | undefined
+}
+/** A table that scrolls sideways on a phone instead of squeezing; columns can be hidden on phones and sorted. */
+export function DataTable<R>({
+	rows,
+	columns,
+	empty,
+	rowKey,
+	defaultSort,
+	onRowClick,
+}: {
+	rows: R[]
+	columns: Column<R>[]
+	empty: ReactNode
+	rowKey: (r: R, i: number) => string
+	defaultSort?: { key: string; dir: 1 | -1 }
+	onRowClick?: (r: R) => void
+}) {
+	const [sort, setSort] = useState(defaultSort ?? null)
+	const col = sort && columns.find((c) => c.key === sort.key)
+	const shown = useMemo(() => {
+		if (!col?.sort || !sort) return rows
+		const f = col.sort
+		return [...rows].sort((a, b) => {
+			const x = f(a), y = f(b)
+			if (x === null || x === undefined) return y === null || y === undefined ? 0 : 1
+			if (y === null || y === undefined) return -1
+			return (x < y ? -1 : x > y ? 1 : 0) * sort.dir
+		})
+	}, [rows, col, sort])
 	if (!rows.length) return <Empty>{empty}</Empty>
 	return (
 		<div className="-mx-4 overflow-x-auto px-4">
 			<table className="w-full text-left text-sm">
 				<thead>
 					<tr className="text-foreground/60 border-foreground/10 border-b">
-						{columns.map((c) => (
-							<th key={c.key} className={cn("whitespace-nowrap py-2 pr-4 font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell")}>
-								{c.label}
-							</th>
-						))}
+						{columns.map((c) => {
+							const on = sort?.key === c.key
+							return (
+								<th
+									key={c.key}
+									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
+									className={cn("whitespace-nowrap py-2 pr-4 font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell")}
+								>
+									{c.sort ? (
+										<button type="button" className={cn("hover:text-foreground", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
+											{c.label}
+											{on ? (sort!.dir === 1 ? " ▲" : " ▼") : ""}
+										</button>
+									) : (
+										c.label
+									)}
+								</th>
+							)
+						})}
 					</tr>
 				</thead>
 				<tbody>
-					{rows.map((r, i) => (
-						<tr key={rowKey(r, i)} className="border-foreground/5 border-b last:border-0">
+					{shown.map((r, i) => (
+						<tr
+							key={rowKey(r, i)}
+							className={cn("border-foreground/5 border-b last:border-0", onRowClick && "hover:bg-foreground/5 cursor-pointer")}
+							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
+						>
 							{columns.map((c) => (
 								<td key={c.key} className={cn("py-2.5 pr-4 align-top", c.num && "text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell")}>
 									{c.cell(r)}

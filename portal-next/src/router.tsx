@@ -5,6 +5,8 @@ import { Placeholder } from "@/pages/Placeholder"
 import { AccountPage } from "@/pages/explorer/Account"
 import { BlockPage } from "@/pages/explorer/Block"
 import { ExplorerHome } from "@/pages/explorer/Home"
+import { SubnetPage } from "@/pages/subnets/Subnet"
+import { SubnetsPage } from "@/pages/subnets/Subnets"
 import { TxPage } from "@/pages/explorer/Tx"
 
 // Hash routes (#/explorer), like the current portal, so the site stays a folder of static files.
@@ -23,7 +25,8 @@ const routes = [
 	page("/markets", () => <Placeholder title="Markets" from="Silt markets list (StellarTerm Markets)" />),
 	page("/trade", () => <Placeholder title="Trade" from="StellarTerm Swap and Exchange" />),
 	page("/stake", () => <Placeholder title="Stake" from="Talisman staking" />),
-	page("/subnets", () => <Placeholder title="Subnets" from="Taostats explorer subnets" />),
+	page("/subnets", SubnetsPage),
+	page("/subnets/$netuid", SubnetPage),
 	page("/portfolio", () => <Placeholder title="Portfolio" from="Talisman portfolio" />),
 ]
 

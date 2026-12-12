@@ -27,3 +27,7 @@ export function valueText(v: unknown, max = 160, pretty = false) {
 	)
 	return s && s.length > max ? s.slice(0, max) + "…" : (s ?? "")
 }
+
+export { formatCompact as compact, formatPrice as price } from "@silt/lib/units.mjs"
+export { priceValue, siltFor } from "@silt/lib/units.mjs"
+export const subnetName = (m: { ticker?: string | null; netuid: number }) => m?.ticker ?? "SN" + m?.netuid

@@ -27,4 +27,11 @@ declare module "@silt/search.mjs" {
 declare module "@silt/lib/units.mjs" {
 	export const formatAmount: (g: bigint, o?: any) => string
 	export const shortAddress: (a: string) => string
+	export const formatCompact: (g: bigint | null | undefined) => string
+	export const formatPrice: (p: { n: number | bigint; d: number | bigint } | null | undefined, sig?: number) => string
+	export const priceValue: (p: { n: number | bigint; d: number | bigint }) => number
+	export const siltFor: (alpha: bigint, p: { n: number | bigint; d: number | bigint }, round?: string) => bigint
+}
+declare module "@silt/lib/book.mjs" {
+	export const groupLevels: (levels: any[], side: "bid" | "ask") => { exact: any; alpha: bigint; silt: bigint }[]
 }
