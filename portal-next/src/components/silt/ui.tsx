@@ -290,7 +290,7 @@ export function DataTable<R>({
 									{c.sort ? (
 										<button type="button" className={cn("hover:text-foreground", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
 											<Termed label={c.label} />
-											{on ? (sort!.dir === 1 ? " ▲" : " ▼") : ""}
+											{on ? (sort!.dir === 1 ? " ▲" : " ▼") : <span aria-hidden className="text-foreground/30"> ⇅</span>}
 										</button>
 									) : (
 										<Termed label={c.label} />

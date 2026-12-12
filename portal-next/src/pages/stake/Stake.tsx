@@ -100,11 +100,10 @@ export const StakePage = () => {
 				<>
 					<dl className="mb-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
 						<Stat label="Reward period" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it an era." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
-						<Stat label="Staked" tip="All the SILT locked behind validators." value={compact(info.totalStaked) + " SILT"} />
-						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={"≈ " + amount(info.rewardPerDay, { dp: 0 }) + " SILT"} />
-						<Stat label="Return now" tip="A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. On testnet it is high because little SILT is staked." value={formatRate(networkRate)} />
+						<Stat label="Staked" tip="All the SILT locked behind validators." value={a4(info.totalStaked) + " SILT"} />
+						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={"≈ " + a4(info.rewardPerDay) + " SILT"} />
+						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note="High while little SILT is staked." />
 					</dl>
-					<p className="text-foreground/60 mb-4 text-sm">{RATE_NOTE}</p>
 				</>
 			) : (
 				<div className="mb-4"><Skeleton rows={2} /></div>
@@ -126,7 +125,7 @@ export const StakePage = () => {
 										) },
 										{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 											<span className="flex items-center gap-2">
-												<Link to="/validator/$stash" params={{ stash: v.stash }} className="max-w-[9.5rem] truncate underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"><b className={v.name ? "" : "font-mono"}>{validatorName(v)}</b></Link>
+												<Link to="/validator/$stash" params={{ stash: v.stash }} className="max-w-[9.5rem] truncate md:max-w-[18rem] underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"><b className={v.name ? "" : "font-mono"}>{validatorName(v)}</b></Link>
 												{mine.has(v.stash) ? <Chip tone="neutral">yours</Chip> : null}
 											</span>
 										) },
@@ -146,7 +145,7 @@ export const StakePage = () => {
 									{selected.size ? <button type="button" className="text-foreground/60 underline" onClick={() => setSelected(new Set())}>Clear</button> : null}
 									<span className="flex-1" />
 									{!connected ? (
-										<ActionButton onClick={() => wallet?.connect()}>Connect Silt Wallet</ActionButton>
+										<span className="text-foreground/60 text-sm">Connect to nominate</span>
 									) : (
 										<span className="flex flex-col items-end">
 											<ActionButton disabled={!selected.size || !(me?.bonded > 0n)} onClick={nominate}>{selected.size ? `Nominate ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Nominate"}</ActionButton>

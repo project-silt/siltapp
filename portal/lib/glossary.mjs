@@ -33,6 +33,7 @@ export const GLOSSARY = {
   "market cap": "All the alpha in circulation, valued at the last traded price, in SILT. Alpha that has never traded has no value yet.",
   "average price": "What you pay per alpha on average, after the order walks up (or down) the book.",
   "best price now": "The best price on the book right now.",
+  "depth ±2%": "How much SILT is waiting to buy (bid) and to sell (ask) within 2% of the middle price. More depth means bigger orders move the price less.",
   "spread": "The gap between the best buy price and the best sell price. A small gap means a busy market.",
   "available": "What you can use right now: your free balance, less what is held in orders.",
   "total": "The total of the amounts above.",
