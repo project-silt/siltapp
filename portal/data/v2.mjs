@@ -13,7 +13,7 @@ import {createReader} from "./chain-read.mjs";
 import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
-import {siltFor, cleanSubnetName, subnetLetter} from "../lib/units.mjs";
+import {siltFor, cleanSubnetName, subnetLetter, tickerOf, dropSharedTickers} from "../lib/units.mjs";
 
 const PER_BLOCK = 250_000_000n;
 
@@ -148,10 +148,7 @@ export function decodeStakeInfo(wire) {
 }
 
 // ---- The source ----------------------------------------------------------------------------
-export function tickerFrom(additional) {
-  const t = /(?:^|[\s;,])ticker=([A-Za-z0-9]{1,10})(?=$|[\s;,])/.exec(additional ?? "")?.[1]?.toUpperCase();
-  return t && t !== "SILT" ? t : null;
-}
+export const tickerFrom = tickerOf; // the shared rules (lib/subnet-names.mjs)
 
 export async function createV2({endpoint, genesis = null, indexer = null, indexerTimeoutMs = 8000, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt v2", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
   const rpc = new Rpc(endpoint, {WebSocketImpl});
@@ -215,7 +212,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     const supplyOut = out ? new Scale(out).u64() : 0n;
     let name = "", about = "", ticker = null;
     if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); s.bytes(); ticker = tickerFrom(s.text()); } catch { /* identity layout differs: keep what was read */ } }
-    name = cleanSubnetName(name, netuid);
+    name = cleanSubnetName(name) ?? "";
     return {netuid, glyph: subnetLetter({ticker, name, netuid}), ticker, name, about,
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
       supply: supplyOut > burned ? supplyOut - burned : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, tickerHistory: []};
@@ -223,7 +220,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   async function marketList() {
     const ns = await netuids();
     const stats = (await fromIndexer("/v1/markets")) ?? {};
-    return Promise.all(ns.map(async netuid => {
+    return dropSharedTickers(await Promise.all(ns.map(async netuid => {
       const [info, b, last] = await Promise.all([subnetInfo(netuid), book(netuid, 60), lastPrice(netuid)]);
       const st = stats[netuid] ?? {};
       return {netuid, ticker: info.ticker, name: info.name, glyph: info.glyph, last, supply: info.supply, registeredAt: info.registeredAt,
@@ -231,7 +228,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
         cap: last ? siltFor(info.supply, last) : null,
         change24h: st.change24h ?? null, volume24h: st.volume24h !== undefined ? BigInt(st.volume24h) : null,
         high24h: st.high24h ?? null, low24h: st.low24h ?? null, trades24h: st.trades24h ?? null};
-    }));
+    })));
   }
 
   // Staking.
@@ -425,7 +422,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     onTrades: (netuid, cb) => { if (!indexer) { queueMicrotask(() => cb(null)); return () => {}; }
       const run = latest(async () => (await fromIndexer(`/v1/trades/${netuid}?limit=50`))?.map(t => ({...t, alpha: BigInt(t.alpha), silt: BigInt(t.silt)})) ?? null, cb); run(); return everyBlock(run); },
     candles: async (netuid, interval = 3600) => fromIndexer(`/v1/candles/${netuid}?interval=${interval}`),
-    subnets: async () => { const ns = await netuids(); return Promise.all(ns.map(async n => ({...await subnetInfo(n), last: await lastPrice(n)}))); },
+    subnets: async () => { const ns = await netuids(); return dropSharedTickers(await Promise.all(ns.map(async n => ({...await subnetInfo(n), last: await lastPrice(n)})))); },
     registration: async () => {
       const burn = new Scale(await call("SubnetRegistrationRuntimeApi_get_network_registration_cost")).u64();
       const ns = await netuids();

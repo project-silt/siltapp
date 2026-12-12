@@ -132,10 +132,11 @@ test("v2 reader against a live dev node", {skip: !process.env.SILT_DEV_WS}, asyn
   } finally { src.close(); }
 });
 
-test("subnet ticker from the identity's additional field; SILT never", async () => {
+test("subnet ticker from the identity's additional field: letters only, never SILT", async () => {
   const {tickerFrom} = await import("./v2.mjs");
   assert.equal(tickerFrom("ticker=orca"), "ORCA");
-  assert.equal(tickerFrom("x=1; ticker=NOVA2"), "NOVA2");
+  assert.equal(tickerFrom("x=1; ticker=NOVA"), "NOVA");
+  assert.equal(tickerFrom("x=1; ticker=NOVA2"), null); // digits are not allowed
   assert.equal(tickerFrom("ticker=SILT"), null);
   assert.equal(tickerFrom("myticker=ABC"), null);
   assert.equal(tickerFrom("ticker=<b>"), null);
