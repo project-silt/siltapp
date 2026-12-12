@@ -11,6 +11,7 @@ import { ValidatorPage } from "@/pages/validators/Validator"
 import { ValidatorsPage } from "@/pages/validators/Validators"
 import { PortfolioPage } from "@/pages/portfolio/Portfolio"
 import { LongValuesPage } from "@/pages/LongValues"
+import { StakePage } from "@/pages/stake/Stake"
 import { TxPage } from "@/pages/explorer/Tx"
 
 // Hash routes (#/explorer), like the current portal, so the site stays a folder of static files.
@@ -28,7 +29,7 @@ const routes = [
 	page("/account/$address", AccountPage),
 	page("/markets", () => <Placeholder title="Markets" from="Silt markets list (StellarTerm Markets)" />),
 	page("/trade", () => <Placeholder title="Trade" from="StellarTerm Swap and Exchange" />),
-	page("/stake", () => <Placeholder title="Stake" from="Talisman staking" />),
+	page("/stake", StakePage),
 	page("/subnets", SubnetsPage),
 	page("/subnets/$netuid", SubnetPage),
 	page("/validators", ValidatorsPage),

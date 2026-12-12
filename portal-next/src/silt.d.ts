@@ -43,3 +43,10 @@ declare module "@silt/lib/glossary.mjs" {
 	export const GLOSSARY: Record<string, string>
 	export const explain: (label: unknown) => string | null
 }
+declare module "@silt/ui.mjs" {
+	export const summarizeEvents: (events: any[] | undefined, ctx?: any) => string
+}
+declare module "@silt/lib/units.mjs" {
+	export const parseAmount: (text: string) => bigint | null
+	export const GRAIN: bigint
+}
