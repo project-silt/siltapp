@@ -49,7 +49,7 @@ export const StakePage = () => {
 	const max = info?.maxNominations ?? 16
 	const toggle = (stash: string, on: boolean) => setSelected((s) => { const n = new Set(s); on ? n.add(stash) : n.delete(stash); return n })
 
-	if ((failed || netError) && !info) return <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox>
+	if (failed && !netError && !info) return <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox>
 	const rows = info ? info.validators.filter((v: any) => (list === "active" ? v.active : !v.active)) : []
 	const mine = new Set<string>(me?.nominations ?? [])
 

@@ -88,7 +88,7 @@ export const MarketsPage = () => {
 						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
 					</div>
 					<p className="text-foreground/60 mb-3 text-xs">{filter === "new" ? "New: subnets registered in the last 7 days." : filter === "fav" ? "Starred: the pairs you marked with ☆ (kept on this device)." : "All: every subnet’s SILT pair."}</p>
-					{!loaded && error ? <ErrorBox>Couldn’t read the markets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={10} /> : (
+					{!loaded && error ? <ErrorBox>Couldn’t read the markets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={16} rowClass="h-[4rem]" /> : (
 						<DataTable
 							rows={rows}
 							rowKey={(m: any) => String(m.netuid)}

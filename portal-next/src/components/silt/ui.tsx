@@ -170,10 +170,10 @@ export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 export const inputCls = "bg-card border-foreground/15 focus:border-primary min-w-0 rounded-full border px-5 py-2.5 text-sm outline-none"
 
 /** Placeholder rows at the final row height, so the page doesn't jump when the data arrives. */
-export const Skeleton = ({ rows = 6, className }: { rows?: number; className?: string }) => (
+export const Skeleton = ({ rows = 6, className, rowClass = "h-[3.6rem]" }: { rows?: number; className?: string; rowClass?: string }) => (
 	<div aria-busy="true" aria-label="Loading" className={cn("animate-pulse", className)}>
 		{Array.from({ length: rows }, (_, i) => (
-			<div key={i} className="border-foreground/5 flex h-[3.6rem] items-center border-b last:border-0">
+			<div key={i} className={cn("border-foreground/5 flex items-center border-b last:border-0", rowClass)}>
 				<div className="bg-foreground/10 h-3 rounded" style={{ width: `${60 + ((i * 17) % 35)}%` }} />
 			</div>
 		))}
