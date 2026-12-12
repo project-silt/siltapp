@@ -25,6 +25,7 @@ declare module "@silt/search.mjs" {
 	export const resolve: (input: string, ctx: any) => Promise<{ to: string | null; reason?: string }>
 }
 declare module "@silt/lib/units.mjs" {
+	export const formatPercent: (x: number | null | undefined, ...r: any[]) => string
 	export const formatAmount: (g: bigint, o?: any) => string
 	export const shortAddress: (a: string) => string
 	export const formatCompact: (g: bigint | null | undefined) => string
@@ -33,6 +34,13 @@ declare module "@silt/lib/units.mjs" {
 	export const siltFor: (alpha: bigint, p: { n: number | bigint; d: number | bigint }, round?: string) => bigint
 }
 declare module "@silt/lib/book.mjs" {
+	export const quoteBuy: (book: any, o: { spend?: bigint | null; receive?: bigint | null }) => any
+	export const quoteSell: (book: any, o: { spend?: bigint | null; receive?: bigint | null }) => any
+	export const guardPrice: (q: any, bps: number, side: "buy" | "sell") => any
+	export const excludeOwn: (book: any, side: "buy" | "sell", own: any[]) => any
+	export const ownCrossed: (own: any[], side: "buy" | "sell", guard: any) => any[]
+	export const effectiveImpact: (q: any, last: any) => { impact: number | null; vsLast: number | null }
+	export const impactLevel: (i: number | null) => "low" | "medium" | "high"
 	export const groupLevels: (levels: any[], side: "bid" | "ask") => { exact: any; alpha: bigint; silt: bigint }[]
 }
 declare module "@silt/lib/units.mjs" {
@@ -44,6 +52,11 @@ declare module "@silt/lib/glossary.mjs" {
 	export const explain: (label: unknown) => string | null
 }
 declare module "@silt/ui.mjs" {
+	export const feeFor: (ctx: any, call: any, redraw: () => void) => bigint | null
+	export const feeText: (f: bigint | null) => string
+	export const offerTemplate: (netuid: number, side: "buy" | "sell") => any
+	export const orderLeft: (ctx: any, o: any) => string
+	export const FEE_TITLE: string
 	export const summarizeEvents: (events: any[] | undefined, ctx?: any) => string
 }
 declare module "@silt/lib/units.mjs" {
