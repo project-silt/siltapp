@@ -26,8 +26,9 @@ Third-party code, with the version we took
 2. Taostats Bittensor Explorer (as published at github.com/sb732/bittensor-explorer-ui)
    Commit 679b47d7fd45b5d3e3fc158297e5cac6316860ea
    Licence: Apache-2.0 (LICENSE.txt in that repository). README: "Bittensor block explorer
-   built by Taostats". We have asked Taostats to confirm the source and licence; this notice
-   is updated with their answer.
+   built by Taostats". Copyright Taostats and contributors. We use this copy as published and
+   pinned at the commit above; the original Apache-2.0 headers stay in every file taken from it,
+   and changed files are marked as changed.
    Used for: the explorer pages (home, block, extrinsic, event, account, subnets, subnet,
    validators, validator, search) and components, as they are ported.
 

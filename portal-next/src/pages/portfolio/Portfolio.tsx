@@ -1,0 +1,110 @@
+import { Link } from "@tanstack/react-router"
+import { useMemo } from "react"
+import { BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When } from "@/components/silt/ui"
+import { useRead } from "@/hooks/useSilt"
+import { amount, compact, price, siltFor, subnetName } from "@/lib/format"
+import { useSilt } from "@/silt/SiltProvider"
+import { Button } from "@/ui/atoms/Button"
+import { cn } from "@/util/cn"
+
+type Row = { netuid: number; unit: string; glyph: string; free: bigint; staked: bigint; inOrders: bigint; value: bigint | null; price: any }
+
+// The connected account: what it holds, what that is worth, its open orders, its staking and its history.
+// Read-only for now: staking, unstaking and cancelling orders are being built here, and still work in the current portal.
+export const PortfolioPage = () => {
+	const { source, markets, walletState: w, account: acct, wallet } = useSilt()
+	const address = w.status === "connected" ? w.address : undefined
+	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address])
+	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
+
+	const calc = useMemo(() => {
+		if (!acct) return null
+		const inOrdersSilt = acct.offers.filter((o: any) => o.side === "Buy").reduce((s: bigint, o: any) => s + o.amount, 0n)
+		const silt: Row = { netuid: 0, unit: "SILT", glyph: "S", free: acct.free, staked: acct.staking.bonded, inOrders: inOrdersSilt, value: acct.free + acct.staking.bonded + inOrdersSilt, price: null }
+		let alphaValue = 0n
+		const rows: Row[] = [silt]
+		for (const x of acct.alpha) {
+			const m = marketOf(x.netuid) ?? { netuid: x.netuid }
+			const total = x.free + x.staked + (x.inOrders ?? 0n)
+			const value = m.last ? siltFor(total, m.last) : null
+			if (value) alphaValue += value
+			rows.push({ netuid: x.netuid, unit: subnetName(m), glyph: m.glyph || "·", free: x.free, staked: x.staked, inOrders: x.inOrders ?? 0n, value, price: m.last })
+		}
+		return { rows, alphaValue, total: silt.value! + alphaValue }
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [acct, markets])
+
+	if (!address)
+		return (
+			<section className="py-4">
+				<PageHead title="Portfolio" />
+				<Panel>
+					<Empty>
+						<p>Connect Silt Wallet to see your balances, orders and stake.</p>
+						<p className="text-foreground/60 mt-2 text-sm">To look at any other address without a wallet, open it from the Explorer search box.</p>
+						<div className="mt-4 flex justify-center"><Button disabled={!source || w.status === "connecting"} onClick={() => wallet?.connect()}>{w.status === "connecting" ? "Connecting…" : "Connect"}</Button></div>
+					</Empty>
+				</Panel>
+			</section>
+		)
+	if (!acct) return <p className="text-foreground/60 py-8">Loading balances…</p>
+	const c = calc!
+	const s = acct.staking
+	return (
+		<section className="py-4">
+			<PageHead title="Portfolio" sub={<span className="font-mono text-sm break-all">{address}</span>} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
+			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
+			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+				<Stat label="Total value" value={compact(c.total) + " SILT"} />
+				<Stat label="Free SILT" value={amount(acct.free, { dp: 2 })} />
+				<Stat label="Staked SILT" value={amount(s.bonded, { dp: 2 })} />
+				<Stat label="Alpha value" value={compact(c.alphaValue) + " SILT"} />
+			</dl>
+			<Panel title="Balances">
+				<DataTable
+					rows={c.rows}
+					rowKey={(r) => String(r.netuid)}
+					empty="Nothing held yet."
+					columns={[
+						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><span aria-hidden className="bg-foreground/10 grid h-7 w-7 place-items-center rounded-full">{r.glyph}</span><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
+						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free) },
+						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <span className="text-[#F34A4A]" title="Your staked alpha could not be read just now. It has not gone anywhere; reload to try again.">couldn’t be read</span> : amount(r.staked)) },
+						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders) },
+						{ key: "price", label: "Price (SILT)", num: true, hideOnPhone: true, cell: (r) => (r.netuid ? price(r.price) : "1") },
+						{ key: "value", label: "Value (SILT)", num: true, cell: (r) => (r.value === null ? <span className="text-foreground/60">no price</span> : amount(r.value, { dp: 2 })) },
+					]}
+				/>
+				{acct.free < 50_000_000n ? <p className="mt-3 text-[#F3B14A]">Keep a little SILT for fees: fees are paid in SILT only.</p> : null}
+				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total. Staking, unstaking and cancelling orders are being built in this portal and still work in the current one.</p>
+			</Panel>
+			<div className="mt-4 grid gap-4 lg:grid-cols-2">
+				<Panel title={`Open orders (${acct.offers.length})`}>
+					<DataTable rows={acct.offers} rowKey={(o: any) => String(o.id)} empty="No open orders." columns={[
+						{ key: "pair", label: "Pair", cell: (o: any) => subnetName(marketOf(o.netuid) ?? { netuid: o.netuid }) },
+						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-[#21C91D]" : "text-[#F34A4A]")}>{o.side}</span> },
+						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
+						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
+					]} />
+				</Panel>
+				<Panel title="Staking">
+					<dl>
+						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded)} SILT</dd></div>
+						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="underline">{x.slice(0, 6)}…{x.slice(-4)}</Link></span>) : "nobody"}</dd></div>
+						<div className="flex justify-between gap-4 py-2"><dt className="text-foreground/60">Last era reward</dt><dd>{s.rewards?.length ? <span className="text-[#21C91D]">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
+					</dl>
+				</Panel>
+			</div>
+			<Panel className="mt-4" title="History">
+				{act.loading ? <Empty>Loading history…</Empty> : act.data === null ? <Empty>{source?.indexer ? "Couldn’t load history." : "History appears when the indexer is running."}</Empty> : (
+					<DataTable rows={act.data} rowKey={(r: any, i) => r.hash ?? String(i)} empty="No transactions yet." columns={[
+						{ key: "k", label: "What", cell: (r: any) => <b>{r.kind}</b> },
+						{ key: "s", label: "Details", cell: (r: any) => <span className="text-foreground/70">{r.summary}</span> },
+						{ key: "b", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? <BlockLink n={r.block} /> : "—") },
+						{ key: "a", label: "Age", hideOnPhone: true, cell: (r: any) => <When ms={r.time} /> },
+						{ key: "h", label: "", cell: (r: any) => (r.hash ? <TxLink hash={r.hash} /> : "") },
+					]} />
+				)}
+			</Panel>
+		</section>
+	)
+}
