@@ -76,10 +76,14 @@ export const TxPage = () => {
 				/>
 			</Panel>
 			<Panel title="Call details" className="mt-4">
-				<p className="break-words">{tidy(callText, tickers) || "No arguments."}</p>
+				{x.method.endsWith("batch") || x.method === "batch_all" ? (
+					<ul className="mb-1 list-disc pl-5">
+						{Object.entries(((a.calls ?? []) as any[]).reduce((m: Record<string, number>, c: any) => { const p = Object.keys(c)[0]!; const k = humanName(p) + ": " + humanName(Object.keys(c[p])[0]!).toLowerCase(); m[k] = (m[k] ?? 0) + 1; return m }, {})).map(([k, n]) => <li key={k}>{k}{(n as number) > 1 ? ` ×${n}` : ""}</li>)}
+					</ul>
+				) : <p className="break-words">{tidy(callText, tickers) || "No arguments."}</p>}
 				<Raw label="Raw arguments" text={rawJson(x.args)} />
 			</Panel>
-			<Panel title={`Events (${mine.length})`} className="mt-4">
+			<Panel title={`Events (${evs.length})`} className="mt-4">
 				{!evs.length ? (
 					<p className="text-foreground/60 py-4 text-center">No events.</p>
 				) : (
@@ -93,10 +97,10 @@ export const TxPage = () => {
 						))}
 					</ul>
 				)}
-				{feeEvs.length ? <p className="text-foreground/60 border-foreground/10 mt-1 border-t pt-3 text-sm">Fees: {x.fee === null || x.fee === undefined ? "—" : `${amount(x.fee)} SILT`}</p> : null}
+				{feeEvs.length ? <p className="text-foreground/60 border-foreground/10 mt-1 border-t pt-3 text-sm">Fees (from {feeEvs.length} bookkeeping events): {x.fee === null || x.fee === undefined ? "—" : `${amount(x.fee)} SILT`}</p> : null}
 				{evs.length > 5 ? (
 					<button type="button" className="mt-3 underline" onClick={() => setAll((v) => !v)}>
-						{all ? "Show fewer" : `Show all ${evs.length}`}
+						{all ? "Show fewer" : `Show all ${evs.length} events`}
 					</button>
 				) : null}
 			</Panel>
