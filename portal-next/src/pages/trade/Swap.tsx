@@ -14,6 +14,9 @@ const TOL = "siltapp.portal.tolerance"
 const DEPOSIT = 10_000_000n // every order holds this before matching; it comes back when the order closes
 const FEE_FALLBACK = 3_100_000n // until the chain answers
 const a4 = amount4
+const Chevron = ({ up }: { up?: boolean }) => (
+	<svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="inline-block align-middle"><path d={up ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
 const pct = (x: number) => formatPercent(x).replace("+", "")
 
 export const TradeTabs = ({ netuid, mode }: { netuid: number; mode: "swap" | "advanced" }) => {
@@ -228,7 +231,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 					{q ? (
 						<>
 							<button type="button" aria-expanded={details} onClick={() => setDetails(!details)} className="mt-3 flex w-full items-center justify-between gap-2 text-left text-[1.3rem]">
-								<span className="text-foreground/80 underline decoration-dotted underline-offset-4">Details <span aria-hidden className="text-[1.6rem] leading-none">{details ? "▴" : "▾"}</span></span>
+								<span className="text-foreground/80 underline decoration-dotted underline-offset-4">Details <Chevron up={details} /></span>
 								<span className="text-foreground/70">impact <span className={impactCls}>{pct(eff.impact ?? 0)}</span></span>
 							</button>
 							{!details ? <p className="text-foreground/60 mt-1 text-[1.3rem]">1 {unit} = {q.average ? q.average.toPrecision(5) : "—"} SILT · fee {feeText(feeMax).replace("up to ", "≤ ")}</p> : null}
@@ -250,6 +253,11 @@ const Swap = ({ netuid }: { netuid: number }) => {
 							<WithTip text={`Your open ${q.cancels.length === 1 ? "order" : "orders"} at this price: ${q.cancels.map((o: any) => orderLeft(ctx.current, o)).join("; ")}. Silt never trades you against yourself, so ${q.cancels.length === 1 ? "it is cancelled and refunded" : "they are cancelled and refunded"} when this swap runs.`} focusable>
 								<span className="underline decoration-dotted underline-offset-4">This swap cancels {q.cancels.length === 1 ? "one of your open orders" : `${q.cancels.length} of your open orders`}</span>
 							</WithTip>{" "}and refunds it.
+						</p>
+					) : null}
+					{q?.complete && level !== "low" && eff.impact !== null ? (
+						<p className={cn("mt-3 rounded-lg border px-3 py-2 text-[1.3rem]", level === "high" ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>
+							{level === "high" ? "High price impact" : "Price impact"}: you {side === "buy" ? "pay" : "get"} about {pct(eff.impact)} {side === "buy" ? "above" : "below"} the best price.{level === "high" ? " You will be asked to confirm." : ""}
 						</p>
 					) : null}
 					<ActionButton className="mt-4 w-full !py-3.5 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
