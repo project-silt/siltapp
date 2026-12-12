@@ -1063,3 +1063,11 @@ body.explorer-detail :is(#milestones, .v2-panel) { display: none !important }
 .launch-notice ul{margin:0;padding-left:1.1rem}
 .launch-notice li{margin:.2rem 0}
 .launch-notice p{margin:.6rem 0 0}
+
+/* Dec 19 lead: what happens, then two clear actions. */
+.launch-notice.lead { padding: 1.3rem 1.5rem; margin-bottom: 1.4rem }
+.launch-notice.lead h2 { font-size: 1.5rem; margin-bottom: .7rem }
+.launch-notice .lead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin: 1.1rem 0 0 }
+.launch-notice .lead-actions .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.3rem; border: 1px solid var(--line); border-radius: 999px; font-weight: 650; text-decoration: none; color: inherit }
+.launch-notice .lead-actions .button.primary { background: var(--accent); border-color: var(--accent); color: light-dark(#ffffff, #06241c) }
+.network-intro { color: var(--sub); max-width: 46rem; margin: 0 0 1rem }

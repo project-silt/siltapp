@@ -43,6 +43,7 @@
       <nav class="navigation" aria-label="Main">
         <a href="#localnet" data-localnet-only hidden><svg class="nav-demo-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M6.5 2.5h7m-5.4 0v4.6L3.7 15a1.6 1.6 0 0 0 1.4 2.5h9.8a1.6 1.6 0 0 0 1.4-2.5l-4.4-7.9V2.5M6.3 11.1h7.4"/></svg>Demos</a>
         <a href="#explorer"><span aria-hidden="true" class="nav-icon icon-explorer"></span>Explorer</a>
+        <a href="#network" data-mainnet-only><span aria-hidden="true" class="nav-icon icon-explorer"></span>Network</a>
         <a href="#accounts" data-mainnet-only><span aria-hidden="true" class="nav-icon icon-accounts"></span>Accounts</a>
         <a href="#subnets" id="nav-subnets"><span aria-hidden="true" class="nav-icon icon-subnets"></span>Subnets</a>
         <a href="#trade"><span aria-hidden="true" class="nav-icon icon-trade"></span>Trade</a>
@@ -82,18 +83,18 @@
   </header>
   <main id="content" class="shell" tabindex="-1">
     <p id="global-search-error" role="status" hidden></p>
-    <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Reading network data…</p></div>
-      <div class="pair-control" id="pair-control" hidden><label for="pair">Market</label><div class="select-wrap"><select id="pair" disabled><option>Loading…</option></select></div></div>
-    </div>
-    <aside id="launch-notice" class="launch-notice" hidden aria-labelledby="launch-notice-title">
-      <h2 id="launch-notice-title">What happens on Dec 19</h2>
+    <aside id="launch-notice" class="launch-notice lead" hidden aria-labelledby="launch-notice-title">
+      <h2 id="launch-notice-title">Silt v2 starts on Dec 19</h2>
       <ul>
         <li><strong>Mining ends.</strong> The last mined block is block 400,000, after about 100,000 SILT.</li>
         <li><strong>Staking and trading start.</strong> Silt v2 takes over from block 400,001.</li>
         <li><strong>Your balances carry over.</strong> Nothing to move or claim.</li>
       </ul>
-      <p><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How the switch works ↗</a></p>
+      <p class="lead-actions"><a class="button primary" href="https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib" rel="noopener">Get the wallet</a> <a class="button" href="https://testnet.siltapp.io/portal/" rel="noopener">Try the testnet</a> <a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How the switch works ↗</a></p>
     </aside>
+    <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Reading network data…</p></div>
+      <div class="pair-control" id="pair-control" hidden><label for="pair">Market</label><div class="select-wrap"><select id="pair" disabled><option>Loading…</option></select></div></div>
+    </div>
     <div id="error" class="error" role="alert" hidden></div>
     <section data-page="localnet" class="demo-home" aria-labelledby="localnet-title" hidden>
       <header class="demo-intro">
@@ -148,10 +149,6 @@
           <p id="finality-note"><strong>Confirmed</strong> means a block can never be undone.<span id="mining-finality-note" hidden> While mining, nothing is confirmed yet: a recent block could still be replaced by a longer chain. Confirming starts with Silt v2.</span></p>
         </div>
       </div>
-      <section class="milestones" id="milestones" hidden aria-label="Upcoming network milestones">
-        <article class="milestone" data-milestone="bridge"></article>
-        <article class="milestone" data-milestone="lastMined"></article>
-      </section>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
       <section class="panel detail-panel" id="block-detail" hidden><h2>Block details</h2><p id="block-status" role="status"></p><dl class="detail-list" id="block-fields"></dl></section>
       <section class="panel detail-panel history-panel" id="block-history" hidden><div class="panel-heading"><h2>Block activity</h2></div><p class="index-note" role="status"></p><div class="history-content"></div></section>
@@ -165,13 +162,20 @@
           <section class="panel ledger-panel" aria-labelledby="ledger-title">
             <h2 id="ledger-title">SILT supply</h2><div id="ledger"></div>
           </section>
+        </div>
+      </div>
+    </section>
+    <section data-page="network" hidden>
+      <p class="network-intro">How blocks are made now, who makes them, and what changes when Silt v2 takes over. You don’t need any of this to use Silt.</p>
+      <section class="milestones" id="milestones" hidden aria-label="Upcoming network milestones">
+        <article class="milestone" data-milestone="bridge"></article>
+        <article class="milestone" data-milestone="lastMined"></article>
+      </section>
           <section class="panel producers-panel" id="producers" hidden aria-labelledby="producers-title">
             <div class="panel-heading"><h2 id="producers-title">Miner distribution</h2><span class="secondary" id="producers-window"></span></div>
             <ol class="share-list" id="producer-list"></ol>
             <p class="panel-note" id="producers-note"></p>
           </section>
-        </div>
-      </div>
       <section class="panel v2-panel" data-mainnet-only hidden aria-labelledby="v2-title">
         <div class="v2-copy">
           <span class="eyebrow">From block 400,001</span>

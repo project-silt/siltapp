@@ -42,7 +42,7 @@ function identityItem(label, value, hash = false) {
 
 function describeSource() {
   if (state.source === "file") return "Imported snapshot";
-  if (state.source === "live") return "Mainnet observer";
+  if (state.source === "live") return "Live network data";
   if (state.snapshot.source === "observer") return "Observer export";
   return "Recorded localnet";
 }
@@ -430,7 +430,7 @@ function renderTerminal() {
 
 const embedded = byId("embedded-silt-snapshot");
 const site = resolveSite(new URL(location.href), document.documentElement.dataset);
-const pages = {localnet: "Silt Localnet", explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Trade"};
+const pages = {localnet: "Silt Localnet", network: "Network", explorer: "Network explorer", search: "Network explorer", transaction: "Transaction", accounts: "Accounts", subnets: "Subnets", trade: "Trade"};
 const historyView = createHistoryView();
 const showSubnet = createSubnetView({readSubnet,readPosition:readSubnetPosition});
 const blockHash = /^0x[\da-f]{64}$/i;
@@ -686,7 +686,8 @@ function renderExplorer() {
   }
   set("head-height", "#" + s.height.toLocaleString("en-US"));
   // Until the switch to Silt v2, tell newcomers what is about to change.
-  byId("launch-notice").hidden = !(state.source === "live" && s.phase === "pow");
+  state.launchPhase = state.source === "live" && s.phase === "pow";
+  showLead();
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
   set("consensus", s.phase === "pow" ? "Mining" : s.phase === "v2" || s.phase === "npos" ? "Staking" : "Unreported");
@@ -1011,8 +1012,11 @@ const navSize = new ResizeObserver(positionCurrentTab);
 navSize.observe(navigation);
 for (const link of navigation.querySelectorAll("a")) navSize.observe(link);
 
+// The Dec 19 lead (what happens, Get the wallet, Try the testnet) opens the explorer's first screen, before the switch only.
+function showLead() { const r = routeParts(); byId("launch-notice").hidden = !(state.launchPhase && r.page === "explorer" && !r.value); }
 function renderRoute(updateLookup = true, refreshOverview = false) {
   const {page, value, inclusion} = routeParts();
+  showLead();
   const section = page === "search" ? "explorer" : page;
   for (const panel of document.querySelectorAll("[data-page]")) panel.hidden = panel.dataset.page !== section;
   for (const link of document.querySelectorAll("nav a")) {
@@ -1032,7 +1036,7 @@ function renderRoute(updateLookup = true, refreshOverview = false) {
   }
   const overview = page === "explorer" && !value;
   byId("overview").hidden = byId("chain-dashboard").hidden = !overview;
-  document.body.classList.toggle("explorer-detail", !overview);
+  document.body.classList.toggle("explorer-detail", !overview && page !== "network");
   byId("back-overview").hidden = section !== "explorer" || overview;
   const title = page === "explorer" && value ? "Block" : page === "search" ? "Search results" :
     page === "trade" && requestedSource === "demo" ? "Trading simulation" : pages[page];
