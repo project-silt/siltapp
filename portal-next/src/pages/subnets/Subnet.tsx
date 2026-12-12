@@ -102,9 +102,9 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 						<table className="w-full text-sm tabular-nums">
 							<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s alpha token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
 							<tbody>
-								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
+								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5"><span aria-label="Sell">▼</span> {price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
 								<tr><td colSpan={3} className="text-foreground/60 border-foreground/10 border-y py-1 text-center text-xs">{book.bids[0] && book.asks[0] ? "spread " + ((priceValue(book.asks[0].price) / priceValue(book.bids[0].price) - 1) * 100).toFixed(2) + "%" : "one-sided book"}</td></tr>
-								{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
+								{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-0.5"><span aria-label="Buy">▲</span> {price(g.exact)}</td><td className="text-right">{amount(g.alpha)}</td><td className="text-right">{amount(g.silt)}</td></tr>)}
 							</tbody>
 						</table>
 					)}
@@ -116,7 +116,7 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 							rowKey={(t: any, i) => t.id ?? String(i)}
 							empty="No trades yet."
 							columns={[
-								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{price(t.price)}</span> },
+								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}><span aria-label={t.side}>{t.side === "Buy" ? "▲" : "▼"}</span> {price(t.price)}</span> },
 								{ key: "a", label: unit, num: true, cell: (t: any) => amount(t.alpha) },
 								{ key: "s", label: "SILT", num: true, cell: (t: any) => amount(t.silt) },
 								{ key: "b", label: "Block", num: true, cell: (t: any) => <BlockLink n={t.block} /> },
@@ -201,10 +201,14 @@ const SPLIT: [string, string, string][] = [["owner", "Owner", palette.split.owne
 function roundSplit(split: Record<string, number> | null): Record<string, number> | null {
 	if (!split) return null
 	const keys = SPLIT.map(([k]) => k)
-	const cents = keys.map((k) => Math.floor((split[k] ?? 0) * 100 + 1e-6))
-	const sumC = cents.reduce((a, b) => a + b, 0)
-	let missing = Math.round(keys.reduce((a, k) => a + (split[k] ?? 0), 0) * 100) - sumC
-	const order = keys.map((k, i) => [i, (split[k] ?? 0) * 100 - cents[i]!] as const).sort((a, b) => b[1] - a[1])
+	const raw = keys.map((k) => split[k] ?? 0)
+	const total = raw.reduce((a, b) => a + b, 0)
+	// The chain's fractions can sum to a hair under or over 100: scale them to exactly 100.00.
+	const scale = total > 0 && Math.abs(total - 100) < 1 ? 100 / total : 1
+	const exact = raw.map((v) => v * scale * 100)
+	const cents = exact.map((v) => Math.floor(v + 1e-9))
+	let missing = Math.round(exact.reduce((a, b) => a + b, 0)) - cents.reduce((a, b) => a + b, 0)
+	const order = exact.map((v, i) => [i, v - cents[i]!] as const).sort((a, b) => b[1] - a[1])
 	for (const [i] of order) { if (missing <= 0) break; cents[i]!++; missing-- }
 	return Object.fromEntries(keys.map((k, i) => [k, cents[i]! / 100]))
 }
@@ -212,9 +216,10 @@ function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data:
 	const e = { ...d.emission, split: roundSplit(d.emission.split) }
 	const left = e.lastEpochBlock !== null && e.tempo ? Math.max(0, e.tempo - (d.block - e.lastEpochBlock)) : null
 	const hist = [...(history.data ?? [])].sort((a, b) => b.block - a.block)
-	const changeText = (prev: any, c: any) => {
+	const changeText = (prev0: any, c0: any) => {
+		const prev = roundSplit(prev0), c = c0.kind === "enabled" ? c0 : { ...c0, split: roundSplit(c0.split) }
 		if (c.kind === "enabled") return c.enabled ? "Emission switched on" : "Emission switched off"
-		const parts = SPLIT.filter(([k]) => (c.split?.[k] ?? 0) !== (prev?.[k] ?? 0)).map(([k, l]) => `${l.toLowerCase()} ${prev ? (prev[k] ?? 0).toFixed(1) + "% → " : ""}${(c.split?.[k] ?? 0).toFixed(1)}%`)
+		const parts = SPLIT.filter(([k]) => (c.split?.[k] ?? 0) !== (prev?.[k] ?? 0)).map(([k, l]) => `${l.toLowerCase()} ${prev ? (prev[k] ?? 0).toFixed(2) + "% → " : ""}${(c.split?.[k] ?? 0).toFixed(2)}%`)
 		return "Split changed: " + (parts.join(", ") || "same shares")
 	}
 	return (
@@ -230,7 +235,7 @@ function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data:
 					{e.split ? (
 						<>
 							<div role="img" aria-label={SPLIT.filter(([k]) => e.split[k]).map(([k, l]) => `${l} ${e.split[k]}%`).join(", ")} className="flex h-4 overflow-hidden rounded-full">
-								{SPLIT.filter(([k]) => e.split[k] > 0).map(([k, l, c]) => <WithTip key={k} text={`${l} ${e.split[k].toFixed(2)}%`}><span style={{ width: e.split[k] + "%", background: c }} /></WithTip>)}
+								{SPLIT.filter(([k]) => e.split[k] > 0).map(([k, l, c]) => <WithTip key={k} focusable text={`${l} ${e.split[k].toFixed(2)}%`}><span tabIndex={0} className="block h-full" style={{ width: e.split[k] + "%", background: c }} /></WithTip>)}
 							</div>
 							<ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
 								{SPLIT.filter(([k]) => e.split[k] > 0).map(([k, l, c]) => <li key={k} className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{l} {e.split[k].toFixed(2)}%</li>)}

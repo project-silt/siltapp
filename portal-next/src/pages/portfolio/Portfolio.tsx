@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { Amt, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
+import { Amt, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -53,7 +53,7 @@ export const PortfolioPage = () => {
 	const s = acct.staking
 	return (
 		<section className="py-4">
-			<PageHead title="Portfolio" sub={<span className="font-mono text-sm break-all">{address}</span>} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
+			<PageHead title="Portfolio" sub={<HashText value={address} />} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
 			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Total value" value={<Amt g={c.total} unit="SILT" />} />
@@ -68,9 +68,9 @@ export const PortfolioPage = () => {
 					empty="Nothing held yet."
 					columns={[
 						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><span aria-hidden className="bg-foreground/10 grid h-7 w-7 place-items-center rounded-full">{r.glyph}</span><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
-						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free) },
-						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked alpha could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : amount(r.staked)) },
-						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders) },
+						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free, { dp: 2, min: 2 }) },
+						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked alpha could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : amount(r.staked, { dp: 2, min: 2 })) },
+						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders, { dp: 2, min: 2 }) },
 						{ key: "price", label: "Price (SILT)", num: true, hideOnPhone: true, cell: (r) => (r.netuid ? price(r.price) : "1") },
 						{ key: "value", label: "Value (SILT)", num: true, cell: (r) => (r.value === null ? <span className="text-foreground/60">no price</span> : amount(r.value, { dp: 2 })) },
 					]}
@@ -82,7 +82,7 @@ export const PortfolioPage = () => {
 				<Panel title={`Open orders (${acct.offers.length})`}>
 					<DataTable rows={acct.offers} rowKey={(o: any) => String(o.id)} empty="No open orders." columns={[
 						{ key: "pair", label: "Pair", cell: (o: any) => subnetName(marketOf(o.netuid) ?? { netuid: o.netuid }) },
-						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
+						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side === "Buy" ? "▲ Buy" : "▼ Sell"}</span> },
 						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
 						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
 					]} />

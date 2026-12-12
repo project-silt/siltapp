@@ -237,7 +237,11 @@ function ScrollBox({ children }: { children: ReactNode }) {
 			<div ref={ref} onScroll={check} className="-mx-4 overflow-x-auto px-4">
 				{children}
 			</div>
-			{more ? <div aria-hidden className="from-card pointer-events-none absolute inset-y-0 -right-0 w-10 bg-gradient-to-l to-transparent md:hidden" /> : null}
+			{more ? (
+				<div aria-hidden className="from-card via-card/80 pointer-events-none absolute inset-y-0 -right-4 flex w-20 items-center justify-end bg-gradient-to-l to-transparent pr-1 md:hidden">
+					<span className="text-foreground/70 text-2xl leading-none">›</span>
+				</div>
+			) : null}
 		</div>
 	)
 }
