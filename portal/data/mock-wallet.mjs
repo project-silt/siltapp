@@ -50,8 +50,8 @@ export function describe(call, source) {
     case "OrderBook.place_offer": {
       const p = (a.price.n / a.price.d).toPrecision(6);
       return a.side === "Buy"
-        ? `${a.on_limit === "Cancel" ? "Buy now" : "Place buy order"}: spend up to ${t(a.amount)} SILT on ${unit(a.netuid)} at up to ${p} SILT each${a.on_limit === "Cancel" ? "; any unfilled part is refunded" : "; the rest waits on the book"}`
-        : `${a.on_limit === "Cancel" ? "Sell now" : "Place sell order"}: sell ${t(a.amount)} ${unit(a.netuid)} at no less than ${p} SILT each${a.on_limit === "Cancel" ? "; any unfilled part is returned" : "; the rest waits on the book"}`;
+        ? `${a.on_limit === "Cancel" ? "Buy now" : "Place buy order"}: spend up to ${t(a.amount)} SILT on ${unit(a.netuid)} at up to ${p} SILT each${a.on_limit === "Cancel" ? "; anything that can’t fill at that price stays on the book as an open order" : "; the rest waits on the book"}`
+        : `${a.on_limit === "Cancel" ? "Sell now" : "Place sell order"}: sell ${t(a.amount)} ${unit(a.netuid)} at no less than ${p} SILT each${a.on_limit === "Cancel" ? "; anything that can’t fill at that price stays on the book as an open order" : "; the rest waits on the book"}`;
     }
     case "OrderBook.cancel_offer": return `Cancel order #${a.offer_id}; the escrow and 0.01 SILT deposit come back`;
     case "OrderBook.update_offer": return `Change order #${a.offer_id} to ${t(a.new_amount)} at ${(a.new_price.n / a.new_price.d).toPrecision(6)}`;

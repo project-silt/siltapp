@@ -17,8 +17,9 @@ export function describe(call, events) {
       const got = trades.length ? `${buy ? "Bought" : "Sold"} ${alpha(sum(trades, t => t.data.alpha), args.netuid)} for ${silt(sum(trades, t => t.data.silt))}` : "";
       // The order rests if it was placed and not closed in the same transaction.
       const rests = placed && !ev("OfferClosed").some(c => String(c.data.offer_id) === String(placed.data.offer_id));
-      // A swap is a fill-or-cancel order; anything else is a limit order.
-      if (args.on_limit === "Cancel") return {kind: "Swap", summary: got || "Nothing filled at your price; refunded"};
+      // A swap fills up to its price guard. The pallet refunds the rest only at the crossing cap or as dust;
+      // if the guard stopped it, the rest rests on the book as an open order.
+      if (args.on_limit === "Cancel") return {kind: "Swap", summary: (got || "Nothing filled at your price") + (rests ? `; the rest is an open order at ${formatPrice(args.price)}` : got ? "" : "; refunded")};
       const at = formatPrice(args.price);
       const what = buy ? `Buy ${unit} at ${at} with ${silt(args.amount)}` : `Sell ${alpha(args.amount, args.netuid)} at ${at}`;
       return {kind: buy ? "Limit buy" : "Limit sell", summary: !trades.length ? `${what} · resting` : rests ? `${got}; the rest rests at ${at}` : got};

@@ -138,7 +138,7 @@ export async function render(ctx, view, netuid) {
   const formTop = h("div"), formMid = h("div.order-form"), formBottom = h("div");
   const priceLabel = h("span"), amountLabel = h("span"), pctBox = h("div.pct"), dlBox = h("dl");
   const priceField = h("label.field", priceLabel, priceInput), amountField = h("label.field", amountLabel, amountInput);
-  const marketNote = h("p.small.sub", "Market: fills now at the best prices, up to 1% past the last level the quote needs; the rest is refunded.");
+  const marketNote = h("p.small.sub", "Market: fills now at the best prices, up to 1% past the last level the quote needs; anything the price limit stops stays on the book as an open order.");
   formMid.append(priceField, marketNote, amountField, pctBox, dlBox);
   const formResult = h("div", {"aria-live": "polite"}), ordersResult = h("div", {"aria-live": "polite"});
   formPanel.append(formTop, formMid, formBottom, formResult);

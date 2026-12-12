@@ -298,7 +298,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           else a.free += got;
           events.push(...trades);
           const unit = m.ticker ?? "SN" + m.netuid;
-          if (taker.amount > 0n && args.on_limit === "Rest" && taker.amount >= MIN_OFFER) {
+          if (taker.amount > 0n && taker.amount >= MIN_OFFER) {   // pallet: price-stopped remainder rests under Cancel too
             if (buy) { a.reserved += taker.amount + DEPOSIT; a.free -= DEPOSIT; m.bids.push({...taker, block: head.best + 1, original: amount}); }
             else { a.reserved += DEPOSIT; a.free -= DEPOSIT; m.asks.push({...taker, block: head.best + 1, original: amount}); }
             sortBook(m);
@@ -308,8 +308,8 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           }
           kind = args.on_limit === "Cancel" ? "Swap" : buy ? "Limit buy" : "Limit sell";
           summary = buy
-            ? (got ? `Bought ${fmt(got)} ${unit} for ${fmt(paid)} SILT` : `No ${unit} bought`) + (taker.amount && args.on_limit === "Rest" ? ` · ${fmt(taker.amount)} SILT resting` : "")
-            : (got ? `Sold ${fmt(paid)} ${unit} for ${fmt(got)} SILT` : `No ${unit} sold`) + (taker.amount && args.on_limit === "Rest" ? ` · ${fmt(taker.amount)} ${unit} resting` : "");
+            ? (got ? `Bought ${fmt(got)} ${unit} for ${fmt(paid)} SILT` : `No ${unit} bought`) + (taker.amount >= MIN_OFFER ? ` · ${fmt(taker.amount)} SILT resting` : "")
+            : (got ? `Sold ${fmt(paid)} ${unit} for ${fmt(got)} SILT` : `No ${unit} sold`) + (taker.amount >= MIN_OFFER ? ` · ${fmt(taker.amount)} ${unit} resting` : "");
           if (!got && args.on_limit === "Cancel") summary += ": the best price moved past your max price";
           break;
         }

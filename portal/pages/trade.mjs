@@ -55,7 +55,7 @@ async function swap(ctx, view, netuid) {
   const card = h("section.panel.swap-card");
   let detailsOpen = false, gearOpen = false;
   const learn = h("details.swap-learn", h("summary", "Learn how swaps work"), h("p.small.sub",
-    "A swap is one order on Silt’s order book that fills now or not at all: it takes the cheapest offers up to your price limit and refunds anything left. Nothing waits on the book. For limit orders, the book and your open orders, use ",
+    "A swap is one order on Silt’s order book that fills right away: it takes the cheapest offers up to your price limit. If the book moves before your swap is included and part can’t fill within the limit, that part stays on the book as an open order (with a refundable deposit) until it fills or you cancel it. For limit orders, the book and your open orders, use ",
     h("a.inline", {href: "#trade/" + netuid + "/advanced"}, "Advanced"), "."));
   view.append(h("div.swap-page", h("div.swap-top", modeTabs(netuid, "swap")), card, learn));
 
@@ -128,7 +128,7 @@ async function swap(ctx, view, netuid) {
     tolBox.hidden = !gearOpen; gear.setAttribute("aria-expanded", String(gearOpen));
     summaryBtn.hidden = !q; quoteDl.hidden = !q || !detailsOpen; summaryBtn.setAttribute("aria-expanded", String(detailsOpen));
     if (q) clear(summaryBtn, h("span.mono", `1 ${unit()} = ${q.average ? fmtNum(q.average) : "—"} SILT`), " · impact ", h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")), " · fee ", feeText(feeMax).replace("up to ", "≤ "), h("span.chev", detailsOpen ? " ▴" : " ▾"));
-    clear(tolBox, tip("Price limit", "How far past today’s best price your swap may fill. Whatever can’t fill within it is refunded; nothing waits on the book."), [50, 100, 200, 500].map(v => h("button", {type: "button", "aria-pressed": String(tol === v), on: {click: () => { tol = v; localStorage.setItem(TOL, String(v)); draw(); }}}, "+" + v / 100 + "%")));
+    clear(tolBox, tip("Price limit", "How far past today’s best price your swap may fill. Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it."), [50, 100, 200, 500].map(v => h("button", {type: "button", "aria-pressed": String(tol === v), on: {click: () => { tol = v; localStorage.setItem(TOL, String(v)); draw(); }}}, "+" + v / 100 + "%")));
     const unitKey = side + ":" + ctx.markets.length + ":" + netuid;
     if (unitKey !== lastUnitKey) {
       lastUnitKey = unitKey;
@@ -141,6 +141,7 @@ async function swap(ctx, view, netuid) {
         row("Best price now", price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price) + " SILT"),
         row(tip("Price impact", "How much worse your average price is than the best price now: a bigger swap reaches deeper into the book."), q ? h("span", {class: "impact-" + level}, percent(q.impact ?? 0).replace("+", "")) : "—"),
         row(tip(side === "buy" ? "Highest price you pay" : "Lowest price you accept", "Set by your price limit. Every part of the swap fills at this price or better, never worse."), q?.guard ? price(q.guard) + " SILT" : "—"),
+        row(tip("Left on the book", "Nothing, at today’s book: the swap is sized to fill within your price limit. If the book moves before it is included, any part that can’t fill at your limit stays on the book as an open order (with a refundable deposit) until it fills or you cancel it."), "nothing now"),
         side === "buy" ? row(tip("Goes to", "If you’ve chosen an auto-stake validator in Silt Wallet, the alpha you buy is staked to it and earns from day one; otherwise it stays free in your account."), h("span.small", "your account")) : null,
         row(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     button.className = "wide " + cls; button.disabled = disabled; button.textContent = label; buttonAction = action;
@@ -157,7 +158,12 @@ async function swap(ctx, view, netuid) {
     const what = side === "buy" ? `Buy ${amount(q.alpha)} ${unit()} · ${amount(amountArg)} SILT` : `Sell ${amount(amountArg)} ${unit()} · ≈ ${amount(q.silt)} SILT`;
     busy = true; draw();
     const res = await sendTx(ctx, {pallet: "OrderBook", method: "place_offer", args: {netuid, side: side === "buy" ? "Buy" : "Sell", amount: String(amountArg), price: q.guard, stake_to: null, from_hotkey: null, on_limit: "Cancel"}},
-      {what, into: resultBox, onInBlock: () => { text = ""; draw(); }});
+      {what, into: resultBox, onInBlock: s => {
+        text = ""; draw();
+        const ev = s?.events ?? [], placed = ev.find(e => e.name === "OfferPlaced");
+        if (placed && !ev.some(e => e.name === "OfferClosed" && String(e.data.offer_id) === String(placed.data.offer_id)))
+          resultBox.append(h("p.small.warn", "Part of your swap didn’t fill at your price limit. It is now an open order on the book (refundable deposit held). ", h("a.inline", {href: "#trade/" + netuid + "/advanced"}, "See it and cancel it in Open orders"), "."));
+      }});
     busy = false; confirmHigh = false; draw();
     return res;
   }

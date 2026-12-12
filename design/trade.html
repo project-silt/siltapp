@@ -39,7 +39,7 @@
       </dl>
       <button class="btn-wide btn-buy">Buy 486.21 STOCK</button>
       <p class="notice" style="margin-top:.8rem">siltapp is an interface to the on-chain order book; your wallet signs every order.</p>
-      <p class="note"><span class="n">1</span>Under the hood: one <code>OrderBook.place_offer</code>, side Buy, at the guard price, <code>on_limit: Cancel</code>. It fills against the asks up to the guard and refunds the rest. Nothing rests on the book.</p>
+      <p class="note"><span class="n">1</span>Under the hood: one <code>OrderBook.place_offer</code>, side Buy, at the guard price, <code>on_limit: Cancel</code>. It fills what it can against the asks up to the guard. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it.</p>
       <p class="note"><span class="n">2</span>Estimate re-quotes on every new block (book diff over WebSocket). If the book moves past the guard before the block, the order fills less or not at all; the result toast says how much filled.</p>
       <p class="note"><span class="n">3</span>Impact colour: green under 1%, amber 1–5%, rose over 5% with a confirm step. Not enough depth: button says “Only 312 STOCK available under max price”.</p>
     </section>

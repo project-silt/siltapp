@@ -116,7 +116,7 @@ TxStatus = {
 
 | pallet.method | args | notes |
 |---|---|---|
-| `OrderBook.place_offer` | `{netuid, side: "Buy"\|"Sell", amount, price: {n,d}, stake_to: ss58\|null, from_hotkey: ss58\|null, on_limit: "Rest"\|"Cancel"}` | `on_limit: "Cancel"` at a guard price is fill-or-cancel |
+| `OrderBook.place_offer` | `{netuid, side: "Buy"\|"Sell", amount, price: {n,d}, stake_to: ss58\|null, from_hotkey: ss58\|null, on_limit: "Rest"\|"Cancel"}` | `on_limit: "Cancel"` refunds the rest only at `MaxCrossingsPerCall` or as dust; if the price guard stops matching, the rest rests on the book as an open order with a refundable deposit |
 | `OrderBook.update_offer` | `{offer_id, new_amount, new_price: {n,d}}` | `new_amount` `"0"` cancels |
 | `OrderBook.cancel_offer` | `{offer_id}` | |
 | `Staking.bond` | `{value, payee}` | `payee`: `"Staked"`, `"Stash"`, `"None"` or `{"Account": ss58}` |

@@ -171,7 +171,8 @@ export function summarizeEvents(events, ctx) {
   if (trades.length) {
     const alpha = trades.reduce((s, e) => s + BigInt(e.data.alpha), 0n), silt = trades.reduce((s, e) => s + BigInt(e.data.silt), 0n);
     const m = ctx?.marketOf?.(Number(trades[0].data.netuid));
-    return `${trades[0].data.taker_side === "Buy" ? "Bought" : "Sold"} ${amount(alpha)} ${subnetName(m ?? {netuid: trades[0].data.netuid})} for ${amount(silt)} SILT`;
+    const rest = events.some(e => e.name === "OfferPlaced") ? "; the rest is an open order on the book" : "";
+    return `${trades[0].data.taker_side === "Buy" ? "Bought" : "Sold"} ${amount(alpha)} ${subnetName(m ?? {netuid: trades[0].data.netuid})} for ${amount(silt)} SILT${rest}`;
   }
   if (events.some(e => e.name === "OfferPlaced")) return "Order placed; it rests on the book";
   if (events.some(e => e.name === "OfferClosed")) return "Order closed; escrow refunded";
