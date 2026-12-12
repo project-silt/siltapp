@@ -1,0 +1,89 @@
+import { useParams } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
+import { Chip, CopyButton, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
+import { amount } from "@/lib/format"
+import { useRead } from "@/hooks/useSilt"
+import { useSilt } from "@/silt/SiltProvider"
+import { cn } from "@/util/cn"
+
+// Any Silt address: balances, staking and its transactions. Read-only here; Portfolio is the
+// connected account's own page.
+export const AccountPage = () => {
+	const { address } = useParams({ from: "/app/account/$address" })
+	const { source, head } = useSilt()
+	const [acct, setAcct] = useState<any | null>(null)
+	const [tab, setTab] = useState<"alpha" | "activity" | "orders">("alpha")
+	useEffect(() => {
+		setAcct(null)
+		if (!source) return
+		return source.onAccount(address, setAcct)
+	}, [source, address])
+	const act = useRead<any[]>(source?.activity ? () => source.activity(address) : null, [source, address])
+
+	if (!acct && source) return <p className="text-foreground/60 py-8">Loading account…</p>
+	if (!acct) return <ErrorBox>This network isn’t available.</ErrorBox>
+	const staked = acct.staking?.bonded ?? 0n
+	return (
+		<section className="py-4">
+			<PageHead title="Account" sub={<span className="font-mono text-sm break-all">{address} <CopyButton text={address} /></span>} />
+			{acct.stakeUnread ? <ErrorBox>This account’s staked alpha couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
+			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+				<Stat label="Free SILT" value={amount(acct.free, { dp: 2 })} />
+				<Stat label="Staked SILT" tip="SILT locked behind validators to earn rewards." value={amount(staked, { dp: 2 })} />
+				<Stat label="Reserved" tip="SILT held by the chain, for example as order deposits." value={amount(acct.reserved, { dp: 2 })} />
+				<Stat label="Transactions sent" value={String(acct.nonce ?? "—")} />
+			</dl>
+			<Panel
+				className="mt-4"
+				right={<Tabs label="Show" value={tab} onChange={setTab} options={[["alpha", `Subnet balances (${acct.alpha.length})`], ["activity", "Activity"], ["orders", `Open orders (${acct.offers.length})`]]} />}
+			>
+				{tab === "alpha" && (
+					<DataTable
+						rows={acct.alpha}
+						rowKey={(a: any) => String(a.netuid)}
+						empty="No subnet balances."
+						columns={[
+							{ key: "sn", label: "Subnet", cell: (a: any) => <b>SN{a.netuid}</b> },
+							{ key: "free", label: "Free", num: true, cell: (a: any) => amount(a.free) },
+							{ key: "staked", label: "Staked", num: true, cell: (a: any) => (acct.stakeUnread ? "couldn’t be read" : amount(a.staked)) },
+							{ key: "orders", label: "In orders", num: true, hideOnPhone: true, cell: (a: any) => amount(a.inOrders ?? 0n) },
+						]}
+					/>
+				)}
+				{tab === "activity" &&
+					(act.loading ? (
+						<p className="text-foreground/60 py-6 text-center">Loading…</p>
+					) : act.data === null ? (
+						<p className="text-foreground/60 py-6 text-center">{source?.indexer ? "Couldn’t load this account’s history." : "Account history appears when the indexer is running."}</p>
+					) : (
+						<DataTable
+							rows={act.data}
+							rowKey={(r: any, i) => r.hash ?? String(i)}
+							empty="Nothing here yet."
+							columns={[
+								{ key: "kind", label: "What", cell: (r: any) => <b>{r.kind}</b> },
+								{ key: "summary", label: "Details", cell: (r: any) => <span className="text-foreground/70">{r.summary}</span> },
+								{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee)) },
+								{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? r.block.toLocaleString("en-US") : "—") },
+								{ key: "st", label: "Status", cell: (r: any) => <Chip tone={r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "ok" : "neutral"}>{r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "confirmed" : "not yet confirmed"}</Chip> },
+								{ key: "hash", label: "", cell: (r: any) => (r.hash ? <TxLink hash={r.hash} /> : "") },
+							]}
+						/>
+					))}
+				{tab === "orders" && (
+					<DataTable
+						rows={acct.offers}
+						rowKey={(o: any) => String(o.id)}
+						empty="No open orders."
+						columns={[
+							{ key: "id", label: "Order", cell: (o: any) => `#${o.id}` },
+							{ key: "sn", label: "Subnet", cell: (o: any) => `SN${o.netuid}` },
+							{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-[#21C91D]" : "text-[#F34A4A]")}>{o.side}</span> },
+							{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
+						]}
+					/>
+				)}
+			</Panel>
+		</section>
+	)
+}

@@ -21,3 +21,10 @@ declare module "@silt/data/mock.mjs" {
 declare module "@silt/data/mock-wallet.mjs" {
 	export const installMockWallet: (win: any, source: any) => void
 }
+declare module "@silt/search.mjs" {
+	export const resolve: (input: string, ctx: any) => Promise<{ to: string | null; reason?: string }>
+}
+declare module "@silt/lib/units.mjs" {
+	export const formatAmount: (g: bigint, o?: any) => string
+	export const shortAddress: (a: string) => string
+}

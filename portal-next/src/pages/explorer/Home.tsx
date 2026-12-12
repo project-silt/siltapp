@@ -1,40 +1,81 @@
 import { useEffect, useState } from "react"
+import { AccountLink, BlockLink, Chip, DataTable, PageHead, Panel, Stat, Tip, TxLink, When } from "@/components/silt/ui"
+import { SearchBox } from "@/components/silt/SearchBox"
+import { amount, int } from "@/lib/format"
+import { useBlocks } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 
-// SHELL PROOF: live chain figures through the new portal. The real explorer home (Taostats layout:
-// tiles, latest blocks and transactions, search) replaces this next.
-const Tile = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
-	<div className="bg-card border-foreground/10 rounded-lg border p-4" title={hint}>
-		<div className="text-foreground/60 text-sm">{label}</div>
-		<div className="mt-1 text-2xl tabular-nums">{value}</div>
-	</div>
-)
-
+// Explorer home, in Taostats' explorer layout (stats row, then latest blocks and transactions),
+// with the plain-language labels from the current portal.
 export const ExplorerHome = () => {
 	const { source, head } = useSilt()
-	const [blocks, setBlocks] = useState<any[] | null>(null)
+	const blocks = useBlocks()
+	const [issuance, setIssuance] = useState<bigint | null>(null)
+	const [staking, setStaking] = useState<any | null>(null)
 	useEffect(() => {
 		if (!source) return
-		return source.onBlocks?.(setBlocks)
+		source.totalIssuance?.().then(setIssuance, () => {})
+		source.staking?.().then(setStaking, () => {})
 	}, [source])
-	const n = (x?: number) => (x ? x.toLocaleString("en-US") : "—")
+
+	const gaps = (blocks ?? [])
+		.slice(0, 20)
+		.map((b, i, a) => (i ? (a[i - 1].time - b.time) / (a[i - 1].height - b.height) / 1000 : null))
+		.filter((x): x is number => !!x && x > 0)
+	const avg = gaps.length ? gaps.reduce((s, x) => s + x, 0) / gaps.length : null
+	const txs = (blocks ?? []).flatMap((b) => b.extrinsics.filter((x: any) => x.signer).map((x: any) => ({ ...x, block: b.height, time: b.time }))).slice(0, 20)
+
 	return (
 		<section className="py-4">
-			<h1 className="font-surtexpanded text-3xl">Explorer</h1>
-			<p className="text-foreground/60 mt-2">Blocks, transactions and accounts on {source?.label ?? "Silt"}, live.</p>
-			<div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
-				<Tile label="Latest block" value={n(head?.best)} hint="The newest block on the network." />
-				<Tile label="Confirmed" value={n(head?.finalized)} hint="The newest block that can never be undone." />
-				<Tile label="Blocks shown" value={String(blocks?.length ?? 0)} />
+			<PageHead title="Explorer" sub={`Blocks, transactions and accounts on ${source?.label ?? "Silt"}, live.`} />
+			<SearchBox />
+			<dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+				<Stat label="Latest block" tip="The newest block on the network. A block is a batch of transactions, added about every 3 seconds." value={head?.best ? <BlockLink n={head.best} /> : "—"} note={blocks?.[0] ? <When ms={blocks[0].time} /> : null} />
+				<Stat label="Confirmed" tip="The newest block that can never be undone. Anything up to this block is permanent." value={head?.finalized ? <BlockLink n={head.finalized} /> : "—"} note={head?.best && head.finalized ? `${int(head.best - head.finalized)} blocks behind` : null} />
+				<Stat label="Time per block" tip="The average gap between the latest blocks. The aim is one block every 3 seconds." value={avg === null ? "—" : `${avg.toFixed(1)} s`} />
+				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === null ? "—" : `${amount(issuance, { dp: 0 })}`} note="SILT" />
+				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? amount(staking.totalStaked, { dp: 0 }) : "—"} note="SILT" />
+			</dl>
+			<div className="mt-6 grid gap-4 lg:grid-cols-2">
+				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-sm">a new block every ~{Math.round((source?.blockMs ?? 3000) / 1000)} s</span>}>
+					{blocks === null ? (
+						<p className="text-foreground/60 py-6 text-center">Loading blocks…</p>
+					) : (
+						<DataTable
+							rows={blocks.slice(0, 20)}
+							rowKey={(b) => String(b.height)}
+							empty="No blocks yet."
+							columns={[
+								{ key: "h", label: "Block", cell: (b) => <BlockLink n={b.height} /> },
+								{ key: "age", label: "Age", cell: (b) => <When ms={b.time} /> },
+								{ key: "tx", label: "Transactions", num: true, cell: (b) => String(b.signed) },
+								{ key: "ev", label: "Events", num: true, hideOnPhone: true, cell: (b) => String(b.events.length) },
+								{ key: "st", label: "", cell: (b) => (head && b.height <= (head.finalized ?? 0) ? <Chip tone="ok">confirmed</Chip> : <Chip>new</Chip>) },
+							]}
+						/>
+					)}
+				</Panel>
+				<Panel title="Latest transactions" right={<span className="text-foreground/60 text-sm">signed by accounts</span>}>
+					{blocks === null ? (
+						<p className="text-foreground/60 py-6 text-center">Loading transactions…</p>
+					) : (
+						<DataTable
+							rows={txs}
+							rowKey={(x) => x.hash}
+							empty="No signed transactions in the latest blocks."
+							columns={[
+								{ key: "hash", label: "Transaction", cell: (x) => <TxLink hash={x.hash} /> },
+								{ key: "what", label: "What", cell: (x) => (<span><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
+								{ key: "from", label: "From", hideOnPhone: true, cell: (x) => <AccountLink address={x.signer} /> },
+								{ key: "ok", label: "", cell: (x) => (x.ok ? <Chip tone="ok">ok</Chip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
+							]}
+						/>
+					)}
+				</Panel>
 			</div>
-			<ul className="mt-6 divide-y divide-white/10">
-				{(blocks ?? []).slice(0, 10).map((b) => (
-					<li key={b.height} className="flex justify-between py-2 tabular-nums">
-						<span>#{b.height.toLocaleString("en-US")}</span>
-						<span className="text-foreground/60">{b.signed} transactions</span>
-					</li>
-				))}
-			</ul>
+			<p className="text-foreground/60 mt-4 text-sm">
+				<Tip label="Mining-era history" text="Before block 400,001 Silt v1 was mined; its blocks live in the v1 explorer." />: <a className="text-primary hover:underline" href="../#explorer">Silt v1 explorer</a>
+			</p>
 		</section>
 	)
 }
