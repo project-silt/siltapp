@@ -58,13 +58,13 @@ export const SubnetsPage = () => {
 			</dl>
 			{subnets.error ? <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox> : null}
 			<Panel>
-				{subnets.loading ? (
+				{subnets.loading || (!subnets.data && !subnets.error) ? (
 					<p className="text-foreground/60 py-8 text-center">Loading subnets…</p>
 				) : (
 					<DataTable
 						rows={rows}
 						rowKey={(s: any) => String(s.netuid)}
-						empty={subnets.data?.length ? "No subnet matches." : "No subnets yet."}
+						empty={subnets.data?.length ? "No subnet matches." : subnets.error ? "Couldn’t load subnets." : "No subnets yet."}
 						defaultSort={{ key: "netuid", dir: 1 }}
 						onRowClick={(s: any) => nav({ to: "/subnets/$netuid", params: { netuid: String(s.netuid) } })}
 						columns={[
