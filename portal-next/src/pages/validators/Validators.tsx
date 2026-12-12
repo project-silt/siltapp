@@ -12,7 +12,8 @@ export const ValidatorsPage = () => {
 	const [info, setInfo] = useState<any | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("all")
-	const [showWaiting, setShowWaiting] = useState(false)
+	// Waiting validators show by default while there are few of them (a handful of named testnet validators); many collapse.
+	const [waitingToggled, setWaitingToggled] = useState<boolean | null>(null)
 	useEffect(() => {
 		if (!source?.staking) return
 		let dead = false
@@ -24,6 +25,8 @@ export const ValidatorsPage = () => {
 
 	const active = info?.validators.filter((v: any) => v.active) ?? []
 	const left = info?.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null
+	const waitingCount = (info?.validators?.length ?? 0) - active.length
+	const showWaiting = waitingToggled ?? waitingCount <= 12
 	const rows = (info?.validators ?? []).filter((v: any) => (list === "all" ? showWaiting || v.active : (list === "active") === v.active)).map((v: any, i: number) => ({ ...v, rank: i + 1 }))
 	const rate = (v: any) => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)
 	const share = (v: any) => (v.active && info.totalStaked > 0n ? Number((v.backing * 10000n) / info.totalStaked) / 100 : null)
@@ -72,7 +75,7 @@ export const ValidatorsPage = () => {
 						]}
 					/>
 				)}
-				{info && list === "all" && info.validators.length > active.length ? <button type="button" className="mt-3 underline" onClick={() => setShowWaiting((v) => !v)}>{showWaiting ? "Hide waiting validators" : `Show ${info.validators.length - active.length} waiting validators`}</button> : null}
+				{info && list === "all" && info.validators.length > active.length ? <button type="button" className="mt-3 underline" onClick={() => setWaitingToggled(!showWaiting)}>{showWaiting ? "Hide waiting validators" : `Show ${info.validators.length - active.length} waiting validators`}</button> : null}
 			</Panel>
 			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Network avg. return is the network’s average yearly return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT.</p>
 		</section>
