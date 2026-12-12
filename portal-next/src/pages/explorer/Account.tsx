@@ -5,11 +5,34 @@ import { amount, compact, int, siltFor } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
+import { SearchBox } from "@/components/silt/SearchBox"
+import { readAddress } from "@silt/lib/address.mjs"
 
 // Any Silt address: balances, staking and its transactions. Read-only here; Portfolio is the
 // connected account's own page.
+// A mistyped address keeps the page header, says so plainly and offers the search box.
+const NotAnAddress = ({ text, reason }: { text: string; reason: string }) => (
+	<section className="py-4">
+		<PageHead title="Account" />
+		<div className="bg-card border-foreground/10 max-w-2xl rounded-lg border p-5">
+			<h2 className="text-lg font-bold">That isn’t a Silt address</h2>
+			<p className="text-muted-foreground mt-1 break-all text-sm">“{text.length > 80 ? text.slice(0, 80) + "…" : text}”. {reason.replace(/^That isn’t a Silt address\.?\s*/, "")}</p>
+			<p className="text-muted-foreground mb-3 mt-3 text-sm">Search for an address, a block, a transaction or a subnet instead:</p>
+			<SearchBox />
+		</div>
+	</section>
+)
+
 export const AccountPage = () => {
-	const { address } = useParams({ from: "/app/account/$address" })
+	const { address: raw } = useParams({ from: "/app/account/$address" })
+	const { source } = useSilt()
+	const read = readAddress(raw)
+	// The mock chain's made-up 5… accounts are allowed, as in the address field.
+	if (!read.ok && !(source?.kind === "mock" && /^5\w+$/.test(raw))) return <NotAnAddress text={raw} reason={read.ok ? "" : read.message} />
+	return <AccountView address={read.ok ? read.account : raw} />
+}
+
+const AccountView = ({ address }: { address: string }) => {
 	const { source, head, markets } = useSilt()
 	const [acct, setAcct] = useState<any | null>(null)
 	const [picked, setPicked] = useState<"alpha" | "activity" | "orders" | null>(null)

@@ -2,7 +2,7 @@ import { Link, useParams } from "@tanstack/react-router"
 import { useRead } from "@/hooks/useSilt"
 import { useState } from "react"
 import { AccountLink, BlockLink, Chip, CopyButton, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
-import { amount, compact, formatRate, yearlyRate } from "@/lib/format"
+import { amount, compact, formatRate, rateTooHigh, RATE_TOO_HIGH, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -39,7 +39,7 @@ export const ValidatorPage = () => {
 				<Stat label="Total backing" value={compact(v.backing) + " SILT"} />
 				<Stat label="Self-stake" value={compact(v.selfStake) + " SILT"} />
 				<Stat label="Commission" value={(v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%"} />
-				<Stat label="Network avg. return" tip="The network’s average yearly return after this validator’s commission, at today’s numbers. It is not what this validator pays: rewards follow the blocks a validator makes, not its stake, so a validator with more backing pays less per staked SILT. A waiting validator earns nothing this era. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? formatRate(rate) : "—"} note={v.active ? "testnet figure" : "shown once active"} />
+				<Stat label="Network avg. return" tip="The network’s average yearly return after this validator’s commission, at today’s numbers. It is not what this validator pays: rewards follow the blocks a validator makes, not its stake, so a validator with more backing pays less per staked SILT. A waiting validator earns nothing this era. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? formatRate(rate) : "—"} note={v.active ? (rateTooHigh(rate) ? RATE_TOO_HIGH : "testnet figure") : "shown once active"} />
 			</dl>
 			<div className="grid items-start gap-4 lg:grid-cols-2">
 				<Panel title={`Nominators (${v.nominatorStakes.length})`} right={<span className="text-foreground/60 text-sm">{compact(nominated)} SILT</span>}>

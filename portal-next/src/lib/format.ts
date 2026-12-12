@@ -65,7 +65,7 @@ export function price(p: { n: number | bigint; d: number | bigint } | null | und
 }
 export { priceValue, siltFor } from "@silt/lib/units.mjs"
 export const subnetName = (m: { ticker?: string | null; netuid: number }) => m?.ticker ?? "SN" + m?.netuid
-export { yearlyRate, formatRate } from "@silt/lib/units.mjs"
+export { yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH } from "@silt/lib/units.mjs"
 export function duration(ms: number) {
 	if (!isFinite(ms) || ms < 0) return "—"
 	const m = Math.floor(ms / 60000), hh = Math.floor(m / 60), mm = m % 60

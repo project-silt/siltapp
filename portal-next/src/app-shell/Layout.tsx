@@ -9,25 +9,25 @@ import { Toaster } from "@/ui/molecules/Toaster"
 
 /** A banner when the network can't be reached: no head block after 8 s, or the chain connection has gone quiet for 30 s. */
 const Offline = () => {
-	const { head, error, source } = useSilt()
+	const { head, error, pick } = useSilt()
+	const name = /test/i.test(pick?.network?.label ?? "") ? "the Silt testnet" : "the Silt network"
 	const [late, setLate] = useState(false)
 	const best = head?.best
 	useEffect(() => {
 		setLate(false)
-		if (!source) return
 		const t = setTimeout(() => setLate(true), best ? 30_000 : 8_000)
 		return () => clearTimeout(t)
-	}, [best, source])
+	}, [best])
 	if (!error && !late) return null
 	return (
 		<div className="mx-auto w-full max-w-screen-xl px-4 sm:px-8">
 			<ErrorBox>
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<span>
-						{error ?? (best ? "No new block for a while: the connection to the network may have dropped. Reconnecting…" : "Can’t reach the network right now. This page keeps trying.")}
+						{error ? (/reach/i.test(error) ? `Can’t reach ${name}.` : error) : (best ? `No new block for a while: the connection to ${name} may have dropped. Retrying.` : `Can’t reach ${name}. Retrying.`)}
 						{best ? <span className="text-foreground/60"> Last block seen: #{best.toLocaleString("en-US")}.</span> : null}
 					</span>
-					<button type="button" className="border-foreground/30 rounded-full border px-4 py-1.5 text-sm font-bold" onClick={() => location.reload()}>Retry</button>
+					<button type="button" className="border-foreground/30 rounded-full border px-4 py-1.5 text-sm font-bold" onClick={() => location.reload()}>Try again</button>
 				</div>
 			</ErrorBox>
 		</div>

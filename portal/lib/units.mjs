@@ -128,6 +128,11 @@ export const formatPercent = (x, dp = 2) => (x === null || x === undefined || !i
 // ADDRESS-WORDING.md: silt_AgQH…7Q4q / 5EPaW…kA3Yo (hashes use the 5…5 form too).
 export const shortAddress = a => !a ? "" : a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a;
 
+// Subnet names are set by their owners on the chain. Shown as "SN12 · Name", so a netuid typed into the
+// name ("Cast C SN12") is dropped, and the icon is a plain letter (Greek-letter glyphs read as noise).
+export const cleanSubnetName = (name, netuid) => String(name ?? "").replace(new RegExp(`\\s*\\b(?:SN|subnet)\\s*#?${netuid ?? "\\d+"}\\b`, "gi"), "").replace(/\s{2,}/g, " ").trim();
+export const subnetLetter = m => (String(m?.ticker ?? cleanSubnetName(m?.name, m?.netuid) ?? "").match(/[A-Za-z0-9]/)?.[0] ?? "#").toUpperCase();
+
 // Staking return as a simple yearly rate (no compounding): what the fixed daily staking reward
 // pays over a year, after the validator's commission, spread over everything staked now.
 // Falls as more SILT is staked. Returns a fraction (12.5 = 1,250%), or null with nothing staked.
@@ -136,5 +141,8 @@ export function yearlyRate(dailyReward, totalStaked, commission = 0) {
   return Number(dailyReward) * 365 * (1 - commission) / Number(totalStaked);
 }
 // 0.071 → "7.1%", 42.8 → "4,280%".
-export const formatRate = x => x === null || x === undefined || !isFinite(x) ? "—"
+// Above 1,000% a year the figure only reads as a scam (very little is staked), so it shows "—" and says why.
+export const RATE_TOO_HIGH = "Not meaningful while little SILT is staked.";
+export const rateTooHigh = x => x !== null && x !== undefined && isFinite(x) && x > 10;
+export const formatRate = x => x === null || x === undefined || !isFinite(x) || rateTooHigh(x) ? "—"
   : (x * 100).toLocaleString("en-US", {maximumFractionDigits: x * 100 >= 100 ? 0 : 1}) + "%";

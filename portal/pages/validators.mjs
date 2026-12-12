@@ -1,7 +1,7 @@
 // Validators: every validator with its standing, like taostats' list. Rows open the validator's
 // page; nominating happens on Stake (or from the validator's page).
-import {eraStat, h, clear, table, tabs, stat, amount, compact, short, duration} from "../ui.mjs";
-import {yearlyRate, formatRate} from "../lib/units.mjs";
+import {tip, eraStat, h, clear, table, tabs, stat, amount, compact, short, duration} from "../ui.mjs";
+import {yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH} from "../lib/units.mjs";
 
 export const title = () => "Validators";
 export const validatorName = v => v?.name || short(v?.stash ?? "");
@@ -35,7 +35,7 @@ export async function render(ctx, view) {
         {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
         {key: "commission", label: "Commission", num: true, sort: v => v.commission, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
         {key: "points", phone: "hide", label: "Era points", num: true, sort: v => v.points, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
-        {key: "rate", label: "Network avg. return", num: true, sort: v => rate(v), cell: v => h("span.bid", formatRate(rate(v)))},
+        {key: "rate", label: "Network avg. return", num: true, sort: v => rate(v), cell: v => rateTooHigh(rate(v)) ? tip("—", RATE_TOO_HIGH) : h("span.bid", formatRate(rate(v)))},
       ]}));
   }
   draw();

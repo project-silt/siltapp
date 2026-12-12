@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { ActionButton, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatRate, yearlyRate } from "@/lib/format"
+import { amount, compact, duration, formatRate, rateTooHigh, RATE_TOO_HIGH, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
@@ -102,7 +102,7 @@ export const StakePage = () => {
 						<Stat label="Reward period" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it an era." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{a4(info.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={<>≈ {a4(info.rewardPerDay)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
-						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note="High while little SILT is staked." />
+						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note={rateTooHigh(networkRate) ? RATE_TOO_HIGH : "High while little SILT is staked."} />
 					</dl>
 				</>
 			) : (
@@ -133,7 +133,7 @@ export const StakePage = () => {
 										{ key: "noms", label: "Nominators", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the era’s exposure)."><span>—</span></WithTip>) },
 										{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 										{ key: "backing", label: "Total backing", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
-										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatRate(rate(v))}</span> : <span className="text-foreground/50">—</span>) },
+										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? (rateTooHigh(rate(v)) ? <WithTip text={RATE_TOO_HIGH}><span className="text-foreground/50">—</span></WithTip> : <span className="text-up">{formatRate(rate(v))}</span>) : <span className="text-foreground/50">—</span>) },
 										{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "not taking nominations" : v.active ? "active" : "waiting"}</Chip> },
 									]}
 								/>

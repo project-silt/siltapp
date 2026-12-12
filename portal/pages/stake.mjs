@@ -1,6 +1,6 @@
 // E6 · Stake: validators, nominate, your stake, rewards per era, instant unstake.
 import {eraStat, h, clear, tip, tabs, stat, table, amount, compact, short, duration, sendTx, subnetName} from "../ui.mjs";
-import {parseAmount, formatAmount, GRAIN, yearlyRate, formatRate} from "../lib/units.mjs";
+import {parseAmount, formatAmount, GRAIN, yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH} from "../lib/units.mjs";
 import {validatorName} from "./validators.mjs";
 
 export const title = () => "Stake";
@@ -30,7 +30,7 @@ export async function render(ctx, view, [preselect]) {
     clear(stats, h("p.totals", tip("Reward period", "Rewards are worked out and paid once per period of 24 hours. The chain calls it an era."), " ", h("b.mono", String(info.era.index)), left !== null ? " · next payout in " + duration(left) : "",
         " · ", h("span.mono", compact(info.totalStaked)), " SILT staked · ≈ ", h("span.mono", amount(info.rewardPerDay, {dp: 0})), " SILT a day to stakers · ",
         tip("return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), " ≈ ", h("b.mono.bid", formatRate(networkRate()))),
-      h("p.small.sub.rate-note", RATE_NOTE));
+      h("p.small.sub.rate-note", rateTooHigh(networkRate()) ? RATE_TOO_HIGH + " " + RATE_NOTE : RATE_NOTE));
   }
   // Network-wide: commission weighted by each active validator's backing.
   function networkRate() {
@@ -54,7 +54,7 @@ export async function render(ctx, view, [preselect]) {
         {key: "noms", label: "Nominators", num: true, sort: v => v.active ? v.nominators ?? 0 : null, cell: v => v.active ? (v.nominators ?? 0).toLocaleString("en-US") : h("span.sub", {title: "Counted once the validator is active (from the era’s exposure)."}, "—")},
         {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
         {key: "backing", label: "Total backing", num: true, sort: v => Number(v.backing), cell: v => compact(v.backing)},
-        {key: "rate", label: "Network avg. return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => h("span.bid", {title: RATE_NOTE}, formatRate(yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)))},
+        {key: "rate", label: "Network avg. return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => { const x = yearlyRate(info.rewardPerDay, info.totalStaked, v.commission); return rateTooHigh(x) ? tip("—", RATE_TOO_HIGH) : h("span.bid", {title: RATE_NOTE}, formatRate(x)); }},
         {key: "points", phone: "hide", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, sort: v => v.points ?? 0, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),

@@ -44,6 +44,6 @@ export async function resolve(input, ctx) {
       if (b) return {to: "#block/" + b.height};
       return {to: "#tx/" + c.value}; // the transaction page searches recent blocks and explains
     }
-    default: return {to: null, reason: "No block, transaction, address, subnet or validator matches that."};
+    default: { const q = String(input ?? "").trim(); return {to: null, reason: q ? `Nothing matches “${q.length > 40 ? q.slice(0, 40) + "…" : q}”. Try a block number, address, transaction, subnet or validator name.` : "Type a block number, address, transaction, subnet or validator name."}; }
   }
 }

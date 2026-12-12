@@ -8,9 +8,9 @@ const STORE = "siltapp.portal.wallet";
 
 export const ERRORS = {
   Rejected: "You declined in Silt Wallet.",
-  Unauthorized: "siltapp isn't connected to Silt Wallet. Connect again.",
+  Unauthorized: "Siltapp isn't connected to Silt Wallet. Connect again.",
   WrongNetwork: "Silt Wallet is on a different network. Switch it in the wallet’s Network settings.",
-  UnknownAccount: "That account isn’t shared with siltapp. Pick another or reconnect.",
+  UnknownAccount: "That account isn’t shared with Siltapp. Pick another or reconnect.",
   UnsupportedCall: "Silt Wallet doesn’t sign this kind of transaction from a website.",
   BadArgs: "The transaction details were invalid.",
   InsufficientFee: "Not enough SILT for the fee. Fees are paid in SILT only.",

@@ -106,7 +106,8 @@ test("yearly staking rate: simple, after commission, falls as stake grows", asyn
   assert.equal(yearlyRate(day, 0n), null);
   const a = yearlyRate(day, 61_402n * G, 0.05);
   assert.ok(Math.abs(a - 7200 * 365 * 0.95 / 61402) < 1e-9);
-  assert.equal(formatRate(a), "4,066%");
+  assert.equal(formatRate(a), "—"); // above 1,000% is not shown
+  assert.equal(formatRate(9.99), "999%");
   assert.ok(yearlyRate(day, 1_000_000n * G) < yearlyRate(day, 100_000n * G));
   assert.equal(formatRate(yearlyRate(day, 40_000_000n * G)), "6.6%");
   assert.ok(yearlyRate(day, 1000n * G, 0.1) < yearlyRate(day, 1000n * G, 0));
@@ -148,4 +149,14 @@ test("own offers are removed from the book before quoting; they are named as can
   assert.deepEqual(excludeOwn(book, "sell", mine).asks, book.asks);   // a sell order trades against bids; asks are untouched
   assert.equal(ownCrossed(mine, "buy", p2).length, 1);
   assert.equal(ownCrossed(mine, "buy", {n: 1, d: 2}).length, 0);
+});
+
+test("subnet names: the netuid typed into a name is dropped, and the icon is a plain letter", async () => {
+  const {cleanSubnetName, subnetLetter} = await import("./units.mjs");
+  assert.equal(cleanSubnetName("Cast C SN12", 12), "Cast C");
+  assert.equal(cleanSubnetName("Stocktensor", 1), "Stocktensor");
+  assert.equal(cleanSubnetName("SN3 Science", 3), "Science");
+  assert.equal(subnetLetter({ticker: "FERN"}), "F");
+  assert.equal(subnetLetter({ticker: null, name: "Cast C", netuid: 12}), "C");
+  assert.equal(subnetLetter({ticker: null, name: "", netuid: 4}), "#");
 });

@@ -218,7 +218,7 @@ export function sparkline(points, {width = 600, height = 180, cls = "line"} = {}
 }
 
 export function notice() {
-  return h("p.notice", "siltapp is an interface to the on-chain order book; your wallet signs every order.");
+  return h("p.notice", "Siltapp is an interface to the on-chain order book; your wallet signs every order.");
 }
 
 // What is left of an order, in alpha. A buy order holds SILT, so it also shows that.

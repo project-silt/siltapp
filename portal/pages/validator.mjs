@@ -1,7 +1,7 @@
 // One validator: standing, identity, nominators, era points over recent eras and rewards paid.
 // Nominate from here (it goes to Stake with this validator selected).
 import {h, clear, table, stat, amount, compact, short, copyButton, accountLink, blockLink} from "../ui.mjs";
-import {yearlyRate, formatRate} from "../lib/units.mjs";
+import {yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH} from "../lib/units.mjs";
 import {validatorName} from "./validators.mjs";
 
 export const title = () => "Validator";
@@ -26,7 +26,7 @@ export async function render(ctx, view, [stash]) {
     id && (id.description || id.url) ? h("p.sub", {style: {margin: "-.4rem 0 1rem"}}, id.description || "", id.url && /^https:\/\//.test(id.url) ? [" ", h("a.inline", {href: id.url, rel: "noopener nofollow", target: "_blank"}, id.url.replace(/^https:\/\//, "") + " ↗")] : null) : null,
     h("div.stats",
       stat("Total backing", compact(v.backing) + " SILT"), stat("Self-stake", compact(v.selfStake) + " SILT"),
-      stat("Commission", (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"), stat("Network avg. return", formatRate(rate), "bid")),
+      stat("Commission", (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"), stat("Network avg. return", formatRate(rate), "bid", rateTooHigh(rate) ? RATE_TOO_HIGH : null)),
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", `Nominators (${v.nominatorStakes.length})`), h("span.small.sub", compact(nominated) + " SILT")),
         h("p.small.sub", "Accounts nominating this validator now. Stake counts from the next era’s snapshot."),

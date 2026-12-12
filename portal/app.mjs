@@ -143,16 +143,16 @@ async function openConnect() {
   clear(dlg.querySelector(".dialog-body"),
     h("h2", w.status === "missing" ? "Install Silt Wallet" : "Connect Silt Wallet"),
     w.status === "missing"
-      ? [h("p", "Silt Wallet is a browser extension for Chrome, Brave and Edge. It keeps your keys on your computer and signs every Silt transaction; siltapp never sees them."),
+      ? [h("p", "Silt Wallet is a browser extension for Chrome, Brave and Edge. It keeps your keys on your computer and signs every Silt transaction; Siltapp never sees them."),
          h("ol.steps",
            h("li", h("a.inline", {href: WALLET_INSTALL_URL, rel: "noopener", target: "_blank"}, store ? "Add Silt Wallet from the Chrome Web Store ↗" : "Download the signed Silt Wallet release ↗"), store ? null : " and load it in your browser (the release page shows how)."),
            h("li", "Create an account in the wallet and write down its recovery words."),
            h("li", "Come back here and press ", h("b", "Try again"), "."),
            ctx.faucet ? h("li", "On the testnet, get free test SILT from the button that appears once you’re connected.") : null),
          h("p.small.sub", "Just looking? Every page works without a wallet, and Portfolio can show any address read-only.")]
-      : [h("p", "Silt Wallet will ask which accounts to share with this site. siltapp only sees addresses."),
+      : [h("p", "Silt Wallet will ask which accounts to share with this site. Siltapp only sees addresses."),
          ctx.source?.kind === "mock" ? h("p.small.sub", "On this local demo a mock wallet answers instead of the real extension.") : null],
-    h("p.notice", "siltapp is an interface to the on-chain order book; your wallet signs every order. siltapp never holds keys or funds."),
+    h("p.notice", "Siltapp is an interface to the on-chain order book; your wallet signs every order. Siltapp never holds keys or funds."),
     w.error && w.status !== "missing" ? h("p.error", explain(w.error)) : null,
     h("div.row",
       h("button", {type: "button", on: {click: () => dlg.close()}}, "Close"),
@@ -182,12 +182,30 @@ async function route() {
     clear(view);
     view.dataset.page = page;
     cleanup = await mod.render(ctx, view, params.map(decodeURIComponent));
-    document.title = (mod.title?.(params) ?? page[0].toUpperCase() + page.slice(1)) + " · siltapp";
+    document.title = (mod.title?.(params) ?? page[0].toUpperCase() + page.slice(1)) + " · Siltapp";
   } catch (e) {
     console.error(e);
     clear(view, h("div.panel.error", "This page couldn’t load: " + (e.message ?? e)));
   }
   view.focus({preventScroll: true});
+}
+
+// No first block after 8 s, or none for 30 s: say so, with a way to retry (the page keeps trying on its own).
+function watchConnection() {
+  const bar = h("div.panel.error.offline", {role: "alert", hidden: true});
+  $("view").before(bar);
+  let last = 0, seen = Date.now();
+  let bound = false;
+  setInterval(() => {
+    if (!bound && ctx.source) { bound = true; ctx.source.onHead(hd => { if (hd?.best) { last = hd.best; seen = Date.now(); } }); }
+    const late = Date.now() - seen > (last ? 30_000 : 8_000);
+    if (late && bar.hidden) {
+      const name = /test/i.test(pick.network?.label ?? "") ? "the Silt testnet" : "the Silt network";
+      clear(bar, h("span", last ? "No new block for a while: the connection to " + name + " may have dropped. Retrying." : "Can’t reach " + name + ". Retrying."), " ",
+        h("button.small", {type: "button", on: {click: () => location.reload()}}, "Try again"));
+      bar.hidden = false;
+    } else if (!late && !bar.hidden) bar.hidden = true;
+  }, 2000);
 }
 
 // ---- Start --------------------------------------------------------------------------------------
@@ -201,8 +219,13 @@ async function main() {
     $("wallet").hidden = true;
     return;
   }
+  watchConnection(); // from the start: opening the connection can itself hang
   try { ctx.source = await openSource(); setAddressSource(list => ctx.source.addressInfo?.(list) ?? Promise.resolve(new Map())); }
-  catch (e) { clear($("view"), h("div.panel.error", explain({message: e.message}) || "Can’t reach the Silt node.")); return; }
+  catch (e) {
+    const name = /test/i.test(pick.network?.label ?? "") ? "the Silt testnet" : "the Silt network";
+    clear($("view"), h("div.panel.error", h("span", /reach/i.test(e.message) ? "Can’t reach " + name + "." : explain({message: e.message}) || "Can’t reach " + name + "."), " ", h("button.small", {type: "button", on: {click: () => location.reload()}}, "Try again")));
+    return;
+  }
   ctx.wallet = createWallet({appName: "siltapp", genesis: () => ctx.source.genesis});
   ctx.source.onHead(renderNetwork);
   ctx.source.onMarkets(ms => { ctx.markets = ms; window.dispatchEvent(new Event("portal:markets")); });

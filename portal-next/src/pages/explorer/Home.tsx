@@ -41,7 +41,7 @@ export const ExplorerHome = () => {
 				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === null ? "—" : `${amount(issuance, { dp: 0 })}`} note={issuance === null ? null : "SILT"} />
 				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? amount(staking.totalStaked, { dp: 0 }) : "—"} note={staking ? "SILT" : null} />
 			</dl>
-			<div className="mt-6 grid gap-4 lg:grid-cols-2">
+			<div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
 				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-xs">{head?.finalized ? `confirmed up to #${head.finalized.toLocaleString("en-US")}` : ""}</span>}>
 					{blocks === null ? (
 						<Skeleton rows={10} />
@@ -69,7 +69,7 @@ export const ExplorerHome = () => {
 							empty="No signed transactions in the latest blocks."
 							columns={[
 								{ key: "hash", label: "Transaction", cell: (x) => <TxLink hash={x.hash} /> },
-								{ key: "what", label: "What", cell: (x) => (<span><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
+								{ key: "what", label: "What", cell: (x) => (<span className="block min-w-[14rem] max-w-[24rem] whitespace-normal break-words leading-snug"><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
 								{ key: "from", label: "From", hideOnPhone: true, cell: (x) => <AccountLink address={x.signer} /> },
 								{ key: "ok", label: "", cell: (x) => (x.ok ? <WithTip text="Succeeded"><span className="text-foreground/40">✓</span></WithTip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
 							]}

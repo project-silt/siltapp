@@ -13,7 +13,7 @@ import {createReader} from "./chain-read.mjs";
 import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
-import {siltFor} from "../lib/units.mjs";
+import {siltFor, cleanSubnetName, subnetLetter} from "../lib/units.mjs";
 
 const PER_BLOCK = 250_000_000n;
 
@@ -215,7 +215,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     const supplyOut = out ? new Scale(out).u64() : 0n;
     let name = "", about = "", ticker = null;
     if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); s.bytes(); ticker = tickerFrom(s.text()); } catch { /* identity layout differs: keep what was read */ } }
-    return {netuid, glyph: sym ? new Scale(sym).text() : "", ticker, name, about,
+    name = cleanSubnetName(name, netuid);
+    return {netuid, glyph: subnetLetter({ticker, name, netuid}), ticker, name, about,
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
       supply: supplyOut > burned ? supplyOut - burned : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, tickerHistory: []};
   }

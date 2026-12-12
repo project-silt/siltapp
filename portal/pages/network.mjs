@@ -35,7 +35,7 @@ export async function render(ctx, view) {
   const nowApr = staking ? apr(staking.totalStaked) : null;
   clear(info, stat("SILT issued", issuance === null || issuance === undefined ? "—" : amount(issuance, {dp: 0})),
     stat("Total staked", staking ? amount(staking.totalStaked, {dp: 0}) : "—", "", issuance && staking ? (Number(staking.totalStaked) / Number(issuance) * 100).toFixed(1) + "% of supply" : null),
-    stat(tip("Staking return", "A year's rewards if the current daily reward stayed the same, divided by everything staked, before a validator's commission."), nowApr === null ? "—" : (nowApr * 100).toFixed(2) + "%"),
+    stat(tip("Staking return", "A year's rewards if the current daily reward stayed the same, divided by everything staked, before a validator's commission."), nowApr === null || nowApr > 10 ? "—" : (nowApr * 100).toFixed(2) + "%", "", nowApr > 10 ? "Not meaningful while little SILT is staked." : null),
     stat("Validators", staking ? String(staking.validators.filter(v => v.active).length) : "—"));
   const days = series?.days ?? [], snaps = series?.snapshots ?? [];
   const daily = new Map(); for (const s of snaps) daily.set(Math.floor(s.time / 86_400_000), s); // last sample of each day
