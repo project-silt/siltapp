@@ -346,7 +346,7 @@ export const Check = ({ checked, disabled, onChange, label }: { checked: boolean
 		aria-label={label}
 		disabled={disabled}
 		onClick={(e) => { e.stopPropagation(); onChange(!checked) }}
-		className={cn("grid h-5 w-5 shrink-0 place-items-center rounded border-2 text-xs leading-none text-black", checked ? "border-primary bg-primary" : "border-foreground/40 bg-transparent", disabled && "opacity-30")}
+		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.4rem] leading-none text-black before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-foreground/40 bg-transparent", disabled && "opacity-30")}
 	>
 		{checked ? "✓" : ""}
 	</button>
