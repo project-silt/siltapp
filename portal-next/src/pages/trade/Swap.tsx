@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
+import { Change } from "@/components/silt/Spark"
 import { useEffect, useRef, useState } from "react"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, price, subnetName } from "@/lib/format"
@@ -12,6 +13,8 @@ import { FEE_TITLE, feeFor, feeText, offerTemplate, orderLeft } from "@silt/ui.m
 const TOL = "siltapp.portal.tolerance"
 const DEPOSIT = 10_000_000n // every order holds this before matching; it comes back when the order closes
 const FEE_FALLBACK = 3_100_000n // until the chain answers
+const round4 = (g: bigint) => ((g + 50_000n) / 100_000n) * 100_000n // 4 decimals, rounded (not cut)
+const a4 = (g: bigint | null) => (g === null ? "—" : amount(round4(g), { dp: 4, min: 4 }))
 const pct = (x: number) => formatPercent(x).replace("+", "")
 
 export const TradeTabs = ({ netuid, mode }: { netuid: number; mode: "swap" | "advanced" }) => {
@@ -48,6 +51,45 @@ export const SwapRoute = () => {
 	if (!markets.some((m: any) => m.netuid === n))
 		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/markets" className="underline">All markets</Link></section>
 	return <Swap netuid={n} />
+}
+
+const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets: any[]; onPick: (n: number) => void }) => {
+	const [open, setOpen] = useState(false)
+	const [q, setQ] = useState("")
+	const box = useRef<HTMLDivElement>(null)
+	useEffect(() => {
+		if (!open) return
+		const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+		const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
+		document.addEventListener("mousedown", away); document.addEventListener("keydown", esc)
+		return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc) }
+	}, [open])
+	const cur = markets.find((m: any) => m.netuid === netuid)
+	const t = q.trim().toLowerCase().replace(/^sn\s*/, "")
+	const list = markets.filter((m: any) => !t || String(m.netuid) === t || [m.ticker, m.name].some((x) => x && String(x).toLowerCase().includes(t)))
+	return (
+		<div ref={box} className="relative">
+			<button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-3 py-1.5 text-[1.5rem] font-bold whitespace-nowrap">
+				{subnetName(cur ?? { netuid })} <span aria-hidden>▾</span>
+			</button>
+			{open ? (
+				<div className="bg-card border-foreground/20 absolute right-0 z-20 mt-2 w-[30rem] max-w-[calc(100vw-3rem)] rounded-xl border p-2 shadow-xl">
+					<input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search subnets" className="bg-background border-foreground/20 mb-2 w-full rounded-lg border px-3 py-2 text-[1.4rem] outline-none" />
+					<ul role="listbox" className="max-h-80 overflow-y-auto">
+						{list.map((m: any) => (
+							<li key={m.netuid}>
+								<button type="button" role="option" aria-selected={m.netuid === netuid} onClick={() => { setOpen(false); setQ(""); onPick(m.netuid) }} className={cn("hover:bg-foreground/10 flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[1.4rem]", m.netuid === netuid && "bg-foreground/10")}>
+									<span><b>{subnetName(m)}</b> <span className="text-foreground/60 text-[1.2rem]">SN{m.netuid}</span></span>
+									<span className="flex items-center gap-3 tabular-nums"><span>{m.last ? price(m.last) : "—"}</span><span className="w-20 text-right"><Change x={m.change24h} /></span></span>
+								</button>
+							</li>
+						))}
+						{!list.length ? <li className="text-foreground/60 px-3 py-2 text-[1.3rem]">No subnet matches.</li> : null}
+					</ul>
+				</div>
+			) : null}
+		</div>
+	)
 }
 
 const Swap = ({ netuid }: { netuid: number }) => {
@@ -99,22 +141,23 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	else if (!(side === "buy" ? book.asks.length : book.bids.length)) reason = side === "buy" ? `No one is selling ${unit} yet` : `No one is buying ${unit} yet`
 	else if (!q) reason = "Enter an amount"
 	else if (!q.alpha) reason = "Amount too small"
+	else if (!q.complete) reason = `Only ${a4(side === "buy" ? q.alpha : q.silt)} ${getUnit} can be filled at your price limit; lower the amount`
 	else if (!connected) { disabled = false; action = () => wallet?.connect() }
 	else if (!wallet?.networkMatches()) reason = "Switch Silt Wallet’s network"
 	else if (balance !== null && payAmount! > balance) reason = `Not enough ${payUnit}`
 	else if (side === "buy" && b && payAmount! + FEE + DEPOSIT > b.silt) reason = "Keep a little SILT for the fee and order deposit"
 	else if (side === "sell" && b && b.silt < FEE + DEPOSIT) reason = "Not enough SILT for the fee and order deposit"
 	else if (mine === null) reason = "Reading your open orders…"
-	else if (!q.complete) reason = `Only ${amount(side === "buy" ? q.alpha : q.silt)} ${getUnit} available under your price limit`
 	else if (busy) reason = "Waiting for Silt Wallet…"
 	else {
 		disabled = false
 		action = submit
 		if (level === "high" && !confirmed) action = () => setConfirm({ key, impact: eff.impact! })
 	}
+	const over = !!reason && /^Not enough|^Keep a little|^Only /.test(reason)
 	if (!connected && q?.alpha && !disabled) label = "Connect Silt Wallet"
 	else if (!disabled && level === "high" && !confirmed) label = `Price impact ${pct(eff.impact!)}: review`
-	else if (!disabled) label = (level === "high" ? "Confirm: " : "") + `${sideWord} ${amount(q.alpha, { dp: 4, min: 4 })} ${unit}`
+	else if (!disabled) label = (level === "high" ? "Confirm: " : "") + `${sideWord} ${a4(q.alpha)} ${unit}`
 	else label = sideWord + " " + unit
 
 	async function submit() {
@@ -132,74 +175,90 @@ const Swap = ({ netuid }: { netuid: number }) => {
 		setEdited("pay")
 		setText(formatAmount(side === "buy" ? (balance > FEE * 2n + DEPOSIT ? balance - FEE * 2n - DEPOSIT : 0n) : balance, { dp: 9, group: false }))
 	}
-	const shown = (own: bigint | null, field: "pay" | "get") => (edited === field ? text : own ? formatAmount(own, { dp: 6, group: false }) : "")
-	const pairSelect = (
-		<select aria-label="Subnet alpha" value={netuid} onChange={(e) => nav({ to: "/trade/$netuid", params: { netuid: e.target.value } })} className="bg-card border-foreground/20 rounded-md border px-2 py-1 text-sm">
-			{markets.map((m: any) => <option key={m.netuid} value={m.netuid}>{subnetName(m) + (m.ticker ? " · SN" + m.netuid : "")}</option>)}
-		</select>
-	)
-	const siltChip = <span className="bg-foreground/10 rounded-full px-3 py-1 text-sm font-bold">SILT</span>
+	const shown = (own: bigint | null, field: "pay" | "get") => (edited === field ? text : own ? formatAmount(round4(own), { dp: 4, min: 4, group: false }) : "")
+	const pairSelect = <TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: "/trade/$netuid", params: { netuid: String(n) } })} />
+	const siltChip = <span className="bg-foreground/10 rounded-full px-3 py-1.5 text-[1.5rem] font-bold">SILT</span>
 	const field = (name: "pay" | "get", title: string, unitSlot: React.ReactNode) => (
 		<label className="block">
-			<span className="text-foreground/60 text-xs">{title}</span>
-			<span className="bg-card border-foreground/20 mt-1 flex items-center gap-2 rounded-lg border px-3 py-2">
-				<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label={title} value={shown(name === "pay" ? payAmount : getAmount, name)} onChange={(e) => { setEdited(name); setText(e.target.value); setConfirm(null) }} className="min-w-0 flex-1 bg-transparent text-xl outline-none" />
+			<span className="text-foreground/60 text-[1.3rem]">{title}</span>
+			<span className={cn("bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3", over && name === "pay" ? "border-down" : "border-foreground/20")}>
+				<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label={title} value={shown(name === "pay" ? payAmount : getAmount, name)} onChange={(e) => { setEdited(name); setText(e.target.value); setConfirm(null) }} className="min-w-0 flex-1 bg-transparent text-[2.3rem] outline-none" />
 				{unitSlot}
 			</span>
 		</label>
 	)
 	const row = (k: React.ReactNode, v: React.ReactNode) => (
-		<div className="border-foreground/5 flex justify-between gap-4 border-b py-1.5 text-sm last:border-0"><dt className="text-foreground/60">{k}</dt><dd className="text-right">{v}</dd></div>
+		<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 last:border-0"><dt className="text-foreground/60">{k}</dt><dd className="text-right">{v}</dd></div>
 	)
 	const impactCls = level === "high" ? "text-down" : level === "medium" ? "text-warn" : ""
 
+	const partial = !!q && !q.complete
+	const bestPrice = price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price)
 	return (
-		<section className="py-4">
-			<div className="mx-auto max-w-md">
+		<section className="px-0 py-4">
+			<div className="mx-auto w-full max-w-[44rem]">
 				<div className="mb-3 flex items-center justify-between"><TradeTabs netuid={netuid} mode="swap" /></div>
-				<Panel title="Swap" right={<button type="button" aria-label="Price limit" aria-expanded={gear} onClick={() => setGear(!gear)} className="text-foreground/70 hover:text-foreground text-sm underline">Price limit +{tol / 100}%</button>}>
+				<div className="bg-card border-foreground/10 rounded-xl border p-4 text-[1.5rem] sm:p-5">
+					<div className="mb-3 flex items-center justify-between gap-3">
+						<p className="text-foreground/80">{side === "buy" ? `Buying ${unit} with SILT` : `Selling ${unit} for SILT`}</p>
+						<WithTip text="The most you will pay above the best price (or the least you accept below it). If the price moves further than this before your swap runs, that part does not fill. Anything not filled stays on the book as an open order you can cancel." focusable>
+							<button type="button" aria-label="Max price setting" aria-expanded={gear} onClick={() => setGear(!gear)} className="text-foreground/80 hover:text-foreground flex items-center gap-1 text-[1.3rem] whitespace-nowrap"><span aria-hidden>⚙</span> {side === "buy" ? "Max price" : "Min price"} {side === "buy" ? "+" : "−"}{tol / 100}%</button>
+						</WithTip>
+					</div>
 					{gear ? (
-						<div className="bg-foreground/5 mb-3 rounded-lg p-3 text-sm">
-							<p className="mb-2"><Tip label="Price limit" text="How far past the worst price your swap needs it may fill. Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." /></p>
+						<div className="bg-foreground/5 mb-3 rounded-lg p-3 text-[1.3rem]">
+							<p className="mb-2"><Tip label="Price limit" text="How far past the best price your swap may fill. Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." /></p>
 							<div className="flex gap-2">
 								{[50, 100, 200, 500].map((v) => (
-									<button key={v} type="button" aria-pressed={tol === v} onClick={() => { setTol(v); localStorage.setItem(TOL, String(v)) }} className={cn("rounded-full px-3 py-1 font-bold", tol === v ? "bg-primary text-black" : "bg-foreground/10")}>+{v / 100}%</button>
+									<button key={v} type="button" aria-pressed={tol === v} onClick={() => { setTol(v); localStorage.setItem(TOL, String(v)) }} className={cn("rounded-full px-4 py-1.5 font-bold", tol === v ? "bg-primary text-black" : "bg-foreground/10")}>{side === "buy" ? "+" : "−"}{v / 100}%</button>
 								))}
 							</div>
 						</div>
 					) : null}
 					{field("pay", "You pay", side === "buy" ? siltChip : pairSelect)}
-					<p className="text-foreground/60 mt-1 text-right text-xs">{b ? <>Balance {amount(balance, { dp: 4, min: 4 })} {payUnit} · <button type="button" className="text-primary font-bold" onClick={setMax}>Max</button></> : " "}</p>
-					<div className="my-1 flex justify-center"><button type="button" aria-label="Swap direction" onClick={flip} className="bg-foreground/10 hover:bg-foreground/20 h-9 w-9 rounded-full text-lg">⇅</button></div>
+					<div className="mt-2 flex items-center justify-end gap-2 text-[1.3rem]">
+						{b ? (
+							<>
+								<span className="text-foreground/70">Balance {a4(balance)} {payUnit}</span>
+								<button type="button" onClick={setMax} className="bg-foreground/10 hover:bg-foreground/20 text-primary rounded-full px-3 py-0.5 font-bold">Max</button>
+							</>
+						) : null}
+					</div>
+					<div className="my-1 flex justify-center"><button type="button" aria-label="Swap direction" onClick={flip} className="bg-foreground/10 hover:bg-foreground/20 h-11 w-11 rounded-full text-xl">⇅</button></div>
 					{field("get", "You get (estimate)", side === "sell" ? siltChip : pairSelect)}
 					{q ? (
-						<button type="button" aria-expanded={details} onClick={() => setDetails(!details)} className="text-foreground/70 mt-3 flex w-full items-start justify-between gap-2 text-left text-xs">
-							<span>1 {unit} = {q.average ? q.average.toPrecision(5) : "—"} SILT · impact <span className={impactCls}>{pct(eff.impact ?? 0)}</span> · fee {feeText(feeMax).replace("up to ", "≤ ")}</span>
-							<span className="shrink-0">{details ? "▴" : "▾"}</span>
-						</button>
+						<>
+							<button type="button" aria-expanded={details} onClick={() => setDetails(!details)} className="mt-3 flex w-full items-center justify-between gap-2 text-left text-[1.3rem]">
+								<span className="text-foreground/80 underline decoration-dotted underline-offset-4">Details {details ? "▴" : "▾"}</span>
+								<span className="text-foreground/70">impact <span className={impactCls}>{pct(eff.impact ?? 0)}</span></span>
+							</button>
+							{!details ? <p className="text-foreground/60 mt-1 text-[1.3rem]">1 {unit} = {q.average ? q.average.toPrecision(5) : "—"} SILT · fee {feeText(feeMax).replace("up to ", "≤ ")}</p> : null}
+						</>
 					) : null}
 					{q && details ? (
-						<dl className="mt-2">
+						<dl className="mt-2 text-[1.4rem]">
 							{row("Average price", q.average ? q.average.toPrecision(5) + " SILT" : "—")}
-							{row("Best price now", price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price) + " SILT")}
+							{row("Best price now", bestPrice + " SILT")}
 							{row(<Tip label="Price impact" text="How much worse your average price is than the best price now, or than the last trade price, whichever is bigger. A bigger swap reaches deeper into the book." />, <span className={impactCls}>{pct(eff.impact ?? 0)}{eff.vsLast !== null && eff.vsLast <= -0.005 ? <span className="text-foreground/60">{` · ${pct(-eff.vsLast)} better than the last trade`}</span> : null}</span>)}
 							{row(<Tip label={side === "buy" ? "Highest price you pay" : "Lowest price you accept"} text="Set by your price limit. Every part of the swap fills at this price or better, never worse." />, q.guard ? price(q.guard) + " SILT" : "—")}
-							{row(<Tip label="Left on the book" text="Nothing, at today’s book: the swap is sized to fill within your price limit. If the book moves before it is included, any part that can’t fill at your limit stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." />, "nothing now")}
+							{row(<Tip label="Left on the book" text="Nothing, at today’s book: the swap is sized to fill within your price limit. If the book moves before it is included, any part that can’t fill at your limit stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." />, partial ? "Only part can be filled" : "nothing now")}
 							{side === "buy" ? row(<Tip label="Goes to" text="If you’ve chosen an auto-stake validator in Silt Wallet, the alpha you buy is staked to it and earns from day one; otherwise it stays free in your account." />, "your account") : null}
 							{row(<WithTip text={FEE_TITLE}><span>Network fee</span></WithTip>, feeText(feeMax))}
 						</dl>
 					) : null}
 					{q?.cancels?.length ? (
-						<p className="text-warn mt-3 text-sm">
-							You have your own open {q.cancels.length === 1 ? "order" : "orders"} at this price: {q.cancels.map((o: any) => orderLeft(ctx.current, o)).join("; ")}. Silt never trades you against yourself, so {q.cancels.length === 1 ? "it will be cancelled and refunded" : "they will be cancelled and refunded"} when this swap runs.
+						<p className="text-warn mt-3 text-[1.3rem]">
+							<WithTip text={`Your open ${q.cancels.length === 1 ? "order" : "orders"} at this price: ${q.cancels.map((o: any) => orderLeft(ctx.current, o)).join("; ")}. Silt never trades you against yourself, so ${q.cancels.length === 1 ? "it is cancelled and refunded" : "they are cancelled and refunded"} when this swap runs.`} focusable>
+								<span className="underline decoration-dotted underline-offset-4">This swap cancels {q.cancels.length === 1 ? "one of your open orders" : `${q.cancels.length} of your open orders`}</span>
+							</WithTip>{" "}and refunds it.
 						</p>
 					) : null}
-					<ActionButton className="mt-4 w-full" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
-					{reason ? <p className="text-foreground/60 mt-1 text-center text-xs">{reason}</p> : null}
+					<ActionButton className="mt-4 w-full !py-3.5 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
+					{reason ? <p className={cn("mt-2 text-center text-[1.3rem]", over ? "text-down" : "text-foreground/70")}>{reason}</p> : null}
 					<TxResult state={state} />
-					{state.kind === "ok" ? <p className="mt-2 text-xs"><Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">See your open orders in Advanced</Link></p> : null}
-				</Panel>
-				<details className="text-foreground/70 mt-3 text-sm">
+					{state.kind === "ok" ? <p className="mt-2 text-[1.3rem]"><Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">See your open orders in Advanced</Link></p> : null}
+				</div>
+				<details className="text-foreground/70 mt-3 px-1 text-[1.3rem]">
 					<summary className="cursor-pointer">Learn how swaps work</summary>
 					<p className="mt-2">A swap is one order on Silt’s order book that fills right away: it takes the cheapest offers up to your price limit. If the book moves before your swap is included and part can’t fill within the price limit, the rest stays on the book as an open order (with a refundable deposit). For limit orders and the full book, use <Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">Advanced</Link>.</p>
 				</details>
