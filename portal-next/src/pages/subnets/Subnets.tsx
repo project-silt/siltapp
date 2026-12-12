@@ -1,10 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { AccountLink, DataTable, ErrorBox, PageHead, Panel, Stat, Tip } from "@/components/silt/ui"
+import { AccountLink, DataTable, inputCls, ErrorBox, PageHead, Panel, Stat, Tip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
+import { cn } from "@/util/cn"
 
 const SubnetCell = ({ s }: { s: any }) => (
 	<Link to="/subnets/$netuid" params={{ netuid: String(s.netuid) }} className="flex items-center gap-3 hover:underline">
@@ -44,7 +45,7 @@ export const SubnetsPage = () => {
 			<PageHead
 				title="Subnets"
 				sub="Every subnet is permanent. Registration burns SILT."
-				right={<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search subnets" className="bg-grey-900 border-foreground/10 w-64 max-w-full rounded-lg border px-3 py-2 text-sm" />}
+				right={<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search subnets" className={cn(inputCls, "w-72 max-w-full")} />}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Subnets" value={subnets.data ? String(subnets.data.length) : "…"} />

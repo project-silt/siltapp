@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { type FormEvent, useState } from "react"
+import { inputCls } from "@/components/silt/ui"
 import { Button } from "@/ui/atoms/Button"
 import { useSilt } from "@/silt/SiltProvider"
 import { resolve } from "@silt/search.mjs"
@@ -20,17 +21,17 @@ export const SearchBox = () => {
 		nav({ to: r.to.replace(/^#/, "/").replace("/subnet/", "/subnets/") as never })
 	}
 	return (
-		<form role="search" onSubmit={go} className="flex flex-col gap-2 sm:flex-row">
+		<form role="search" onSubmit={go} className="flex flex-wrap items-center gap-2">
 			<input
 				type="search"
 				value={q}
 				onChange={(e) => setQ(e.target.value)}
 				aria-label="Search"
-				placeholder="Search a block, transaction or Silt address, or a subnet or validator name"
-				className="bg-card border-foreground/15 focus:border-primary min-w-0 flex-1 rounded-full border px-5 py-3 outline-none"
+				placeholder="Search block, tx, address or subnet"
+				className={inputCls + " flex-1"}
 			/>
 			<Button type="submit">Search</Button>
-			<p role="status" className="text-foreground/60 text-sm">
+			<p role="status" className="text-foreground/60 basis-full text-sm empty:hidden">
 				{msg}
 			</p>
 		</form>

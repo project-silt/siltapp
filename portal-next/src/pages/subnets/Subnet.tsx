@@ -46,7 +46,7 @@ export const SubnetPage = () => {
 				right={<span className="text-foreground/60 text-sm">Trading in the new portal is being built.</span>}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "never traded"} />
+				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />
 				<Stat label="24 h" value={<Change x={m?.change24h} />} />
 				<Stat label="24 h volume" value={m?.volume24h === null || m?.volume24h === undefined ? "—" : compact(m.volume24h) + " SILT"} />
 				<Stat label="Market cap" value={m?.last ? compact(siltFor(s.supply, m.last)) + " SILT" : "—"} />
@@ -76,25 +76,24 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 	const unit = subnetName(s)
 	const asks = book ? groupLevels(book.asks.slice(0, 6), "ask").reverse() : []
 	const bids = book ? groupLevels(book.bids.slice(0, 6), "bid") : []
+	const noMarket = !s.last && book !== undefined && trades !== undefined && !(book?.bids.length || book?.asks.length) && !(trades && trades.length)
+	if (noMarket)
+		return (
+			<div className="grid gap-4 lg:grid-cols-2">
+				<Panel title="Market">
+					<p>No market yet: {unit} has never traded and nobody has placed an order.</p>
+					<p className="text-foreground/60 mt-2 text-sm">When the first order is placed, the price, chart, order book and recent trades appear here.</p>
+				</Panel>
+				<DetailsPanel s={s} netuid={netuid} unit={unit} />
+			</div>
+		)
 	return (
 		<>
 			<div className="grid gap-4 lg:grid-cols-2">
 				<Panel title="Alpha price" right={<Tabs label="Chart range" value={String(range)} onChange={(v) => setRange(Number(v))} options={[["24", "1 d"], ["168", "7 d"], ["720", "30 d"]]} />}>
 					{candles.loading ? <Empty>Loading…</Empty> : pts.length > 1 ? <Sparkline points={pts} width={560} height={160} className="h-40 w-full" /> : <Empty>{!source?.indexer ? "Price history appears when the indexer is running." : s.last ? "Not enough trades yet." : "Never traded."}</Empty>}
 				</Panel>
-				<Panel title="Details">
-					<Kv
-						rows={[
-							["Netuid", String(netuid)],
-							["Ticker", s.ticker ?? "none set"],
-							["Owner", s.owner ? <AccountLink address={s.owner} /> : "—"],
-							["Registered", s.registeredAt ? <BlockLink n={s.registeredAt} /> : "with the chain"],
-							["Alpha in circulation", amount(s.supply, { dp: 0 })],
-							["Alpha emission", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " a day"],
-							["Ticker history", s.tickerHistory?.length ? s.tickerHistory.map((t: any) => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"],
-						]}
-					/>
-				</Panel>
+				<DetailsPanel s={s} netuid={netuid} unit={unit} />
 			</div>
 			<div className="mt-4 grid gap-4 lg:grid-cols-2">
 				<Panel title="Order book">
@@ -126,6 +125,24 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 				</Panel>
 			</div>
 		</>
+	)
+}
+
+function DetailsPanel({ s, netuid, unit }: { s: any; netuid: number; unit: string }) {
+	return (
+				<Panel title="Details">
+					<Kv
+						rows={[
+							["Netuid", String(netuid)],
+							["Ticker", s.ticker ?? "none set"],
+							["Owner", s.owner ? <AccountLink address={s.owner} /> : "—"],
+							["Registered", s.registeredAt ? <BlockLink n={s.registeredAt} /> : "with the chain"],
+							["Alpha in circulation", amount(s.supply, { dp: 0 }) + " " + unit],
+							["Alpha emission", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " " + unit + " a day"],
+							["Ticker history", s.tickerHistory?.length ? s.tickerHistory.map((t: any) => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"],
+						]}
+					/>
+				</Panel>
 	)
 }
 

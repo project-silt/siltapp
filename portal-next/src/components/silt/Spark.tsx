@@ -71,6 +71,7 @@ export function Sparkline({ points, width = 110, height = 30, className }: { poi
 
 export const Change = ({ x }: { x: number | null | undefined }) => {
 	if (x === null || x === undefined || Number.isNaN(x)) return <span className="text-foreground/50">—</span>
-	const pct = (Math.abs(x) * 100).toFixed(2) + "%"
-	return <span className={cn(x > 0 ? "text-[#21C91D]" : x < 0 ? "text-[#F34A4A]" : "text-foreground/60")}>{x > 0 ? "▲ " : x < 0 ? "▼ " : ""}{pct}</span>
+	const v = Math.abs(x) * 100
+	const pct = v >= 1000 ? (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : (v / 1000).toFixed(1) + "k") + "%" : v.toFixed(2) + "%"
+	return <span title={v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%" : undefined} className={cn(x > 0 ? "text-[#21C91D]" : x < 0 ? "text-[#F34A4A]" : "text-foreground/60")}>{x > 0 ? "▲ " : x < 0 ? "▼ " : ""}{pct}</span>
 }

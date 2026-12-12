@@ -1,7 +1,7 @@
 import { formatAmount, shortAddress } from "@silt/lib/units.mjs"
 
 export { shortAddress }
-export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean }): string =>
+export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string =>
 	g === null || g === undefined ? "—" : formatAmount(g, opts)
 export const int = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("en-US"))
 

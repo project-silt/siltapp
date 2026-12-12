@@ -5,7 +5,7 @@ import { cn } from "@/util/cn"
 
 export const SiteFooter = ({ className }: { className?: string }) => (
 	<footer className={cn("pb-8", className)}>
-		<div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+		<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
 			<FooterLink href="https://github.com/project-silt">
 				<GitHub width="1em" />
 			</FooterLink>
@@ -17,7 +17,7 @@ export const SiteFooter = ({ className }: { className?: string }) => (
 )
 
 const FooterLink = ({ href, children }: { href: string; children: ReactNode }) => (
-	<a className="text-foreground/60 hover:text-foreground focus:text-foreground" href={href} target="_blank" rel="noreferrer noopener">
+	<a className="text-foreground/60 hover:text-foreground focus:text-foreground whitespace-nowrap" href={href} target="_blank" rel="noreferrer noopener">
 		{children}
 	</a>
 )

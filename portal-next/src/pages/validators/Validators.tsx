@@ -67,7 +67,7 @@ export const ValidatorsPage = () => {
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
 							{ key: "points", label: "Era points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
-							{ key: "rate", label: "Yearly return", num: true, sort: (v: any) => rate(v), cell: (v: any) => <span className="text-[#21C91D]">{formatRate(rate(v))}</span> },
+							{ key: "rate", label: "Yearly return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-[#21C91D]">{formatRate(rate(v))}</span> : <span className="text-foreground/50" title="Shown once the validator is active.">—</span>) },
 						]}
 					/>
 				)}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Button } from "@/ui/atoms/Button"
 import { AccountLink, BlockLink, Chip, DataTable, PageHead, Panel, Stat, Tip, TxLink, When } from "@/components/silt/ui"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { amount, int } from "@/lib/format"
@@ -18,6 +19,8 @@ export const ExplorerHome = () => {
 		source.staking?.().then(setStaking, () => {})
 	}, [source])
 
+	const [more, setMore] = useState(false)
+	const shown = more ? 20 : 10
 	const gaps = (blocks ?? [])
 		.slice(0, 20)
 		.map((b, i, a) => (i ? (a[i - 1].time - b.time) / (a[i - 1].height - b.height) / 1000 : null))
@@ -29,7 +32,7 @@ export const ExplorerHome = () => {
 		<section className="py-4">
 			<PageHead title="Explorer" sub={`Blocks, transactions and accounts on ${source?.label ?? "Silt"}, live.`} />
 			<SearchBox />
-			<dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+			<dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
 				<Stat label="Latest block" tip="The newest block on the network. A block is a batch of transactions, added about every 3 seconds." value={head?.best ? <BlockLink n={head.best} /> : "—"} note={blocks?.[0] ? <When ms={blocks[0].time} /> : null} />
 				<Stat label="Confirmed" tip="The newest block that can never be undone. Anything up to this block is permanent." value={head?.finalized ? <BlockLink n={head.finalized} /> : "—"} note={head?.best && head.finalized ? `${int(head.best - head.finalized)} blocks behind` : null} />
 				<Stat label="Time per block" tip="The average gap between the latest blocks. The aim is one block every 3 seconds." value={avg === null ? "—" : `${avg.toFixed(1)} s`} />
@@ -37,12 +40,12 @@ export const ExplorerHome = () => {
 				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? amount(staking.totalStaked, { dp: 0 }) : "—"} note="SILT" />
 			</dl>
 			<div className="mt-6 grid gap-4 lg:grid-cols-2">
-				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-sm">a new block every ~{Math.round((source?.blockMs ?? 3000) / 1000)} s</span>}>
+				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-xs">{head?.finalized ? `confirmed up to #${head.finalized.toLocaleString("en-US")}` : ""}</span>}>
 					{blocks === null ? (
 						<p className="text-foreground/60 py-6 text-center">Loading blocks…</p>
 					) : (
 						<DataTable
-							rows={blocks.slice(0, 20)}
+							rows={blocks.slice(0, shown)}
 							rowKey={(b) => String(b.height)}
 							empty="No blocks yet."
 							columns={[
@@ -50,7 +53,6 @@ export const ExplorerHome = () => {
 								{ key: "age", label: "Age", cell: (b) => <When ms={b.time} /> },
 								{ key: "tx", label: "Transactions", num: true, cell: (b) => String(b.signed) },
 								{ key: "ev", label: "Events", num: true, hideOnPhone: true, cell: (b) => String(b.events.length) },
-								{ key: "st", label: "", cell: (b) => (head && b.height <= (head.finalized ?? 0) ? <Chip tone="ok">confirmed</Chip> : <Chip>new</Chip>) },
 							]}
 						/>
 					)}
@@ -60,19 +62,20 @@ export const ExplorerHome = () => {
 						<p className="text-foreground/60 py-6 text-center">Loading transactions…</p>
 					) : (
 						<DataTable
-							rows={txs}
+							rows={txs.slice(0, shown)}
 							rowKey={(x) => x.hash}
 							empty="No signed transactions in the latest blocks."
 							columns={[
 								{ key: "hash", label: "Transaction", cell: (x) => <TxLink hash={x.hash} /> },
 								{ key: "what", label: "What", cell: (x) => (<span><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span>) },
 								{ key: "from", label: "From", hideOnPhone: true, cell: (x) => <AccountLink address={x.signer} /> },
-								{ key: "ok", label: "", cell: (x) => (x.ok ? <Chip tone="ok">ok</Chip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
+								{ key: "ok", label: "", cell: (x) => (x.ok ? <span className="text-foreground/40" title="Succeeded">✓</span> : <Chip tone="bad" title={x.error}>failed</Chip>) },
 							]}
 						/>
 					)}
 				</Panel>
 			</div>
+			<div className="mt-4 flex justify-center"><Button variant="outlined" onClick={() => setMore((m) => !m)}>{more ? "Show fewer" : "Show 20"}</Button></div>
 			<p className="text-foreground/60 mt-4 text-sm">
 				<Tip label="Mining-era history" text="Before block 400,001 Silt v1 was mined; its blocks live in the v1 explorer." />: <a className="text-primary hover:underline" href="../#explorer">Silt v1 explorer</a>
 			</p>

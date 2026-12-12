@@ -7,8 +7,8 @@ import { cn } from "@/util/cn"
 export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) => (
 	<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div>
-			<h1 className="font-surtexpanded text-3xl font-bold">{title}</h1>
-			{sub ? <p className="text-foreground/60 mt-1">{sub}</p> : null}
+			<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
+			{sub ? <p className="text-foreground/60 mt-1 text-sm">{sub}</p> : null}
 		</div>
 		{right}
 	</div>
@@ -26,15 +26,33 @@ export const Panel = ({ title, right, children, className }: { title?: ReactNode
 	</section>
 )
 
-export const Tip = ({ label, text }: { label: ReactNode; text: string }) => (
-	<span title={text} tabIndex={0} className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4">
-		{label}
-	</span>
-)
+/** A label with an explanation: hover (title) on a mouse, tap or Enter to show it under the label on touch. */
+export const Tip = ({ label, text }: { label: ReactNode; text: string }) => {
+	const [open, setOpen] = useState(false)
+	return (
+		<span className="relative inline-block">
+			<button
+				type="button"
+				title={text}
+				aria-expanded={open}
+				onClick={() => setOpen((o) => !o)}
+				onBlur={() => setOpen(false)}
+				className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4"
+			>
+				{label}
+			</button>
+			{open ? (
+				<span role="tooltip" className="bg-gray-800 border-foreground/15 text-foreground absolute left-0 top-full z-20 mt-1 block w-64 max-w-[70vw] whitespace-normal rounded-md border p-2 text-left text-xs font-normal">
+					{text}
+				</span>
+			) : null}
+		</span>
+	)
+}
 
 export const Stat = ({ label, tip, value, note }: { label: string; tip?: string; value: ReactNode; note?: ReactNode }) => (
-	<div className="bg-card border-foreground/10 rounded-lg border p-4">
-		<dt className="text-foreground/60 text-sm">{tip ? <Tip label={label} text={tip} /> : label}</dt>
+	<div className="bg-card border-foreground/10 min-h-[8.4rem] rounded-lg border p-4">
+		<dt className="text-foreground/60 text-xs">{tip ? <Tip label={label} text={tip} /> : label}</dt>
 		<dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-xs">{note}</p> : null}
 	</div>
@@ -93,14 +111,14 @@ export const CopyButton = ({ text }: { text: string }) => {
 	)
 }
 
-const linkCls = "text-primary hover:underline tabular-nums"
+const linkCls = "text-foreground underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground tabular-nums"
 export const BlockLink = ({ n }: { n: number }) => (
 	<Link to="/block/$id" params={{ id: String(n) }} className={linkCls}>
 		#{n.toLocaleString("en-US")}
 	</Link>
 )
 export const TxLink = ({ hash }: { hash: string }) => (
-	<Link to="/tx/$hash" params={{ hash }} className={cn(linkCls, "font-mono text-sm")}>
+	<Link to="/tx/$hash" params={{ hash }} className={cn(linkCls, "whitespace-nowrap font-mono text-xs")}>
 		{hash.slice(0, 10)}…{hash.slice(-6)}
 	</Link>
 )
@@ -125,6 +143,8 @@ export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 		))}
 	</dl>
 )
+
+export const inputCls = "bg-card border-foreground/15 focus:border-primary min-w-0 rounded-full border px-5 py-2.5 text-sm outline-none"
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-foreground/60 py-6 text-center">{children}</p>
 export const ErrorBox = ({ children }: { children: ReactNode }) => (
@@ -182,7 +202,7 @@ export function DataTable<R>({
 								<th
 									key={c.key}
 									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
-									className={cn("whitespace-nowrap py-2 pr-4 font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell")}
+									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell")}
 								>
 									{c.sort ? (
 										<button type="button" className={cn("hover:text-foreground", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
@@ -205,7 +225,7 @@ export function DataTable<R>({
 							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
 						>
 							{columns.map((c) => (
-								<td key={c.key} className={cn("py-2.5 pr-4 align-top", c.num && "text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell")}>
+								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell")}>
 									{c.cell(r)}
 								</td>
 							))}
