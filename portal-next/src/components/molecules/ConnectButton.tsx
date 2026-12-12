@@ -9,10 +9,10 @@ export const ConnectButton = () => {
 	const { wallet, walletState: w, source, account } = useSilt()
 	if (w.status === "connected" && w.address)
 		return (
-			<Button variant="outlined" onClick={() => wallet.disconnect()} title="Disconnect">
+			<button type="button" onClick={() => wallet.disconnect()} title="Disconnect" className="border-foreground/30 hover:border-foreground/60 flex items-center rounded-full border px-4 py-2 text-sm font-bold">
 				<span className="font-mono">{short(w.address)}</span>
 				{account ? <span className="text-foreground/60 ml-2 hidden sm:inline">{(Number(account.free) / 1e9).toFixed(2)} SILT</span> : null}
-			</Button>
+			</button>
 		)
 	if (w.status === "missing")
 		return (

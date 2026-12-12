@@ -29,7 +29,7 @@ export const TxPage = () => {
 	const [all, setAll] = useState(false)
 	const { data, error, loading } = useRead<any>(source && valid ? () => findTx(source, hash) : null, [source, hash])
 
-	if (!valid) return <ErrorBox>A transaction hash is 0x followed by 64 hex digits.</ErrorBox>
+	if (!valid) return <ErrorBox search>A transaction hash is 0x followed by 64 hex digits.</ErrorBox>
 	if (error) return <ErrorBox>Couldn’t look this up: {error}</ErrorBox>
 	if (loading || !source) return <Panel title="Transaction"><Skeleton rows={7} /></Panel>
 	if (!data)

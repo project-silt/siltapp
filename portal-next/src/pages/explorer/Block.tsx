@@ -15,7 +15,7 @@ export const BlockPage = () => {
 	const { data: b, error, loading } = useRead<any>(source && ref !== null ? () => source.block(ref) : null, [source, ref])
 	useEffect(() => setTab("tx"), [id])
 
-	if (ref === null) return <ErrorBox>That isn’t a block number or block hash.</ErrorBox>
+	if (ref === null) return <ErrorBox search>That isn’t a block number or block hash.</ErrorBox>
 	if (error) return <ErrorBox>Couldn’t read this block: {error}</ErrorBox>
 	if (loading || !source) return <Panel title="Block"><Skeleton rows={6} /></Panel>
 	if (!b)

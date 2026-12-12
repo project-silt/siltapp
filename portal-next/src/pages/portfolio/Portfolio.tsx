@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, compact, price, siltFor, subnetName } from "@/lib/format"
+import { amount, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
@@ -12,7 +12,7 @@ type Row = { netuid: number; unit: string; glyph: string; free: bigint; staked: 
 // The connected account: what it holds, what that is worth, its open orders, its staking and its history.
 // Read-only for now: staking, unstaking and cancelling orders are being built here, and still work in the current portal.
 export const PortfolioPage = () => {
-	const { source, markets, walletState: w, account: acct, wallet } = useSilt()
+	const { source, markets, walletState: w, account: acct, wallet, head } = useSilt()
 	const address = w.status === "connected" ? w.address : undefined
 	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address])
 	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
@@ -20,13 +20,14 @@ export const PortfolioPage = () => {
 	const calc = useMemo(() => {
 		if (!acct) return null
 		const inOrdersSilt = acct.offers.filter((o: any) => o.side === "Buy").reduce((s: bigint, o: any) => s + o.amount, 0n)
-		const silt: Row = { netuid: 0, unit: "SILT", glyph: "S", free: acct.free, staked: acct.staking.bonded, inOrders: inOrdersSilt, value: acct.free + acct.staking.bonded + inOrdersSilt, price: null }
+		const cut = (v: bigint) => v - (v % 10_000_000n) // shown to 2 decimals, so the total is the sum of what is shown
+		const silt: Row = { netuid: 0, unit: "SILT", glyph: "S", free: acct.free, staked: acct.staking.bonded, inOrders: inOrdersSilt, value: cut(acct.free + acct.staking.bonded + inOrdersSilt), price: null }
 		let alphaValue = 0n
 		const rows: Row[] = [silt]
 		for (const x of acct.alpha) {
 			const m = marketOf(x.netuid) ?? { netuid: x.netuid }
 			const total = x.free + x.staked + (x.inOrders ?? 0n)
-			const value = m.last ? siltFor(total, m.last) : null
+			const value = m.last ? cut(siltFor(total, m.last)) : null
 			if (value) alphaValue += value
 			rows.push({ netuid: x.netuid, unit: subnetName(m), glyph: m.glyph || "·", free: x.free, staked: x.staked, inOrders: x.inOrders ?? 0n, value, price: m.last })
 		}
@@ -55,10 +56,10 @@ export const PortfolioPage = () => {
 			<PageHead title="Portfolio" sub={<span className="font-mono text-sm break-all">{address}</span>} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
 			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="Total value" value={compact(c.total) + " SILT"} />
+				<Stat label="Total value" value={amount(c.total, { dp: 2, min: 2 }) + " SILT"} />
 				<Stat label="Free SILT" value={amount(acct.free, { dp: 2 })} />
 				<Stat label="Staked SILT" value={amount(s.bonded, { dp: 2 })} />
-				<Stat label="Alpha value" value={compact(c.alphaValue) + " SILT"} />
+				<Stat label="Alpha value" value={amount(c.alphaValue, { dp: 2, min: 2 }) + " SILT"} />
 			</dl>
 			<Panel title="Balances">
 				<DataTable
@@ -88,9 +89,9 @@ export const PortfolioPage = () => {
 				</Panel>
 				<Panel title="Staking">
 					<dl>
-						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded)} SILT</dd></div>
-						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="underline">{x.slice(0, 6)}…{x.slice(-4)}</Link></span>) : "nobody"}</dd></div>
-						<div className="flex justify-between gap-4 py-2"><dt className="text-foreground/60">Last era reward</dt><dd>{s.rewards?.length ? <span className="text-[#21C91D]">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
+						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded)} SILT</dd></div>
+						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="whitespace-nowrap font-mono text-xs underline decoration-foreground/30 underline-offset-2">{shortAddress(x)}</Link></span>) : "nobody"}</dd></div>
+						<div className="flex justify-between gap-4 py-2 text-sm"><dt className="text-foreground/60">Last era reward</dt><dd>{s.rewards?.length ? <span className="text-[#21C91D]">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
 					</dl>
 				</Panel>
 			</div>
@@ -100,7 +101,7 @@ export const PortfolioPage = () => {
 						{ key: "k", label: "What", cell: (r: any) => <b>{r.kind}</b> },
 						{ key: "s", label: "Details", cell: (r: any) => <span className="text-foreground/70">{r.summary}</span> },
 						{ key: "b", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? <BlockLink n={r.block} /> : "—") },
-						{ key: "a", label: "Age", hideOnPhone: true, cell: (r: any) => <When ms={r.time} /> },
+						{ key: "a", label: "Age", hideOnPhone: true, cell: (r: any) => <When ms={r.time ?? (r.block && head?.best ? Date.now() - (head.best - r.block) * (source?.blockMs ?? 3000) : null)} /> },
 						{ key: "h", label: "", cell: (r: any) => (r.hash ? <TxLink hash={r.hash} /> : "") },
 					]} />
 				)}

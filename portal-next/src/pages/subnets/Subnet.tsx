@@ -195,9 +195,20 @@ function Neurons({ s, d }: { s: any; d: any }) {
 	)
 }
 
-const SPLIT: [string, string, string][] = [["owner", "Owner", "#D5FF5C"], ["validators", "Validators", "#21C91D"], ["miners", "Miners", "#5A8CFF"], ["burn", "Burned", "#F34A4A"], ["recycle", "Recycled", "#8A8A8A"]]
+const SPLIT: [string, string, string][] = [["owner", "Owner", "#F3B14A"], ["validators", "Validators", "#5A8CFF"], ["miners", "Miners", "#B07CFF"], ["burn", "Burned", "#F34A4A"], ["recycle", "Recycled", "#8A8A8A"]]
+/** Shares rounded to 2 dp so they add up to exactly 100 (largest remainder). */
+function roundSplit(split: Record<string, number> | null): Record<string, number> | null {
+	if (!split) return null
+	const keys = SPLIT.map(([k]) => k)
+	const cents = keys.map((k) => Math.floor((split[k] ?? 0) * 100 + 1e-6))
+	const sumC = cents.reduce((a, b) => a + b, 0)
+	let missing = Math.round(keys.reduce((a, k) => a + (split[k] ?? 0), 0) * 100) - sumC
+	const order = keys.map((k, i) => [i, (split[k] ?? 0) * 100 - cents[i]!] as const).sort((a, b) => b[1] - a[1])
+	for (const [i] of order) { if (missing <= 0) break; cents[i]!++; missing-- }
+	return Object.fromEntries(keys.map((k, i) => [k, cents[i]! / 100]))
+}
 function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data: any[] | null | undefined; loading: boolean; error: string | null }; blockMs: number }) {
-	const e = d.emission
+	const e = { ...d.emission, split: roundSplit(d.emission.split) }
 	const left = e.lastEpochBlock !== null && e.tempo ? Math.max(0, e.tempo - (d.block - e.lastEpochBlock)) : null
 	const hist = [...(history.data ?? [])].sort((a, b) => b.block - a.block)
 	const changeText = (prev: any, c: any) => {
@@ -209,8 +220,8 @@ function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data:
 		<>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Emission" value={e.enabled ? <Chip tone="ok">On</Chip> : <Chip>Off</Chip>} note={e.enabled ? "The subnet mints alpha every block." : "No new alpha is minted for this subnet."} />
-				<Stat label="Owner cut" tip="The share of the subnet's emission the owner receives. It is part of the split below." value={e.split ? e.split.owner.toFixed(2) + "%" : e.ownerCut === null ? "—" : e.ownerCut.toFixed(2) + "%"} />
-				<Stat label="Alpha a day" value={s.emissionPerDay === null || s.emissionPerDay === undefined ? "—" : compact(s.emissionPerDay)} />
+				<Stat label="Owner cut" tip="The share of the subnet's emission the owner receives. It is part of the split below." value={e.split ? e.split.owner.toFixed(2) + "%" : e.ownerCut === null ? "—" : (Math.round(e.ownerCut * 100) / 100).toFixed(2) + "%"} />
+				<Stat label="Alpha a day" value={s.emissionPerDay === null || s.emissionPerDay === undefined ? "not indexed yet" : compact(s.emissionPerDay)} note={s.emissionPerDay === null || s.emissionPerDay === undefined ? "The runtime hasn’t reported a daily amount." : null} />
 				<Stat label="Next payout" value={left === null ? "—" : shortDur(left * blockMs)} note={left === null ? null : `${left.toLocaleString("en-US")} blocks · every ${shortDur((e.tempo ?? 0) * blockMs)}`} />
 			</dl>
 			<div className="grid gap-4 lg:grid-cols-2">
@@ -294,7 +305,7 @@ function HoldersTab({ s }: { s: any }) {
 					empty={`Nobody holds ${unit} yet.`}
 					columns={[
 						{ key: "rank", label: "#", num: true, sort: (r: any) => r.rank, cell: (r: any) => r.rank },
-						{ key: "a", label: "Holder", cell: (r: any) => <AccountLink address={r.address} /> },
+						{ key: "a", label: "Holder", cell: (r: any) => <span className="inline-flex items-center gap-2"><AccountLink address={r.address} />{r.address === s.owner ? <Chip title="Registered this subnet">owner</Chip> : null}</span> },
 						{ key: "st", label: <Tip label={`Staked (${unit})`} text="Alpha staked to validators: it earns dividends." />, num: true, sort: (r: any) => Number(r.staked), cell: (r: any) => (r.staked ? amount(r.staked, { dp: 2 }) : "0") },
 						{ key: "fr", label: <Tip label={`Free (${unit})`} text="Alpha held but not staked: it earns nothing." />, num: true, hideOnPhone: true, sort: (r: any) => Number(r.free), cell: (r: any) => (r.free ? amount(r.free, { dp: 2 }) : "0") },
 						{ key: "to", label: `Total (${unit})`, num: true, sort: (r: any) => Number(r.total), cell: (r: any) => amount(r.total, { dp: 2 }) },

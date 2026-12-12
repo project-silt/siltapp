@@ -2,6 +2,7 @@
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useMemo, useState } from "react"
 import { ago, shortAddress, utc } from "@/lib/format"
+import { SearchBox } from "@/components/silt/SearchBox"
 import { cn } from "@/util/cn"
 
 export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) => (
@@ -51,9 +52,9 @@ export const Tip = ({ label, text }: { label: ReactNode; text: string }) => {
 }
 
 export const Stat = ({ label, tip, value, note }: { label: string; tip?: string; value: ReactNode; note?: ReactNode }) => (
-	<div className="bg-card border-foreground/10 min-h-[8.4rem] rounded-lg border p-4">
+	<div className="bg-card border-foreground/10 min-h-[7.2rem] rounded-lg border p-4">
 		<dt className="text-foreground/60 text-xs">{tip ? <Tip label={label} text={tip} /> : label}</dt>
-		<dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
+		<dd className="mt-1 whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-xs">{note}</p> : null}
 	</div>
 )
@@ -173,7 +174,13 @@ export const Raw = ({ label = "Raw data", text }: { label?: string; text: string
 )
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-foreground/60 py-6 text-center">{children}</p>
-export const ErrorBox = ({ children }: { children: ReactNode }) => (
+export const ErrorBox = ({ children, search }: { children: ReactNode; search?: boolean }) => (
+	<>
+		<ErrorBoxInner>{children}</ErrorBoxInner>
+		{search ? <div className="mt-4"><SearchBox /></div> : null}
+	</>
+)
+const ErrorBoxInner = ({ children }: { children: ReactNode }) => (
 	<div role="alert" className="border-[#F34A4A]/40 bg-[#F34A4A]/10 rounded-lg border p-4">
 		{children}
 	</div>
@@ -251,7 +258,7 @@ export function DataTable<R>({
 							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
 						>
 							{columns.map((c) => (
-								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell")}>
+								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell")}>
 									{c.cell(r)}
 								</td>
 							))}

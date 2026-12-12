@@ -10,6 +10,7 @@ import { SubnetsPage } from "@/pages/subnets/Subnets"
 import { ValidatorPage } from "@/pages/validators/Validator"
 import { ValidatorsPage } from "@/pages/validators/Validators"
 import { PortfolioPage } from "@/pages/portfolio/Portfolio"
+import { LongValuesPage } from "@/pages/LongValues"
 import { TxPage } from "@/pages/explorer/Tx"
 
 // Hash routes (#/explorer), like the current portal, so the site stays a folder of static files.
@@ -33,6 +34,7 @@ const routes = [
 	page("/validators", ValidatorsPage),
 	page("/validator/$stash", ValidatorPage),
 	page("/portfolio", PortfolioPage),
+	page("/_long", LongValuesPage),
 ]
 
 const routeTree = root.addChildren([layout.addChildren(routes)])
