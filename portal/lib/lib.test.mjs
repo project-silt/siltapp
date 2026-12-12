@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {parseAmount, formatAmount, fitPrice, parsePrice, scalePrice, formatPrice, siltFor, alphaFor, comparePrice, U32, formatPercent} from "./units.mjs";
-import {quoteBuy, quoteSell, guardPrice, spread, depthWithin, groupLevels, isOrdered, impactLevel, bookChanges} from "./book.mjs";
+import {quoteBuy, quoteSell, guardPrice, spread, depthWithin, groupLevels, isOrdered, impactLevel, bookChanges, effectiveImpact} from "./book.mjs";
 
 const G = 10n ** 9n;
 const p = (n, d) => ({n, d});
@@ -110,4 +110,15 @@ test("yearly staking rate: simple, after commission, falls as stake grows", asyn
   assert.ok(yearlyRate(day, 1_000_000n * G) < yearlyRate(day, 100_000n * G));
   assert.equal(formatRate(yearlyRate(day, 40_000_000n * G)), "6.6%");
   assert.ok(yearlyRate(day, 1000n * G, 0.1) < yearlyRate(day, 1000n * G, 0));
+});
+
+test("a lone offer far from the last trade price is flagged even though book impact is 0%", () => {
+  const G = 1_000_000_000n;
+  const book = {asks: [{price: {n: 100, d: 1}, amount: String(5n * G)}], bids: []};
+  const q = quoteBuy(book, {receive: 2n * G});
+  assert.equal(q.impact, 0);
+  const e = effectiveImpact(q, {n: 1, d: 1});
+  assert.ok(e.impact > 50);
+  assert.equal(impactLevel(e.impact), "high");
+  assert.equal(effectiveImpact(q, null).impact, 0);
 });

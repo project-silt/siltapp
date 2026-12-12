@@ -164,6 +164,13 @@ export async function sendTx(ctx, call, {what, memo, onInBlock, until = "final",
 }
 const short = x => x ? x.slice(0, 6) + "…" + x.slice(-4) : "";
 
+/** After an order: if part of it now rests on the book, say so and link to where it can be cancelled. */
+export function restingNote(events, netuid) {
+  const ev = events ?? [], placed = ev.find(e => e.name === "OfferPlaced");
+  if (!placed || ev.some(e => e.name === "OfferClosed" && String(e.data.offer_id) === String(placed.data.offer_id))) return null;
+  return h("p.small.warn", "Part of your order didn’t fill at your price limit. It is now an open order on the book (refundable deposit held). ", h("a.inline", {href: "#trade/" + netuid + "/advanced"}, "See it and cancel it in Open orders"), ".");
+}
+
 /** One line from a transaction's events: fills, refunds, stake changes. */
 export function summarizeEvents(events, ctx) {
   if (!events?.length) return "";

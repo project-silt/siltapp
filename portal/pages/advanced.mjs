@@ -1,14 +1,14 @@
 // E5 · Trade, advanced mode: candles, order book, order form, recent trades, depth, my orders.
-import {change, ago, tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
+import {restingNote, change, ago, tip, h, clear, tabs, subnetName, price, percent, changeClass, amount, compact, notice, sendTx, table, orderLeft, feeFor, feeText, FEE_TITLE, offerTemplate} from "../ui.mjs";
 import {modeTabs, pairSelect} from "./trade.mjs";
 import {parseAmount, parsePrice, formatAmount, priceValue, siltFor, alphaFor, comparePrice, formatPrice} from "../lib/units.mjs";
-import {quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
+import {effectiveImpact, impactLevel, quoteBuy, quoteSell, guardPrice, groupLevels, groupingSteps, depthCurve, spread} from "../lib/book.mjs";
 
 const FEE_FALLBACK = 3_100_000n, DEPOSIT = 10_000_000n;
 const CHARTS = "../../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs";
 
 export async function render(ctx, view, netuid) {
-  let book = null, trades = null, step = null, chartMode = "candles", interval = 3600, orderTab = "open", editing = null;
+  let confirmHigh = false, book = null, trades = null, step = null, chartMode = "candles", interval = 3600, orderTab = "open", editing = null;
   const form = {side: "buy", type: "limit", price: "", amount: ""};
   const m = () => ctx.marketOf(netuid) ?? {netuid, glyph: "", ticker: null};
   // Price axis decimals: about five significant figures for this market's price.
@@ -134,7 +134,7 @@ export async function render(ctx, view, netuid) {
 
   // ---- Order form -------------------------------------------------------------------------
   const priceInput = h("input", {inputmode: "decimal", autocomplete: "off", "aria-label": "Price in SILT", on: {input: e => { form.price = e.target.value; drawForm(); }}});
-  const amountInput = h("input", {inputmode: "decimal", autocomplete: "off", "aria-label": "Amount", on: {input: e => { form.amount = e.target.value; drawForm(); }}});
+  const amountInput = h("input", {inputmode: "decimal", autocomplete: "off", "aria-label": "Amount", on: {input: e => { form.amount = e.target.value; confirmHigh = false; drawForm(); }}});
   const formTop = h("div"), formMid = h("div.order-form"), formBottom = h("div");
   const priceLabel = h("span"), amountLabel = h("span"), pctBox = h("div.pct"), dlBox = h("dl");
   const priceField = h("label.field", priceLabel, priceInput), amountField = h("label.field", amountLabel, amountInput);
@@ -147,9 +147,9 @@ export async function render(ctx, view, netuid) {
     if (syncInputs || document.activeElement !== amountInput) amountInput.value = form.amount;
     const a = ctx.account, al = a?.alpha.find(x => x.netuid === netuid);
     const qty = parseAmount(form.amount), limit = form.type === "limit" ? parsePrice(form.price, form.side === "buy" ? "down" : "up") : null;
-    let q = null, total = null, crossing = null;
+    let q = null, total = null, crossing = null, eff = {impact: null}, guard = null;
     if (qty && book) {
-      if (form.type === "market") { q = form.side === "buy" ? quoteBuy(book, {receive: qty}) : quoteSell(book, {spend: qty}); total = q.silt; }
+      if (form.type === "market") { q = form.side === "buy" ? quoteBuy(book, {receive: qty}) : quoteSell(book, {spend: qty}); total = q.silt; eff = effectiveImpact(q, m().last); guard = guardPrice(q, 100, form.side); }
       else if (limit) {
         total = siltFor(qty, limit, form.side === "buy" ? "up" : "down");
         const best = form.side === "buy" ? book.asks[0]?.price : book.bids[0]?.price;
@@ -167,10 +167,11 @@ export async function render(ctx, view, netuid) {
     else if (form.type === "market" && !q?.complete) label = "Not enough on the book";
     else if (form.side === "buy" && avail !== null && total + FEE_HINT + DEPOSIT > avail) label = "Not enough SILT";
     else if (form.side === "sell" && avail !== null && qty > avail) label = `Not enough free ${unit()}`;
-    else { disabled = false; action = () => place(qty, limit, q, total); label = form.type === "market" ? `${form.side === "buy" ? "Buy" : "Sell"} ${amount(qty)} ${unit()} now` : `Place ${form.side} order`; }
+    else if (form.type === "market" && impactLevel(eff.impact) === "high" && !confirmHigh) { disabled = false; action = () => { confirmHigh = true; drawForm(); }; label = `Price impact ${percent(eff.impact).replace("+", "")}: review`; }
+    else { disabled = false; action = () => place(qty, limit, q, total); label = form.type === "market" ? (impactLevel(eff.impact) === "high" ? "Confirm: " : "") + `${form.side === "buy" ? "Buy" : "Sell"} ${amount(qty)} ${unit()} now` : `Place ${form.side} order`; }
 
-    clear(formTop, h("div.tabs.sides", ["buy", "sell"].map(s => h("button", {type: "button", "data-side": s, class: form.side === s ? "on" : "", "aria-pressed": String(form.side === s), on: {click: () => { form.side = s; drawForm(); }}}, s === "buy" ? "Buy" : "Sell"))),
-      h("div.row", {style: {margin: ".6rem 0"}}, tabs([["limit", "Limit"], ["market", "Market"]], form.type, v => { form.type = v; drawForm(); }, "Order type")));
+    clear(formTop, h("div.tabs.sides", ["buy", "sell"].map(s => h("button", {type: "button", "data-side": s, class: form.side === s ? "on" : "", "aria-pressed": String(form.side === s), on: {click: () => { form.side = s; confirmHigh = false; drawForm(); }}}, s === "buy" ? "Buy" : "Sell"))),
+      h("div.row", {style: {margin: ".6rem 0"}}, tabs([["limit", "Limit"], ["market", "Market"]], form.type, v => { form.type = v; confirmHigh = false; drawForm(); }, "Order type")));
     priceField.hidden = form.type !== "limit"; marketNote.hidden = form.type === "limit";
     priceLabel.textContent = "Price (SILT per " + unit() + ")"; amountLabel.textContent = "Amount (" + unit() + ")";
     clear(pctBox, [25, 50, 75, 100].map(p => h("button", {type: "button", disabled: avail === null, on: {click: () => {
@@ -186,6 +187,8 @@ export async function render(ctx, view, netuid) {
     clear(dlBox,
         frow("Available", avail === null ? "—" : amount(avail) + " " + (form.side === "buy" ? "SILT" : unit())),
         frow("Total", total === null ? "—" : (form.type === "market" ? "≈ " : "") + amount(total) + " SILT"),
+        form.type === "market" && q?.complete ? frow(tip("Price impact", "How much worse your average price is than the best price now, or than the last trade price, whichever is bigger."), h("span", {class: "impact-" + impactLevel(eff.impact)}, percent(eff.impact ?? 0).replace("+", ""))) : null,
+        form.type === "market" && guard ? frow(tip(form.side === "buy" ? "Highest price you pay" : "Lowest price you accept", "1% past the worst price your order needs. Anything the book can’t fill at this price or better stays on the book as an open order."), formatPrice(guard) + " SILT") : null,
         crossing ? frow("Fills now", `${amount(crossing.alpha)} ${unit()}; the rest rests on the book`) : null,
         form.type === "limit" ? frow(tip("Order deposit", "Every resting order holds a small SILT deposit so the book can’t be spammed. You get it back in full when the order fills or you cancel it."), amount(DEPOSIT) + " SILT, returned") : null,
         frow(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
@@ -198,13 +201,13 @@ export async function render(ctx, view, netuid) {
     let args, what;
     if (form.type === "market") {
       const guard = guardPrice(q, 100, form.side);
-      args = {netuid, side, amount: String(form.side === "buy" ? q.silt + q.silt / 200n : qty), price: guard, stake_to: null, from_hotkey: null, on_limit: "Cancel"};
+      args = {netuid, side, amount: String(form.side === "buy" ? q.silt : qty), price: guard, stake_to: null, from_hotkey: null, on_limit: "Cancel"};
       what = `${side} ${amount(qty)} ${unit()} now`;
     } else {
       args = {netuid, side, amount: String(form.side === "buy" ? total : qty), price: limit, stake_to: null, from_hotkey: null, on_limit: "Rest"};
       what = `${side} ${amount(qty)} ${unit()} at ${formatPrice(limit)}`;
     }
-    await sendTx(ctx, {pallet: "OrderBook", method: "place_offer", args}, {what, into: formResult, onInBlock: () => { form.amount = ""; drawForm(true); }});
+    await sendTx(ctx, {pallet: "OrderBook", method: "place_offer", args}, {what, into: formResult, onInBlock: s => { form.amount = ""; confirmHigh = false; drawForm(true); const n = form.type === "market" ? restingNote(s?.events, netuid) : null; if (n) formResult.append(n); }});
   }
 
   // ---- Trades -----------------------------------------------------------------------------

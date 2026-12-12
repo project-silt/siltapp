@@ -95,6 +95,18 @@ export function guardPrice(quote, toleranceBps, side) {
     : scalePrice(quote.worst, Math.max(1, 10000 - toleranceBps), "down");
 }
 
+/**
+ * How far the average price is from the best price AND from the last trade price, whichever is
+ * worse. A lone offer at any price shows 0% against the book, so the last trade is the second check.
+ */
+export function effectiveImpact(q, last) {
+  const vsBook = q?.impact ?? null;
+  const l = last ? priceValue(last) : null;
+  const vsLast = q?.average != null && l ? Math.abs(q.average - l) / l : null;
+  if (vsBook === null && vsLast === null) return {impact: null, vsLast: null};
+  return {impact: Math.max(vsBook ?? 0, vsLast ?? 0), vsLast};
+}
+
 /** Impact level for colour and confirmation: "low" < 1%, "medium" < 5%, else "high". */
 export const impactLevel = i => i === null ? "low" : i < 0.01 ? "low" : i < 0.05 ? "medium" : "high";
 
