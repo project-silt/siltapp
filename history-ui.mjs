@@ -19,7 +19,7 @@ export function searchMatches(input, markets, live, snapshot) {
   }
   if (HASH.test(value)) {
     const hash = value.toLowerCase();
-    if (live) add("Search by hash", "Block, extrinsic, transaction or account ID", "#search/" + hash);
+    if (live) add("Search by hash", "Block, transaction or address", "#search/" + hash);
     else if (!snapshot || snapshot.hash === hash) add("Saved block", "Block hash", "#explorer/" + hash);
     return matches;
   }
@@ -81,7 +81,7 @@ export async function readHistory(path, genesis, signal, read = fetch) {
 const blockNumber = n => "#" + Number(n).toLocaleString("en-US");
 const units = (value, asset = "SILT") => formatGrains(BigInt(value)) + " " + asset;
 const shorten = value => value.length > 26 ? value.slice(0, 11) + "…" + value.slice(-9) : value;
-const statuses = {finalized: "Finalized", provisional: "Provisional", orphaned: "Orphaned"};
+const statuses = {finalized: "Confirmed", provisional: "Not yet confirmed", orphaned: "Replaced"};
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -287,7 +287,7 @@ export function createHistoryView() {
           if (r.status) item.append(stateBadge(r.status));
           updated.append(item);
         }
-        if (!results.some(r => r.type === "account")) updated.append(searchAlternative("Look up as account ID", accountLink(value)));
+        if (!results.some(r => r.type === "account")) updated.append(searchAlternative("Look up as a Silt address", accountLink(value)));
         if (!results.some(r => r.type !== "account")) {
           note.textContent = "No matching block or transaction in indexed history. " + note.textContent;
           updated.append(searchAlternative("Look up as block hash", link("Check observer", "#explorer/" + value)));
@@ -305,7 +305,7 @@ export function createHistoryView() {
       content.replaceChildren();
       if (search && HASH.test(value)) {
         content.append(searchAlternative("Look up as block hash", link("Check observer", "#explorer/" + value)),
-          searchAlternative("Look up as account ID", accountLink(value)));
+          searchAlternative("Look up as a Silt address", accountLink(value)));
       }
       if (page === "accounts") { nextCursor = null; pager.hidden = !position; }
       note.textContent = error.message + (error.status === 409 ? " Refresh history to return to the newest page." : "");

@@ -1055,3 +1055,11 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
   .block-row:nth-child(n+9) { display: none }
 }
 body.explorer-detail :is(#milestones, .v2-panel) { display: none !important }
+
+/* Plain-language help: dotted underline marks a label with a tooltip */
+.tip{border-bottom:1px dotted currentColor;cursor:help}
+.launch-notice{margin:0 0 1.2rem;padding:1rem 1.2rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:.6rem;background:var(--surface)}
+.launch-notice h2{margin:0 0 .5rem;font-size:1.05rem}
+.launch-notice ul{margin:0;padding-left:1.1rem}
+.launch-notice li{margin:.2rem 0}
+.launch-notice p{margin:.6rem 0 0}

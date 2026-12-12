@@ -85,6 +85,15 @@
     <div class="page-heading"><div><h1 id="page-title">Network explorer</h1><p id="source-status" role="status">Reading network data…</p></div>
       <div class="pair-control" id="pair-control" hidden><label for="pair">Market</label><div class="select-wrap"><select id="pair" disabled><option>Loading…</option></select></div></div>
     </div>
+    <aside id="launch-notice" class="launch-notice" hidden aria-labelledby="launch-notice-title">
+      <h2 id="launch-notice-title">What happens on Dec 19</h2>
+      <ul>
+        <li><strong>Mining ends.</strong> The last mined block is block 400,000, after about 100,000 SILT.</li>
+        <li><strong>Staking and trading start.</strong> Silt v2 takes over from block 400,001.</li>
+        <li><strong>Your balances carry over.</strong> Nothing to move or claim.</li>
+      </ul>
+      <p><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How the switch works ↗</a></p>
+    </aside>
     <div id="error" class="error" role="alert" hidden></div>
     <section data-page="localnet" class="demo-home" aria-labelledby="localnet-title" hidden>
       <header class="demo-intro">
@@ -127,16 +136,16 @@
               <path transform="matrix(.191 -.085 .184 .082 37 85)" d="M88 149h107l70-42h159v57H265l-70 42H88z M88 249h107l70-42h159v57H265l-70 42H88z M88 349h107l70-42h159v57H265l-70 42H88z" fill="#457657"/>
             </g>
           </svg>
-          <span id="head-label">Chain head</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a>
+          <span id="head-label" title="The newest block on the network. A block is a batch of transactions, added about every 3 seconds.">Latest block</span><strong id="head-height">—</strong><a id="head-link" hidden>View block</a>
         </div>
         <div class="overview-facts">
           <dl>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Consensus</dt><dd id="consensus">—</dd><dd class="fact-note" id="consensus-note"></dd></div>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>Average block</dt><dd id="avg-block">—</dd><dd class="fact-note" id="avg-block-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg><span class="tip" tabindex="0" title="How new blocks are made. Until Dec 19, miners compete to add each block (proof of work). From Silt v2 on, validators who stake SILT take over.">How blocks are made</span></dt><dd id="consensus">—</dd><dd class="fact-note" id="consensus-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><span class="tip" tabindex="0" title="The average gap between blocks over the last 1,200 blocks. The aim is one block every 3 seconds.">Time per block</span></dt><dd id="avg-block">—</dd><dd class="fact-note" id="avg-block-note"></dd></div>
             <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6c2.5.2 4 1.9 4.5 4.6"/></svg><span id="producers-label">Active miners</span></dt><dd id="active-producers">—</dd><dd class="fact-note" id="active-producers-note"></dd></div>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg>Finalized</dt><dd id="final-height" aria-describedby="finality-note">—</dd><dd class="fact-note" id="final-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg><span class="tip" tabindex="0" title="The newest block that can never be undone. Until Silt v2 starts, no block is confirmed yet, so a recent block could still be replaced by a longer chain.">Confirmed</span></dt><dd id="final-height" aria-describedby="finality-note">—</dd><dd class="fact-note" id="final-note"></dd></div>
           </dl>
-          <p id="finality-note"><strong>Finalized</strong> is the latest block confirmed as permanent.<span id="mining-finality-note" hidden> During mining it stays at 0, so a recent block can still be replaced by a longer branch.</span></p>
+          <p id="finality-note"><strong>Confirmed</strong> means a block can never be undone.<span id="mining-finality-note" hidden> While mining, nothing is confirmed yet: a recent block could still be replaced by a longer chain. Confirming starts with Silt v2.</span></p>
         </div>
       </div>
       <section class="milestones" id="milestones" hidden aria-label="Upcoming network milestones">
@@ -167,13 +176,13 @@
         <div class="v2-copy">
           <span class="eyebrow">From block 400,001</span>
           <h2 id="v2-title">Silt v2 takes over from mining</h2>
-          <p>Silt v2 is a fork of Bittensor’s Subtensor that uses nominated proof of stake, modeled closely on Polkadot’s current staking. Chain validators run nodes and bond at least 1,000 SILT of their own (being finalized). Anyone can nominate them with their SILT. Elections pick the chain validator set. New SILT goes to the chain validators and nominators who secure the network.</p>
+          <p>From block 400,001, Silt v2 replaces mining with staking. Anyone can stake their SILT behind a validator, a computer that runs the network, and earn a share of the new SILT. Validators put up at least 1,000 SILT of their own (still being finalized), and elections pick which validators run the network.</p>
         </div>
         <dl class="v2-facts">
-          <div><dt>Consensus</dt><dd>Nominated proof of stake</dd></div>
-          <div><dt>Rewards</dt><dd>Every 24 hours, shared by stake after commission</dd></div>
-          <div><dt>Nominators</dt><dd>Not slashable, unstake instantly</dd></div>
-          <div><dt>Signatures</dt><dd>Post-quantum (ML-DSA-65)</dd></div>
+          <div><dt><span class="tip" tabindex="0" title="Nominated proof of stake, modeled closely on Polkadot’s current staking. Silt v2 is a fork of Bittensor’s Subtensor.">How blocks are made</span></dt><dd>Validators chosen by stake</dd></div>
+          <div><dt>Rewards</dt><dd>Every 24 hours, shared by stake after the validator’s fee</dd></div>
+          <div><dt><span class="tip" tabindex="0" title="Nominators are people who stake SILT behind a validator. Slashing is a penalty that destroys part of a stake.">If you stake</span></dt><dd>Your stake can’t be cut, and you can unstake instantly</dd></div>
+          <div><dt><span class="tip" tabindex="0" title="ML-DSA-65: signatures that stay secure against quantum computers.">Signatures</span></dt><dd>Quantum-safe</dd></div>
         </dl>
         <details><summary>Launch and what to do now</summary>
           <div class="disclosure-body">
@@ -207,7 +216,7 @@
           </div>
         </section>
         <section id="account-balances" class="panel detail-panel" hidden><h2>Account balances</h2><p id="account-status" role="status">Enter an address to view its balances.</p><dl class="detail-list" id="account-fields"></dl></section>
-        <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label for="account-input">Receiving address or hex account ID</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Enter an address"><button>Look up <span aria-hidden="true">→</span></button></form></section>
+        <section class="panel lookup"><h2>Look up an account</h2><form id="account-search"><label for="account-input">Silt address</label><input required id="account-input" maxlength="72" autocomplete="off" spellcheck="false" placeholder="Paste a Silt address"><button>Look up <span aria-hidden="true">→</span></button></form></section>
       </div>
       <section class="panel detail-panel history-panel" id="account-history" hidden>
         <div class="panel-heading"><h2>Mining and activity</h2><button type="button" class="compact" data-reload>Refresh history</button></div>
@@ -311,7 +320,7 @@
       <dl class="identity" id="identity"></dl>
       <p id="proof" class="proof"></p></div></details>
     </section>
-    <footer><span>Siltapp</span><a data-localnet-link data-mainnet-only href="https://localnet.siltapp.io/#localnet">Localnet demos <span aria-hidden="true">↗</span></a><a href="https://github.com/project-silt/wallet/releases/latest" target="_blank" rel="noopener" aria-description="Opens in a new tab">Silt Wallet</a><a data-mainnet-only href="https://siltnetwork.org/docs/siltcli.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Mac CLI (Apple Silicon)</a><a href="https://siltnetwork.org/docs/alpha-markets.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Alpha Market guide</a><a href="https://github.com/project-silt/silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chain source</a><a href="https://x.com/siltnetwork" target="_blank" rel="noopener" aria-description="Opens in a new tab">X</a><a href="https://github.com/project-silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">GitHub</a></footer>
+    <footer><span>Siltapp</span><a data-localnet-link data-mainnet-only href="https://localnet.siltapp.io/#localnet">Practice demo <span aria-hidden="true">↗</span></a><a href="https://github.com/project-silt/wallet/releases/latest" target="_blank" rel="noopener" aria-description="Opens in a new tab">Silt Wallet</a><a data-mainnet-only href="https://siltnetwork.org/docs/siltcli.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Mac CLI (Apple Silicon)</a><a href="https://siltnetwork.org/docs/alpha-markets.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">Alpha Market guide</a><a href="https://github.com/project-silt/silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">Chain source</a><a href="https://x.com/siltnetwork" target="_blank" rel="noopener" aria-description="Opens in a new tab">X</a><a href="https://github.com/project-silt" target="_blank" rel="noopener" aria-description="Opens in a new tab">GitHub</a></footer>
     <noscript>Enable JavaScript to explore Silt.</noscript>
   </main>
 </body>
