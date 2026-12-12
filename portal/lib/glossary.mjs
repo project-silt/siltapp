@@ -3,6 +3,7 @@
 // Keys are lower case with units and sort arrows removed ("Stake (VEC) ▾" → "stake").
 export const GLOSSARY = {
   // Blocks and transactions
+  "id": "This transaction’s number: the block it is in, then its place in that block.",
   "block": "A batch of transactions added to the chain, about every 3 seconds.",
   "age": "How long ago it happened.",
   "transactions": "Actions that people signed with their account in this block.",

@@ -25,7 +25,8 @@ const ICONS: Record<string, ReactElement<{ className?: string }>> = {
 
 // Talisman Portal's SiteNav, with Silt's pages, network pill and wallet button.
 export const SiteNav = ({ className, contentClassName }: { className?: string; contentClassName?: string }) => {
-	const { walletState } = useSilt()
+	const { walletState, pick, source } = useSilt()
+	const badge = source?.kind === "mock" ? "Demo data" : pick?.network?.badge
 	const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
 	return (
@@ -46,9 +47,13 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 				}}
 			/>
 			<div className={cn("flex h-24 items-center justify-between gap-6 min-[1200px]:h-32 min-[1200px]:gap-8", contentClassName)}>
-				<Link className="flex-1 min-[1200px]:flex-initial" to="/explorer">
-					<SiteLogo responsive />
-				</Link>
+				<div className="flex flex-1 items-center gap-2 min-[1200px]:flex-initial">
+					<Link to="/explorer">
+						<SiteLogo responsive />
+					</Link>
+					{/* On phones the network pill is hidden: keep the badge (Testnet, Demo data) beside the logo so test money is never mistaken for real. */}
+					{badge ? <span className="bg-primary/20 text-link rounded px-1.5 py-0.5 text-xs font-bold sm:hidden">{badge}</span> : null}
+				</div>
 				<nav aria-label="Main" className="hidden items-center gap-5 min-[1200px]:flex xl:gap-8">
 					{NAV.map((n) => (
 						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
