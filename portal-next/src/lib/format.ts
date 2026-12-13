@@ -75,7 +75,7 @@ export function duration(ms: number) {
 // ---- Events and call arguments for people: tokens, not grains ----------------------------------
 const AMOUNT_KEY = /(amount|alpha|silt|refund|fee|deposit|stake|balance|reward|burn|value|tip|free|reserved|bonded|dust|left|remaining|issuance|emission)/i
 const ID_KEY = /(^|_)(id|offer_id|netuid|uid|index|era|block|nonce)$/i
-export const humanName = (s: string) => s.replace(/_/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().replace(/^./, (c) => c.toUpperCase())
+export const humanName = (s: string) => s.replace(/_/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().replace(/\boffers?\b/g, (m) => (m === "offer" ? "order" : "orders")).replace(/^./, (c) => c.toUpperCase())
 const isPrice = (v: any) => v && typeof v === "object" && "n" in v && "d" in v && Object.keys(v).length === 2
 const isAddr = (v: unknown) => typeof v === "string" && /^(5[1-9A-HJ-NP-Za-km-z]{40,}|silt_[a-z0-9]{20,})$/.test(v)
 

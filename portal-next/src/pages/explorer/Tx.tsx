@@ -51,7 +51,8 @@ export const TxPage = () => {
 	const isFee = (e: any) => /^(Withdraw|Deposit|TransactionFeePaid)$/.test(e.name)
 	const feeEvs = mine.filter(isFee)
 	const head1 = (e: any) => (/^(OfferPlaced|Trade)$/.test(e.name) ? 0 : 1)
-	const evs = mine.filter((e: any) => !isFee(e)).sort((a: any, c: any) => head1(a) - head1(c))
+	const isNoise = (e: any) => e.name === "ItemCompleted"
+	const evs = mine.filter((e: any) => !isFee(e) && !isNoise(e)).sort((a: any, c: any) => head1(a) - head1(c))
 	// An order's "amount" is SILT to spend on a buy and subnet tokens on a sell.
 	const a: any = x.args ?? {}
 	const orderCall = x.pallet === "OrderBook" && (x.method === "place_offer" || x.method === "update_offer")
@@ -106,6 +107,7 @@ export const TxPage = () => {
 			<details className="text-foreground/60 mt-4 text-sm">
 				<summary className="cursor-pointer">Technical details</summary>
 				<p className="mt-2 font-mono text-xs break-all">Call: {x.pallet}.{x.method}</p>
+				{mine.some(isNoise) ? <p className="mt-1">{mine.filter(isNoise).length} batch step{mine.filter(isNoise).length === 1 ? "" : "s"} completed.</p> : null}
 				{evs.length ? <p className="mt-1 font-mono text-xs break-all">Events: {evs.map((e: any) => e.pallet + "." + e.name).join(", ")}</p> : null}
 			</details>
 		</section>

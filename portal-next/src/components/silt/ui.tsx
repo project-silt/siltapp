@@ -80,7 +80,7 @@ export const Chip = ({ tone = "neutral", children, title }: { tone?: "ok" | "bad
 	<WithTip text={title}>
 	<span
 		className={cn(
-			"inline-block rounded-full px-2 py-0.5 text-xs font-bold",
+			"inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold",
 			tone === "ok" && "bg-up/15 text-up",
 			tone === "bad" && "bg-down/15 text-down",
 			tone === "warn" && "bg-warn/15 text-warn",

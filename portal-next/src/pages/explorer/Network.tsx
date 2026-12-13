@@ -64,6 +64,7 @@ export const NetworkPage = () => {
 		if (a.length < 2 && snaps.length >= 2) a = snaps.map((s) => [s.time, s, hh(s.time)])
 		return a
 	}, [snaps])
+	const enough = snaps.length >= 2 && Math.max(...snaps.map((s) => s.time)) - Math.min(...snaps.map((s) => s.time)) >= 2 * 86_400_000 // three days of span, not three points
 	const lab = (d: number, l?: string) => l ?? day(d)
 	const loading = series === undefined
 	const panel = (title: string, note: string, body: React.ReactNode) => <Panel title={title}><p className="text-foreground/60 mb-2 text-sm">{note}</p>{loading ? <Skeleton rows={3} /> : body}</Panel>
@@ -78,11 +79,11 @@ export const NetworkPage = () => {
 				<Stat label="Validators" tip="Validators making blocks right now." value={staking ? String(staking.validators.filter((v: any) => v.active).length) : "—"} note="active" />
 			</dl>
 			{series === null ? <p className="bg-warn/10 text-warn mb-4 rounded-lg px-3 py-2 text-sm">History comes from the indexer, which isn’t answering right now. The figures above are read from the chain.</p> : null}
-			{!loading && series !== null && perDay.length < 3 ? <p className="text-foreground/60 mb-4 text-sm">Charts appear once there are a few days of history. Until then, the figures above are the current numbers.</p> : null}
-			<div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2", !loading && series !== null && perDay.length < 3 && "hidden")}>
+			{!loading && series !== null && !enough ? <p className="text-foreground/60 mb-4 text-sm">Charts appear once there are a few days of history. Until then, the figures above are the current numbers.</p> : null}
+			<div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2", !loading && series !== null && !enough && "hidden")}>
 				{panel("Supply", "SILT issued, end of each day.", <Chart points={perDay.map(([d, s, l]) => ({ x: lab(d, l), y: Number(s.issuance) / G, tip: `${lab(d, l)}: ${amount(s.issuance, { dp: 0 })} SILT` }))} />)}
 				{panel("Total staked", "SILT staked with validators, end of each day.", <Chart points={perDay.map(([d, s, l]) => ({ x: lab(d, l), y: Number(s.staked) / G, tip: `${lab(d, l)}: ${amount(s.staked, { dp: 0 })} SILT` }))} />)}
-				{panel("Staking return", "Yearly return before commission. It falls as more SILT is staked. Very high while little is staked.", <Chart fmt={(v) => short(v) + "%"} points={perDay.filter(([, s]) => s.staked > 0n).map(([d, s, l]) => ({ x: lab(d, l), y: (apr(s.staked) ?? 0) * 100, tip: `${lab(d, l)}: ${((apr(s.staked) ?? 0) * 100).toFixed(2)}%` }))} />)}
+				{nowApr !== null && nowApr > 10 ? null : panel("Staking return", "Yearly return before commission. It falls as more SILT is staked. Very high while little is staked.", <Chart fmt={(v) => short(v) + "%"} points={perDay.filter(([, s]) => s.staked > 0n).map(([d, s, l]) => ({ x: lab(d, l), y: (apr(s.staked) ?? 0) * 100, tip: `${lab(d, l)}: ${((apr(s.staked) ?? 0) * 100).toFixed(2)}%` }))} />)}
 				{panel("Transactions a day", "Signed transactions in each UTC day (today is partial).", <Chart bars fmt={(v) => Math.round(v).toLocaleString("en-US")} points={days.map((d) => ({ x: day(d.day), y: d.txs, tip: `${day(d.day)}: ${d.txs.toLocaleString("en-US")} transactions` }))} />)}
 				{panel("Active accounts a day", "Different accounts that signed a transaction in each UTC day.", <Chart bars fmt={(v) => Math.round(v).toLocaleString("en-US")} points={days.map((d) => ({ x: day(d.day), y: d.active, tip: `${day(d.day)}: ${d.active.toLocaleString("en-US")} accounts` }))} />)}
 				{nowApr !== null && nowApr > 10 ? null : <Calculator nowApr={nowApr} />}
