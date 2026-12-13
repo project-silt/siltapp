@@ -117,8 +117,8 @@ export function PriceChart({ points, height = 220 }: { points: Pt[]; height?: nu
 			<svg role="img" aria-label={up ? "Price rose over the period" : "Price fell over the period"} viewBox={`0 0 ${w} ${height}`} width={w} height={height} className={cn("block max-w-full", up ? "text-up" : "text-down")}
 				onMouseLeave={() => setHover(null)}
 				onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const t = t0 + ((e.clientX - r.left - L) / (w - L - R)) * (t1 - t0); let best = 0; points.forEach((p, i) => { if (Math.abs(p[0] - t) < Math.abs(points[best]![0] - t)) best = i }); setHover(best) }}>
-				{yTicks.map((v, i) => <g key={i}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke={cv("foreground", 0.1)} /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={cv("mutedForeground")}>{fmt(v)}</text></g>)}
-				{xTicks.map((t, i) => <text key={i} x={x(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === nx - 1 ? "end" : "middle"} fontSize="12" fill={cv("mutedForeground")}>{date(t)}</text>)}
+				{yTicks.map((v, i) => <g key={i}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke={cv("foreground", 0.1)} /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="13" fill={cv("mutedForeground")}>{fmt(v)}</text></g>)}
+				{xTicks.map((t, i) => <text key={i} x={x(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === nx - 1 ? "end" : "middle"} fontSize="13" fill={cv("mutedForeground")}>{date(t)}</text>)}
 				<path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
 				{h ? <g><line x1={x(h[0])} x2={x(h[0])} y1={T} y2={height - B} stroke={cv("foreground", 0.3)} /><circle cx={x(h[0])} cy={y(h[1])} r="4" fill="currentColor" /></g> : null}
 			</svg>

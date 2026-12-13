@@ -188,7 +188,7 @@ export const AccountLink = ({ address, label }: { address: string; label?: strin
 	const shown = label ?? shortSilt(silt ?? address)
 	return (
 		<WithTip text={label && label === address ? null : silt ? `${silt}\nAlso works: ${address}` : address} focusable>
-			<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.92em]")}>
+			<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.95em]")}>
 				{shown}
 			</Link>
 		</WithTip>

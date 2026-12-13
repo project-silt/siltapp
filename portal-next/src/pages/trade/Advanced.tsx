@@ -143,7 +143,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 			const dp = chartDp
 			const fmt = { type: "custom", minMove: 10 ** -dp, formatter: (p: number) => (p < 0 ? "" : p.toFixed(dp)) }
 			const line = () => colorNow("border")
-			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: colorNow("mutedForeground"), fontFamily: "Figtree, system-ui, sans-serif" }, grid: { vertLines: { color: line() }, horzLines: { color: line() } }, rightPriceScale: { borderColor: line() }, timeScale: { borderColor: line(), timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
+			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: colorNow("mutedForeground"), fontFamily: "Figtree, system-ui, sans-serif", fontSize: 13 }, grid: { vertLines: { color: line() }, horzLines: { color: line() } }, rightPriceScale: { borderColor: line() }, timeScale: { borderColor: line(), timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
 			let restyleSeries = () => {}
 			if (mode === "candles") {
 				const s = chart.addCandlestickSeries({ upColor: colorNow("up"), downColor: colorNow("down"), wickUpColor: colorNow("up"), wickDownColor: colorNow("down"), borderVisible: false, priceFormat: fmt })
@@ -184,7 +184,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 					</>
 				)}
 			</div>
-			<p className="text-foreground/50 mt-2 text-[1.1rem]">{unit} / SILT · charts by TradingView Lightweight Charts (Apache-2.0)</p>
+			<p className="text-foreground/50 mt-2 text-[1.3rem]">{unit} / SILT · charts by TradingView Lightweight Charts (Apache-2.0)</p>
 		</Panel>
 	)
 }
