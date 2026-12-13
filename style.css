@@ -1085,3 +1085,6 @@ body.explorer-detail :is(#milestones, .v2-panel) { display: none !important }
 body { font-variant-numeric: tabular-nums }
 code, .hash, .address-full, .address-short, .identity .hash, .share-name code, .history-row a { font-family: var(--code) }
 code, code * { font-family: var(--code) !important }
+
+.producers-panel { padding: 1.15rem 1.3rem; margin-top: 1rem }
+@media (max-width: 640px) { .producers-panel { padding: 1rem } }

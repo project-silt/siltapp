@@ -529,7 +529,7 @@ function renderMilestones() {
     const card = section.querySelector(`[data-milestone="${m.key}"]`);
     card.classList.toggle("reached", m.reached);
     const head = element("div"); head.className = "milestone-head";
-    const label = element("span", "Block " + m.height.toLocaleString("en-US")); label.className = "eyebrow";
+    const label = element("span", m.reached ? "Reached" : "Around " + new Date(m.etaMs).toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: "UTC"})); label.className = "eyebrow";
     head.append(label, element("h2", m.title));
     const clock = element("p"); clock.className = "countdown";
     clock.dataset.eta = String(m.etaMs);
