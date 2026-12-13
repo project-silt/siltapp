@@ -1,6 +1,6 @@
 import { useTheme } from "@emotion/react"
 
-import { palette } from "@/palette"
+import { cv } from "@/palette"
 import { useSurfaceColorAtElevation } from "./Surface"
 import { Tooltip } from "./Tooltip"
 
@@ -27,11 +27,11 @@ export const StatusIndicator = (props: StatusIndicatorProps) => {
 					backgroundColor: (() => {
 						switch (props.status) {
 							case "success":
-								return palette.status.ok
+								return cv("statusOk")
 							case "warning":
-								return palette.status.warn
+								return cv("statusWarn")
 							case "error":
-								return palette.status.error
+								return cv("statusError")
 							case undefined:
 								return surfaceColor
 						}

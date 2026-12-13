@@ -19,7 +19,7 @@ import type { PropsWithChildren, ReactNode } from "react"
 import { useEffect, useRef, useState } from "react"
 
 import { FloatingPortal } from "./FloatingPortal"
-import { palette } from "@/palette"
+import { cv } from "@/palette"
 import { Text } from "./Text"
 
 export type TooltipProps = PropsWithChildren<{
@@ -78,9 +78,9 @@ export const Tooltip = ({ placement = "top", ...props }: TooltipProps) => {
 						ref={refs.setFloating}
 						css={{
 							pointerEvents: "none",
-							backgroundColor: palette.tooltip.background,
-							color: palette.tooltip.foreground,
-							border: `1px solid ${palette.outlineVariant}`,
+							backgroundColor: cv("tooltipBackground"),
+							color: cv("tooltipForeground"),
+							border: `1px solid ${cv("outlineVariant")}`,
 							maxWidth: "min(32rem, calc(100vw - 2rem))",
 							padding: "0.6rem 0.8rem",
 							borderRadius: theme.shape.extraSmall,
@@ -94,7 +94,7 @@ export const Tooltip = ({ placement = "top", ...props }: TooltipProps) => {
 						}}
 						{...getFloatingProps()}
 					>
-						<FloatingArrow ref={arrowRef} context={context} width={14} height={7} fill={palette.tooltip.background} stroke={palette.outlineVariant} strokeWidth={1} />
+						<FloatingArrow ref={arrowRef} context={context} width={14} height={7} fill={cv("tooltipBackground")} stroke={cv("outlineVariant")} strokeWidth={1} />
 						<Text.Body as="div">{props.content}</Text.Body>
 					</motion.div>
 				)}

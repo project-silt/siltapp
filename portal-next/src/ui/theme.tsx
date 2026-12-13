@@ -87,7 +87,8 @@ declare module "@emotion/react" {
 	export interface Theme extends TalismanTheme {}
 }
 
-const greenDark: Theme = {
+/** The theme in the colours now showing; the app builds it again when the mode changes. */
+export const buildTheme = (): Theme => ({
 	primary: rgb(palette.primary),
 	secondary: "0,0,255",
 	background: rgb(palette.background),
@@ -140,7 +141,9 @@ const greenDark: Theme = {
 		extraLarge: "2.8rem",
 		full: "100dvw",
 	},
-}
+})
+
+const greenDark = buildTheme()
 
 export type ContentAlpha = keyof Theme["contentAlpha"]
 

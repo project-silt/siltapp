@@ -5,7 +5,7 @@ import { AccountLink, BlockLink, Chip, Skeleton, Termed, DataTable, Empty, Error
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, duration, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
-import { palette } from "@/palette"
+import { cv } from "@/palette"
 import { cn } from "@/util/cn"
 import { groupLevels } from "@silt/lib/book.mjs"
 
@@ -199,7 +199,7 @@ function Neurons({ s, d }: { s: any; d: any }) {
 	)
 }
 
-const SPLIT: [string, string, string][] = [["owner", "Owner", palette.split.owner], ["validators", "Validators", palette.split.validators], ["miners", "Miners", palette.split.miners], ["burn", "Burned", palette.split.burn], ["recycle", "Recycled", palette.split.recycle]]
+const SPLIT: [string, string, string][] = [["owner", "Owner", cv("splitOwner")], ["validators", "Validators", cv("splitValidators")], ["miners", "Miners", cv("splitMiners")], ["burn", "Burned", cv("splitBurn")], ["recycle", "Recycled", cv("splitRecycle")]]
 /** Shares rounded to 2 dp so they add up to exactly 100 (largest remainder). */
 function roundSplit(split: Record<string, number> | null): Record<string, number> | null {
 	if (!split) return null

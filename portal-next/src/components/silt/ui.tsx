@@ -5,9 +5,7 @@ import { ago, amount, amountFull, utc } from "@/lib/format"
 import { shortSilt, useSiltForm } from "@/silt/siltForm"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
-import { themeMode } from "@/palette"
 
-const banner = themeMode() === "light" ? bannerLight : bannerDark
 import { Tooltip } from "@/ui/atoms/Tooltip"
 import { explain } from "@silt/lib/glossary.mjs"
 import { SearchBox } from "@/components/silt/SearchBox"
@@ -18,7 +16,8 @@ export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactN
 	// Controls (tabs, filters, buttons) go on their own row below the banner, never on the art.
 	<div className="mb-6">
 		<div className="bg-card relative overflow-hidden rounded-lg">
-			<div className="pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${banner})` }} aria-hidden />
+			<div className="banner-dark pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${bannerDark})` }} aria-hidden />
+			<div className="banner-light pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${bannerLight})` }} aria-hidden />
 			<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
 			<div className="relative px-6 py-5">
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>

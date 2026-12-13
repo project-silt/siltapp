@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 import containerQueries from "@tailwindcss/container-queries"
 import animate from "tailwindcss-animate"
-import { palette } from "./src/palette.js"
+import { palettes } from "./src/palette.js"
 
 const v = (n) => `rgb(var(--c-${n}) / <alpha-value>)`
 
@@ -44,7 +44,7 @@ export default {
 				down: v("down"),
 				warn: v("warn"),
 				tooltip: { DEFAULT: v("tooltipBackground"), foreground: v("tooltipForeground") },
-				gray: Object.fromEntries(Object.keys(palette.gray).map((k) => [k, v("gray" + k)])),
+				gray: Object.fromEntries(Object.keys(palettes.dark.gray).map((k) => [k, v("gray" + k)])),
 			},
 			borderRadius: {
 				lg: "var(--radius)", // cards: 16px

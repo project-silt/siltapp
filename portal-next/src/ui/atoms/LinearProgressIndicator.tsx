@@ -1,6 +1,6 @@
 import { useTheme } from "@emotion/react"
 
-import { palette } from "@/palette"
+import { cv } from "@/palette"
 import { useSurfaceColorAtElevation } from "./Surface"
 
 export type LinearProgressIndicatorProps = {
@@ -31,9 +31,9 @@ export const LinearProgressIndicator = (props: LinearProgressIndicatorProps) => 
 					backgroundColor:
 						props.contentColor ??
 						(props.value > (props.optimum ?? 0)
-							? palette.status.ok
+							? cv("statusOk")
 							: props.value > (props.least ?? 0)
-								? palette.status.warn
+								? cv("statusWarn")
 								: theme.color.error),
 					transition: "ease 1s",
 					transform: `scaleX(${props.value})`,

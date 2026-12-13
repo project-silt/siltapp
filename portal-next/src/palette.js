@@ -84,21 +84,47 @@ const light = {
 	"controlBackground": "#F1EBFC",
 }
 
-// The choice (System, Light or Dark) is kept on this device. It is read once at load; changing it reloads the page.
+// The choice (System, Light or Dark) is kept on this device. The mode is one attribute on <html> (data-mode), set by
+// public/theme-init.js before the first paint and by setThemeChoice() afterwards; every colour is a CSS variable keyed on it,
+// so a change needs no reload. Things that need real colour values (charts) listen for the "silt-theme" event.
 const browser = typeof window !== "undefined"
 export const themeChoice = () => { try { const v = browser ? localStorage.getItem("silt-theme") : null; return v === "light" || v === "dark" ? v : "system" } catch { return "system" } }
-export const setThemeChoice = (v) => { try { if (v === "system") localStorage.removeItem("silt-theme"); else localStorage.setItem("silt-theme", v) } catch { /* private mode: not kept */ } }
-export const themeMode = () => { const c = themeChoice(); return c === "system" ? (browser && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : c }
-export const palette = themeMode() === "light" ? light : dark
+const systemMode = () => (browser && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+const chosenMode = () => { const c = themeChoice(); return c === "system" ? systemMode() : c }
+export const themeMode = () => (browser && document.documentElement.dataset.mode) || chosenMode()
+/** The colours of the mode now showing (a live view: reading it after a switch gives the new colours). */
+export const palette = new Proxy({}, { get: (_, k) => (themeMode() === "light" ? light : dark)[k] })
 export const palettes = { dark, light }
-/** The colours as CSS variables (r g b triplets), so Tailwind's opacity modifiers work. Runs once at load. */
-export const applyPalette = () => {
+
+const flat = (o, prefix = "") => Object.entries(o).flatMap(([k, v]) => {
+	const name = prefix ? prefix + k[0].toUpperCase() + k.slice(1) : k
+	return typeof v === "string" ? (v.length === 7 ? [[name, v]] : []) : flat(v, name)
+})
+/** Every colour as a CSS variable (r g b triplet, so Tailwind's opacity modifiers work): --c-up, --c-splitOwner, --c-gray600 … */
+const vars = (set) => flat(set).map(([n, hex]) => `--c-${n}:${rgb(hex).replace(/,/g, " ")}`).join(";")
+export const paletteCss = () => `:root,html[data-mode="dark"]{${vars(dark)};color-scheme:dark}html[data-mode="light"]{${vars(light)};color-scheme:light}`
+/** A colour as a CSS value, e.g. cv("up") or cv("up", 0.4). Works in style props and SVG, and follows the mode. */
+export const cv = (name, alpha) => `rgb(var(--c-${name})${alpha === undefined ? "" : " / " + alpha})`
+/** The colour as a real value now (for canvas charts that cannot read CSS variables). */
+export const colorNow = (name) => { const t = getComputedStyle(document.documentElement).getPropertyValue("--c-" + name).trim().split(/\s+/); return t.length === 3 ? `rgb(${t.join(",")})` : "#888" }
+
+const apply = () => {
 	const root = document.documentElement
-	const set = (n, hex) => root.style.setProperty("--c-" + n, rgb(hex).replace(/,/g, " ")) // "255 165 107": the form Tailwind's rgb(var(--x) / alpha) needs
-	for (const k of ["background", "card", "foreground", "mutedForeground", "border", "primary", "link", "borderControl", "onPrimary", "up", "down", "warn"]) set(k, palette[k])
-	set("tooltipBackground", palette.tooltip.background); set("tooltipForeground", palette.tooltip.foreground)
-	for (const [k, v] of Object.entries(palette.gray)) set("gray" + k, v)
-	root.style.colorScheme = themeMode()
-	root.dataset.mode = themeMode()
-	document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette.background)
+	const mode = chosenMode()
+	if (root.dataset.mode === mode) return false
+	root.dataset.mode = mode
+	root.style.colorScheme = mode
+	document.querySelector('meta[name="theme-color"]')?.setAttribute("content", (mode === "light" ? light : dark).background)
+	window.dispatchEvent(new Event("silt-theme"))
+	return true
+}
+export const setThemeChoice = (v) => {
+	try { if (v === "system") localStorage.removeItem("silt-theme"); else localStorage.setItem("silt-theme", v) } catch { /* private mode: not kept */ }
+	apply()
+	window.dispatchEvent(new Event("silt-theme")) // the choice may have changed with the mode the same (System → Dark on a dark device)
+}
+/** Sets the mode if the early script has not, and makes "System" follow the device live. */
+export const applyPalette = () => {
+	apply()
+	matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (themeChoice() === "system") apply() })
 }

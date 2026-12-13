@@ -3,8 +3,10 @@ import { css, Global } from "@emotion/react"
 import { MotionConfig } from "motion/react"
 import type { PropsWithChildren } from "react"
 import type { Theme } from "@/ui/theme"
+import { useMemo } from "react"
 import { palette } from "@/palette"
-import { ThemeProvider, theme } from "@/ui/theme"
+import { useThemeMode } from "@/hooks/useThemeMode"
+import { ThemeProvider, buildTheme } from "@/ui/theme"
 
 /*
   base style definitions
@@ -13,12 +15,12 @@ import { ThemeProvider, theme } from "@/ui/theme"
 */
 
 // status color defs
-const statusColors: Record<string, string[]> = {
+const statusColors = (): Record<string, string[]> => ({
 	[palette.up.slice(1)]: ["ok", "success", "online", "positive"],
 	[palette.concern.slice(1)]: ["concern", "warning"],
 	[palette.down.slice(1)]: ["failure", "error", "negative"],
 	[palette.neutral.slice(1)]: ["neutral", "default"],
-}
+})
 
 // font size defs
 const fontSizes = {
@@ -47,8 +49,8 @@ const globalStyle = (theme: Theme) => css`
     ${!!theme && Object.keys(theme).map((name) => css`--color-${name}: rgb(${theme[name as keyof typeof theme]});`)}
 
     /* status color mappings */
-    ${Object.keys(statusColors).map((hex) =>
-			statusColors[hex]!.map(
+    ${Object.entries(statusColors()).map(([hex, names]) =>
+			names.map(
 				(status) => css`--color-status-${status}: #${hex};`
 			)
 		)}
@@ -170,13 +172,15 @@ const globalStyle = (theme: Theme) => css`
 `
 
 // The theme is Talisman's (ui/theme.tsx), which already reads the palette.
-const appTheme = { ...theme.greenDark }
-
-const Provider = ({ children }: PropsWithChildren) => (
-	<ThemeProvider theme={appTheme}>
-		<Global styles={globalStyle} />
-		<MotionConfig isValidProp={isPropValid}>{children}</MotionConfig>
-	</ThemeProvider>
-)
+const Provider = ({ children }: PropsWithChildren) => {
+	const mode = useThemeMode()
+	const appTheme = useMemo(() => buildTheme(), [mode])
+	return (
+		<ThemeProvider theme={appTheme}>
+			<Global styles={globalStyle} />
+			<MotionConfig isValidProp={isPropValid}>{children}</MotionConfig>
+		</ThemeProvider>
+	)
+}
 
 export default Provider

@@ -6,12 +6,10 @@ import { IconContext } from "@/icons/utils"
 import { Dialog } from "@/ui/atoms/Dialog"
 import { useSurfaceColorAtElevation } from "@/ui/atoms/Surface"
 import { Text } from "@/ui/atoms/Text"
-import { palette, themeMode } from "@/palette"
 
 // The menu covers the page with the page colour: near-black on dark, the light background on light.
-const LIGHT = themeMode() === "light"
-const SCRIM = LIGHT ? "rgba(250,247,255,0.97)" : "rgba(21,18,51,0.97)"
-const SCRIM_OFF = LIGHT ? "rgba(250,247,255,0)" : "rgba(21,18,51,0)"
+const SCRIM = "rgb(var(--c-background) / 0.97)"
+const SCRIM_OFF = "rgb(var(--c-background) / 0)"
 
 export type SiteMobileNavProps = {
 	open?: boolean
@@ -84,7 +82,7 @@ export const SiteMobileNav = Object.assign(
 			}}
 		>
 			<Context.Provider value={{ open, onRequestDismiss }}>
-				<div className="mx-auto flex h-full w-full max-w-screen-xl flex-col gap-8 overflow-auto px-8" style={{ color: palette.foreground }}>
+				<div className="mx-auto flex h-full w-full max-w-screen-xl flex-col gap-8 overflow-auto px-8" style={{ color: "rgb(var(--c-foreground))" }}>
 					<header className="flex h-32 shrink-0 items-center justify-between gap-8">
 						{headerIcon}
 						<button className="block p-4" type="button" onClick={onRequestDismiss}>
@@ -124,9 +122,9 @@ function SiteMobileNavItem({
 				boxShadow: "0px 2px 2px rgba(0, 0, 0, 0.25)",
 				width: "100%",
 				padding: "2.4rem 4rem",
-				backgroundColor: LIGHT ? palette.card : `color-mix(in srgb, ${useSurfaceColorAtElevation((x) => x + 1)}, transparent 60%)`,
-				color: palette.foreground,
-				...(LIGHT ? { border: `1px solid ${palette.border}`, boxShadow: "none" } : {}),
+				backgroundColor: `color-mix(in srgb, ${useSurfaceColorAtElevation((x) => x + 1)}, transparent 60%)`,
+				color: "rgb(var(--c-foreground))",
+				"html[data-mode=light] &": { backgroundColor: "rgb(var(--c-card))", border: "1px solid rgb(var(--c-border))", boxShadow: "none" },
 				cursor: "pointer",
 				":hover": { filter: "brightness(1.2)" },
 			}}

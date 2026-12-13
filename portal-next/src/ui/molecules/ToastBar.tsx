@@ -1,5 +1,5 @@
 import { useTheme } from "@emotion/react"
-import { palette } from "@/palette"
+import { cv } from "@/palette"
 import { formatDistanceToNowStrict } from "date-fns"
 import { motion } from "motion/react"
 import type { ReactNode } from "react"
@@ -141,7 +141,7 @@ export const ToastBar = ({ toast }: ToastBarProps) => {
 								css={{
 									...commonCss,
 									backgroundColor: "rgba(56, 212, 72, 0.25)",
-									color: palette.status.ok,
+									color: cv("statusOk"),
 								}}
 							>
 								<Check size="2rem" />
@@ -153,7 +153,7 @@ export const ToastBar = ({ toast }: ToastBarProps) => {
 								css={{
 									...commonCss,
 									backgroundColor: "rgba(210, 36, 36, 0.25)",
-									color: palette.status.error,
+									color: cv("statusError"),
 								}}
 							>
 								<X size="2rem" />

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Change } from "@/components/silt/Spark"
 import { ActionButton, DataTable, Empty, OptionPill, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { ago, amount, amount4, compact, price, subnetName } from "@/lib/format"
-import { palette } from "@/palette"
+import { colorNow, cv } from "@/palette"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -115,6 +115,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 		if (mode === "depth" || !source?.candles) return
 		let dead = false
 		let chart: any = null
+		let retheme: () => void = () => {}
 		;(async () => {
 			const cs = await source.candles(netuid, interval).catch(() => null)
 			if (dead) return
@@ -126,23 +127,33 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 			const v = last ? Number(last.n) / Number(last.d) : 1
 			const dp = Math.min(9, Math.max(2, 4 - Math.floor(Math.log10(v || 1))))
 			const fmt = { type: "custom", minMove: 10 ** -dp, formatter: (p: number) => (p < 0 ? "" : p.toFixed(dp)) }
-			const line = "#ffffff1a"
-			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: palette.mutedForeground, fontFamily: "Inter, sans-serif" }, grid: { vertLines: { color: line }, horzLines: { color: line } }, rightPriceScale: { borderColor: line }, timeScale: { borderColor: line, timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
+			const line = () => colorNow("border")
+			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: colorNow("mutedForeground"), fontFamily: "Figtree, system-ui, sans-serif" }, grid: { vertLines: { color: line() }, horzLines: { color: line() } }, rightPriceScale: { borderColor: line() }, timeScale: { borderColor: line(), timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
+			let restyleSeries = () => {}
 			if (mode === "candles") {
-				const s = chart.addCandlestickSeries({ upColor: palette.up, downColor: palette.down, wickUpColor: palette.up, wickDownColor: palette.down, borderVisible: false, priceFormat: fmt })
+				const s = chart.addCandlestickSeries({ upColor: colorNow("up"), downColor: colorNow("down"), wickUpColor: colorNow("up"), wickDownColor: colorNow("down"), borderVisible: false, priceFormat: fmt })
 				s.setData(cs.map((c: any) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })))
 				s.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } })
 				const vol = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false })
 				vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false })
-				vol.setData(cs.map((c: any) => ({ time: c.time, value: c.volume, color: c.close >= c.open ? palette.up + "66" : palette.down + "66" })))
+				const volData = () => cs.map((c: any) => ({ time: c.time, value: c.volume, color: colorNow(c.close >= c.open ? "up" : "down").replace("rgb(", "rgba(").replace(")", ",0.4)") }))
+				vol.setData(volData())
+				restyleSeries = () => { s.applyOptions({ upColor: colorNow("up"), downColor: colorNow("down"), wickUpColor: colorNow("up"), wickDownColor: colorNow("down") }); vol.setData(volData()) }
 			} else {
-				const s = chart.addLineSeries({ color: palette.primary, lineWidth: 2, priceFormat: fmt })
+				const s = chart.addLineSeries({ color: colorNow("primary"), lineWidth: 2, priceFormat: fmt })
 				s.setData(cs.map((c: any) => ({ time: c.time, value: c.close })))
+				restyleSeries = () => s.applyOptions({ color: colorNow("primary") })
 			}
+			// the chart draws on a canvas, which cannot read CSS variables: take the new colours when the theme changes
+			retheme = () => {
+				chart.applyOptions({ layout: { textColor: colorNow("mutedForeground") }, grid: { vertLines: { color: line() }, horzLines: { color: line() } }, rightPriceScale: { borderColor: line() }, timeScale: { borderColor: line() } })
+				restyleSeries()
+			}
+			window.addEventListener("silt-theme", retheme)
 			if (cs.length >= 40) chart.timeScale().fitContent()
 			else { chart.timeScale().applyOptions({ barSpacing: 12 }); chart.timeScale().scrollToRealTime() }
 		})()
-		return () => { dead = true; chart?.remove() }
+		return () => { dead = true; window.removeEventListener("silt-theme", retheme); chart?.remove() }
 	}, [source, netuid, interval, mode, refresh]) // eslint-disable-line react-hooks/exhaustive-deps
 	return (
 		<Panel>
@@ -184,14 +195,14 @@ const DepthChart = ({ book }: { book: any }) => {
 	const fs = 18
 	return (
 		<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cumulative depth: buy orders on the left, sell orders on the right, in SILT" className="h-full w-full">
-			<path d={path(bids, -1)} fill={palette.up} fillOpacity=".5" />
-			<path d={path(asks, 1)} fill={palette.down} fillOpacity=".5" />
-			{[0.5, 1].map((f) => <g key={f}><line x1={L} x2={W - 20} y1={sy(y1 * f)} y2={sy(y1 * f)} stroke="#ffffff1a" /><text x={L - 8} y={sy(y1 * f) + 6} textAnchor="end" fill={palette.mutedForeground} fontSize={fs}>{(y1 * f).toLocaleString("en-US", { maximumFractionDigits: 0 })}</text></g>)}
-			<text x={L - 8} y={H - B + 6} textAnchor="end" fill={palette.mutedForeground} fontSize={fs}>0</text>
-			<text x={L} y={H - 16} fill={palette.mutedForeground} fontSize={fs}>{fp(x0)}</text>
-			<text x={W - 20} y={H - 16} textAnchor="end" fill={palette.mutedForeground} fontSize={fs}>{fp(x1)}</text>
-			{mid !== null ? <g><line x1={sx(mid)} x2={sx(mid)} y1={T} y2={H - B} stroke={palette.foreground} strokeOpacity=".5" strokeDasharray="4 4" /><text x={sx(mid)} y={H - 16} textAnchor="middle" fill={palette.foreground} fontSize={fs}>mid {fp(mid)}</text></g> : null}
-			<text x={L} y={20} fill={palette.mutedForeground} fontSize={fs}>SILT (cumulative)</text>
+			<path d={path(bids, -1)} fill={cv("up")} fillOpacity=".5" />
+			<path d={path(asks, 1)} fill={cv("down")} fillOpacity=".5" />
+			{[0.5, 1].map((f) => <g key={f}><line x1={L} x2={W - 20} y1={sy(y1 * f)} y2={sy(y1 * f)} stroke={cv("foreground", 0.1)} /><text x={L - 8} y={sy(y1 * f) + 6} textAnchor="end" fill={cv("mutedForeground")} fontSize={fs}>{(y1 * f).toLocaleString("en-US", { maximumFractionDigits: 0 })}</text></g>)}
+			<text x={L - 8} y={H - B + 6} textAnchor="end" fill={cv("mutedForeground")} fontSize={fs}>0</text>
+			<text x={L} y={H - 16} fill={cv("mutedForeground")} fontSize={fs}>{fp(x0)}</text>
+			<text x={W - 20} y={H - 16} textAnchor="end" fill={cv("mutedForeground")} fontSize={fs}>{fp(x1)}</text>
+			{mid !== null ? <g><line x1={sx(mid)} x2={sx(mid)} y1={T} y2={H - B} stroke={cv("foreground")} strokeOpacity=".5" strokeDasharray="4 4" /><text x={sx(mid)} y={H - 16} textAnchor="middle" fill={cv("foreground")} fontSize={fs}>mid {fp(mid)}</text></g> : null}
+			<text x={L} y={20} fill={cv("mutedForeground")} fontSize={fs}>SILT (cumulative)</text>
 		</svg>
 	)
 }
@@ -212,7 +223,7 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 	const row = (g: any, side: "ask" | "bid") => {
 		const own = [...mine].some((k) => k === (side === "ask" ? "Sell" : "Buy") + ":" + Number(g.exact.n) / Number(g.exact.d))
 		return (
-			<tr key={side + g.price} onClick={() => onFill(g, side)} title={`${g.offers} offer${g.offers > 1 ? "s" : ""}. Click to use this price.`} className="hover:bg-foreground/10 cursor-pointer" style={{ backgroundImage: `linear-gradient(to left, ${side === "ask" ? palette.down : palette.up}26 ${Number((g.silt * 1000n) / max) / 10}%, transparent 0)` }}>
+			<tr key={side + g.price} onClick={() => onFill(g, side)} title={`${g.offers} offer${g.offers > 1 ? "s" : ""}. Click to use this price.`} className="hover:bg-foreground/10 cursor-pointer" style={{ backgroundImage: `linear-gradient(to left, ${side === "ask" ? cv("down", 0.15) : cv("up", 0.15)} ${Number((g.silt * 1000n) / max) / 10}%, transparent 0)` }}>
 				<td className={cn("py-0.5 pl-1", num, side === "ask" ? "text-down" : "text-up")}>{g.price.toFixed(dp)}{own ? <span className="text-foreground/70" title="Your order"> •</span> : null}</td>
 				<td className={cn("text-right", num)}>{amount4(g.alpha)}</td>
 				<td className={cn("pr-1 text-right", num)}>{amount4(g.silt)}</td>

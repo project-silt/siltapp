@@ -51,3 +51,6 @@ html[data-mode="light"] .text-foreground\/50 {
 /* Light only: status chips use a lighter tint so their text reaches 4.5:1 (W8). */
 html[data-mode="light"] .bg-up\/15 { background-color: rgb(var(--c-up) / 0.08); }
 html[data-mode="light"] .bg-down\/15 { background-color: rgb(var(--c-down) / 0.08); }
+
+/* The banner art for the mode showing; the other is not drawn. */
+html[data-mode="light"] .banner-dark, html:not([data-mode="light"]) .banner-light { display: none; }

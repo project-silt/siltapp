@@ -2,6 +2,7 @@ import path from "node:path"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import svgr from "vite-plugin-svgr"
+import { paletteCss } from "./src/palette.js"
 
 // Built locally into dist/ and uploaded as static files, like the current portal. Served under
 // /portal-next/ on the testnet host, so assets use relative paths.
@@ -9,6 +10,8 @@ export default defineConfig({
 	base: "./",
 	build: { sourcemap: false, target: ["chrome107", "edge107", "firefox104", "safari16"] },
 	plugins: [
+		// The colours of both modes as CSS variables, from the one palette file, in the page head.
+		{ name: "palette-css", transformIndexHtml: () => [{ tag: "style", children: paletteCss(), injectTo: "head-prepend" }] },
 		react({ jsxImportSource: "@emotion/react", babel: { plugins: ["@emotion/babel-plugin"] } }),
 		svgr(),
 	],

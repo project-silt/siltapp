@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { ExplorerTabs } from "@/components/silt/ExplorerTabs"
 import { PageHead, Panel, Skeleton, Stat, Tabs, Tip } from "@/components/silt/ui"
 import { amount } from "@/lib/format"
-import { palette } from "@/palette"
+import { cv } from "@/palette"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
 import { inputCls } from "@/components/silt/ui"
@@ -29,8 +29,8 @@ const Chart = ({ points, bars, fmt = short }: { points: Pt[]; bars?: boolean; fm
 			<div className="flex gap-2">
 				<div className="text-foreground/60 flex flex-col justify-between py-1 text-xs tabular-nums"><span>{fmt(hi)}</span><span>{fmt(lo)}</span></div>
 				<svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" className="h-44 min-w-0 flex-1" onMouseLeave={() => setHover(null)}>
-					{bars ? points.map((p, i) => <rect key={i} x={i * bw + bw * 0.12} y={sy(p.y)} width={bw * 0.76} height={H - 8 - sy(p.y)} fill={palette.primary} opacity={hover === i ? 1 : 0.85} onMouseEnter={() => setHover(i)} />)
-						: <><path d={d + ` L${W} ${H} L0 ${H} Z`} fill={palette.primary} opacity=".2" /><path d={d} fill="none" stroke={palette.primary} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+					{bars ? points.map((p, i) => <rect key={i} x={i * bw + bw * 0.12} y={sy(p.y)} width={bw * 0.76} height={H - 8 - sy(p.y)} fill={cv("primary")} opacity={hover === i ? 1 : 0.85} onMouseEnter={() => setHover(i)} />)
+						: <><path d={d + ` L${W} ${H} L0 ${H} Z`} fill={cv("primary")} opacity=".2" /><path d={d} fill="none" stroke={cv("primary")} strokeWidth="2" vectorEffect="non-scaling-stroke" />
 							{points.map((_, i) => <rect key={i} x={sx(i) - W / points.length / 2} y={0} width={W / points.length} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />)}</>}
 				</svg>
 			</div>

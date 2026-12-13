@@ -13,3 +13,6 @@ export const themeChoice: () => "system" | "light" | "dark"
 export const setThemeChoice: (v: "system" | "light" | "dark") => void
 export const themeMode: () => "light" | "dark"
 export const applyPalette: () => void
+export const paletteCss: () => string
+export const cv: (name: string, alpha?: number) => string
+export const colorNow: (name: string) => string
