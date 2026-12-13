@@ -279,7 +279,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     const info = await stakingInfo();
     const v = info.validators.find(x => x.stash === stash);
     if (!v) return null;
-    const nomKeys = await keys(storageKey("Staking", "Stakers"), 5000);
+    const nomKeys = await keys(storageKey("Staking", "Nominators"), 5000);
     const changes = nomKeys.length ? (await rpc.call("state_queryStorageAt", [nomKeys]))[0]?.changes ?? [] : [];
     const nominators = changes.map(([k, w]) => ({who: new Scale("0x" + k.slice(-64)).account(), n: decodeNominations(w)}))
       .filter(x => x.n?.targets.includes(stash)).map(x => x.who);
@@ -329,7 +329,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   const accountKeys = address => {
     const a = acc(address);
     return {account: storageKey("System", "Account", [blake2_128Concat, a]), bonded: storageKey("Staking", "Bonded", [twox64Concat, a]),
-      ledger: storageKey("Staking", "Ledger", [blake2_128Concat, a]), nominators: storageKey("Staking", "Stakers", [twox64Concat, a]),
+      ledger: storageKey("Staking", "Ledger", [blake2_128Concat, a]), nominators: storageKey("Staking", "Nominators", [twox64Concat, a]),
       payee: storageKey("Staking", "Payee", [twox64Concat, a])};
   };
   async function accountView(address) {

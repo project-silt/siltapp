@@ -10,8 +10,8 @@ import { palette, themeMode } from "@/palette"
 
 // The menu covers the page with the page colour: near-black on dark, the light background on light.
 const LIGHT = themeMode() === "light"
-const SCRIM = LIGHT ? "rgba(250,247,255,0.97)" : "rgba(18,18,18,0.9)"
-const SCRIM_OFF = LIGHT ? "rgba(250,247,255,0)" : "rgba(18,18,18,0)"
+const SCRIM = LIGHT ? "rgba(250,247,255,0.97)" : "rgba(21,18,51,0.97)"
+const SCRIM_OFF = LIGHT ? "rgba(250,247,255,0)" : "rgba(21,18,51,0)"
 
 export type SiteMobileNavProps = {
 	open?: boolean

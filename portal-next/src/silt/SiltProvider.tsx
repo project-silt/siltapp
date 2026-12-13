@@ -81,6 +81,7 @@ export function SiltProvider({ children }: { children: ReactNode }) {
 					}),
 				)
 				off.push(() => unAccount?.())
+				w.resume?.() // reconnect without a prompt if this site was approved before (the old portal does the same)
 			})
 			.catch((e) => setError(String(e?.message ?? e)))
 		return () => {

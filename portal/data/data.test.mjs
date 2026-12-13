@@ -149,3 +149,9 @@ test("reservedForOrders: the stake is a hold, so it is not counted again as rese
   assert.equal(reservedForOrders(1030n * G + 10_000_000n, 1000n * G), 30n * G + 10_000_000n); // plus a buy order and its deposit
   assert.equal(reservedForOrders(0n, 5n * G), 0n);                      // never below zero
 });
+
+test("staking storage names match the chain (a wording pass once renamed Nominators to Stakers)", async () => {
+  const src = await (await import("node:fs/promises")).readFile(new URL("./v2.mjs", import.meta.url), "utf8");
+  assert.ok(!/"Staking",\s*"Stakers"/.test(src), "Staking.Stakers does not exist; the item is Staking.Nominators");
+  assert.ok(/"Staking",\s*"Nominators"/.test(src));
+});

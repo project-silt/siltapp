@@ -70,6 +70,10 @@ export const StakePage = () => {
 		else if (value > me.bonded) label = "More than you have staked"
 		else { label = `Unstake ${amount(value)} SILT`; disabled = false; action = () => unstake(value) }
 	}
+	// Bonded but behind nobody (for example the second approval was declined): the stake earns nothing until validators are chosen.
+	const unfinished = !!me && me.bonded > 0n && !me.nominations.length
+	const finishTargets = () => (selected.size ? [...selected] : autoPick(info?.validators ?? [], max).map((x: any) => x.stash))
+	const finish = () => send({ pallet: "Staking", method: "nominate", args: { targets: finishTargets() } }, { what: `Stake behind ${finishTargets().map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
 	const over = label === "Not enough free SILT" || label === "More than you have staked"
 	async function stake(v: bigint, firstStake: boolean) {
 		if (!firstStake) {
@@ -111,7 +115,7 @@ export const StakePage = () => {
 				<div className="mb-4 max-lg:order-2"><Skeleton rows={2} /></div>
 			)}
 			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 max-lg:contents lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-					<Panel title="Choose validators" className={cn("max-lg:order-3 lg:col-start-1", !choosing && "hidden")} right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["active", `Active (${info.validators.filter((v: any) => v.active).length})`], ["waiting", `Waiting (${info.validators.filter((v: any) => !v.active).length})`]]} /> : null}>
+					<Panel title="Choose validators" className={cn("max-lg:order-3 lg:col-span-2 lg:col-start-1 lg:row-start-3", !choosing && "hidden")} right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["active", `Active (${info.validators.filter((v: any) => v.active).length})`], ["waiting", `Waiting (${info.validators.filter((v: any) => !v.active).length})`]]} /> : null}>
 						{!info ? <Skeleton rows={6} /> : (
 							<>
 								<DataTable
@@ -141,7 +145,7 @@ export const StakePage = () => {
 								<p className="text-foreground/60 mt-3 text-sm">
 									Pick up to {max}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : ""}
 								</p>
-								<div className={cn("bg-card border-foreground/10 sticky bottom-3 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "opacity-80")}>
+								<div className={cn("bg-card border-foreground/10 sticky bottom-3 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "border-dashed")}>
 									<b>{selected.size ? `${selected.size} selected` : "None selected"}</b>
 									{selected.size ? <button type="button" className="text-foreground/60 underline" onClick={() => setSelected(new Set())}>Clear</button> : null}
 									<span className="flex-1" />
@@ -195,6 +199,12 @@ export const StakePage = () => {
 									{isValidator ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then." : "Unstaked SILT is free in the same block. Unstaking during a daily reward round forfeits this round’s reward on the part you unstake."}
 								</p>
 							) : null}
+							{unfinished && mode === "stake" ? (
+								<div className="border-warn/40 bg-warn/10 text-warn mb-3 rounded-lg border px-3 py-2 text-sm">
+									<p>Your stake isn’t earning yet: it isn’t behind any validator.</p>
+									<ActionButton small className="mt-2" onClick={finish}>Finish: stake behind the chosen validators</ActionButton>
+								</div>
+							) : null}
 							<label className="block">
 								<span className="text-foreground/60 text-xs"><Tip label={mode === "stake" ? "SILT to stake" : "SILT to unstake"} text={mode === "stake" ? "How much SILT to lock behind validators." : "How much of your stake to take back."} /></span>
 								<span className={cn(inputCls, "mt-1 flex items-center gap-2", over && "border-down")}>
@@ -214,7 +224,7 @@ export const StakePage = () => {
 												<>
 													<p><b>Validators: {picked.length} {selected.size ? "chosen by you" : "chosen for you"}</b></p>
 													{picked.length ? <p className="text-foreground/70 mt-0.5 text-xs">{live.length ? `Earning now: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p> : null}
-													{picked.length ? <p className="text-foreground/70 mt-0.5 text-xs">{picked.map((v: any) => validatorName(v)).join(", ")}</p> : null}
+													{picked.length > live.length ? <p className="text-foreground/70 mt-0.5 text-xs">Waiting: {picked.filter((v: any) => !v.active).map((v: any) => validatorName(v)).join(", ")}</p> : null}
 													{!selected.size ? <p className="text-foreground/60 mt-0.5 text-xs">{AUTO_PICK_RULE}</p> : null}
 												</>
 											)
