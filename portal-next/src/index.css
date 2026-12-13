@@ -47,3 +47,7 @@ html[data-mode="light"] .text-foreground\/60,
 html[data-mode="light"] .text-foreground\/50 {
 	color: rgb(var(--c-mutedForeground));
 }
+
+/* Light only: status chips use a lighter tint so their text reaches 4.5:1 (W8). */
+html[data-mode="light"] .bg-up\/15 { background-color: rgb(var(--c-up) / 0.08); }
+html[data-mode="light"] .bg-down\/15 { background-color: rgb(var(--c-down) / 0.08); }
