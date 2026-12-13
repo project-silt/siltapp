@@ -24,7 +24,7 @@ export const PortfolioPage = () => {
 		if (cancelling.has(id)) return
 		setCancelling((s) => new Set(s).add(id))
 		const unit = subnetName(markets.find((m: any) => m.netuid === o.netuid) ?? { netuid: o.netuid })
-		await send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: id } }, { what: `Cancel ${o.side.toLowerCase()} order, ${unit} / SILT, ${amount(o.amount, { dp: 2 })} left` })
+		await send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: id } }, { what: `Cancel ${o.side.toLowerCase()} order, ${unit}, ${amount(o.amount, { dp: 2 })} left` })
 		setCancelling((s) => { const n = new Set(s); n.delete(id); return n })
 	}
 	const vName = (stash: string) => validatorName(staking.data?.validators?.find((v: any) => v.stash === stash) ?? { stash })

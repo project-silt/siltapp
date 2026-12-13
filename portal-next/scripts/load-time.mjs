@@ -3,7 +3,7 @@ import { chromium } from "playwright-core"
 const url = process.argv[2], runs = Number(process.argv[3] ?? 3)
 const b = await chromium.launch({ executablePath: process.env.CHROME })
 const out = []
-for (const [label, route] of [["Explorer", "#/explorer"], ["Markets", "#/markets"], ["Stake", "#/stake"]]) {
+for (const [label, route] of [["Explorer", "#/explorer"], ["Markets", "#/subnets"], ["Stake", "#/stake"]]) {
 	for (const cold of [true, false]) {
 		const t = []; let reqs = 0, markets = 0, bytes = 0
 		for (let i = 0; i < runs; i++) {

@@ -212,10 +212,12 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     // SubnetAlphaOut counts alpha the subnet burned; nobody holds that, so it is not supply (W7 BA-1).
     const burned = BigInt((await reader.readMany([["AlphaAssets", "AlphaBurned", enc.u16(netuid)]]).catch(() => [0n]))[0] ?? 0n);
     const supplyOut = out ? new Scale(out).u64() : 0n;
-    let name = "", about = "", ticker = null;
-    if (ident) { try { const s = new Scale(ident); name = s.text(); s.bytes(); s.bytes(); s.bytes(); s.bytes(); about = s.text(); s.bytes(); ticker = tickerFrom(s.text()); } catch { /* identity layout differs: keep what was read */ } }
+    let name = "", about = "", ticker = null, rawName = "", links = {github: "", contact: "", url: "", discord: ""}, logoUrl = "", additional = "";
+    if (ident) { try { const s = new Scale(ident); rawName = name = s.text(); links = {github: s.text(), contact: s.text(), url: s.text(), discord: s.text()}; about = s.text(); logoUrl = s.text(); additional = s.text(); ticker = tickerFrom(additional); } catch { /* identity layout differs: keep what was read */ } }
     name = cleanSubnetName(name) ?? "";
-    return {netuid, glyph: subnetLetter({ticker, name, netuid}), ticker, name, about,
+    // The subnet's own identity (what its owner set): links, logo address (never loaded from the browser: the indexer's logo cache serves it), and the raw fields an edit sends back.
+    const identityOut = {...links, logoUrl, hasLogo: !!logoUrl, rawName, additional};
+    return {netuid, glyph: subnetLetter({ticker, name, netuid}), ticker, name, about, identity: identityOut,
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
       supply: supplyOut > burned ? supplyOut - burned : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, tickerHistory: []};
   }
@@ -227,7 +229,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       const st = stats[netuid] ?? {};
       return {netuid, ticker: info.ticker, name: info.name, glyph: info.glyph, last, supply: info.supply, registeredAt: info.registeredAt,
         bid: b.bids[0]?.price ?? null, ask: b.asks[0]?.price ?? null, spread: spread(b), depth: depthWithin(b, 0.02),
-        cap: last ? siltFor(info.supply, last) : null,
+        cap: last ? siltFor(info.supply, last) : null, hasLogo: info.identity.hasLogo,
         change24h: st.change24h ?? null, volume24h: st.volume24h !== undefined ? BigInt(st.volume24h) : null,
         high24h: st.high24h ?? null, low24h: st.low24h ?? null, trades24h: st.trades24h ?? null};
     })));
@@ -430,6 +432,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     subnets: async () => { const ns = await netuids(); return dropSharedTickers(await Promise.all(ns.map(async n => ({...await subnetInfo(n), last: await lastPrice(n)})))); },
     registration: async () => {
       const burn = new Scale(await call("SubnetRegistrationRuntimeApi_get_network_registration_cost")).u64();
+    // Where the indexer serves a subnet's logo from (its own checked cache); null without an indexer. The page never loads a subnet owner's address itself.
+    logoUrl: netuid => (indexer ? indexer.replace(/\/$/, "") + "/v1/subnet-logo/" + netuid : null),
       const ns = await netuids();
       const schedule = await reader.registrationSchedule().catch(() => null);
       return {burn, nextNetuid: (ns[ns.length - 1] ?? 0) + 1, decaysToOneIn: null, schedule: schedule && {...schedule, block: head.best, blockMs}};

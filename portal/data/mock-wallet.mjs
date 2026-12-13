@@ -18,6 +18,8 @@ export const ALLOWED = new Map([
   ["SubtensorModule.stake_alpha", ["hotkey", "netuid", "amount"]],
   ["SubtensorModule.unstake_alpha", ["hotkey", "netuid", "amount"]],
   ["SubtensorModule.register_network", ["hotkey"]],
+  // Not yet in the real wallet's website allow-list (silt-wallet-v2 siltDapp.ts): the mock has it so the owner's identity form can be tried.
+  ["SubtensorModule.set_subnet_identity", ["netuid", "subnet_name", "github_repo", "subnet_contact", "subnet_url", "discord", "description", "logo_url", "additional"]],
 ]);
 
 export const MOCK_ACCOUNTS = [
@@ -64,6 +66,7 @@ export function describe(call, source) {
     case "Staking.payout_stakers": return `Pay out daily reward round ${a.era} rewards for a validator and its people who stake`;
     case "SubtensorModule.stake_alpha": return `Stake ${t(a.amount)} ${unit(a.netuid)}`;
     case "SubtensorModule.unstake_alpha": return `Unstake ${t(a.amount)} ${unit(a.netuid)}`;
+    case "SubtensorModule.set_subnet_identity": return `Set the name, description, links and logo of ${unit(a.netuid)}`;
     case "SubtensorModule.register_network": return "Register a new subnet. The current burn is taken from your SILT and is not refunded";
     default: return k;
   }

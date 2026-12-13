@@ -15,7 +15,7 @@ const open = async (w, opts = {}) => {
 // --- desktop
 {
 	const p = await open(1280)
-	await p.goto(base + "#/markets"); await p.waitForTimeout(2500)
+	await p.goto(base + "#/subnets"); await p.waitForTimeout(2500)
 	const t = await p.evaluate(() => { const el = document.querySelector(".ticker"); const tr = document.querySelector(".ticker-track"); const cs = getComputedStyle(el); return { ov: cs.overflowX, name: getComputedStyle(tr).animationName, sw: el.scrollWidth, cw: el.clientWidth } })
 	ok(t.ov === "hidden" && t.name === "ticker-scroll", `ticker has no scrollbar and scrolls (${t.ov}, ${t.name})`)
 	await p.hover(".ticker"); await p.waitForTimeout(150)
@@ -27,7 +27,7 @@ const open = async (w, opts = {}) => {
 	await p.hover(".ticker"); await p.waitForTimeout(200); await p.locator(".ticker a").first().click({ force: true }); await p.waitForTimeout(800)
 	ok(/#\/subnets\/\d+/.test(p.url()), "clicking a ticker item opens that market: " + p.url().split("#")[1])
 	// markets table: sorted by market cap, merged columns
-	await p.goto(base + "#/markets"); await p.waitForTimeout(2500)
+	await p.goto(base + "#/subnets"); await p.waitForTimeout(2500)
 	const heads = await p.locator("table thead th").allInnerTexts()
 	ok(heads.some((h) => /Owner/.test(h)) && heads.some((h) => /Market cap/.test(h)) && heads.some((h) => /Depth/.test(h)), "Markets table has owner, depth/spread and market cap columns: " + heads.map((h) => h.trim()).filter(Boolean).join(" | "))
 	ok((await p.locator("table thead th[aria-sort]").first().innerText()).includes("Market cap"), "sorted by market cap by default")
@@ -75,7 +75,7 @@ const open = async (w, opts = {}) => {
 // --- reduced motion: no fades, ticker still
 {
 	const p = await open(1280, { reducedMotion: "reduce" })
-	await p.goto(base + "#/markets"); await p.waitForTimeout(2500)
+	await p.goto(base + "#/subnets"); await p.waitForTimeout(2500)
 	ok(await p.evaluate(() => getComputedStyle(document.querySelector(".ticker-track")).animationName) === "none", "reduced motion: ticker is still")
 	await p.evaluate(() => (window.__vt = 0))
 	await p.getByRole("link", { name: "Stake", exact: true }).first().click(); await p.waitForTimeout(600)

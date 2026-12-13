@@ -98,7 +98,7 @@ export const MarketsPage = () => {
 
 	return (
 		<section className="py-4">
-			<PageHead title="Markets" action={<Link to="/subnets/register" className="bg-primary text-primary-foreground rounded-full px-6 py-3 text-base font-bold">Register a subnet</Link>} sub={loaded ? `${markets.length} subnets, each with its own market${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""} · every subnet is permanent` : error ? "Markets are unavailable right now." : "Loading markets…"} />
+			<PageHead title="Subnets" action={<Link to="/subnets/register" className="bg-primary text-primary-foreground rounded-full px-6 py-3 text-base font-bold">Register a subnet</Link>} sub={loaded ? `${markets.length} subnets, each with its own market${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""} · every subnet is permanent` : error ? "Markets are unavailable right now." : "Loading markets…"} />
 			<dl className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Stat label="Subnets" value={loaded ? String(markets.length) : error ? "—" : undefined} />
 				<Stat
@@ -115,7 +115,7 @@ export const MarketsPage = () => {
 						<Tabs label="Filter markets" value={filter} onChange={setFilter} options={[["all", "All"], ["fav", "★ Starred"], ["new", "New"]]} />
 						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
 					</div>
-					<p className="text-foreground/60 mb-3 text-sm">{filter === "new" ? "New: subnets registered in the last 7 days." : filter === "fav" ? "Starred: the pairs you marked with ☆ (kept on this device)." : "All: every subnet’s SILT pair."}</p>
+					<p className="text-foreground/70 mb-3 text-[1.7rem] leading-snug">{filter === "new" ? "New: subnets registered in the last 7 days." : filter === "fav" ? "Starred: the pairs you marked with ☆ (kept on this device)." : "All: every subnet’s SILT pair."}</p>
 					{!loaded && error ? <ErrorBox>Couldn’t read the markets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={16} rowClass="h-[4rem]" /> : (
 						<DataTable
 							rows={rows}
@@ -124,25 +124,22 @@ export const MarketsPage = () => {
 							defaultSort={{ key: "cap", dir: -1 }}
 							onRowClick={(m: any) => nav({ to: "/subnets/$netuid", params: { netuid: String(m.netuid) } })}
 							columns={[
-								{ key: "fav", label: <span className="sr-only">Star</span>, hideOnPhone: true, cell: (m: any) => (
-									<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="text-lg" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
-								) },
-								{ key: "pair", label: "Pair", sort: (m: any) => m.netuid, cell: (m: any) => (
+								{ key: "pair", label: "Subnet", sticky: true, sort: (m: any) => m.netuid, cell: (m: any) => (
 									<span className="flex items-center gap-1">
-										<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="-ml-3 grid h-11 w-11 shrink-0 place-items-center text-lg md:hidden" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
+										<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="-ml-3 grid h-11 w-11 shrink-0 place-items-center text-lg" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
 										<span className="flex flex-col">
-											<span className="flex items-center gap-2.5"><Avatar glyph={m.glyph} name={m.ticker || m.name} netuid={m.netuid} /><b>{subnetName(m)}</b><span className="text-foreground/60"> / SILT</span></span>
+											<span className="flex items-center gap-2.5"><Avatar glyph={m.glyph} name={m.ticker || m.name} netuid={m.netuid} /><b>{subnetName(m)}</b></span>
 											{(m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name) ? <span className="text-foreground/60 max-w-[12rem] truncate text-sm md:max-w-[16rem]">{m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name}</span> : null}
 										</span>
 									</span>
 								) },
-								{ key: "last", label: "Price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? <span className="flex flex-col items-end">{price(m.last)}{m.volume24h ? <span className="text-foreground/60 text-sm md:hidden">Vol {compact(m.volume24h)} SILT</span> : null}</span> : "—") },
+								{ key: "cap", label: "Market cap (SILT)", num: true, sort: (m: any) => (m.cap === null ? null : Number(m.cap)), cell: (m: any) => (m.cap === null ? "—" : compact(m.cap)) },
+								{ key: "last", label: "Price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? price(m.last) : "—") },
 								{ key: "change", label: "24 h", num: true, sort: (m: any) => m.change24h ?? null, cell: (m: any) => <Change x={m.change24h} /> },
-								{ key: "spark", label: "7 d trend", hideOnPhone: true, cell: (m: any) => <Trend netuid={m.netuid} /> },
-								{ key: "depth", label: <Tip label="Depth ±2% bid / ask (SILT)" text="How much SILT is waiting to buy (bid) and to sell (ask) within 2% of the middle price, and the gap between the best buy and sell prices (spread). More depth and a smaller spread mean bigger orders move the price less." />, num: true, hideOnPhone: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => (m.depth && (m.depth.bid || m.depth.ask) ? <span className="flex flex-col items-end"><span>{compact(m.depth.bid)} / {compact(m.depth.ask)}</span>{m.spread === null || m.spread === undefined ? null : <span className="text-foreground/60 text-sm">spread {(m.spread * 100).toFixed(2)}%</span>}</span> : <span className="text-foreground/60 text-sm">none within 2%</span>) },
-								{ key: "volume", label: "Volume 24 h (SILT)", num: true, hideOnPhone: true, sort: (m: any) => (m.volume24h === null ? null : Number(m.volume24h)), cell: (m: any) => (m.volume24h === null ? "—" : compact(m.volume24h)) },
-								{ key: "owner", label: "Owner", hideOnPhone: true, cell: (m: any) => (m.owner ? <AccountLink address={m.owner} /> : "—") },
-								{ key: "cap", label: "Market cap (SILT)", num: true, hideOnPhone: true, sort: (m: any) => (m.cap === null ? null : Number(m.cap)), cell: (m: any) => (m.cap === null ? "—" : compact(m.cap)) },
+								{ key: "spark", label: "7 d trend", cell: (m: any) => <Trend netuid={m.netuid} /> },
+								{ key: "depth", label: <Tip label="Depth ±2% bid / ask (SILT)" text="How much SILT is waiting to buy (bid) and to sell (ask) within 2% of the middle price, and the gap between the best buy and sell prices (spread). More depth and a smaller spread mean bigger orders move the price less." />, num: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => (m.depth && (m.depth.bid || m.depth.ask) ? <span className="flex flex-col items-end"><span>{compact(m.depth.bid)} / {compact(m.depth.ask)}</span>{m.spread === null || m.spread === undefined ? null : <span className="text-foreground/60 text-sm">spread {(m.spread * 100).toFixed(2)}%</span>}</span> : <span className="text-foreground/60 text-sm">none within 2%</span>) },
+								{ key: "volume", label: "24 h volume (SILT)", num: true, sort: (m: any) => (m.volume24h === null ? null : Number(m.volume24h)), cell: (m: any) => (m.volume24h === null ? "—" : amount(m.volume24h, { dp: 2 })) },
+								{ key: "owner", label: "Owner", cell: (m: any) => (m.owner ? <AccountLink address={m.owner} /> : "—") },
 							]}
 						/>
 					)}
@@ -153,7 +150,7 @@ export const MarketsPage = () => {
 					{losers.length ? <Movers title="Top losers" rows={losers} /> : null}
 				</div>
 			</div>
-			<p className="text-foreground/60 mt-3 text-sm">Market cap = subnet tokens in circulation × last price. Prices update every block; “—” means the pair has never traded.</p>
+			<p className="text-foreground/70 mt-3 text-base">Market cap = subnet tokens in circulation × last price. Prices update every block; “—” means the pair has never traded.</p>
 		</section>
 	)
 }

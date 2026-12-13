@@ -1,5 +1,6 @@
 // Silt's chain, indexer and wallet, as React context. The data code is the same ES modules the
 // current portal uses (../portal), so both read the chain the same way.
+import { setLogoSource } from "@/lib/logo"
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react"
 import { mockWalletAllowed, pickNetwork } from "@silt/config.mjs"
 import { createMock } from "@silt/data/mock.mjs"
@@ -92,6 +93,7 @@ export function SiltProvider({ children }: { children: ReactNode }) {
 		}
 	}, [pick])
 
+	useEffect(() => setLogoSource(source, markets), [source, markets])
 	const value = useMemo(
 		() => ({ pick, source, wallet, head, walletState, markets, account, error }),
 		[pick, source, wallet, head, walletState, markets, account, error],

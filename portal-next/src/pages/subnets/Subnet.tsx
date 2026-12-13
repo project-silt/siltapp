@@ -1,5 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { IdentityEditor, IdentityLinks, isOwner } from "./Identity"
 import { Change } from "@/components/silt/Spark"
 import { MarketChart } from "@/components/silt/MarketChart"
 import { SwapBox, TradeTabs } from "@/pages/trade/Swap"
@@ -25,8 +26,10 @@ const shortDur = (ms: number) => {
 export const SubnetPage = () => {
 	const { netuid: raw } = useParams({ from: "/app/subnets/$netuid" })
 	const netuid = Number(raw)
-	const { source, markets } = useSilt()
-	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
+	const { source, markets, walletState } = useSilt()
+	const [editSignal, setEditSignal] = useState(0)
+	const [fresh, setFresh] = useState(0) // bumped after the owner saves the identity, to read it again
+	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source, fresh])
 	const [tab, setTab] = useState("book")
 	const s = subnets.data?.find((x) => x.netuid === netuid)
 	const m = markets.find((x: any) => x.netuid === netuid) ?? null
@@ -39,22 +42,23 @@ export const SubnetPage = () => {
 		return () => { a?.(); b?.() }
 	}, [source, netuid])
 
-	if (subnets.loading) return <Panel><Skeleton rows={8} /></Panel>
+	if (subnets.loading && !subnets.data) return <Panel><Skeleton rows={8} /></Panel>
 	if (subnets.error) return <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox>
 	if (!s)
 		return (
 			<section className="py-4">
 				<PageHead title="Subnet not found" sub={`There is no subnet SN${raw} yet.`} />
-				<Link to="/markets" className="underline">All markets</Link>
+				<Link to="/subnets" className="underline">All subnets</Link>
 			</section>
 		)
 	const unit = subnetName(s)
 	return (
 		<section className="py-4">
-			<p className="mb-3 text-base"><Link to="/markets" className="text-foreground/70 hover:underline">← All markets</Link></p>
+			<p className="mb-3 text-base"><Link to="/subnets" className="text-foreground/70 hover:underline">← All subnets</Link></p>
 			<PageHead
 				title={<span className="flex flex-wrap items-center gap-3"><Avatar glyph={s.glyph} name={s.ticker || s.name} netuid={netuid} size={4} /><span>{subnetName(s)}</span>{s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}{s.name && s.name !== s.ticker ? <span className="text-foreground/70 text-lg font-normal">{s.name}</span> : null}</span>}
 				sub={cleanAbout(s.about) || "No description set by the owner."}
+				action={<><IdentityLinks s={s} />{isOwner(walletState, s) ? <button type="button" className="border-foreground/40 hover:bg-foreground/10 min-h-[3.6rem] rounded-full border px-4 text-base font-bold" onClick={() => { setTab("details"); setEditSignal((n) => n + 1) }}>Edit identity</button> : null}</>}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />
@@ -73,7 +77,7 @@ export const SubnetPage = () => {
 					<div className="mb-4"><Tabs label="Subnet sections" value={tab} onChange={setTab} options={SECTIONS} /></div>
 					{tab === "book" && <BookPanel book={book} unit={unit} />}
 					{tab === "trades" && <TradesPanel trades={trades} unit={unit} />}
-					{tab === "details" && <DetailsPanel s={s} netuid={netuid} unit={unit} />}
+					{tab === "details" && <><IdentityEditor s={s} netuid={netuid} openSignal={editSignal} onSaved={() => setTimeout(() => setFresh((n) => n + 1), 1500)} /><DetailsPanel s={s} netuid={netuid} unit={unit} /></>}
 					{["neurons", "emission", "settings"].includes(tab) && <ChainTabs s={s} netuid={netuid} tab={tab} />}
 					{tab === "holders" && <HoldersTab s={s} />}
 				</div>

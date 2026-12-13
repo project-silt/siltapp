@@ -13,12 +13,13 @@ const tx = await find.evaluate(() => document.querySelector('a[href*="#/tx/"]')?
 const acct = await find.evaluate(() => document.querySelector('a[href*="#/account/"]')?.getAttribute("href")?.split("#")[1] ?? null)
 const blk = await find.evaluate(() => document.querySelector('a[href*="#/block/"]')?.getAttribute("href")?.split("#")[1] ?? null)
 await find.close()
-const routes = { explorer: "/explorer", network: "/network", block: blk ?? "/block/100", tx: tx ?? "/explorer", account: acct ?? "/explorer", markets: "/markets", trade: "/trade", stake: "/stake", subnets: "/subnets", subnet: "/subnets/2", validators: "/validators", portfolio: "/portfolio", advanced: "/trade/2/advanced", activity: "/activity", notfound: "/nope", badaddress: "/account/hello" }
+const routes = { explorer: "/explorer", network: "/network", block: blk ?? "/block/100", tx: tx ?? "/explorer", account: acct ?? "/explorer", markets: "/markets", trade: "/trade", stake: "/stake", subnets: "/subnets", subnet: "/subnets/2", subnet1: "/subnets/1", validators: "/validators", portfolio: "/portfolio", advanced: "/trade/2/advanced", activity: "/activity", notfound: "/nope", badaddress: "/account/hello" }
 console.log(routes)
 const only = process.env.ONLY?.split(",")
 for (const theme of themes) for (const w of widths) {
 	const ctx = await b.newContext({ viewport: { width: w, height: 900 } })
 	await ctx.addInitScript((t) => localStorage.setItem("silt-theme", t), theme)
+	if (process.env.LOGO_PNG) await ctx.route("https://indexer.mock/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(process.env.LOGO_PNG) }))
 	const p = await ctx.newPage(); const errs = []
 	p.on("pageerror", (e) => errs.push(e.message))
 	for (const [name, r] of Object.entries(routes)) {

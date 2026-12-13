@@ -53,7 +53,7 @@ export const SwapRoute = () => {
 	if (!/^\d+$/.test(netuid)) throw notFound() // #/trade/advanced is not a subnet
 	const n = Number(netuid)
 	if (!markets.some((m: any) => m.netuid === n))
-		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/markets" className="underline">All markets</Link></section>
+		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/subnets" className="underline">All subnets</Link></section>
 	return <Swap netuid={n} />
 }
 

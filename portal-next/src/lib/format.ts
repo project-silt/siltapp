@@ -84,6 +84,12 @@ export function price(p: { n: number | bigint; d: number | bigint } | null | und
 export { priceValue, siltFor } from "@silt/lib/units.mjs"
 export const subnetName = (m: { ticker?: string | null; netuid: number }) => m?.ticker ?? "SN" + m?.netuid
 export { yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH } from "@silt/lib/units.mjs"
+/** A yearly fraction as a daily return, always shown (even when high): 0.0244 → "≈ 0.07% a day", 324 → "≈ 88.7% a day". */
+export const formatDaily = (yearly: number | null | undefined, suffix = " a day") => {
+	if (yearly === null || yearly === undefined || !isFinite(yearly)) return "—"
+	const p = (yearly / 365) * 100
+	return "≈ " + p.toLocaleString("en-US", { maximumFractionDigits: p >= 10 ? 1 : 2, minimumFractionDigits: p >= 10 ? 1 : 2 }) + "%" + suffix
+}
 export function duration(ms: number) {
 	if (!isFinite(ms) || ms < 0) return "—"
 	const m = Math.floor(ms / 60000), hh = Math.floor(m / 60), mm = m % 60

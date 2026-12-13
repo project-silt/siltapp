@@ -39,9 +39,9 @@ const errs = []
 // --- phone: menu opens, highlights current, closes on navigation, closes when the window grows
 {
 	const p = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage()
-	await p.goto(base + "#/markets"); await p.waitForTimeout(2000)
+	await p.goto(base + "#/subnets"); await p.waitForTimeout(2000)
 	await p.getByRole("button", { name: "Menu" }).click(); await p.waitForTimeout(600)
-	ok(await p.locator('dialog[open] button[aria-current="page"]').filter({ hasText: "Markets" }).count() === 1, "menu marks Markets as the current page")
+	ok(await p.locator('dialog[open] button[aria-current="page"]').filter({ hasText: "Subnets" }).count() === 1, "menu marks Markets as the current page")
 	ok(await p.getByText("Activity", { exact: true }).count() === 0, "Activity is not in the phone menu")
 	await p.setViewportSize({ width: 1300, height: 800 }); await p.waitForTimeout(600)
 	await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(600)

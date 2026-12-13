@@ -1,7 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ActionButton, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatRate, rateTooHigh, RATE_TOO_HIGH, yearlyRate } from "@/lib/format"
+import { amount, compact, duration, formatDaily, formatRate, rateTooHigh, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
 import { TxResult, useSendTx } from "@/silt/sendTx"
@@ -25,6 +25,7 @@ export const StakePage = () => {
 	const [selected, setSelected] = useState<Set<string>>(new Set())
 	const [mode, setMode] = useState("stake")
 	const [text, setText] = useState("")
+	const [showNames, setShowNames] = useState(false) // the names behind "Validators: 7 chosen for you"
 	const [choosing, setChoosing] = useState(false) // the validator table is open ("Choose validators myself")
 	const [payeeChoice, setPayeeChoice] = useState<"Staked" | "Stash">("Staked") // where rewards go for a first stake
 	const wanted = (useSearch({ strict: false }) as { validator?: string }).validator // "Stake with this validator" on a validator's page
@@ -105,7 +106,7 @@ export const StakePage = () => {
 	const chill = () => send({ pallet: "Staking", method: "chill", args: {} }, { what: "Stop backing" })
 	const setPayee = (payee: string) => send({ pallet: "Staking", method: "set_payee", args: { payee } }, { what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance" })
 	const withdraw = () => send({ pallet: "Staking", method: "withdraw_unbonded", args: { num_slashing_spans: 0 } }, { what: "Withdraw unlocked SILT" })
-	const claim = (r: any) => send({ pallet: "Staking", method: "payout_stakers", args: { validator_stash: r.validator, era: r.era } }, { what: `Claim daily reward round ${r.era} rewards` })
+	const claim = (r: any) => send({ pallet: "Staking", method: "payout_stakers", args: { validator_stash: r.validator, era: r.era } }, { what: `Pay out daily reward round ${r.era} rewards` })
 	const setMax = () => {
 		if (!a || !me) return
 		const v = mode === "stake" ? (a.free > FEE_HINT * 4n ? a.free - FEE_HINT * 4n : 0n) : me.bonded
@@ -125,6 +126,9 @@ export const StakePage = () => {
 		const pct = perDay / Number(value)
 		return { perDay: BigInt(Math.round(perDay)), pct, yearly: pct * 365 }
 	})()
+	// Rewards are paid for everyone automatically each day. Only a payout that is still waiting after more than 2 days gets a button (anyone may trigger it: payout_stakers).
+	const overdue: any[] = (me?.rewards ?? []).filter((r: any) => !r.claimed && (info?.era.index ?? r.era) - r.era > 2).sort((x: any, y: any) => x.era - y.era)
+	const overdueTotal = overdue.reduce((t: bigint, r: any) => t + BigInt(r.reward ?? 0), 0n)
 	const per100 = info && info.totalStaked > 0n ? (info.rewardPerEra * 100n * GRAIN) / info.totalStaked : null
 
 	return (
@@ -136,7 +140,7 @@ export const StakePage = () => {
 						<Stat label="Next payout" tip={`Rewards are worked out and paid once every 24 hours. This is daily reward round ${info.era.index}.`} value={left !== null ? "in " + duration(left) : "—"} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{amount(info.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Paid a day" tip="SILT the chain pays to people who stake every day, shared by stake." value={<>≈ {amount(info.rewardPerDay, { dp: 0 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
-						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note={rateTooHigh(networkRate) ? RATE_TOO_HIGH : "High while little SILT is staked."} />
+						<Stat label="Return now" tip={"A simple daily rate from today’s numbers: SILT paid to stakers per day ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatDaily(networkRate)} note="Falls as more SILT is staked." />
 					</dl>
 				</>
 			) : (
@@ -166,7 +170,7 @@ export const StakePage = () => {
 										{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure)."><span>—</span></WithTip>) },
 										{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 										{ key: "backing", label: "Total backing", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
-										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? (rateTooHigh(rate(v)) ? <WithTip text={RATE_TOO_HIGH}><span className="text-foreground/50">—</span></WithTip> : <span className="text-up">{formatRate(rate(v))}</span>) : <span className="text-foreground/50">—</span>) },
+										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatDaily(rate(v))}</span> : <span className="text-foreground/50">—</span>) },
 										{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "not taking nominations" : v.active ? "active" : "waiting"}</Chip> },
 									]}
 								/>
@@ -190,16 +194,22 @@ export const StakePage = () => {
 						)}
 					</Panel>
 					<Panel title="Your rewards per daily reward round" className="min-w-0 max-lg:order-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+						<p className="mb-3 text-[1.7rem] leading-snug">Rewards are paid automatically every day.</p>
+						{overdue.length ? (
+							<div className="border-foreground/15 mb-3 flex flex-wrap items-center gap-3 rounded-lg border p-3">
+								<p className="text-foreground/80 min-w-0 flex-1 text-base">{amount(overdueTotal, { dp: 4, min: 4 })} SILT of your rewards hasn’t been paid for more than 2 days.</p>
+								<ActionButton small onClick={() => claim(overdue[0])}>Pay out now</ActionButton>
+							</div>
+						) : null}
 						{per100 !== null ? <p className="text-foreground/60 mb-3 text-sm">Now ≈ {amount(per100, { dp: 2 })} SILT per 100 SILT staked</p> : null}
 						{!connected ? <Empty>Connect Silt Wallet to see your stake and rewards.</Empty> : me?.rewards === null || me?.rewards === undefined ? <Empty>Reward history appears when the indexer is running.</Empty> : (
 							<DataTable rows={me.rewards} rowKey={(r: any) => r.era + ":" + (r.validator ?? "")} empty="No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot." columns={[
 								{ key: "era", label: "Round", cell: (r: any) => String(r.era) },
 								{ key: "stake", label: "Your stake", num: true, cell: (r: any) => (r.stake == null ? "—" : a4(r.stake)) },
 								{ key: "reward", label: "Reward", num: true, cell: (r: any) => <span className="text-up">+{a4(r.reward)} SILT</span> },
-								{ key: "st", label: "Status", cell: (r: any) => (r.claimed ? <Chip tone="ok">paid</Chip> : <span className="flex items-center gap-2"><Chip tone="warn">unclaimed</Chip><ActionButton small onClick={() => claim(r)}>Claim</ActionButton></span>) },
+								{ key: "st", label: "Status", cell: (r: any) => (r.claimed ? <Chip tone="ok">paid</Chip> : <Chip tone="neutral">waiting for payout</Chip>) },
 							]} />
 						)}
-						<p className="text-foreground/60 mt-3 text-sm">Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 daily reward rounds.</p>
 					</Panel>
 				<div className="min-w-0 max-lg:order-1 lg:col-start-1 lg:row-start-1"><Panel title="Stake SILT">
 					{connected && (!me || !a) ? <Skeleton rows={4} /> : (
@@ -237,17 +247,10 @@ export const StakePage = () => {
 							{calc ? (
 								<div className="bg-foreground/5 mt-3 rounded-lg p-4">
 									<p className="text-xl font-bold tabular-nums">≈ {amount(calc.perDay, { dp: calc.perDay < 1_000_000_000n ? 4 : 2, min: 2 })} SILT a day now</p>
-									{rateTooHigh(calc.yearly) ? (
-										<p className="text-foreground/70 mt-1 text-base">At today’s numbers, after validator commission. This falls sharply as more people stake.</p>
-									) : (
-										<>
-											<p className="mt-0.5 text-base">{(calc.pct * 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}% a day, after validator commission</p>
-											<p className="text-foreground/60 mt-1 text-base">About {formatRate(calc.yearly)} a year if nothing changes.</p>
-											<p className="text-foreground/60 mt-1 text-base">It falls as more SILT is staked.</p>
-										</>
-									)}
+									<p className="mt-0.5 text-base">{formatDaily(calc.yearly, " a day")}, after validator commission · falls as more SILT is staked</p>
+									{rateTooHigh(calc.yearly) ? null : <p className="text-foreground/60 mt-1 text-base">About {formatRate(calc.yearly)} a year if nothing changes.</p>}
 								</div>
-							) : mode === "stake" ? <p className="text-foreground/60 mt-3 text-base">Enter an amount to see what it could earn each day.</p> : null}
+							) : mode === "stake" ? <p className="text-foreground/70 mt-3 text-[1.7rem] leading-snug">Enter an amount to see what it could earn each day.</p> : null}
 							{mode === "stake" ? (
 								<fieldset className="mt-4">
 									<legend className="text-foreground/70 mb-1 text-base font-bold">Rewards</legend>
@@ -271,9 +274,14 @@ export const StakePage = () => {
 											return (
 												<>
 													<p><b>Validators: {picked.length} {selected.size ? "chosen by you" : "chosen for you"}</b></p>
-													{picked.length ? <p className="text-foreground/70 mt-0.5 text-sm">{live.length ? `${unfinished ? "Active now" : "Earning now"}: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p> : null}
-													{picked.length > live.length ? <p className="text-foreground/70 mt-0.5 text-sm">Waiting: {picked.filter((v: any) => !v.active).map((v: any) => validatorName(v)).join(", ")}</p> : null}
-													{!selected.size ? <p className="text-foreground/60 mt-0.5 text-sm">{AUTO_PICK_RULE}</p> : null}
+													{!selected.size ? <p className="text-foreground/80 mt-0.5 text-[1.7rem] leading-snug">{AUTO_PICK_RULE}</p> : null}
+													{picked.length ? <button type="button" className="text-link mt-1 min-h-[2.4rem] underline" aria-expanded={showNames} onClick={() => setShowNames((v) => !v)}>{showNames ? "Hide validators" : "Show validators"}</button> : null}
+													{showNames && picked.length ? (
+														<div className="mt-1">
+															<p className="text-foreground/70 text-base">{live.length ? `${unfinished ? "Active now" : "Earning now"}: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p>
+															{picked.length > live.length ? <p className="text-foreground/70 mt-0.5 text-base">Waiting: {picked.filter((v: any) => !v.active).map((v: any) => validatorName(v)).join(", ")}</p> : null}
+														</div>
+													) : null}
 												</>
 											)
 										})()

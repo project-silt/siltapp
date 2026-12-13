@@ -52,7 +52,7 @@ export const AdvancedRoute = () => {
 	if (!netuid) return null
 	if (!/^\d+$/.test(netuid)) throw notFound() // #/trade/advanced is not a subnet
 	if (!markets.some((m: any) => m.netuid === Number(netuid)))
-		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/markets" className="underline">All markets</Link></section>
+		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/subnets" className="underline">All subnets</Link></section>
 	return <Advanced key={netuid} netuid={Number(netuid)} />
 }
 
@@ -184,7 +184,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 					</>
 				)}
 			</div>
-			<p className="text-foreground/50 mt-2 text-[1.3rem]">{unit} / SILT · charts by TradingView Lightweight Charts (Apache-2.0)</p>
+			<p className="text-foreground/50 mt-2 text-[1.3rem]">{unit} · priced in SILT · charts by TradingView Lightweight Charts (Apache-2.0)</p>
 		</Panel>
 	)
 }
@@ -464,7 +464,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 				)
 			) : (
 				<DataTable rowKey={(o: any) => String(o.id)} rows={offers} empty="No open orders." columns={[
-					{ key: "pair", label: "Pair", cell: (o: any) => <WithTip text={o.block ? "Placed at block " + o.block.toLocaleString("en-US") : undefined}><Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="whitespace-nowrap underline">{nameOf(o.netuid)} / SILT</Link></WithTip> },
+					{ key: "pair", label: "Pair", cell: (o: any) => <WithTip text={o.block ? "Placed at block " + o.block.toLocaleString("en-US") : undefined}><Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="whitespace-nowrap underline">{nameOf(o.netuid)}</Link></WithTip> },
 					{ key: "side", label: "Side", cell: (o: any) => <span className={o.side === "Buy" ? "text-up" : "text-down"}>{o.side}</span> },
 					{ key: "price", label: "Price", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Price" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : px(o.price) },
 					{ key: "left", label: "Left", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : orderLeft(ctx, o) },

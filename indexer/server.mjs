@@ -8,6 +8,7 @@ import {openStore} from "./store.mjs";
 import {follow, httpRpc} from "./follow.mjs";
 import {accountId, receivingAddress} from "../vendor/address.mjs";
 import {Scale, storageKey, enc, twox64Concat} from "../portal/lib/scale.mjs";
+import {createLogoCache} from "./logo.mjs";
 
 const INTERVALS = new Set([60, 300, 900, 3600, 14_400, 86_400]);
 const MAX_CANDLES = 500;
@@ -67,7 +68,15 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now()} = {}) 
   };
 }
 
-export function serve(store, {host = "127.0.0.1", port = 8798, prefix = ""} = {}) {
+// A subnet's logo, from the checked cache: the image itself with a fixed type, or 404 (the portal then shows a letter).
+async function sendLogo(req, res, headers, logos, netuid) {
+  const found = logos && netuid <= 65535 ? await logos(netuid).catch(() => null) : null;
+  if (!found) { res.writeHead(404, headers); return res.end(JSON.stringify({error: "No logo."})); }
+  res.writeHead(200, {...headers, "content-type": found.type, "content-length": found.bytes.length, "cache-control": "public, max-age=600", "content-security-policy": "default-src 'none'; sandbox", "cross-origin-resource-policy": "cross-origin"});
+  res.end(req.method === "HEAD" ? undefined : found.bytes);
+}
+
+export function serve(store, {host = "127.0.0.1", port = 8798, prefix = "", logos = null} = {}) {
   const handle = createApi(store);
   const server = createServer((req, res) => {
     const headers = {"content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=2",
@@ -78,6 +87,8 @@ export function serve(store, {host = "127.0.0.1", port = 8798, prefix = ""} = {}
     try {
       const url = new URL(req.url, "http://x");
       const path = prefix && url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : url.pathname;
+      const logo = path.match(/^\/v1\/subnet-logo\/(\d{1,5})$/);
+      if (logo) return sendLogo(req, res, headers, logos, Number(logo[1]));
       [status, body] = handle(path, url.searchParams);
     } catch (e) { status = 500; body = {error: "Index error."}; console.error(e); }
     res.writeHead(status, headers); res.end(req.method === "HEAD" ? undefined : JSON.stringify(body));
@@ -90,7 +101,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const env = process.env;
   const store = openStore(env.SILTAPP_INDEX_DB ?? "indexer.sqlite", {log: m => console.log(new Date().toISOString(), m)});
   const rpc = httpRpc(env.SILTAPP_INDEX_RPC ?? "http://127.0.0.1:9944");
-  const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? ""});
+  const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? "", logos: createLogoCache({rpc})});
   const ctl = new AbortController();
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { ctl.abort(); server.close(); store.close(); process.exit(0); });
   let last = 0, snapping = false;

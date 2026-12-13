@@ -16,7 +16,7 @@ import { NAV } from "./nav"
 
 const ICONS: Record<string, ReactElement<{ className?: string }>> = {
 	Explorer: <Search />,
-	Markets: <BarChart />,
+	Subnets: <BarChart />,
 	Stake: <Zap />,
 	Validators: <Check />,
 	Portfolio: <PieChart />,

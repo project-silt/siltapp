@@ -7,7 +7,7 @@ const NAMES: [RegExp, (m: RegExpMatchArray) => string][] = [
 	[/^\/block\/(.+)$/, (m) => (/^\d+$/.test(m[1]!) ? `Block #${Number(m[1]).toLocaleString("en-US")}` : "Block")],
 	[/^\/tx\/(.+)$/, () => "Transaction"],
 	[/^\/account\/(.+)$/, () => "Account"],
-	[/^\/markets$/, () => "Markets"],
+	[/^\/markets$/, () => "Subnets"],
 	[/^\/trade$/, () => "Trade"],
 	[/^\/trade\/(\d+)\/advanced$/, (m) => `Advanced trade · Subnet ${m[1]}`],
 	[/^\/trade\/(\d+)$/, (m) => `Trade · Subnet ${m[1]}`],

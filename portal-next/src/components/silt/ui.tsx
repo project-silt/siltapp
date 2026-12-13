@@ -1,4 +1,5 @@
 // Small building blocks in Talisman Portal's look (Tailwind tokens from its theme).
+import { useSubnetLogo } from "@/lib/logo"
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, utc } from "@/lib/format"
@@ -12,16 +13,17 @@ import { SearchBox } from "@/components/silt/SearchBox"
 import { cn } from "@/util/cn"
 
 export const PageHead = ({ title, sub, right, action }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; action?: ReactNode }) => (
-	// Estuary banner art sits behind the title; a veil of the card colour keeps the words off the art (token rule 7).
+	// Estuary banner art sits behind the title, on the right only; the words stay on a calm area of plain card colour
+	// (a near-solid veil under the text, the art fading in to the right of it). Checked at 4.5:1 by `pnpm check:banner`.
 	// Controls (tabs, filters, buttons) go on their own row below the banner, never on the art.
 	<div className="mb-6">
 		<div className="bg-card relative overflow-hidden rounded-lg">
-			<div className="banner-dark pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${bannerDark})` }} aria-hidden />
-			<div className="banner-light pointer-events-none absolute inset-0 max-sm:opacity-30 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${bannerLight})` }} aria-hidden />
-			<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
-			<div className="relative px-6 py-5">
+			<div className="banner-dark pointer-events-none absolute inset-y-0 right-0 left-0 opacity-20 sm:left-[45%] sm:opacity-100 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${bannerDark})` }} aria-hidden />
+			<div className="banner-light pointer-events-none absolute inset-y-0 right-0 left-0 opacity-20 sm:left-[45%] sm:opacity-100 bg-[right_center] bg-no-repeat [background-size:auto_100%]" style={{ backgroundImage: `url(${bannerLight})` }} aria-hidden />
+			<div className="from-card via-card/95 absolute inset-0 bg-gradient-to-r from-[50%] to-transparent to-[92%] max-sm:hidden" aria-hidden />
+			<div data-banner-text className="relative px-6 py-5 sm:max-w-[58%]">
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
-				{sub ? <p className="text-muted-foreground mt-1 max-w-[64ch] text-base">{sub}</p> : null}
+				{sub ? <p className="text-foreground/85 mt-1 max-w-[64ch] text-[1.7rem] leading-snug">{sub}</p> : null}
 				{action ? <div className="mt-3 flex flex-wrap items-center gap-3">{action}</div> : null}
 			</div>
 		</div>
@@ -149,13 +151,15 @@ export const AddressCopy = ({ address }: { address: string }) => <CopyButton tex
 export const Avatar = ({ glyph, name, netuid, size = 3.2 }: { glyph?: string | null; name?: string | null; netuid: number; size?: number }) => {
 	const first = (glyph && /[\p{L}\p{N}]/u.test(glyph) ? glyph : null) ?? (name ?? "").match(/[\p{L}\p{N}]/u)?.[0] ?? String(netuid)
 	const hue = (netuid * 47 + 215) % 360
+	const logo = useSubnetLogo(netuid)
+	const [broken, setBroken] = useState(false)
 	return (
 		<span
 			aria-hidden
-			className="grid shrink-0 select-none place-items-center rounded-full font-bold leading-none text-white"
+			className="grid shrink-0 select-none place-items-center overflow-hidden rounded-full font-bold leading-none text-white"
 			style={{ width: `${size}rem`, height: `${size}rem`, fontSize: `${size * 0.46}rem`, background: `hsl(${hue} 48% 31%)` }}
 		>
-			{first.toUpperCase().slice(0, 2)}
+			{logo && !broken ? <img src={logo} alt="" width={64} height={64} decoding="async" className="h-full w-full object-cover" onError={() => setBroken(true)} /> : first.toUpperCase().slice(0, 2)}
 		</span>
 	)
 }
@@ -270,6 +274,8 @@ export type Column<R> = {
 	cell: (r: R) => ReactNode
 	num?: boolean
 	hideOnPhone?: boolean
+	/** Stays in view (with its background) while the table scrolls sideways; the first column by default. */
+	sticky?: boolean
 	/** Shown only on screens 1600 px and wider. */
 	wide?: boolean
 	/** Makes the column sortable: a number or text to compare; null sorts last. */
@@ -296,10 +302,11 @@ function ScrollBox({ children }: { children: ReactNode }) {
 				{children}
 			</div>
 			{more ? (
-				<div aria-hidden className="from-card via-card/80 pointer-events-none absolute inset-y-0 -right-4 flex w-20 items-center justify-end bg-gradient-to-l to-transparent pr-1 md:hidden">
+				<div aria-hidden className="from-card via-card/80 pointer-events-none absolute inset-y-0 -right-4 flex w-20 items-center justify-end bg-gradient-to-l to-transparent pr-1">
 					<span className="text-foreground/70 text-2xl leading-none">›</span>
 				</div>
 			) : null}
+			{more ? <p className="text-foreground/70 mt-2 text-sm" data-scroll-hint>Scroll sideways to see more columns →</p> : null}
 		</div>
 	)
 }
@@ -343,7 +350,7 @@ export function DataTable<R>({
 								<th
 									key={c.key}
 									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
-									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", c === columns[0] && "bg-card sticky left-0 z-[1]")}
+									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && "bg-card sticky left-0 z-[1]")}
 								>
 									{c.sort ? (
 										<span className="inline-flex items-center">
@@ -370,7 +377,7 @@ export function DataTable<R>({
 							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
 						>
 							{columns.map((c) => (
-								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", c === columns[0] && "bg-card sticky left-0 z-[1] max-w-[9.5rem] md:max-w-none")}>
+								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && "bg-card sticky left-0 z-[1] max-w-[9.5rem] md:max-w-none")}>
 									{c.cell(r)}
 								</td>
 							))}

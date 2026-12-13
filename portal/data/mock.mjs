@@ -51,7 +51,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   // ---- Markets -----------------------------------------------------------------------------
   const markets = new Map();
   for (const s of SUBNETS) {
-    const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: fakeAddress(s.netuid),
+    const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: s.netuid === 8 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : fakeAddress(s.netuid), // the mock wallet owns SN8, so the owner's identity form can be tried
       registeredAt: 400_000 + s.netuid * 1300, last: s.price ? toPrice(s.price) : null};
     if (s.price) {
       seedBook(m, s.price);
@@ -252,12 +252,16 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     return {change24h: close / open - 1, volume24h: BigInt(Math.round(recent.reduce((s, c) => s + c.volume, 0) * 1e3)) * (G / 1000n),
       high24h: Math.max(...recent.map(c => c.high), close), low24h: Math.min(...recent.map(c => c.low), close), trades24h: Math.round(recent.reduce((s, c) => s + c.volume, 0) / 7)};
   }
+  // A few mock subnets carry a full identity (links, logo) so the pages can be checked; the rest have none.
+  const IDENT = {1: {url: "https://stocktensor.example", github: "stocktensor/forecasts", discord: "discord.gg/stocktensor", contact: "hello@stocktensor.example", logoUrl: "https://stocktensor.example/logo.png"},
+    2: {url: "https://vectors.example", github: "https://github.com/vectors-dev/search", discord: "", contact: "https://vectors.example/contact", logoUrl: "https://vectors.example/logo.png"}};
+  const mockIdentity = m => ({url: "", github: "", discord: "", contact: "", logoUrl: "", ...(IDENT[m.netuid] ?? {}), hasLogo: !!IDENT[m.netuid]?.logoUrl, rawName: m.name, additional: m.ticker ? "ticker=" + m.ticker : ""});
   function marketList() {
     return [...markets.values()].map(m => {
       const b = bookOf(m.netuid, 60);
       return {netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), last: m.last, supply: m.supplyG, registeredAt: m.registeredAt,
         bid: b.bids[0]?.price ?? null, ask: b.asks[0]?.price ?? null, spread: spread(b), depth: depthWithin(b, 0.02),
-        cap: m.last ? siltFor(m.supplyG, m.last) : null, ...stats24(m)};
+        cap: m.last ? siltFor(m.supplyG, m.last) : null, hasLogo: !!IDENT[m.netuid]?.logoUrl, ...stats24(m)};
     });
   }
   function accountView(address) {
@@ -383,6 +387,14 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           kind = staking ? "Stake subnet token" : "Unstake subnet token"; summary = `${staking ? "Staked" : "Unstaked"} ${fmt(v)} ${m?.ticker ?? "SN" + args.netuid}`;
           break;
         }
+        case "SubtensorModule.set_subnet_identity": {
+          const m = markets.get(Number(args.netuid));
+          if (!m || m.owner !== address) fail("ChainError", "SubtensorModule.NotSubnetOwner");
+          m.name = args.subnet_name; m.about = args.description;
+          IDENT[m.netuid] = {url: args.subnet_url, github: args.github_repo, discord: args.discord, contact: args.subnet_contact, logoUrl: args.logo_url};
+          kind = "Set subnet identity"; summary = `Updated the identity of SN${m.netuid}`;
+          break;
+        }
         case "SubtensorModule.register_network": {
           if (a.free < burn) fail("ChainError", "SubtensorModule.CannotAffordLockCost");
           a.free -= burn;
@@ -443,7 +455,8 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     trades: async (netuid, limit = 50) => markets.get(netuid)?.trades.slice(0, limit) ?? [],
     onTrades: (netuid, cb) => subscribe(listeners.trades, netuid, cb, () => markets.get(netuid)?.trades.slice(0, 50) ?? []),
     candles: async (netuid, interval = 3600) => aggregate(markets.get(netuid)?.candles ?? [], interval),
-    subnets: async () => [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about,
+    logoUrl: netuid => "https://indexer.mock/v1/subnet-logo/" + netuid,
+    subnets: async () => [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
       last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []})),
     registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
