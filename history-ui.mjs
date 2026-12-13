@@ -82,7 +82,16 @@ export async function readHistory(path, genesis, signal, read = fetch) {
 const blockNumber = n => "#" + Number(n).toLocaleString("en-US");
 const units = (value, asset = "SILT") => formatGrains(BigInt(value)) + " " + asset;
 const shorten = value => value.length > 26 ? value.slice(0, 11) + "…" + value.slice(-9) : value;
-const statuses = {finalized: "Confirmed", provisional: "Not yet confirmed", orphaned: "Replaced"};
+// The v1 chain is proof-of-work and has no finality, so the API's finalizedHeight stays at genesis. A block's status
+// is its depth instead: bestHeight - height, 100 or more being the same rule as reward maturity.
+export const CONFIRM_DEPTH = 100;
+export function chainStatus(status, height, bestHeight) {
+  if (status === "orphaned") return {text: "Replaced", kind: "orphaned"};
+  if (!Number.isSafeInteger(height) || !Number.isSafeInteger(bestHeight)) return {text: "Recent", kind: "provisional"};
+  const depth = Math.max(0, bestHeight - height);
+  const on = depth.toLocaleString("en-US") + (depth === 1 ? " block" : " blocks") + " on top";
+  return depth >= CONFIRM_DEPTH ? {text: "Confirmed · " + on, kind: "finalized"} : {text: "Recent · " + on, kind: "provisional"};
+}
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -112,8 +121,9 @@ function receiptLink(tx, blockHash) {
   const id = tx.txId || tx.extrinsicHash;
   return link(shorten(id), "#transaction/" + id + "/" + blockHash, "Transaction " + id);
 }
-function stateBadge(status) {
-  return el("span", statuses[status] ?? "Unconfirmed", "chain-state " + (Object.hasOwn(statuses, status) ? status : ""));
+function stateBadge(status, height, bestHeight) {
+  const s = chainStatus(status, height, bestHeight);
+  return el("span", s.text, "chain-state " + s.kind);
 }
 function row(label, value) {
   const item = el("div");
@@ -141,7 +151,7 @@ function unlockLabel(reward, status) {
   return (reward.matured ? "Matured at " : "Unlocks at ") + blockNumber(reward.unlockHeight);
 }
 
-function activityList(rows, blockMode = false) {
+function activityList(rows, best, blockMode = false) {
   const list = el("ul", null, "history-rows");
   for (const event of rows) {
     const mining = event.type === "mining";
@@ -152,7 +162,7 @@ function activityList(rows, blockMode = false) {
     const where = el("div", null, "activity-where");
     if (blockMode && event.account) where.append(accountLink(event.account));
     else where.append(blockLink(event.height, event.blockHash));
-    where.append(stateBadge(event.status));
+    where.append(stateBadge(event.status, event.height, best));
     const value = el("div", null, "activity-value");
     if (mining) value.append(el("strong", "+" + units(event.amountGrains)));
     else {
@@ -166,6 +176,7 @@ function activityList(rows, blockMode = false) {
   return list;
 }
 function renderAccount(content, data) {
+  const best = data.bestHeight;
   const m = data.mining;
   const metrics = el("dl", null, "mining-metrics");
   metrics.append(row("Blocks mined", m.blocks.toLocaleString("en-US")), row("Total mined", units(m.totalGrains)),
@@ -175,12 +186,12 @@ function renderAccount(content, data) {
   if (data.asOfHeight != null && data.asOfHeight < data.indexedHeight) {
     content.append(el("p", "Activity starts at " + blockNumber(data.asOfHeight) + ". Mining totals and maturity are current through " + blockNumber(data.indexedHeight) + "."));
   }
-  if (data.activity.length) content.append(activityList(data.activity));
+  if (data.activity.length) content.append(activityList(data.activity, best));
   else content.append(el("p", "No matching activity in the indexed blocks."));
 }
 
-function renderBlock(content, block) {
-  content.append(stateBadge(block.status));
+function renderBlock(content, block, best) {
+  content.append(stateBadge(block.status, block.height, best));
   if (block.status === "orphaned") content.append(el("p", "This block left the canonical chain. Its rewards and transfers do not count toward current balances."));
   if (block.reward) {
     const reward = block.reward;
@@ -189,12 +200,12 @@ function renderBlock(content, block) {
   content.append(title("Transactions"));
   if (block.transactions.length) {
     const rows = block.transactions.map(tx => ({...tx, type: "transaction", blockHash: block.hash, height: block.height, status: block.status}));
-    content.append(activityList(rows, true));
+    content.append(activityList(rows, best, true));
   } else content.append(el("p", "No account transaction receipts in this block."));
 }
 
-function renderTransaction(content, tx) {
-  const pairs = [["Block",blockLink(tx.height, tx.blockHash)], ["Chain status",stateBadge(tx.status)], ["Action",actionLabel(tx)],
+function renderTransaction(content, tx, best) {
+  const pairs = [["Block",blockLink(tx.height, tx.blockHash)], ["Chain status",stateBadge(tx.status, tx.height, best)], ["Action",actionLabel(tx)],
     ["Outcome",resultLabel(tx)], ["Signed by",tx.account ? accountLink(tx.account) : null], ["Transaction ID",tx.txId], ["Extrinsic hash",tx.extrinsicHash],
     ["Position in block",tx.extrinsicIndex == null ? null : String(tx.extrinsicIndex)], ["Fee",tx.feeGrains == null ? null : units(tx.feeGrains)]];
   if (tx.success === false && tx.error) pairs.push(["Failure",String(tx.error)]);
@@ -285,7 +296,7 @@ export function createHistoryView() {
           if (r.type === "account") item.append(el("strong", "Account"), accountLink(r.id));
           if (r.type === "block") item.append(el("strong", "Block"), blockLink(r.height, r.id));
           if (r.type === "transaction") item.append(el("strong", "Transaction"), link(shorten(r.id), "#transaction/" + r.id + (HASH.test(r.blockHash) ? "/" + r.blockHash : "")));
-          if (r.status) item.append(stateBadge(r.status));
+          if (r.status) item.append(stateBadge(r.status, r.height, data.bestHeight));
           updated.append(item);
         }
         if (!results.some(r => r.type === "account")) updated.append(searchAlternative("Look up as a Silt address", accountLink(value)));
@@ -298,8 +309,8 @@ export function createHistoryView() {
         nextCursor = data.nextCursor;
         pager.hidden = !position && !nextCursor;
         pager.querySelector("span").textContent = "Page " + (position + 1);
-      } else if (page === "transaction") renderTransaction(updated, data.transaction);
-      else renderBlock(updated, data.block);
+      } else if (page === "transaction") renderTransaction(updated, data.transaction, data.bestHeight);
+      else renderBlock(updated, data.block, data.bestHeight);
       content.replaceChildren(updated);
     } catch (error) {
       if (signal.aborted) return;

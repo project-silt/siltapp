@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {indexCoverage, readHistory, searchMatches, searchTarget} from "./history-ui.mjs";
+import {chainStatus, indexCoverage, readHistory, searchMatches, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 
 const hex = "0x" + "01".repeat(32);
@@ -69,4 +69,13 @@ test("history requires expected genesis and preserves a branch-change response",
   assert.equal(request.opts.credentials,"omit"); assert.equal(data.indexedHeight,42);
   await assert.rejects(readHistory("/accounts/" + hex, hex, undefined, async () => Response.json({error:"Chain history changed."},{status:409})),
     error => error.status === 409 && error.message === "Chain history changed.");
+});
+
+test("block status comes from depth, since the v1 chain has no finality", () => {
+  assert.deepEqual(chainStatus("provisional", 1, 226102), {text: "Confirmed · 226,101 blocks on top", kind: "finalized"});
+  assert.deepEqual(chainStatus("provisional", 100, 200), {text: "Confirmed · 100 blocks on top", kind: "finalized"});
+  assert.deepEqual(chainStatus("provisional", 226097, 226102), {text: "Recent · 5 blocks on top", kind: "provisional"});
+  assert.deepEqual(chainStatus("provisional", 101, 200), {text: "Recent · 99 blocks on top", kind: "provisional"});
+  assert.equal(chainStatus("finalized", 5, 6).text, "Recent · 1 block on top");
+  assert.deepEqual(chainStatus("orphaned", 1, 226102), {text: "Replaced", kind: "orphaned"});
 });
