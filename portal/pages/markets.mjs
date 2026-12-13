@@ -16,7 +16,7 @@ export async function render(ctx, view) {
   const totals = h("p.sub.totals"), side = h("aside.movers-side"), body = h("div.scroll");
   let redrawSoon = null;
   const sparkReady = () => { redrawSoon ??= setTimeout(() => { redrawSoon = null; draw(); }, 150); };
-  const search = h("input", {type: "search", placeholder: "Search ticker, name or SN…", "aria-label": "Search markets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}});
+  const search = h("input", {type: "search", placeholder: "Search subnets", "aria-label": "Search markets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}});
   const tabBox = h("span");
   // StellarX's market list: a filter bar and the table, with Top gainers / Top losers beside it.
   view.append(

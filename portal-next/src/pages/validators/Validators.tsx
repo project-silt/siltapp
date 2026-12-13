@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
-import { compact, duration, formatRate, rateTooHigh, RATE_TOO_HIGH, shortAddress, yearlyRate } from "@/lib/format"
+import { amount, compact, duration, formatRate, rateTooHigh, RATE_TOO_HIGH, shortAddress, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 
 export const validatorName = (v: any) => v?.name || shortAddress(v?.stash ?? "")
@@ -42,7 +42,7 @@ export const ValidatorsPage = () => {
 				<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 					<Stat label="Active validators" value={`${active.length} of ${info.validatorCount}`} />
 					<Stat label="Waiting" value={String(info.validators.length - active.length)} />
-					<Stat label="Total staked" value={compact(info.totalStaked) + " SILT"} />
+					<Stat label="Total staked" value={amount(info.totalStaked, { dp: 2 }) + " SILT"} />
 					<Stat label="Round" value={String(info.era.index)} note={left !== null ? "Next reward round in " + duration(left) : null} />
 				</dl>
 			) : null}

@@ -13,6 +13,10 @@
 	* {
 		@apply border-border;
 	}
+	/* One shared hover for everything pressable (filters, stars, sort headings, chips): a little brighter. */
+	:where(button:not(:disabled), [role="button"], summary):hover {
+		filter: brightness(1.18);
+	}
 	/* A visible keyboard focus ring on everything focusable (2 px, 2 px off), in the link colour. */
 	:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
 		outline: 2px solid theme("colors.link") !important;

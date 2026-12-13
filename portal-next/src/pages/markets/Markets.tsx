@@ -85,7 +85,7 @@ export const MarketsPage = () => {
 				<Panel>
 					<div className="mb-1 flex flex-wrap items-center justify-between gap-3">
 						<Tabs label="Filter markets" value={filter} onChange={setFilter} options={[["all", "All"], ["fav", "★ Starred"], ["new", "New"]]} />
-						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticker, name or SN…" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
+						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
 					</div>
 					<p className="text-foreground/60 mb-3 text-xs">{filter === "new" ? "New: subnets registered in the last 7 days." : filter === "fav" ? "Starred: the pairs you marked with ☆ (kept on this device)." : "All: every subnet’s SILT pair."}</p>
 					{!loaded && error ? <ErrorBox>Couldn’t read the markets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={16} rowClass="h-[4rem]" /> : (

@@ -19,7 +19,7 @@ async function list(ctx, view) {
   const body = h("div.scroll"), costSlot = h("div"); let costs = new Map(), stopCost = () => {};
   view.append(
     h("div.page-head", h("div", h("h1", "Subnets"), h("p.sub", "Every subnet is permanent. Registration burns SILT.")),
-      h("div.row.wrap", h("input", {type: "search", placeholder: "Search ticker, name or SN…", "aria-label": "Search subnets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}}),
+      h("div.row.wrap", h("input", {type: "search", placeholder: "Search subnets", "aria-label": "Search subnets", on: {input: e => { query = e.target.value.trim().toLowerCase(); draw(); }}}),
         h("a.button.primary", {href: "#subnets/register"}, "Register a subnet"))),
     costSlot, h("section.panel", body));
   ctx.source.registration().then(r => { const c = costBox(r.schedule, {compact: true}); stopCost = c.stop; clear(costSlot, c.el); }).catch(() => {});
