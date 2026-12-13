@@ -12,9 +12,9 @@ const SubnetCell = ({ s }: { s: any }) => (
 		<span aria-hidden className="bg-foreground/10 grid h-8 w-8 shrink-0 place-items-center rounded-full">
 			{s.glyph || "·"}
 		</span>
-		<span className="flex min-w-0 max-w-[22rem] items-baseline gap-1.5 whitespace-nowrap">
+		<span className="flex min-w-0 max-w-[22rem] items-baseline gap-1.5 whitespace-nowrap max-md:flex-wrap max-md:whitespace-normal">
 			<b>{s.ticker ?? (s.name ? s.name + " (SN" + s.netuid + ")" : subnetName(s))}</b>
-			<span className="text-foreground/60 min-w-0 truncate text-xs" title={!s.registeredAt && !s.ticker ? "Created with the chain rather than registered. It has no ticker and no market yet." : undefined}>{s.ticker ? (s.name ? s.name + " (SN" + s.netuid + ")" : "SN" + s.netuid) : s.name ? "" : "SN" + s.netuid + (!s.registeredAt ? " · no market yet" : "")}</span>
+			<span className="text-foreground/60 min-w-0 truncate text-xs" title={!s.registeredAt && !s.ticker ? "Created with the chain rather than registered. It has no ticker and no market yet." : undefined}>{s.ticker ? (s.name ? s.name + " (SN" + s.netuid + ")" : "SN" + s.netuid) : s.name ? "" : !s.registeredAt ? "no market yet" : ""}</span>
 		</span>
 	</Link>
 )
