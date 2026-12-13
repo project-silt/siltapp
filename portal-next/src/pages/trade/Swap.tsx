@@ -64,12 +64,11 @@ export const TradeBar = ({ netuid, mode, children, fmt = price }: { netuid: numb
 	const market = markets.find((m: any) => m.netuid === netuid) ?? { netuid }
 	const base = mode === "swap" ? "/trade/$netuid" : "/trade/$netuid/advanced"
 	return (
-		<div className="bg-card border-foreground/10 mb-4 rounded-lg border p-4">
-			<div className="flex items-center justify-between gap-3">
-				<TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: base, params: { netuid: String(n) } })} />
-				<TradeTabs netuid={netuid} mode={mode} />
-			</div>
-			<div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2">
+		<div className="bg-card border-foreground/10 mb-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border p-4">
+			{/* One row from 1024 px up; below that the pair and the switch share the first row and the figures sit under them. The switch is in the same place on both views. */}
+			<div className="order-1"><TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: base, params: { netuid: String(n) } })} /></div>
+			<div className="order-2 ml-auto min-[1024px]:order-3"><TradeTabs netuid={netuid} mode={mode} /></div>
+			<div className="order-3 flex basis-full flex-wrap items-end gap-x-8 gap-y-2 min-[1024px]:order-2 min-[1024px]:basis-auto">
 				<div className="text-[2.4rem] font-bold leading-none tabular-nums">{market.last ? fmt(market.last) : "—"} <span className="text-foreground/60 text-[1.4rem] font-normal">SILT</span></div>
 				<div><div className="text-foreground/60 text-[1.3rem]">24 h</div><div className="text-[1.8rem] font-bold"><Change x={market.change24h} /></div></div>
 				{children}
@@ -227,7 +226,7 @@ export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boole
 	const field = (name: "pay" | "get", title: string, unitSlot: React.ReactNode) => (
 		<label className="block">
 			<span className="text-foreground/60 text-[1.4rem]">{title}</span>
-			<span className={cn("bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3", over && name === "pay" ? "border-down" : "border-control")}>
+			<span data-field className={cn("bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3", over && name === "pay" ? "border-down" : "border-control")}>
 				<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label={title} value={shown(name === "pay" ? payAmount : getAmount, name)} onChange={(e) => { setEdited(name); setText(e.target.value); setConfirm(null) }} className="min-w-0 flex-1 bg-transparent text-[3.8rem] leading-tight outline-none" />
 				{unitSlot}
 			</span>

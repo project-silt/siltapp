@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useEffect, useState } from "react"
 import { inputCls } from "@/components/silt/ui"
 import { Button } from "@/ui/atoms/Button"
 import { useSilt } from "@/silt/SiltProvider"
@@ -11,6 +11,8 @@ export const SearchBox = () => {
 	const nav = useNavigate()
 	const [q, setQ] = useState("")
 	const [msg, setMsg] = useState("")
+	const [narrow, setNarrow] = useState(() => innerWidth < 360) // the long hint is cut off on the smallest phones
+	useEffect(() => { const f = () => setNarrow(innerWidth < 360); addEventListener("resize", f); return () => removeEventListener("resize", f) }, [])
 	async function go(e: FormEvent) {
 		e.preventDefault()
 		setMsg("Looking…")
@@ -27,7 +29,7 @@ export const SearchBox = () => {
 				value={q}
 				onChange={(e) => setQ(e.target.value)}
 				aria-label="Search"
-				placeholder="Block, tx, address or subnet"
+				placeholder={narrow ? "Search" : "Block, tx, address or subnet"}
 				className={inputCls + " min-w-0 flex-1"}
 			/>
 			<Button type="submit">Search</Button>

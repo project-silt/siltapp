@@ -44,14 +44,14 @@ export const Panel = ({ title, right, children, className }: { title?: ReactNode
 /** Talisman's own Tooltip: instant on hover, on keyboard focus and on a tap. No native title attributes. */
 export const Tip = ({ label, text, icon = false, infoOnly = false }: { label: ReactNode; text: string; icon?: boolean; infoOnly?: boolean }) => {
 	if (!text || !text.trim()) return <>{label}</> // a hint with no text is not drawn
-	if (infoOnly) return <Tooltip content={<><b>{String(label).replace(/\s*[▴▾]/g, "")}</b><span className="mt-0.5 block">{text}</span></>}><span tabIndex={0} role="img" aria-label={`About ${String(label)}`} className="text-foreground/40 hover:text-foreground focus:text-foreground ml-1 inline-flex min-h-[2.4rem] min-w-[2.4rem] cursor-help items-center justify-center text-xs">ⓘ</span></Tooltip>
+	if (infoOnly) return <Tooltip content={<><b>{String(label).replace(/\s*[▴▾]/g, "")}</b><span className="mt-0.5 block">{text}</span></>}><span tabIndex={0} role="img" aria-label={`About ${String(label)}`} className="text-muted-foreground hover:text-foreground focus:text-foreground ml-1 inline-flex min-h-[2.4rem] min-w-[2.4rem] cursor-help items-center justify-center text-xs">ⓘ</span></Tooltip>
 	const content = typeof label === "string" ? <><b>{label.replace(/\s*[▴▾]/g, "")}</b><span className="mt-0.5 block">{text}</span></> : text
 	return (
 		<Tooltip content={content}>
 			{icon ? (
 				<span>
 					{label}
-					<span tabIndex={0} role="img" aria-label={`About ${typeof label === "string" ? label : "this"}`} className="text-foreground/40 hover:text-foreground focus:text-foreground ml-1.5 cursor-help text-xs">ⓘ</span>
+					<span tabIndex={0} role="img" aria-label={`About ${typeof label === "string" ? label : "this"}`} className="text-muted-foreground hover:text-foreground focus:text-foreground ml-1.5 cursor-help text-xs">ⓘ</span>
 				</span>
 			) : (
 				<span tabIndex={0} className="decoration-foreground/40 cursor-help underline decoration-dotted underline-offset-4">
@@ -153,7 +153,7 @@ export const Avatar = ({ glyph, name, netuid, size = 3.2 }: { glyph?: string | n
 		<span
 			aria-hidden
 			className="grid shrink-0 select-none place-items-center rounded-full font-bold leading-none text-white"
-			style={{ width: `${size}rem`, height: `${size}rem`, fontSize: `${size * 0.46}rem`, background: `hsl(${hue} 48% 36%)` }}
+			style={{ width: `${size}rem`, height: `${size}rem`, fontSize: `${size * 0.46}rem`, background: `hsl(${hue} 48% 31%)` }}
 		>
 			{first.toUpperCase().slice(0, 2)}
 		</span>
@@ -349,7 +349,7 @@ export function DataTable<R>({
 										<span className="inline-flex items-center">
 											<button type="button" className={cn("hover:text-foreground min-h-[2.4rem] min-w-[2.4rem] py-1", on && "text-foreground")} onClick={() => setSort({ key: c.key, dir: on ? (sort!.dir === 1 ? -1 : 1) : -1 })}>
 												{typeof c.label === "string" && explain(c.label) ? c.label : <Termed label={c.label} />}
-												{on ? (sort!.dir === 1 ? " ▲" : " ▼") : <span aria-hidden className="text-foreground/30"> ⇅</span>}
+												{on ? (sort!.dir === 1 ? " ▲" : " ▼") : <span aria-hidden className="text-muted-foreground"> ⇅</span>}
 											</button>
 											{/* The explanation has its own small ⓘ, so tapping the heading sorts and tapping the ⓘ explains. */}
 											{typeof c.label === "string" && explain(c.label) ? <Tip label={c.label} text={explain(c.label)!} icon={false} infoOnly /> : null}

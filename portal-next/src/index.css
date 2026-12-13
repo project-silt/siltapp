@@ -20,7 +20,10 @@
 	html[data-mode="light"] :where(button:not(:disabled), [role="button"], summary):hover {
 		filter: brightness(0.94); /* brightening washes out on light: darken there */
 	}
-	/* A visible keyboard focus ring on everything focusable (2 px, 2 px off), in the link colour. */
+	/* A field with its own rounded box (amount fields): the ring goes round the box, not the square input inside it. */
+[data-field]:focus-within { outline: 2px solid theme("colors.link"); outline-offset: 2px; }
+[data-field] input:focus-visible { outline: none !important; }
+/* A visible keyboard focus ring on everything focusable (2 px, 2 px off), in the link colour. */
 	:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
 		outline: 2px solid theme("colors.link") !important;
 		outline-offset: 2px !important;

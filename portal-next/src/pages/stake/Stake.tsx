@@ -229,7 +229,7 @@ export const StakePage = () => {
 							) : null}
 							<label className="block">
 								<span className="text-foreground/60 text-sm"><Tip label={mode === "stake" ? "SILT to stake" : "SILT to unstake"} text={mode === "stake" ? "How much SILT to lock behind validators." : "How much of your stake to take back."} /></span>
-								<span className={cn(inputCls, "mt-1 flex items-center gap-2", over && "border-down")}>
+								<span data-field className={cn(inputCls, "mt-1 flex items-center gap-2", over && "border-down")}>
 									<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label="Amount of SILT" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-2xl outline-none" />
 									{connected ? <button type="button" className="text-link min-h-[2.4rem] min-w-[2.4rem] text-base font-bold" onClick={setMax}>Max</button> : null}
 								</span>
@@ -237,9 +237,15 @@ export const StakePage = () => {
 							{calc ? (
 								<div className="bg-foreground/5 mt-3 rounded-lg p-4">
 									<p className="text-xl font-bold tabular-nums">≈ {amount(calc.perDay, { dp: calc.perDay < 1_000_000_000n ? 4 : 2, min: 2 })} SILT a day now</p>
-									<p className="mt-0.5 text-base">{(calc.pct * 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}% a day, after validator commission</p>
-									{!rateTooHigh(calc.yearly) ? <p className="text-foreground/60 mt-1 text-base">About {formatRate(calc.yearly)} a year if nothing changes.</p> : null}
-									<p className="text-foreground/60 mt-1 text-base">It falls as more SILT is staked.</p>
+									{rateTooHigh(calc.yearly) ? (
+										<p className="text-foreground/70 mt-1 text-base">At today’s numbers, after validator commission. This falls sharply as more people stake.</p>
+									) : (
+										<>
+											<p className="mt-0.5 text-base">{(calc.pct * 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}% a day, after validator commission</p>
+											<p className="text-foreground/60 mt-1 text-base">About {formatRate(calc.yearly)} a year if nothing changes.</p>
+											<p className="text-foreground/60 mt-1 text-base">It falls as more SILT is staked.</p>
+										</>
+									)}
 								</div>
 							) : mode === "stake" ? <p className="text-foreground/60 mt-3 text-base">Enter an amount to see what it could earn each day.</p> : null}
 							{mode === "stake" ? (

@@ -59,7 +59,7 @@ const open = async (w, opts = {}) => {
 	// calculator
 	await p.locator('input[aria-label="Amount of SILT"]').fill("100"); await p.waitForTimeout(500)
 	const txt = await p.locator("main").innerText()
-	ok(/≈ [\d.,]+ SILT a day now/.test(txt) && /% a day, after validator commission/.test(txt) && /It falls as more SILT is staked\./.test(txt), "calculator shows ≈ X SILT a day now, the daily % and the one-line note")
+	ok(/≈ [\d.,]+ SILT a day now/.test(txt) && (/% a day, after validator commission/.test(txt) || /falls sharply as more people stake/.test(txt)), "calculator shows ≈ X SILT a day now and no daily % while the rate is not meaningful")
 	ok(/Add rewards to my stake \(compounds\)/.test(txt) && /Pay to my free balance/.test(txt), "reward destination is in the stake form")
 	ok(/Next payout/.test(txt) && !/Daily reward round\s*\n?\s*\d/.test(txt), "'Next payout' card replaces the round-number card")
 	// footer credits

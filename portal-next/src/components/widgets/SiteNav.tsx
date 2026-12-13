@@ -53,7 +53,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					backgroundSize: "100% 400%",
 				}}
 			/>
-			<div className={cn("flex h-24 items-center gap-4 min-[1180px]:h-32 min-[1180px]:gap-8", contentClassName)}>
+			<div className={cn("flex h-24 items-center gap-3 max-[359px]:gap-1 min-[1180px]:h-32 min-[1180px]:gap-8", contentClassName)}>
 				<Link to="/explorer" data-header-item="logo" className="shrink-0" aria-label="Siltapp home">
 					<SiteLogo responsive />
 				</Link>
@@ -62,8 +62,8 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
 					))}
 				</nav>
-				<div className="ml-auto flex shrink-0 items-center gap-3 min-[1180px]:ml-0">
-					<NetworkPill className="hidden sm:inline-flex" />
+				<div className="ml-auto flex shrink-0 items-center gap-2 max-[639px]:[&_button:not([aria-label=Menu])]:!px-4 max-[359px]:[&_button:not([aria-label=Menu])]:!px-3 max-[639px]:[&_button:not([aria-label=Menu])]:!py-2 min-[640px]:gap-3">
+					<NetworkPill />
 					<ThemeSwitch className="hidden min-[1180px]:flex" />
 					{walletState.status !== "connected" ? <a data-header-item="getwallet" className="text-muted-foreground hover:text-foreground hidden whitespace-nowrap text-sm underline underline-offset-4 min-[1700px]:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
 					<span data-header-item="connect" className="contents"><ConnectButton /></span>
@@ -72,8 +72,6 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					</button>
 				</div>
 			</div>
-			{/* On a phone the pill gets its own line so nothing in the top row has to shrink */}
-			<div className={cn("-mt-1 pb-3 sm:hidden", contentClassName)}><NetworkPill /></div>
 
 			{/* Mobile nav drawer */}
 			<SiteMobileNav
