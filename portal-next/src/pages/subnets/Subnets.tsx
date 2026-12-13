@@ -47,11 +47,11 @@ export const SubnetsPage = () => {
 			/>
 			<div className="mb-4 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_minmax(0,22rem)]">
 			<dl className="contents">
-				<Stat label="Subnets" value={subnets.data ? String(subnets.data.length) : "…"} />
+				<Stat label="Subnets" value={subnets.data ? String(subnets.data.length) : subnets.error ? "—" : undefined} />
 				<Stat
 					label="Cost to register a subnet"
 					tip="Registering a subnet burns this much SILT. Nothing is locked and nothing is refunded."
-					value={reg.data?.burn !== undefined ? amount(reg.data.burn, { dp: 2 }) + " SILT" : reg.error ? "—" : "…"}
+					value={reg.data?.burn !== undefined ? amount(reg.data.burn, { dp: 2 }) + " SILT" : reg.error ? "—" : undefined}
 					note={<span className="text-foreground/60 text-sm">{next && next > (head?.best ?? 0) ? `Next registration possible ${(next - (head?.best ?? 0)) * 3000 < 60_000 ? "within a minute" : "in about " + duration((next - (head?.best ?? 0)) * 3000)}. ` : ""}<Link to="/subnets/register" className="underline">Register a subnet</Link></span>}
 				/>
 			</dl>

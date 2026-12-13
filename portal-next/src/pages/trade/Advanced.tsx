@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { Change } from "@/components/silt/Spark"
 import { ActionButton, DataTable, Empty, OptionPill, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { ago, amount, amount4, compact, price, subnetName } from "@/lib/format"
@@ -8,12 +8,23 @@ import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
 import { effectiveImpact, excludeOwn, groupingSteps, groupLevels, guardPrice, impactLevel, ownCrossed, quoteBuy, quoteSell, spread, depthCurve } from "@silt/lib/book.mjs"
-import { alphaFor, comparePrice, formatAmount, formatPercent, formatPrice, parseAmount, parsePrice, siltFor } from "@silt/lib/units.mjs"
+import { priceValue, alphaFor, comparePrice, formatAmount, formatPercent, formatPrice, parseAmount, parsePrice, siltFor } from "@silt/lib/units.mjs"
 import { FEE_TITLE, feeFor, feeText, offerTemplate, orderLeft } from "@silt/ui.mjs"
 import { pickDefault, TokenPick, TradeTabs, useBook } from "./Swap"
 
 const FEE_FALLBACK = 3_100_000n
 const DEPOSIT = 10_000_000n
+
+// One price precision for the whole page: set once from this market's last price (5 significant digits, at least 2 decimals),
+// so the header, chart axis, order book, best bid and ask, trades and the order form all show the same number of decimals.
+const PriceDp = createContext(4)
+const dpFor = (last: any) => { const v = last ? Number(last.n) / Number(last.d) : 1; return Math.min(9, Math.max(2, 4 - Math.floor(Math.log10(v > 0 ? v : 1)))) }
+/** A price for an input box: exact (so it still crosses the book), but with no more zeros than the page's precision needs. */
+const inputPrice = (p: any, dp: number) => { const t = priceValue(p).toFixed(9).replace(/0+$/, ""); const [i, f = ""] = t.split("."); return f.length >= dp ? t : i + "." + f.padEnd(dp, "0") }
+const usePx = () => {
+	const dp = useContext(PriceDp)
+	return (p: any) => { if (p === null || p === undefined) return "—"; const v = typeof p === "number" ? p : priceValue(p); return v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }) }
+}
 const pct = (x: number) => formatPercent(x).replace("+", "")
 const num = "tabular-nums whitespace-nowrap"
 
@@ -46,6 +57,14 @@ export const AdvancedRoute = () => {
 
 const Advanced = ({ netuid }: { netuid: number }) => {
 	const { markets } = useSilt()
+	const last = markets.find((m: any) => m.netuid === netuid)?.last
+	return <PriceDp.Provider value={dpFor(last)}><AdvancedBody netuid={netuid} /></PriceDp.Provider>
+}
+
+const AdvancedBody = ({ netuid }: { netuid: number }) => {
+	const dp = useContext(PriceDp)
+	const { markets } = useSilt()
+	const px = usePx()
 	const nav = useNavigate()
 	const book = useBook(netuid)
 	const trades = useTrades(netuid)
@@ -57,7 +76,7 @@ const Advanced = ({ netuid }: { netuid: number }) => {
 	const hide = (t: string) => (tab === t ? "" : "hidden lg:block")
 
 	const fillFrom = (g: any, side: "ask" | "bid") => {
-		setForm({ side: side === "ask" ? "buy" : "sell", type: "limit", price: formatPrice(g.exact, 9).replace(/,/g, ""), amount: formatAmount(g.cumAlpha, { dp: 4, group: false }) })
+		setForm({ side: side === "ask" ? "buy" : "sell", type: "limit", price: inputPrice(g.exact, dp), amount: formatAmount(g.cumAlpha, { dp: 4, group: false }) })
 		setTab("order")
 	}
 
@@ -65,9 +84,9 @@ const Advanced = ({ netuid }: { netuid: number }) => {
 		<section className="py-4">
 			<div className="bg-card border-foreground/10 mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border p-3">
 				<TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: "/trade/$netuid/advanced", params: { netuid: String(n) } })} />
-				<div className="text-[2rem] font-bold tabular-nums">{price(market.last)} <span className="text-foreground/60 text-[1.3rem] font-normal">SILT</span></div>
+				<div className="text-[2rem] font-bold tabular-nums">{px(market.last)} <span className="text-foreground/60 text-[1.3rem] font-normal">SILT</span></div>
 				<Head label="24 h"><Change x={market.change24h} /></Head>
-				<Head label="24 h high / low">{market.high24h ? `${market.high24h.toPrecision(5)} / ${market.low24h.toPrecision(5)}` : "—"}</Head>
+				<Head label="24 h high / low">{market.high24h ? `${px(market.high24h)} / ${px(market.low24h)}` : "—"}</Head>
 				<Head label="24 h volume">{market.volume24h == null ? "—" : compact(market.volume24h) + " SILT"}</Head>
 				<Head label="Spread">{sp !== null && sp !== undefined ? pct(sp) : "—"}</Head>
 				<span className="flex-1" />
@@ -105,6 +124,7 @@ const CHARTS = () => import("../../../../vendor/lightweight-charts/lightweight-c
 
 const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; unit: string; last: any }) => {
 	const { source } = useSilt()
+	const chartDp = useContext(PriceDp)
 	const box = useRef<HTMLDivElement>(null)
 	const [mode, setMode] = useState("candles")
 	const [interval, setIv] = useState(3600)
@@ -124,8 +144,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 			const LC: any = await CHARTS()
 			if (dead || !box.current) return
 			setMsg(null)
-			const v = last ? Number(last.n) / Number(last.d) : 1
-			const dp = Math.min(9, Math.max(2, 4 - Math.floor(Math.log10(v || 1))))
+			const dp = chartDp
 			const fmt = { type: "custom", minMove: 10 ** -dp, formatter: (p: number) => (p < 0 ? "" : p.toFixed(dp)) }
 			const line = () => colorNow("border")
 			chart = LC.createChart(box.current, { autoSize: true, layout: { attributionLogo: false, background: { type: "solid", color: "transparent" }, textColor: colorNow("mutedForeground"), fontFamily: "Figtree, system-ui, sans-serif" }, grid: { vertLines: { color: line() }, horzLines: { color: line() } }, rightPriceScale: { borderColor: line() }, timeScale: { borderColor: line(), timeVisible: true, rightOffset: 4 }, crosshair: { mode: 1 } })
@@ -175,6 +194,7 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 }
 
 const DepthChart = ({ book }: { book: any }) => {
+	const px = usePx()
 	if (!book) return <Skeleton rows={6} />
 	const { bids, asks } = depthCurve(book)
 	if (!bids.length && !asks.length) return <Empty>The book is empty.</Empty>
@@ -189,7 +209,7 @@ const DepthChart = ({ book }: { book: any }) => {
 		for (const [x, y] of pts) { d += ` L${sx(x!)} ${sy(prev)} L${sx(x!)} ${sy(y!)}`; prev = y! }
 		return d + ` L${sx(dir < 0 ? x0 : x1)} ${sy(prev)} L${sx(dir < 0 ? x0 : x1)} ${sy(0)} Z`
 	}
-	const fp = (x: number) => formatPrice({ n: Math.round(x * 1e6), d: 1e6 })
+	const fp = (x: number) => px(x)
 	const bestBid = bids[0]?.[0], bestAsk = asks[0]?.[0]
 	const mid = bestBid !== undefined && bestAsk !== undefined ? (bestBid + bestAsk) / 2 : null
 	const fs = 18
@@ -209,6 +229,7 @@ const DepthChart = ({ book }: { book: any }) => {
 
 // ---- Order book ---------------------------------------------------------------------------------------
 const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; netuid: number; onFill: (g: any, side: "ask" | "bid") => void }) => {
+	const px = usePx()
 	const { account } = useSilt()
 	const [step, setStep] = useState<number | null>(null)
 	const steps = useMemo(() => (book ? groupingSteps(book.asks[0]?.price ?? book.bids[0]?.price) : [0]), [book])
@@ -219,12 +240,11 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 	const bids = groupLevels(book.bids.slice(0, 40), "bid", cur).slice(0, 10)
 	const max = [...asks, ...bids].reduce((s, g) => (g.silt > s ? g.silt : s), 1n)
 	const first = asks[0]?.price ?? bids[0]?.price ?? 1
-	const dp = cur > 0 ? Math.max(0, Math.round(-Math.log10(cur))) : Math.max(2, 5 - Math.floor(Math.log10(first)))
 	const row = (g: any, side: "ask" | "bid") => {
 		const own = [...mine].some((k) => k === (side === "ask" ? "Sell" : "Buy") + ":" + Number(g.exact.n) / Number(g.exact.d))
 		return (
 			<tr key={side + g.price} onClick={() => onFill(g, side)} title={`${g.offers} offer${g.offers > 1 ? "s" : ""}. Click to use this price.`} className="hover:bg-foreground/10 cursor-pointer" style={{ backgroundImage: `linear-gradient(to left, ${side === "ask" ? cv("down", 0.15) : cv("up", 0.15)} ${Number((g.silt * 1000n) / max) / 10}%, transparent 0)` }}>
-				<td className={cn("py-0.5 pl-1", num, side === "ask" ? "text-down" : "text-up")}>{g.price.toFixed(dp)}{own ? <span className="text-foreground/70" title="Your order"> •</span> : null}</td>
+				<td className={cn("py-0.5 pl-1", num, side === "ask" ? "text-down" : "text-up")}>{px(g.price)}{own ? <span className="text-foreground/70" title="Your order"> •</span> : null}</td>
 				<td className={cn("text-right", num)}>{amount4(g.alpha)}</td>
 				<td className={cn("pr-1 text-right", num)}>{amount4(g.silt)}</td>
 			</tr>
@@ -238,7 +258,7 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 					<tr><td colSpan={3} className="text-down pt-1 text-[1.2rem]">Sell orders (asks)</td></tr>
 					{[...asks].reverse().map((g) => row(g, "ask"))}
 					<tr><td colSpan={3} className="border-foreground/10 border-y py-1 text-center text-[1.3rem]">
-						{book.asks[0] && book.bids[0] ? <>{formatPrice(book.asks[0].price)} <span className="text-foreground/60 text-[1.2rem]">spread {pct(spread(book)!)}</span></> : <span className="text-foreground/60">{!book.asks[0] && !book.bids[0] ? "Empty book" : !book.bids[0] ? "No buy orders" : "No sell orders"}</span>}
+						{book.asks[0] && book.bids[0] ? <>{px(book.asks[0].price)} <span className="text-foreground/60 text-[1.2rem]">spread {pct(spread(book)!)}</span></> : <span className="text-foreground/60">{!book.asks[0] && !book.bids[0] ? "Empty book" : !book.bids[0] ? "No buy orders" : "No sell orders"}</span>}
 					</td></tr>
 					<tr><td colSpan={3} className="text-up pt-1 text-[1.2rem]">Buy orders (bids)</td></tr>
 					{bids.map((g) => row(g, "bid"))}
@@ -251,6 +271,8 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 
 // ---- Order form ---------------------------------------------------------------------------------------
 const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: number; book: any; unit: string; market: any; form: Form; setForm: (f: Form) => void }) => {
+	const dp = useContext(PriceDp)
+	const px = usePx()
 	const { source, markets, account, wallet, walletState: w } = useSilt()
 	const { send, state, clear } = useSendTx()
 	const [confirm, setConfirm] = useState<{ key: string; impact: number } | null>(null)
@@ -315,7 +337,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 			what = `${side} ${amount4(qty!)} ${unit} now`
 		} else {
 			args = { netuid, side, amount: String(form.side === "buy" ? total : qty), price: limit, stake_to: null, from_hotkey: null, on_limit: "Rest" }
-			what = `${side} ${amount4(qty!)} ${unit} at ${formatPrice(limit)}`
+			what = `${side} ${amount4(qty!)} ${unit} at ${px(limit)}`
 		}
 		await send({ pallet: "OrderBook", method: "place_offer", args }, { what, requested: BigInt(args.amount), onInBlock: () => { setForm({ ...form, amount: "" }); setConfirm(null) } })
 	}
@@ -339,7 +361,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 			<div className="grid gap-3 text-[1.4rem]">
 				{form.type === "limit" ? (
 					<div className="block"><span className="text-foreground/60 flex items-center justify-between text-[1.2rem]"><label htmlFor="adv-price">Price (SILT per {unit})</label>
-						{(form.side === "buy" ? book?.asks[0] : book?.bids[0]) ? <button type="button" className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-2 py-0.5 font-bold" onClick={() => set({ price: formatPrice((form.side === "buy" ? book.asks[0] : book.bids[0]).price, 9).replace(/,/g, "") })}>{form.side === "buy" ? "Best ask " : "Best bid "}{formatPrice((form.side === "buy" ? book.asks[0] : book.bids[0]).price)}</button> : null}</span>
+						{(form.side === "buy" ? book?.asks[0] : book?.bids[0]) ? <button type="button" className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-2 py-0.5 font-bold" onClick={() => set({ price: inputPrice((form.side === "buy" ? book.asks[0] : book.bids[0]).price, dp) })}>{form.side === "buy" ? "Best ask " : "Best bid "}{px((form.side === "buy" ? book.asks[0] : book.bids[0]).price)}</button> : null}</span>
 						<span className={cn(input, "border-control flex items-center gap-2")}><input id="adv-price" inputMode="decimal" autoComplete="off" aria-label="Price in SILT" placeholder="0.0000" value={form.price} onChange={(e) => set({ price: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.3rem]">SILT</span></span></div>
 				) : <p className="text-foreground/60 text-[1.3rem]"><Tip label="Market: fills now at the best prices." text="Fills now at the best prices, up to 1% past the last level the quote needs. Unlike Swap, an order that the price limit stops part-way keeps the rest on the book as an open order; Swap refuses an amount the book can’t fill." /></p>}
 				<label className="block"><span className="text-foreground/60 text-[1.2rem]">Amount ({unit})</span>
@@ -370,18 +392,19 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 }
 
 // ---- Trades, balances, my orders ----------------------------------------------------------------------
-const TradesPanel = ({ trades, unit }: { trades: any[] | null | undefined; unit: string }) => (
+const TradesPanel = ({ trades, unit }: { trades: any[] | null | undefined; unit: string }) => { const px = usePx(); return (
 	<Panel title="Recent trades">
 		{trades === undefined ? <Skeleton rows={6} rowClass="h-[2.6rem]" /> : trades === null ? <Empty>Recent trades appear when the indexer is running.</Empty> : !trades.length ? <Empty>No trades yet.</Empty> : (
 			<table className="w-full text-[1.3rem]">
 				<thead><tr className="text-foreground/60 text-[1.2rem]"><th className="text-left font-normal">Price (SILT)</th><th className="text-left font-normal">Side</th><th className="text-right font-normal">{unit}</th><th className="text-right font-normal">Age</th></tr></thead>
 				<tbody>{trades.slice(0, 14).map((t, i) => (
-					<tr key={i}><td className={cn("py-0.5", num, t.side === "Buy" ? "text-up" : "text-down")}>{formatPrice(t.price)}</td><td className={t.side === "Buy" ? "text-up" : "text-down"}>{t.side}</td><td className={cn("text-right", num)}>{amount4(t.alpha)}</td><td className={cn("text-foreground/60 text-right", num)} title={"Block " + t.block?.toLocaleString("en-US")}>{t.time ? ago(t.time) : t.block?.toLocaleString("en-US")}</td></tr>
+					<tr key={i}><td className={cn("py-0.5", num, t.side === "Buy" ? "text-up" : "text-down")}>{px(t.price)}</td><td className={t.side === "Buy" ? "text-up" : "text-down"}>{t.side}</td><td className={cn("text-right", num)}>{amount4(t.alpha)}</td><td className={cn("text-foreground/60 text-right", num)} title={"Block " + t.block?.toLocaleString("en-US")}>{t.time ? ago(t.time) : t.block?.toLocaleString("en-US")}</td></tr>
 				))}</tbody>
 			</table>
 		)}
 	</Panel>
 )
+}
 
 const BalancesPanel = ({ netuid, unit }: { netuid: number; unit: string }) => {
 	const { account: a, walletState: w, wallet } = useSilt()
@@ -400,6 +423,8 @@ const BalancesPanel = ({ netuid, unit }: { netuid: number; unit: string }) => {
 }
 
 const OrdersPanel = ({ netuid }: { netuid: number }) => {
+	const dp = useContext(PriceDp)
+	const px = usePx()
 	const { source, markets, account: a, walletState: w, wallet } = useSilt()
 	const { send, state } = useSendTx()
 	const [tab, setTab] = useState("open")
@@ -445,13 +470,13 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 				<DataTable rowKey={(o: any) => String(o.id)} rows={offers} empty="No open orders." columns={[
 					{ key: "pair", label: "Pair", cell: (o: any) => <WithTip text={o.block ? "Placed at block " + o.block.toLocaleString("en-US") : undefined}><Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="whitespace-nowrap underline">{nameOf(o.netuid)} / SILT</Link></WithTip> },
 					{ key: "side", label: "Side", cell: (o: any) => <span className={o.side === "Buy" ? "text-up" : "text-down"}>{o.side}</span> },
-					{ key: "price", label: "Price", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Price" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : formatPrice(o.price) },
+					{ key: "price", label: "Price", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Price" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : px(o.price) },
 					{ key: "left", label: "Left", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : orderLeft(ctx, o) },
 					{ key: "filled", label: "Filled", num: true, hideOnPhone: true, cell: (o: any) => (o.original ? pct(Number(o.original - o.amount) / Number(o.original)) : "—") },
 					{ key: "act", label: <span className="sr-only">Actions</span>, cell: (o: any) => editing === String(o.id) ? (
 						<span className="flex gap-2"><ActionButton small onClick={() => save(o)}>Save</ActionButton><button type="button" className="underline" onClick={() => setEditing(null)}>Keep</button></span>
 					) : (
-						<span className="flex gap-2"><ActionButton small variant="outline" onClick={() => { setEditing(String(o.id)); setEdit({ price: formatPrice(o.price, 9).replace(/,/g, ""), amount: formatAmount(o.amount, { dp: 9, group: false }) }) }}>Edit</ActionButton><ActionButton small variant="danger" onClick={() => cancel(o)}>Cancel</ActionButton></span>
+						<span className="flex gap-2"><ActionButton small variant="outline" onClick={() => { setEditing(String(o.id)); setEdit({ price: inputPrice(o.price, dp), amount: formatAmount(o.amount, { dp: 9, group: false }) }) }}>Edit</ActionButton><ActionButton small variant="danger" onClick={() => cancel(o)}>Cancel</ActionButton></span>
 					) },
 				]} />
 			)}

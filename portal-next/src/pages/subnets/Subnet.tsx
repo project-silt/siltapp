@@ -1,9 +1,9 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
-import { Change, Sparkline } from "@/components/silt/Spark"
+import { Change, PriceChart } from "@/components/silt/Spark"
 import { AccountLink, BlockLink, Chip, Skeleton, Termed, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, compact, duration, price, priceValue, siltFor, subnetName } from "@/lib/format"
+import { amount, compact, price, spanWords, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { cv } from "@/palette"
 import { cn } from "@/util/cn"
@@ -42,9 +42,9 @@ export const SubnetPage = () => {
 		<section className="py-4">
 			<p className="mb-3 text-sm"><Link to="/subnets" className="text-foreground/60 hover:underline">← All subnets</Link></p>
 			<PageHead
-				title={<>{subnetName(s)} {s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}</>}
-				sub={[s.name, s.about].filter(Boolean).join(" · ") || "No description set by the owner."}
-				right={m ? <Link to="/trade/$netuid" params={{ netuid: String(netuid) }} className="bg-primary rounded-full px-5 py-2 text-sm font-bold text-primary-foreground">Trade</Link> : <WithTip text="This subnet has no market yet."><span tabIndex={0} aria-disabled="true" className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</span></WithTip>}
+				title={<>{subnetName(s)} {s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}{s.name && s.name !== s.ticker ? <span className="text-foreground/70 ml-2 text-lg font-normal">{s.name}</span> : null}</>}
+				sub={cleanAbout(s.about) || "No description set by the owner."}
+				action={m ? <Link to="/trade/$netuid" params={{ netuid: String(netuid) }} className="bg-primary rounded-full px-5 py-2 text-sm font-bold text-primary-foreground">Trade</Link> : <WithTip text="This subnet has no market yet."><span tabIndex={0} aria-disabled="true" className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</span></WithTip>}
 			/>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />
@@ -60,6 +60,9 @@ export const SubnetPage = () => {
 		</section>
 	)
 }
+
+/** The owner's description only: notes that were put in for testing, like "(W6 population)", are left out. */
+const cleanAbout = (about: string | null | undefined) => (about ?? "").replace(/\s*\((?:W\d+|test|testing)[^)]*\)/gi, "").trim()
 
 function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 	const { source } = useSilt()
@@ -90,9 +93,9 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 		)
 	return (
 		<>
-			<div className="grid gap-4 lg:grid-cols-2">
+			<div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
 				<Panel title="Subnet token price" right={<Tabs label="Chart range" value={String(range)} onChange={(v) => setRange(Number(v))} options={[["24", "1 d"], ["168", "7 d"], ["720", "30 d"]]} />}>
-					{candles.loading ? <Empty>Loading…</Empty> : pts.length > 1 ? <Sparkline points={pts} width={560} height={160} className="h-40 w-full" /> : <Empty>{!source?.indexer ? "Price history appears when the indexer is running." : s.last ? "Not enough trades yet." : "Never traded."}</Empty>}
+					{candles.loading ? <Empty>Loading…</Empty> : pts.length > 1 ? <PriceChart points={pts} /> : <Empty>{!source?.indexer ? "Price history appears when the indexer is running." : s.last ? "Not enough trades yet." : "Never traded."}</Empty>}
 				</Panel>
 				<DetailsPanel s={s} netuid={netuid} unit={unit} />
 			</div>
@@ -137,7 +140,7 @@ function DetailsPanel({ s, netuid, unit }: { s: any; netuid: number; unit: strin
 				<Panel title="Details">
 					<Kv
 						rows={[
-							["Netuid", String(netuid)],
+							["Subnet ID", String(netuid)],
 							["Ticker", s.ticker ?? "none set"],
 							["Owner", s.owner ? <AccountLink address={s.owner} /> : "—"],
 							["Registered", s.registeredAt ? <RegisteredAt n={s.registeredAt} /> : "with the chain"],
@@ -329,6 +332,6 @@ function HoldersTab({ s }: { s: any }) {
 /** "about 2 d 3 h ago · block #69": the time first (about 3 s a block), the block for anyone who wants it. */
 const RegisteredAt = ({ n }: { n: number }) => {
 	const { head } = useSilt()
-	const ago = head?.best && head.best >= n ? `about ${duration((head.best - n) * 3000)} ago · ` : ""
+	const ago = head?.best && head.best >= n ? `about ${spanWords((head.best - n) * 3000)} ago · ` : ""
 	return <span>{ago}<BlockLink n={n} /></span>
 }

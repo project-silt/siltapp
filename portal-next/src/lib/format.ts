@@ -19,7 +19,15 @@ export const int = (n: number | null | undefined) => (n === null || n === undefi
 export function ago(ms: number | null | undefined, now = Date.now()) {
 	if (!ms) return "—"
 	const s = Math.max(0, Math.round((now - ms) / 1000))
-	return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} m ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`
+	return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} m ago` : s < 172800 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} days ago` // hours up to 48, then days
+}
+/** How long, in words: "12 min", "5 h 20 m", "2 days" (days from 48 h on). */
+export function spanWords(ms: number) {
+	const m = Math.floor(ms / 60000)
+	if (m < 1) return "under a minute"
+	if (m < 60) return `${m} min`
+	if (m < 2880) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m`
+	return `${Math.floor(m / 1440)} days`
 }
 export const utc = (ms: number | null | undefined) => {
 	if (!ms) return "—"

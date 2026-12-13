@@ -17,7 +17,7 @@ const NotAnAddress = ({ text, reason }: { text: string; reason: string }) => (
 		<PageHead title="Account" />
 		<div className="bg-card border-foreground/10 max-w-2xl rounded-lg border p-5">
 			<h2 className="text-lg font-bold">That isn’t a Silt address</h2>
-			<p className="text-muted-foreground mt-1 break-all text-sm">“{text.length > 80 ? text.slice(0, 80) + "…" : text}”. {reason.replace(/^That isn’t a Silt address\.?\s*/, "")}</p>
+			<p className="text-muted-foreground mt-1 break-all text-sm">“{text.length > 80 ? text.slice(0, 80) + "…" : text}”. {reason.replace(/^That isn['’]t a Silt address\.?\s*/, "")}</p>
 			<p className="text-muted-foreground mb-3 mt-3 text-sm">Search for an address, a block, a transaction or a subnet instead:</p>
 			<SearchBox />
 		</div>

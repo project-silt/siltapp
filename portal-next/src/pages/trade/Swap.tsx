@@ -102,7 +102,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	const [side, setSide] = useState<"buy" | "sell">("buy")
 	const [edited, setEdited] = useState<"pay" | "get">("pay")
 	const [text, setText] = useState("")
-	const [tol, setTol] = useState(() => Number(localStorage.getItem(TOL)) || 100)
+	const [tol, setTol] = useState(() => Number(localStorage.getItem(TOL)) || 500)
 	const [details, setDetails] = useState(false)
 	const [gear, setGear] = useState(false)
 	const [confirm, setConfirm] = useState<{ key: string; impact: number } | null>(null)
@@ -198,6 +198,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	const bestPrice = price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price)
 	return (
 		<section className="px-0 py-4">
+			<PageHead title="Trade" sub={<>{unit} now <b className="text-foreground tabular-nums">{market.last ? price(market.last) : "—"} SILT</b> <span className="ml-1 whitespace-nowrap">24 h <Change x={market.change24h} /></span></>} />
 			<div className="mx-auto w-full max-w-[44rem]">
 				<div className="mb-3 flex items-center justify-between"><TradeTabs netuid={netuid} mode="swap" /></div>
 				<div className="bg-card border-foreground/10 rounded-xl border p-4 text-[1.5rem] sm:p-5">

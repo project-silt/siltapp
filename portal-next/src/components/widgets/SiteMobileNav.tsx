@@ -102,16 +102,19 @@ function SiteMobileNavItem({
 	icon,
 	label,
 	onClick,
+	active,
 }: {
 	icon: ReactNode
 	label: ReactNode
 	onClick?: () => void
+	active?: boolean
 }) {
 	const theme = useTheme()
 	const context = useContext(Context)
 
 	return (
 		<button
+			aria-current={active ? "page" : undefined}
 			onClick={useCallback(() => {
 				onClick?.()
 				context.onRequestDismiss?.()
@@ -124,8 +127,9 @@ function SiteMobileNavItem({
 				padding: "2.4rem 4rem",
 				backgroundColor: `color-mix(in srgb, ${useSurfaceColorAtElevation((x) => x + 1)}, transparent 60%)`,
 				color: "rgb(var(--c-foreground))",
-				"html[data-mode=light] &": { backgroundColor: "rgb(var(--c-card))", border: "1px solid rgb(var(--c-border))", boxShadow: "none" },
+				"html[data-mode=light] &": { backgroundColor: "rgb(var(--c-card))", border: "1px solid rgb(var(--c-border))", boxShadow: active ? "inset 0 0 0 2px rgb(var(--c-link))" : "none" },
 				cursor: "pointer",
+				...(active ? { boxShadow: "inset 0 0 0 2px rgb(var(--c-primary))" } : {}),
 				":hover": { filter: "brightness(1.2)" },
 			}}
 		>

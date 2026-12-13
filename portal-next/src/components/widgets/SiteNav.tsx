@@ -1,6 +1,6 @@
 import { ThemeSwitch } from "./ThemeSwitch"
-import { Link } from "@tanstack/react-router"
-import { type ReactElement, useState } from "react"
+import { Link, useRouterState } from "@tanstack/react-router"
+import { type ReactElement, useEffect, useState } from "react"
 import { ConnectButton } from "@/components/molecules/ConnectButton"
 import { NetworkPill } from "@/components/molecules/NetworkPill"
 import { Activity, BarChart, Check, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
@@ -29,6 +29,15 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 	const { walletState, pick, source } = useSilt()
 	const badge = source?.kind === "mock" ? "Demo data" : pick?.network?.badge
 	const [mobileNavOpen, setMobileNavOpen] = useState(false)
+	const path = useRouterState({ select: (s) => s.location.pathname })
+	// The menu closes on any move to another page (links, back button, search) and when the window grows past the phone layout.
+	useEffect(() => { setMobileNavOpen(false) }, [path])
+	useEffect(() => {
+		const wide = matchMedia("(min-width: 1200px)")
+		const close = () => { if (wide.matches) setMobileNavOpen(false) }
+		wide.addEventListener("change", close)
+		return () => wide.removeEventListener("change", close)
+	}, [])
 
 	return (
 		// z-50 keeps this above the fullscreen suspense loader, so you can still navigate while a page loads
@@ -82,12 +91,9 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 			>
 				{NAV.map((n) => (
 					<Link key={n.to} to={n.to} onClick={() => setMobileNavOpen(false)}>
-						<SiteMobileNav.Item label={n.label} icon={ICONS[n.label]!} />
+						<SiteMobileNav.Item label={n.label} icon={ICONS[n.label]!} active={path === n.to || path.startsWith(n.to + "/")} />
 					</Link>
 				))}
-				<Link to="/activity" onClick={() => setMobileNavOpen(false)}>
-					<SiteMobileNav.Item label="Activity" icon={ICONS.Portfolio!} />
-				</Link>
 				<div className="px-4 py-3"><ThemeSwitch className="w-fit" /></div>
 			</SiteMobileNav>
 		</header>

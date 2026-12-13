@@ -11,7 +11,7 @@ import { explain } from "@silt/lib/glossary.mjs"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { cn } from "@/util/cn"
 
-export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) => (
+export const PageHead = ({ title, sub, right, action }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; action?: ReactNode }) => (
 	// Estuary banner art sits behind the title; a veil of the card colour keeps the words off the art (token rule 7).
 	// Controls (tabs, filters, buttons) go on their own row below the banner, never on the art.
 	<div className="mb-6">
@@ -22,6 +22,7 @@ export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactN
 			<div className="relative px-6 py-5">
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
 				{sub ? <p className="text-muted-foreground mt-1 max-w-[64ch] text-base">{sub}</p> : null}
+				{action ? <div className="mt-3 flex flex-wrap items-center gap-3">{action}</div> : null}
 			</div>
 		</div>
 		{right ? <div className="mt-3 flex flex-wrap items-center justify-end gap-3">{right}</div> : null}
@@ -73,10 +74,10 @@ export const Termed = ({ label, tip, icon }: { label: ReactNode; tip?: string | 
 	return text ? <Tip label={label} text={text} icon={icon} /> : <>{label}</>
 }
 
-export const Stat = ({ label, tip, value, note, muted }: { label: string; tip?: string; value: ReactNode; note?: ReactNode; muted?: boolean }) => (
+export const Stat = ({ label, tip, value, note, muted }: { label: string; tip?: string; value: ReactNode | undefined; note?: ReactNode; muted?: boolean }) => (
 	<div className="bg-card border-foreground/10 min-h-[7.2rem] rounded-lg border p-4">
 		<dt className="text-foreground/60 text-sm"><Termed label={label} tip={tip} /></dt>
-		<dd className={cn("mt-1 whitespace-nowrap tabular-nums", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value}</dd>
+		<dd className={cn("mt-1 whitespace-nowrap tabular-nums", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value === undefined ? <span className="bg-foreground/10 inline-block h-[1.1em] w-24 animate-pulse rounded align-middle" role="status" aria-label="Loading" /> : value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-sm">{note}</p> : null}
 	</div>
 )

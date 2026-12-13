@@ -13,12 +13,12 @@ import { V1_EXPLORER_URL } from "@silt/config.mjs"
 export const ExplorerHome = () => {
 	const { source, head } = useSilt()
 	const blocks = useBlocks()
-	const [issuance, setIssuance] = useState<bigint | null>(null)
-	const [staking, setStaking] = useState<any | null>(null)
+	const [issuance, setIssuance] = useState<bigint | null | undefined>(undefined)
+	const [staking, setStaking] = useState<any | null | undefined>(undefined)
 	useEffect(() => {
 		if (!source) return
-		source.totalIssuance?.().then(setIssuance, () => {})
-		source.staking?.().then(setStaking, () => {})
+		source.totalIssuance?.().then(setIssuance, () => setIssuance(null))
+		source.staking?.().then(setStaking, () => setStaking(null))
 	}, [source])
 
 	const [more, setMore] = useState(false)
@@ -36,11 +36,11 @@ export const ExplorerHome = () => {
 			<ExplorerTabs current="/explorer" />
 			<SearchBox />
 			<dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
-				<Stat label="Latest block" tip="The newest block on the network. A block is a batch of transactions, added about every 3 seconds." value={head?.best ? <BlockLink n={head.best} /> : "—"} note={blocks?.[0] ? <When ms={blocks[0].time} /> : null} />
-				<Stat label="Confirmed" tip="The newest block that can never be undone. Anything up to this block is permanent." value={head?.finalized ? <BlockLink n={head.finalized} /> : "—"} note={head?.best && head.finalized ? `${int(head.best - head.finalized)} blocks behind` : null} />
-				<Stat label="Time per block" tip="The average gap between the latest blocks. The aim is one block every 3 seconds." value={avg === null ? "—" : `${avg.toFixed(1)} s`} />
-				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === null ? "—" : <>{amount(issuance, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
-				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? <>{amount(staking.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : "—"} />
+				<Stat label="Latest block" tip="The newest block on the network. A block is a batch of transactions, added about every 3 seconds." value={head?.best ? <BlockLink n={head.best} /> : head ? "—" : undefined} note={blocks?.[0] ? <When ms={blocks[0].time} /> : null} />
+				<Stat label="Confirmed" tip="The newest block that can never be undone. Anything up to this block is permanent." value={head?.finalized ? <BlockLink n={head.finalized} /> : head ? "—" : undefined} note={head?.best && head.finalized ? `${int(head.best - head.finalized)} blocks behind` : null} />
+				<Stat label="Time per block" tip="The average gap between the latest blocks. The aim is one block every 3 seconds." value={avg === null ? (blocks ? "—" : undefined) : `${avg.toFixed(1)} s`} />
+				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === undefined ? undefined : issuance === null ? "—" : <>{amount(issuance, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
+				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking === undefined ? undefined : staking ? <>{amount(staking.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : "—"} />
 			</dl>
 			<div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
 				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-xs">{head?.finalized ? `confirmed up to #${head.finalized.toLocaleString("en-US")}` : ""}</span>}>

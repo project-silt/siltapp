@@ -8,7 +8,23 @@ import { paletteCss } from "./src/palette.js"
 // /portal-next/ on the testnet host, so assets use relative paths.
 export default defineConfig({
 	base: "./",
-	build: { sourcemap: false, target: ["chrome107", "edge107", "firefox104", "safari16"] },
+	build: {
+		sourcemap: false,
+		target: ["chrome107", "edge107", "firefox104", "safari16"],
+		rollupOptions: {
+			output: {
+				// Libraries change rarely: kept in their own files they stay in the browser's cache across releases.
+				manualChunks(id) {
+					if (!id.includes("node_modules")) return undefined
+					if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react"
+					if (id.includes("@tanstack")) return "tanstack"
+					if (id.includes("/motion") || id.includes("framer-motion") || id.includes("motion-dom") || id.includes("motion-utils")) return "motion"
+					if (id.includes("@emotion")) return "emotion"
+					return "vendor"
+				},
+			},
+		},
+	},
 	plugins: [
 		// The colours of both modes as CSS variables, from the one palette file, in the page head.
 		{ name: "palette-css", transformIndexHtml: () => [{ tag: "style", children: paletteCss(), injectTo: "head-prepend" }] },

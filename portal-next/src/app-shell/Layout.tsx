@@ -1,6 +1,7 @@
 import { Outlet } from "@tanstack/react-router"
 import { Suspense, useEffect, useState } from "react"
 import { ErrorBox } from "@/components/silt/ui"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import { useSilt } from "@/silt/SiltProvider"
 
 import { SiteFooter } from "@/components/widgets/SiteFooter"
@@ -35,16 +36,19 @@ const Offline = () => {
 }
 
 // Talisman Portal's Layout: nav on top, content in a centred column, footer at the bottom.
-export const Layout = () => (
+export const Layout = ({ children }: { children?: React.ReactNode }) => {
+	usePageTitle()
+	return (
 	<div className="flex min-h-screen flex-col gap-8">
 		<SiteNav contentClassName="mx-auto w-full max-w-screen-xl px-4 sm:px-8" />
 		<Offline />
 		<Suspense fallback={<p className="text-foreground/60 mx-auto w-full max-w-screen-xl px-8">Loading…</p>}>
 			<main className="mx-auto w-full max-w-screen-xl flex-grow px-4 sm:px-8">
-				<Outlet />
+				{children ?? <Outlet />}
 			</main>
 			<SiteFooter className="mx-auto mt-16 w-full max-w-screen-xl px-8" />
 		</Suspense>
 		<Toaster />
 	</div>
-)
+	)
+}
