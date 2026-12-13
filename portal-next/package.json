@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "build:test": "VITE_MOCK_WALLET=1 vite build --outDir dist-mock",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {

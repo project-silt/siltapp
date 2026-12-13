@@ -35,7 +35,8 @@ export const useSilt = () => {
 async function openSource(pick: any) {
 	if (pick.mode === "mock") {
 		const source = createMock()
-		if (mockWalletAllowed(pick)) {
+		// The test wallet is built in only when VITE_MOCK_WALLET is set (dev and tests); a release build has no such file.
+		if (import.meta.env.VITE_MOCK_WALLET && mockWalletAllowed(pick)) {
 			const { installMockWallet } = await import("@silt/data/mock-wallet.mjs")
 			if (!(window as any).injectedWeb3?.["silt-wallet"]) installMockWallet(window, source)
 		}
