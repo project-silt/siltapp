@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router"
+import { Link, notFound, useNavigate, useParams } from "@tanstack/react-router"
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { Change } from "@/components/silt/Spark"
 import { ActionButton, DataTable, Empty, OptionPill, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
@@ -50,6 +50,7 @@ export const AdvancedRoute = () => {
 	}, [netuid, markets, nav])
 	if (!markets.length) return <section className="py-4"><PageHead title="Trade" sub={error ? "The market is unavailable right now." : undefined} />{error ? null : <Panel><Skeleton rows={8} /></Panel>}</section>
 	if (!netuid) return null
+	if (!/^\d+$/.test(netuid)) throw notFound() // #/trade/advanced is not a subnet
 	if (!markets.some((m: any) => m.netuid === Number(netuid)))
 		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/markets" className="underline">All markets</Link></section>
 	return <Advanced key={netuid} netuid={Number(netuid)} />
@@ -108,7 +109,7 @@ const AdvancedBody = ({ netuid }: { netuid: number }) => {
 				</div>
 			</div>
 			<div className="bg-card border-foreground/20 fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t p-3 lg:hidden" hidden={tab === "order"}>
-				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.5rem] font-bold text-primary-foreground", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
+				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.5rem] font-bold text-primary-foreground [html[data-mode=light]_&]:text-white", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
 			</div>
 			<div className="h-20 lg:hidden" />
 		</section>
@@ -354,7 +355,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 		<Panel>
 			<div className="mb-3 grid grid-cols-2 gap-2" role="tablist" aria-label="Side">
 				{(["buy", "sell"] as const).map((s) => (
-					<button key={s} type="button" role="tab" aria-selected={form.side === s} onClick={() => set({ side: s })} className={cn("rounded-full border py-2 text-[1.5rem] font-bold", form.side === s ? (s === "buy" ? "border-up bg-up text-primary-foreground" : "border-down bg-down text-primary-foreground") : "border-foreground/20 text-foreground/70")}>{s === "buy" ? "Buy" : "Sell"}</button>
+					<button key={s} type="button" role="tab" aria-selected={form.side === s} onClick={() => set({ side: s })} className={cn("rounded-full border py-2 text-[1.5rem] font-bold", form.side === s ? (s === "buy" ? "border-up bg-up text-primary-foreground [html[data-mode=light]_&]:text-white" : "border-down bg-down text-primary-foreground [html[data-mode=light]_&]:text-white") : "border-foreground/20 text-foreground/70")}>{s === "buy" ? "Buy" : "Sell"}</button>
 				))}
 			</div>
 			<div className="mb-3"><Tabs label="Order type" value={form.type} onChange={(t) => set({ type: t })} options={[["limit", "Limit"], ["market", "Market"]]} /></div>

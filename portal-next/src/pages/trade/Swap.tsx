@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router"
+import { Link, notFound, useNavigate, useParams } from "@tanstack/react-router"
 import { Change } from "@/components/silt/Spark"
 import { useEffect, useRef, useState } from "react"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
@@ -49,6 +49,7 @@ export const SwapRoute = () => {
 	}, [netuid, markets, nav])
 	if (!markets.length) return <section className="py-4"><PageHead title="Trade" /><Panel><Skeleton rows={5} /></Panel></section>
 	if (!netuid) return null
+	if (!/^\d+$/.test(netuid)) throw notFound() // #/trade/advanced is not a subnet
 	const n = Number(netuid)
 	if (!markets.some((m: any) => m.netuid === n))
 		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/markets" className="underline">All markets</Link></section>

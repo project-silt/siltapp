@@ -27,8 +27,8 @@ export const SearchBox = () => {
 				value={q}
 				onChange={(e) => setQ(e.target.value)}
 				aria-label="Search"
-				placeholder="Search block, tx, address or subnet"
-				className={inputCls + " flex-1"}
+				placeholder="Block, tx, address or subnet"
+				className={inputCls + " min-w-0 flex-1"}
 			/>
 			<Button type="submit">Search</Button>
 			<p role="status" className="text-foreground/60 basis-full text-sm empty:hidden">
