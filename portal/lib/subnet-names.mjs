@@ -1,6 +1,6 @@
 // Subnet tickers and names are chosen by their owners, so they are cleaned before anyone sees them.
 // The same rules as Silt Wallet's (W7: TK-1 to TK-4, and TK-5 closed here), ported from the wallet's
-// apps/extension/src/ui/silt/chain/reads.ts (commit f985dbb). Keep the two in step.
+// apps/extension/src/ui/silt/chain/reads.ts (commit f985dbb; TK-6 from 3149fce). Keep the two in step.
 
 /** Coins people know by their letters: no subnet's alpha may be taken for one. */
 export const KNOWN_COINS = new Set((
@@ -37,6 +37,19 @@ const LOOKALIKE = {А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", О: "O"
   а: "A", е: "E", о: "O", р: "P", с: "C", х: "X", і: "I", ѕ: "S", ј: "J", ԁ: "D", ӏ: "L",
   Α: "A", Β: "B", Ε: "E", Ζ: "Z", Η: "H", Ι: "I", Κ: "K", Μ: "M", Ν: "N", Ο: "O", Ρ: "P", Τ: "T", Υ: "Y", Χ: "X",
   ο: "O", ν: "V", ι: "I", ρ: "P", τ: "T", υ: "U"};
+// Pairs of (look-alike letter → Latin letter) for building a word that matches in any mix of letters (W7, TK-6).
+const LOOKALIKE_PAIRS = [
+  ["АВЕКМНОРСТХІЅЈаеорсхіѕјԁӏ", "ABEKMHOPCTXISJAEOPCXISJDL"],
+  ["ΑΒΕΖΗΙΚΜΝΟΡΤΥΧονιρτυ", "ABEZHIKMNOPTYXOVIPTU"],
+].flatMap(([from, to]) => [...from].map((c, i) => [c, to[i]]));
+/** Not in the table above: next to a number they read as the letter, alone they are letters of their own. */
+const MORE = {s: "ՏՍꓢ", u: "ԱսυцՍ", b: "Ьь", n: "ΝИпոռꓠ", t: "тτꓔ", i: "ıɪ", d: "ԁժꓒ", e: "ҽ℮"};
+/** A word in any mix of Latin letters and their look-alikes: "Subnеt" with a Cyrillic "е" is "subnet" too. */
+const inAnyLetters = word => [...word].map(letter => {
+  const alike = LOOKALIKE_PAIRS.filter(([, to]) => to.toLowerCase() === letter).map(([c]) => c);
+  return "[" + [letter, letter.toUpperCase(), ...alike, ...(MORE[letter] ?? "")].join("") + "]";
+}).join("");
+const NUMBERED = new RegExp(`[\\p{P}\\p{S}\\s]*(?<![\\p{L}\\p{N}])(?:SN|${inAnyLetters("subnet")}|${inAnyLetters("netuid")})[\\s\\p{P}\\p{S}]*\\p{N}+[)\\]}]*`, "giu");
 const fold = text => [...text].map(c => LOOKALIKE[c] ?? c).join("").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 const INVISIBLE = /[\p{C}\p{DI}\p{Zl}\p{Zp}⠀]/gu;
@@ -57,7 +70,7 @@ export function cleanSubnetName(name) {
   // until nothing changes: taking one out can put another together ("SN SN9 2")
   for (let before = ""; before !== text;) {
     before = text;
-    text = text.replace(/[\p{P}\p{S}\s]*(?<![\p{L}\p{N}])(?:SN|subnet|netuid)[\s\p{P}\p{S}]*\p{N}+[)\]}]*/giu, " ");
+    text = text.replace(NUMBERED, " ");
   }
   const clean = cleanName(text.replace(/·/g, "-"));
   const word = clean ? fold(clean) : "";

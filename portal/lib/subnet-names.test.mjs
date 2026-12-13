@@ -43,3 +43,12 @@ test("the icon letter", () => {
   assert.equal(subnetLetter({ticker: null, name: "Cast C"}), "C");
   assert.equal(subnetLetter({ticker: null, name: ""}), "#");
 });
+
+test("takes out a number behind a word in look-alike letters (W7, TK-6)", async () => {
+  const {cleanSubnetName} = await import("./subnet-names.mjs");
+  const assert = (await import("node:assert/strict")).default;
+  for (const bad of ["ORCA Subnеt 2", "ORCA (Ѕubnet 2)", "ORCA ѕυЬпeт-7", "ORCA netuіd 3", "ORCA nеtuiԁ 3"])
+    assert.equal(cleanSubnetName(bad), "ORCA", bad);
+  assert.equal(cleanSubnetName("Subnеt 2"), undefined);
+  for (const ok of ["Subnet builders", "Подсеть 2", "Planet 9"]) assert.equal(cleanSubnetName(ok), ok);
+});
