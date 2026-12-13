@@ -13,7 +13,7 @@ const tx = await find.evaluate(() => document.querySelector('a[href*="#/tx/"]')?
 const acct = await find.evaluate(() => document.querySelector('a[href*="#/account/"]')?.getAttribute("href")?.split("#")[1] ?? null)
 const blk = await find.evaluate(() => document.querySelector('a[href*="#/block/"]')?.getAttribute("href")?.split("#")[1] ?? null)
 await find.close()
-const routes = { explorer: "/explorer", network: "/network", block: blk ?? "/block/100", tx: tx ?? "/explorer", account: acct ?? "/explorer", markets: "/markets", trade: "/trade", stake: "/stake", subnets: "/subnets", subnet: "/subnets/2", validators: "/validators", portfolio: "/portfolio" }
+const routes = { explorer: "/explorer", network: "/network", block: blk ?? "/block/100", tx: tx ?? "/explorer", account: acct ?? "/explorer", markets: "/markets", trade: "/trade", stake: "/stake", subnets: "/subnets", subnet: "/subnets/2", validators: "/validators", portfolio: "/portfolio", advanced: "/trade/2/advanced", activity: "/activity", notfound: "/nope", badaddress: "/account/hello" }
 console.log(routes)
 for (const theme of themes) for (const w of widths) {
 	const ctx = await b.newContext({ viewport: { width: w, height: 900 } })
