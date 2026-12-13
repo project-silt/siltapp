@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { humanName, plainParts, plainValue, valueText } from "./format"
+import { ago, humanName, plainParts, plainValue, spanWords, valueText } from "./format"
 
 describe("plainValue", () => {
 	it("shows grains as tokens under amount-like keys", () => {
@@ -49,5 +49,21 @@ describe("shortSilt and price", () => {
 		expect(compact(32_926n * 1_000_000_000n)).toBe("32.93k")
 		expect(compact(2_117_800_000_000n)).toBe("2,117.80")
 		expect(compact(950n * 1_000_000_000n)).toBe("950.00")
+	})
+})
+
+describe("ago and spanWords", () => {
+	const now = 1_000_000_000_000
+	it("uses hours up to 48 h, then days", () => {
+		expect(ago(now - 5 * 3600e3, now)).toBe("5 h ago")
+		expect(ago(now - 47 * 3600e3, now)).toBe("47 h ago")
+		expect(ago(now - 49 * 3600e3, now)).toBe("2 days ago")
+		expect(ago(now - 5 * 86400e3, now)).toBe("5 days ago")
+	})
+	it("says how long in words", () => {
+		expect(spanWords(30_000)).toBe("under a minute")
+		expect(spanWords(12 * 60e3)).toBe("12 min")
+		expect(spanWords(5 * 3600e3 + 20 * 60e3)).toBe("5 h 20 m")
+		expect(spanWords(3 * 86400e3)).toBe("3 days")
 	})
 })
