@@ -61,7 +61,7 @@ export const ValidatorPage = () => {
 			</div>
 			<Panel className="mt-4" title="Rewards paid to the validator">
 				{v.rewards === null ? <Empty>Reward history appears when the indexer is running.</Empty> : (
-					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per daily reward round (24 h), after the daily reward round ends." columns={[
+					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per daily reward round (24 hours), after the round ends." columns={[
 						{ key: "e", label: "Round", cell: (x: any) => String(x.era) },
 						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-up">+{amount(x.reward)}</span> },
 						{ key: "b", label: "Paid in", num: true, cell: (x: any) => (x.block ? <BlockLink n={x.block} /> : "—") },

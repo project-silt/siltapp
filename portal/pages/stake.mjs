@@ -11,7 +11,7 @@ export async function render(ctx, view, [preselect]) {
   let info = null, list = "active", selected = new Set(preselect ? [preselect] : []), mode = "stake", text = "";
   const stats = h("div.stake-top"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
-    h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Your stake can’t be cut, and you can unstake at once."))),
+    h("div.page-head", h("div", h("h1", "Stake"), h("p.sub", "Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to people who stake. Your stake is never cut, and you can unstake at once."))),
     stats, h("div.stake-layout", h("div.grid", validatorsPanel, rewardsPanel), h("div.grid", stakePanel)));
 
   const amountInput = h("input", {inputmode: "decimal", autocomplete: "off", placeholder: "0", "aria-label": "Amount of SILT", on: {input: e => { text = e.target.value; drawStakeAction(); }}});
@@ -27,7 +27,7 @@ export async function render(ctx, view, [preselect]) {
     if (!info) return;
     const left = info.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null;
     // One line, as on taostats: era and countdown, total staked, paid a day, return now.
-    clear(stats, h("p.totals", tip("Reward period", "Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round."), " ", h("b.mono", String(info.era.index)), left !== null ? " · next payout in " + duration(left) : "",
+    clear(stats, h("p.totals", tip("Daily reward round", "Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round."), " ", h("b.mono", String(info.era.index)), left !== null ? " · next payout in " + duration(left) : "",
         " · ", h("span.mono", compact(info.totalStaked)), " SILT staked · ≈ ", h("span.mono", amount(info.rewardPerDay, {dp: 0})), " SILT a day to stakers · ",
         tip("return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), " ≈ ", h("b.mono.bid", formatRate(networkRate()))),
       h("p.small.sub.rate-note", rateTooHigh(networkRate()) ? RATE_TOO_HIGH + " " + RATE_NOTE : RATE_NOTE));
@@ -58,7 +58,7 @@ export async function render(ctx, view, [preselect]) {
         {key: "points", phone: "hide", label: tip("Reward points", "Earned mostly by making blocks. They decide each validator’s part of this round’s rewards."), num: true, sort: v => v.points ?? 0, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),
-      h("p.small.sub", {style: {marginTop: ".6rem"}}, `Pick up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be nominated now and become active when the count is raised." : "")),
+      h("p.small.sub", {style: {marginTop: ".6rem"}}, `Pick up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : "")),
       // Sticks to the bottom of the screen while validators are selected.
       h("div.row.select-bar", {class: selected.size ? "on" : ""},
         h("b", selected.size ? `${selected.size} selected` : "None selected"),
@@ -72,7 +72,7 @@ export async function render(ctx, view, [preselect]) {
     const s = me();
     const per100 = info && info.totalStaked > 0n ? info.rewardPerEra * 100n * GRAIN / info.totalStaked : null;
     clear(rewardsPanel, h("div.row.between.wrap", h("h2", "Your rewards per daily reward round"),
-        per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked, per daily reward round (24 h)`) : null),
+        per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked`) : null),
       !connected() ? h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your stake and rewards.")
       : s?.rewards === null || s?.rewards === undefined ? h("p.empty", "Reward history appears when the indexer is running.")
       : table({id: "sr", rows: s.rewards, empty: "No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot.", columns: [

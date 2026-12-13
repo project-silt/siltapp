@@ -95,13 +95,13 @@ export const StakePage = () => {
 
 	return (
 		<section className="py-4">
-			<PageHead title="Stake" sub="Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to stakers. Your stake can’t be cut, and you can unstake at once." />
+			<PageHead title="Stake" sub="Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to people who stake. Your stake is never cut, and you can unstake at once." />
 			{info ? (
 				<>
 					<dl className="mb-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
-						<Stat label="Reward period" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
+						<Stat label="Daily reward round" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{a4(info.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
-						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={<>≈ {a4(info.rewardPerDay)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
+						<Stat label="Paid a day" tip="SILT the chain pays to people who stake every day, shared by stake." value={<>≈ {amount(info.rewardPerDay, { dp: 0 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note={rateTooHigh(networkRate) ? RATE_TOO_HIGH : "High while little SILT is staked."} />
 					</dl>
 				</>
@@ -138,7 +138,7 @@ export const StakePage = () => {
 									]}
 								/>
 								<p className="text-foreground/60 mt-3 text-sm">
-									Pick up to {max}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be nominated now and become active when the count is raised." : ""}
+									Pick up to {max}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : ""}
 								</p>
 								<div className={cn("bg-card border-foreground/10 sticky bottom-3 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "opacity-80")}>
 									<b>{selected.size ? `${selected.size} selected` : "None selected"}</b>
@@ -157,7 +157,7 @@ export const StakePage = () => {
 						)}
 					</Panel>
 					<Panel title="Your rewards per daily reward round">
-						{per100 !== null ? <p className="text-foreground/60 mb-3 text-sm">Now ≈ {amount(per100, { dp: 2 })} SILT per 100 SILT staked, per era (24 h)</p> : null}
+						{per100 !== null ? <p className="text-foreground/60 mb-3 text-sm">Now ≈ {amount(per100, { dp: 2 })} SILT per 100 SILT staked</p> : null}
 						{!connected ? <Empty>Connect Silt Wallet to see your stake and rewards.</Empty> : me?.rewards === null || me?.rewards === undefined ? <Empty>Reward history appears when the indexer is running.</Empty> : (
 							<DataTable rows={me.rewards} rowKey={(r: any) => r.era + ":" + (r.validator ?? "")} empty="No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot." columns={[
 								{ key: "era", label: "Round", cell: (r: any) => String(r.era) },

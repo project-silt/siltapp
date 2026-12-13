@@ -17,7 +17,7 @@ export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactN
 			<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
 			<div className="relative px-6 py-5">
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
-				{sub ? <p className="text-muted-foreground mt-1 text-sm">{sub}</p> : null}
+				{sub ? <p className="text-muted-foreground mt-1 max-w-[60ch] text-sm">{sub}</p> : null}
 			</div>
 		</div>
 		{right ? <div className="mt-3 flex flex-wrap items-center justify-end gap-3">{right}</div> : null}

@@ -42,7 +42,7 @@ export async function render(ctx, view, [stash]) {
         ]})))),
     h("section.panel", {style: {marginTop: "1rem"}}, h("h2", "Rewards paid to the validator"),
       v.rewards === null ? h("p.empty", "Reward history appears when the indexer is running.")
-        : h("div.scroll", table({id: "vr", rows: v.rewards, empty: "No rewards paid yet: rewards are paid per daily reward round (24 h), after the daily reward round ends.", columns: [
+        : h("div.scroll", table({id: "vr", rows: v.rewards, empty: "No rewards paid yet: rewards are paid per daily reward round (24 hours), after the round ends.", columns: [
           {key: "era", label: "Round", cell: r => String(r.era)},
           {key: "reward", label: "Reward (SILT)", num: true, cell: r => h("span.bid", "+" + amount(r.reward))},
           {key: "block", label: "Paid in", num: true, cell: r => r.block ? blockLink(r.block) : "—"},

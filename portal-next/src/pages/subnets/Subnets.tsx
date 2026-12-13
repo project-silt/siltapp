@@ -13,8 +13,8 @@ const SubnetCell = ({ s }: { s: any }) => (
 			{s.glyph || "·"}
 		</span>
 		<span className="flex min-w-0 max-w-[22rem] items-baseline gap-1.5 whitespace-nowrap">
-			<b>{subnetName(s)}</b>
-			<span className="text-foreground/60 min-w-0 truncate text-xs" title={!s.registeredAt && !s.ticker ? "Created with the chain rather than registered. It has no ticker and no market yet." : undefined}>{s.ticker ? "SN" + s.netuid + (s.name ? " · " + s.name : "") : s.name ?? (!s.registeredAt ? "no market yet" : "no ticker")}</span>
+			<b>{s.ticker ?? s.name ?? subnetName(s)}</b>
+			<span className="text-foreground/60 min-w-0 truncate text-xs" title={!s.registeredAt && !s.ticker ? "Created with the chain rather than registered. It has no ticker and no market yet." : undefined}>{s.ticker ? (s.name ? s.name + " (SN" + s.netuid + ")" : "SN" + s.netuid) : s.name ? "SN" + s.netuid : "SN" + s.netuid + (!s.registeredAt ? " · no market yet" : "")}</span>
 		</span>
 	</Link>
 )
