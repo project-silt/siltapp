@@ -51,6 +51,7 @@ export const TxPage = () => {
 	const isFee = (e: any) => /^(Withdraw|Deposit|TransactionFeePaid)$/.test(e.name)
 	const feeEvs = mine.filter(isFee)
 	const head1 = (e: any) => (/^(OfferPlaced|Trade)$/.test(e.name) ? 0 : 1)
+	const leafText = (v: any): string => (typeof v === "string" ? v : v && typeof v === "object" ? leafText(Object.values(v)[Object.values(v).length - 1]) : String(v ?? ""))
 	const isNoise = (e: any) => e.name === "ItemCompleted"
 	const evs = mine.filter((e: any) => !isFee(e) && !isNoise(e)).sort((a: any, c: any) => head1(a) - head1(c))
 	// An order's "amount" is SILT to spend on a buy and subnet tokens on a sell.
@@ -90,8 +91,8 @@ export const TxPage = () => {
 					<ul className="divide-foreground/10 divide-y">
 						{evs.slice(0, all ? evs.length : 5).map((e: any) => (
 							<li key={e.i} className="py-3">
-								<div><b>{humanName(e.name)}</b></div>
-								<p className="text-foreground/70 mt-0.5 break-words text-sm">{tidy(plainParts(e.data), tickers)}</p>
+								<div><b>{e.name === "ItemFailed" ? "Step failed" : humanName(e.name)}</b></div>
+								<p className="text-foreground/70 mt-0.5 break-words text-sm">{e.name === "ItemFailed" ? "Reason: " + errorWords(leafText(e.data)) : tidy(plainParts(e.data), tickers)}</p>
 								<Raw text={rawJson(e.data)} />
 							</li>
 						))}
