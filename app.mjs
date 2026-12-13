@@ -3,7 +3,7 @@ import {validateSnapshot, grains, formatGrains, midPrice, availableToTrade, quot
 import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS,
   readNetworkStats, milestoneEstimates, countdownParts, minedShareBps, MINED_SUPPLY_GRAINS} from "./chain/index.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
-import {createHistoryView, searchMatches, searchTarget} from "./history-ui.mjs";
+import {CONFIRM_DEPTH, createHistoryView, searchMatches, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 import {reviewTrade} from "./wallet-bridge.mjs";
 import {resolveSite} from "./site.mjs";
@@ -463,8 +463,14 @@ async function fetchTradePair(symbol, view) {
   } finally { if(extraRequest===key) extraRequest=null; }
 }
 
+// Mining has no finality: the head is always "latest", and a block counts as confirmed once CONFIRM_DEPTH blocks are on top of it.
 function isProvisional(snapshot) {
+  if (snapshot.phase === "pow") return true;
   return Number.isInteger(snapshot.finalizedHeight) && snapshot.finalizedHeight < snapshot.height;
+}
+function blockIsRecent(snapshot, block) {
+  if (snapshot.phase === "pow") return snapshot.height - block.height < CONFIRM_DEPTH;
+  return Number.isInteger(snapshot.finalizedHeight) && snapshot.finalizedHeight < block.height;
 }
 
 function blockLink(block) {
@@ -472,8 +478,8 @@ function blockLink(block) {
   row.className = "block-row";
   row.href = "#explorer/" + block.hash;
   const height = element("strong", "#" + block.height.toLocaleString("en-US"));
-  const provisional = Number.isInteger(state.snapshot.finalizedHeight) && state.snapshot.finalizedHeight < block.height;
-  const status = element("span", provisional ? "Mined" : "Confirmed");
+  const provisional = blockIsRecent(state.snapshot, block);
+  const status = element("span", provisional ? "Recent" : "Confirmed");
   status.className = "block-state " + (provisional ? "provisional" : "finalized");
   const time = element("time", "—");
   if (Number.isSafeInteger(block.timestampMs) && block.timestampMs <= 8640000000000000) {
@@ -692,9 +698,9 @@ function renderExplorer() {
   byId("head-link").hidden = false;
   set("consensus", s.phase === "pow" ? "Mining" : s.phase === "v2" || s.phase === "npos" ? "Staking" : "Unreported");
   set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Ends around December 19" : s.phase === "v2" ? "Validators chosen by the SILT staked" : "");
-  set("final-note", state.source === "live" && s.phase === "pow" ? "Starts with staking" : "");
-  set("final-height", s.phase === "pow" && !s.finalizedHeight ? "Not yet" : (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
-  byId("mining-finality-note").hidden = !(s.phase === "pow" && s.finalizedHeight === 0);
+  set("final-note", state.source === "live" && s.phase === "pow" ? CONFIRM_DEPTH + " blocks on top" : "");
+  set("final-height", s.phase === "pow" ? Math.max(0, s.height - CONFIRM_DEPTH).toLocaleString("en-US") : (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
+  byId("mining-finality-note").hidden = s.phase !== "pow";
   // Statistics from the previous read stay on screen until the next one arrives.
   const fresh = state.stats?.recent?.length ? state.stats.recent : null;
   const blocks = state.source === "live" ? fresh ?? (s.recentBlocks?.length ? s.recentBlocks : [s]) : [s];
