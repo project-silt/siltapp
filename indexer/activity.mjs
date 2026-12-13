@@ -43,6 +43,11 @@ export function rowsForBlock(block, errorName = () => "failed") {
     const evs = byExtrinsic.get(i) ?? [];
     const failed = evs.find(e => e.pallet === "System" && e.name === "ExtrinsicFailed");
     const fee = evs.find(e => e.pallet === "TransactionPayment" && e.name === "TransactionFeePaid");
+    // A batch that ran but had a step fail still reports ExtrinsicSuccess: record how many steps failed.
+    const itemFailed = evs.filter(e => e.pallet === "Utility" && e.name === "ItemFailed").length;
+    const interrupted = evs.find(e => e.pallet === "Utility" && e.name === "BatchInterrupted");
+    const partial = failed ? null : itemFailed ? {failed: itemFailed, total: itemFailed + evs.filter(e => e.pallet === "Utility" && e.name === "ItemCompleted").length}
+      : interrupted ? {failed: 1, total: Number(interrupted.data.index) + 1} : null;
     if (x.signer) {
       const d = describe(x.call, evs);
       const mine = [];
@@ -57,7 +62,7 @@ export function rowsForBlock(block, errorName = () => "failed") {
         }
       }
       activity.push({account: x.signer, idx: i, seq: 0, hash: x.hash, kind: d.kind,
-        summary: failed ? `${d.kind} failed: ${errorName(failed.data.dispatch_error)}` : d.summary, fee: fee?.data.actual_fee ?? null, failed: !!failed, change: failed ? null : changeOf(mine)});
+        summary: failed ? `${d.kind} failed: ${errorName(failed.data.dispatch_error)}` : d.summary, fee: fee?.data.actual_fee ?? null, failed: !!failed, partial, change: failed ? null : changeOf(mine)});
     }
     // Resting orders filled by someone else's transaction.
     evs.filter(e => e.pallet === "OrderBook" && e.name === "Trade" && e.data.maker !== x.signer).forEach((e, k) => {
@@ -87,7 +92,7 @@ export function rowsForBlock(block, errorName = () => "failed") {
       if (e.pallet === "Staking" && e.name === "PayoutStarted") { era = e.data.era_index; validator = e.data.validator_stash; }
       if (e.pallet === "Staking" && e.name === "Rewarded" && era !== null) {
         rewards.push({account: e.data.stash, idx: e.i, era, validator, amount: e.data.amount});
-        activity.push({account: e.data.stash, idx: i, seq: REWARD_SEQ * 1000 + k, hash: x.hash, kind: "Staking reward", summary: `Era ${era}: +${silt(e.data.amount)}`, fee: null, failed: false, change: changeOf([["SILT", e.data.amount]])});
+        activity.push({account: e.data.stash, idx: i, seq: REWARD_SEQ * 1000 + k, hash: x.hash, kind: "Staking reward", summary: `Round ${era}: +${silt(e.data.amount)}`, fee: null, failed: false, change: changeOf([["SILT", e.data.amount]])});
       }
     });
   });

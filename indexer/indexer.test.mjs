@@ -7,6 +7,7 @@ import {shortAddress} from "../portal/lib/units.mjs";
 
 const ALICE = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
 const BOB = "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty";
+const CAROL = "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y";
 const G = 1_000_000_000;
 const HOUR = 3_600_000, T0 = 1_796_900_000_000;
 
@@ -44,6 +45,7 @@ test("a swap, a resting order filled later, a cancel, a failure and a payout", (
     {hash: "0xe", signer: ALICE, call: {pallet: "OrderBook", method: "cancel_offer", args: {offer_id: "6"}}},
     {hash: "0xf", signer: BOB, call: placeCall("Buy", 1, {n: 1, d: 25})},
     {hash: "0x10", signer: ALICE, call: {pallet: "Staking", method: "payout_stakers", args: {validator_stash: ALICE, era: 7}}},
+    {hash: "0x11", signer: CAROL, call: {pallet: "Utility", method: "force_batch", args: {calls: []}}},
   ], [
     {extrinsic: 0, pallet: "OrderBook", name: "OfferClosed", data: {offer_id: "6", owner: ALICE, netuid: 2, side: "Sell", reason: "Cancelled", refunded: String(25 * G)}}, fee(0, ALICE, 500_000), ok(0),
     fee(1, BOB, 600_000), {extrinsic: 1, pallet: "System", name: "ExtrinsicFailed", data: {dispatch_error: {Module: {index: 34, error: "0x02000000"}}}},
@@ -51,6 +53,8 @@ test("a swap, a resting order filled later, a cancel, a failure and a payout", (
     {extrinsic: 2, pallet: "Staking", name: "Rewarded", data: {stash: ALICE, dest: "Staked", amount: String(10 * G)}},
     {extrinsic: 2, pallet: "Staking", name: "Rewarded", data: {stash: BOB, dest: "Staked", amount: String(26 * G)}},
     fee(2, ALICE, 400_000), ok(2),
+    {extrinsic: 3, pallet: "Utility", name: "ItemCompleted", data: {}}, {extrinsic: 3, pallet: "Utility", name: "ItemFailed", data: {error: {Token: "FundsUnavailable"}}}, {extrinsic: 3, pallet: "Utility", name: "ItemCompleted", data: {}},
+    fee(3, CAROL, 300_000), ok(3),
   ]);
   for (const b of [b10, b11, b12]) store.writeBlock({height: b.height, hash: b.hash, time: b.time, ...rowsForBlock(b, () => "OrderBook.AmountTooLow")});
 
@@ -82,14 +86,19 @@ test("a swap, a resting order filled later, a cancel, a failure and a payout", (
   assert.equal(kinds["0xc:Limit buy"].summary, "Buy SN2 at 0.040000 with 3 SILT · resting");
   assert.equal(kinds["0xd:Buy order filled"].summary, "Bought 75 SN2 for 3 SILT at 0.040000 · order #5");
   assert.ok(kinds["0xf:Limit buy"].failed);
+  assert.equal(kinds["0xf:Limit buy"].partial, null);
+  const [, carol] = get("/v1/activity/" + CAROL);
+  assert.equal(carol.length, 1);
+  assert.equal(carol[0].failed, false);
+  assert.deepEqual(carol[0].partial, {failed: 1, total: 3}); // one of three steps failed, the transaction itself succeeded
   assert.equal(kinds["0xf:Limit buy"].summary, "Limit buy failed: OrderBook.AmountTooLow");
-  assert.equal(kinds["0x10:Staking reward"].summary, "Era 7: +26 SILT");
+  assert.equal(kinds["0x10:Staking reward"].summary, "Round 7: +26 SILT");
 
   const [, alice] = get("/v1/activity/" + ALICE);
   const a = Object.fromEntries(alice.map(r => [r.hash + ":" + r.kind, r]));
   assert.equal(a["0xd:Limit sell"].summary, "Sold 75 SN2 for 3 SILT; the rest rests at 0.040000");
   assert.equal(a["0xe:Cancel order"].summary, "Order #6 · refunded 25 SN2");
-  assert.equal(a["0x10:Claim reward"].summary, "Era 7 for 5Grwv…KutQY");
+  assert.equal(a["0x10:Claim reward"].summary, "Round 7 for 5Grwv…KutQY");
 
   const [, rewards] = get("/v1/rewards/" + BOB);
   assert.deepEqual(rewards.map(r => [r.era, r.reward, r.claimed]), [[7, String(26 * G), true]]);
