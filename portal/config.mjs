@@ -51,7 +51,7 @@ const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/;
 /**
  * What to show, from the page's location: {mode: "v2", network} | {mode: "mock"} |
  * {mode: "not-live", network}. Mock data and the mock wallet exist only on a local host
- * and on localnet.siltapp.io.
+ * (127.0.0.1, localhost); no public name gets them.
  */
 export function pickNetwork(location) {
   const host = location.hostname, params = new URLSearchParams(location.search);
@@ -65,7 +65,6 @@ export function pickNetwork(location) {
     }
     return {mode: "mock", local: true};
   }
-  if (host === "localnet.siltapp.io") return {mode: "mock", local: false};
   const network = NETWORKS[HOSTS[host] ?? "mainnet"];
   return network.endpoint ? {mode: "v2", local: false, network} : {mode: "not-live", local: false, network};
 }

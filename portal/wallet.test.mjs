@@ -83,7 +83,8 @@ test("network choice: mock only locally, never a URL-chosen node on a public hos
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/")).mode, "mock");
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?node=ws://127.0.0.1:29971")).mode, "v2");
   assert.equal(pickNetwork(loc("https://siltapp.io/portal/?node=ws://evil.example")).mode, "not-live");
-  assert.equal(pickNetwork(loc("https://localnet.siltapp.io/portal/")).mode, "mock");
+  assert.notEqual(pickNetwork(loc("https://localnet.siltapp.io/portal/")).mode, "mock"); // no public name gets mock data or the mock wallet
+  assert.notEqual(pickNetwork(loc("https://siltapp.io/portal/?data=mock")).mode, "mock");
   // testnet.siltapp.io and ?net=testnet locally use the configured testnet; ?net= is ignored on public hosts
   assert.equal(pickNetwork(loc("https://testnet.siltapp.io/portal/")).network.label, "Silt testnet");
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?net=testnet")).network.label, "Silt testnet");
