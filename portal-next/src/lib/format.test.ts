@@ -11,7 +11,7 @@ describe("plainValue", () => {
 		expect(plainValue("netuid", 4)).toBe("SN4")
 	})
 	it("turns a price fraction into a price", () => {
-		expect(plainValue("price", { n: 129078744, d: 1000000 })).toContain("129.08")
+		expect(plainValue("price", { n: 129078744, d: 1000000 })).toContain("129.1")
 	})
 	it("shortens long hex and addresses, never returns raw JSON for them", () => {
 		expect(plainValue("hash", "0x" + "ab".repeat(32))).toMatch(/^0xabababab…/)
@@ -33,5 +33,20 @@ describe("valueText", () => {
 	it("never cuts a value that is within the limit", () => {
 		const s = valueText({ a: "x".repeat(300) }, 10_000, true)
 		expect(s.endsWith("}")).toBe(true)
+	})
+})
+
+describe("shortSilt and price", () => {
+	it("shortens silt_ and 5… addresses the way ADDRESS-WORDING.md shows them", async () => {
+		const { shortSilt } = await import("@/silt/siltForm")
+		expect(shortSilt("silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M")).toBe("silt_AgQH…eF2M")
+		expect(shortSilt("5EPaWxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzkA3Yo")).toBe("5EPaW…kA3Yo")
+	})
+	it("writes prices with 4 significant digits and big numbers in one compact form", async () => {
+		const { price, compact } = await import("@/lib/format")
+		expect([2.2777, 0.58322, 1143.88, 0.025443].map((v) => price({ n: Math.round(v * 1e6), d: 1e6 }))).toEqual(["2.278", "0.5832", "1,144", "0.02544"])
+		expect(compact(16_640_000n * 1_000_000_000n)).toBe("16.64M")
+		expect(compact(32_926n * 1_000_000_000n)).toBe("32.93k")
+		expect(compact(950n * 1_000_000_000n)).toBe("950.00")
 	})
 })

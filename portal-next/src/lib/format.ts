@@ -1,7 +1,6 @@
-import { formatAmount, shortAddress } from "@silt/lib/units.mjs"
+import { formatAmount, GRAIN, shortAddress } from "@silt/lib/units.mjs"
 
 export { shortAddress }
-import { formatPrice } from "@silt/lib/units.mjs"
 const BILLION = 1_000_000_000n * 1_000_000_000n // 1e9 tokens, in grains
 /** Tokens for people. From a billion up it is compact (123.5B, 9.99T) so it fits a tile; use amountFull for the whole number. */
 export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string => {
@@ -50,18 +49,29 @@ export function valueText(v: unknown, max = 160, pretty = false) {
 	return s && s.length > max ? s.slice(0, max) + "…" : (s ?? "")
 }
 
-export { formatCompact as compact } from "@silt/lib/units.mjs"
+/** One compact format for big numbers in a column: 32.93k, 16.64M, 1.20B (always 2 decimals); under 1,000 plain with 2 decimals. */
+export function compact(grains: bigint | number | string | null | undefined): string {
+	if (grains === null || grains === undefined) return "—"
+	const t = Number(BigInt(grains) / (GRAIN / 1000n)) / 1000
+	const a = Math.abs(t)
+	if (a >= 1e9) return (t / 1e9).toFixed(2) + "B"
+	if (a >= 1e6) return (t / 1e6).toFixed(2) + "M"
+	if (a >= 1e3) return (t / 1e3).toFixed(2) + "k"
+	return t.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 const SUB = "₀₁₂₃₄₅₆₇₈₉"
-/** A price with 5 significant figures; below 0.0001 as 0.0₇12345 (the subscript counts the zeros). */
-export function price(p: { n: number | bigint; d: number | bigint } | null | undefined, sig = 5): string {
+/** A price with 4 significant digits (2,2777 → 2.278, 1,143.88 → 1,144); below 0.0001 as 0.0₇1234 (the subscript counts the zeros). */
+export function price(p: { n: number | bigint; d: number | bigint } | null | undefined, sig = 4): string {
 	if (!p) return "—"
 	const v = Number(p.n) / Number(p.d)
+	if (v === 0) return "0"
 	if (v > 0 && v < 1e-4) {
 		const zeros = -Math.floor(Math.log10(v)) - 1
 		const digits = Math.round(v * 10 ** (zeros + sig)).toString().padStart(sig, "0").slice(0, sig)
 		return "0.0" + String(zeros).split("").map((c) => SUB[Number(c)]).join("") + digits
 	}
-	return formatPrice(p, sig)
+	const decimals = Math.max(0, Math.min(9, sig - 1 - Math.floor(Math.log10(Math.abs(v)))))
+	return v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 }
 export { priceValue, siltFor } from "@silt/lib/units.mjs"
 export const subnetName = (m: { ticker?: string | null; netuid: number }) => m?.ticker ?? "SN" + m?.netuid
@@ -90,7 +100,7 @@ const isAddr = (v: unknown) => typeof v === "string" && /^(5[1-9A-HJ-NP-Za-km-z]
 /** One value for a person: price → "129.08", grains under an amount-like key → tokens, long ids shortened. */
 export function plainValue(key: string, v: any): string {
 	if (v === null || v === undefined) return "none"
-	if (isPrice(v)) return formatPrice({ n: Number(v.n), d: Number(v.d) }) + " SILT"
+	if (isPrice(v)) return price({ n: Number(v.n), d: Number(v.d) }) + " SILT"
 	if (typeof v === "bigint" || typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v))) {
 		if (ID_KEY.test(key) || key === "netuid") return key.includes("netuid") ? "SN" + v : "#" + Number(v).toLocaleString("en-US")
 		if (AMOUNT_KEY.test(key)) return amount(BigInt(v), { dp: 4 })

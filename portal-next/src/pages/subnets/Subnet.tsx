@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Change, Sparkline } from "@/components/silt/Spark"
 import { AccountLink, BlockLink, Chip, Skeleton, Termed, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
+import { amount, compact, duration, price, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { palette } from "@/palette"
 import { cn } from "@/util/cn"
@@ -140,7 +140,7 @@ function DetailsPanel({ s, netuid, unit }: { s: any; netuid: number; unit: strin
 							["Netuid", String(netuid)],
 							["Ticker", s.ticker ?? "none set"],
 							["Owner", s.owner ? <AccountLink address={s.owner} /> : "—"],
-							["Registered", s.registeredAt ? <BlockLink n={s.registeredAt} /> : "with the chain"],
+							["Registered", s.registeredAt ? <RegisteredAt n={s.registeredAt} /> : "with the chain"],
 							["Subnet tokens in circulation", amount(s.supply, { dp: 0 }) + " " + unit],
 							["Subnet token emission", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " " + unit + " a day"],
 							["Ticker history", s.tickerHistory?.length ? s.tickerHistory.map((t: any) => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"],
@@ -293,7 +293,7 @@ function Settings({ s, d, blockMs }: { s: any; d: any; blockMs: number }) {
 			</dl></Panel>
 			<Panel title="Owner"><dl>
 				<Row label="Owner" help="Registered the subnet and receives the owner cut.">{s.owner ? <AccountLink address={s.owner} /> : "—"}</Row>
-				<Row label="Registered" help="The block at which the subnet was registered.">{s.registeredAt ? <BlockLink n={s.registeredAt} /> : "with the chain"}</Row>
+				<Row label="Registered" help="The block at which the subnet was registered.">{s.registeredAt ? <RegisteredAt n={s.registeredAt} /> : "with the chain"}</Row>
 			</dl></Panel>
 		</div>
 	)
@@ -324,4 +324,11 @@ function HoldersTab({ s }: { s: any }) {
 			)}
 		</Panel>
 	)
+}
+
+/** "about 2 d 3 h ago · block #69": the time first (about 3 s a block), the block for anyone who wants it. */
+const RegisteredAt = ({ n }: { n: number }) => {
+	const { head } = useSilt()
+	const ago = head?.best && head.best >= n ? `about ${duration((head.best - n) * 3000)} ago · ` : ""
+	return <span>{ago}<BlockLink n={n} /></span>
 }

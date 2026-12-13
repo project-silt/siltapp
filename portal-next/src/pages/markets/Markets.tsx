@@ -104,11 +104,11 @@ export const MarketsPage = () => {
 										<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="-ml-3 grid h-11 w-11 shrink-0 place-items-center text-lg md:hidden" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
 										<span className="flex flex-col">
 											<span><span aria-hidden>{m.glyph || "·"}</span> <b>{subnetName(m)}</b><span className="text-foreground/60"> / SILT</span></span>
-											{(m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name) ? <span className="text-foreground/60 max-w-[12rem] truncate text-xs">{m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name}</span> : null}
+											{(m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name) ? <span className="text-foreground/60 max-w-[8rem] truncate text-xs md:max-w-[12rem]">{m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name}</span> : null}
 										</span>
 									</span>
 								) },
-								{ key: "last", label: "Last price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? <span className="flex flex-col items-end">{price(m.last)}{m.volume24h ? <span className="text-foreground/60 text-xs md:hidden">Vol {compact(m.volume24h)}</span> : null}</span> : "—") },
+								{ key: "last", label: "Price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? <span className="flex flex-col items-end">{price(m.last)}{m.volume24h ? <span className="text-foreground/60 text-xs md:hidden">Vol {compact(m.volume24h)} SILT</span> : null}</span> : "—") },
 								{ key: "change", label: "24 h", num: true, sort: (m: any) => m.change24h ?? null, cell: (m: any) => <Change x={m.change24h} /> },
 								{ key: "spark", label: "7 d trend", hideOnPhone: true, cell: (m: any) => <Trend netuid={m.netuid} /> },
 								{ key: "spread", label: "Spread", num: true, hideOnPhone: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => <span className="pl-6">{m.spread === null || m.spread === undefined ? "—" : (m.spread * 100).toFixed(2) + "%"}</span> },

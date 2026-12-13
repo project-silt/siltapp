@@ -1,7 +1,8 @@
 // Small building blocks in Talisman Portal's look (Tailwind tokens from its theme).
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { ago, amount, amountFull, shortAddress, utc } from "@/lib/format"
+import { ago, amount, amountFull, utc } from "@/lib/format"
+import { shortSilt, useSiltForm } from "@/silt/siltForm"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
 import { themeMode } from "@/palette"
@@ -21,7 +22,7 @@ export const PageHead = ({ title, sub, right }: { title: ReactNode; sub?: ReactN
 			<div className="from-card via-card/90 absolute inset-0 bg-gradient-to-r to-transparent to-[85%] max-sm:to-100%" aria-hidden />
 			<div className="relative px-6 py-5">
 				<h1 className="font-surtexpanded text-2xl font-bold">{title}</h1>
-				{sub ? <p className="text-muted-foreground mt-1 max-w-[60ch] text-sm">{sub}</p> : null}
+				{sub ? <p className="text-muted-foreground mt-1 max-w-[64ch] text-base">{sub}</p> : null}
 			</div>
 		</div>
 		{right ? <div className="mt-3 flex flex-wrap items-center justify-end gap-3">{right}</div> : null}
@@ -75,9 +76,9 @@ export const Termed = ({ label, tip, icon }: { label: ReactNode; tip?: string | 
 
 export const Stat = ({ label, tip, value, note, muted }: { label: string; tip?: string; value: ReactNode; note?: ReactNode; muted?: boolean }) => (
 	<div className="bg-card border-foreground/10 min-h-[7.2rem] rounded-lg border p-4">
-		<dt className="text-foreground/60 text-xs"><Termed label={label} tip={tip} /></dt>
+		<dt className="text-foreground/60 text-sm"><Termed label={label} tip={tip} /></dt>
 		<dd className={cn("mt-1 whitespace-nowrap tabular-nums", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value}</dd>
-		{note ? <p className="text-foreground/60 mt-1 text-xs">{note}</p> : null}
+		{note ? <p className="text-foreground/60 mt-1 text-sm">{note}</p> : null}
 	</div>
 )
 
@@ -149,13 +150,22 @@ export const TxLink = ({ hash }: { hash: string }) => (
 		{hash.slice(0, 10)}…{hash.slice(-6)}
 	</Link>
 )
-export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
-	<WithTip text={label && label === address ? null : address} focusable>
-		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.92em]")}>
-			{label ?? shortAddress(address)}
-		</Link>
-	</WithTip>
-)
+export const AccountLink = ({ address, label }: { address: string; label?: string }) => {
+	const silt = useSiltForm(address)
+	const shown = label ?? shortSilt(silt ?? address)
+	return (
+		<WithTip text={label && label === address ? null : silt ? `${silt}\nAlso works: ${address}` : address} focusable>
+			<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.92em]")}>
+				{shown}
+			</Link>
+		</WithTip>
+	)
+}
+/** An address as plain text (no link): silt_… when the chain knows it. */
+export const AddressText = ({ address }: { address: string }) => {
+	const silt = useSiltForm(address)
+	return <span title={silt ? `${silt}\nAlso works: ${address}` : address}>{shortSilt(silt ?? address)}</span>
+}
 /** A long id: whole on wide screens, shortened on a phone, with a copy button either way. */
 export const HashText = ({ value }: { value: string }) => (
 	<span className="font-mono text-xs">

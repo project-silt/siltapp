@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
+import { AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, formatRate, rateTooHigh, RATE_TOO_HIGH, shortAddress, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -61,7 +61,7 @@ export const ValidatorsPage = () => {
 							{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 								<Link to="/validator/$stash" params={{ stash: v.stash }} className="hover:underline">
 									<b className={"block truncate " + (v.name ? "" : "text-foreground/80 font-normal")}>{validatorName(v)}</b>
-									{v.name ? <div className="text-foreground/60 truncate font-mono text-xs">{shortAddress(v.stash)}</div> : null}
+									{v.name ? <div className="text-foreground/60 truncate font-mono text-xs"><AddressText address={v.stash} /></div> : null}
 								</Link>
 							) },
 							{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> },
