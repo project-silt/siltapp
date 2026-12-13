@@ -125,9 +125,9 @@ function recordWork(rec) {
   return p;
 }
 function recordPayout(rec,rows) {
-  const p = panel("Alpha payouts", "These amounts compare positions immediately before and after settlement. The validator and its staker share the validator dividend.");
+  const p = panel("Subnet token payouts", "These amounts compare positions immediately before and after settlement. The validator and its staker share the validator dividend.");
   const s = rec.ticker, payout = rec.payout;
-  p.append(facts([["Settlement block",height(payout.height)],["Alpha issued",quantity(payout.issued,s)],
+  p.append(facts([["Settlement block",height(payout.height)],["Subnet tokens issued",quantity(payout.issued,s)],
     ["Validator dividend before sharing",quantity(payout.grossValidatorDividend,s)]]));
   const roles = {miner:"Miner",validator:"Validator",staker:"Staker",owner:"Owner"};
   const labels = {miner:"Miner stake",validator:"Validator stake",staker:"Delegated stake",owner:"Free balance"};
@@ -150,7 +150,7 @@ function recordPayout(rec,rows) {
 function recordedRedemption(rec) {
   const s=rec.ticker, r=rec.payout.redemption, e=rec.receipts.redeem_backer;
   const empty=r.book.before.bids === 0 && r.book.before.asks === 0 && r.book.after.bids === 0 && r.book.after.asks === 0;
-  const p=panel("Staker withdrawal", empty ? "The staker unstaked alpha to its free balance while the order book had zero bids and zero asks." : "The staker unstaked alpha to its free balance.");
+  const p=panel("Staker withdrawal", empty ? "The staker unstaked subnet tokens to its free balance while the order book had zero bids and zero asks." : "The staker unstaked subnet tokens to its free balance.");
   p.append(facts([["Unstaked at "+height(e.height),quantity(rec.payout.backerWithdrawal,s)],["Remaining stake",quantity(r.remaining,s)],["Free balance after",quantity(r.liquidAfter,s)]]));
   p.append(details("Withdrawal receipt",facts([["Free balance before",quantity(r.liquidBefore,s)],["Position before",quantity(r.priorStake,s)],
     ["Transaction ID",e.tx_id],["Block hash",e.block]])));
@@ -259,8 +259,8 @@ function quietPage(rec) {
   const f=document.createDocumentFragment();
   f.append(hero(q.ticker,"SN"+q.netuid+" · Recorded localnet", [["Members",String(q.memberCount)],["Published weight rows",String(q.gradedRows)],["Funded orders",q.bids+" bids · "+q.asks+" asks"]]));
   const p=panel("Work and grading","This subnet was registered and observed before any miner or validator joined. There are no work submissions or validator scores in this recording.");
-  const r=panel("Alpha rewards","There are no participant payouts recorded for this subnet in the rehearsal.");
-  const m=panel("Alpha market","There are no funded bids or asks at the recorded block.");
+  const r=panel("Subnet token rewards","There are no participant payouts recorded for this subnet in the rehearsal.");
+  const m=panel("Subnet token market","There are no funded bids or asks at the recorded block.");
   const evidence=panel("Registration and evidence");
   evidence.append(facts([["Registration",height(q.registration.height)],["Grading",q.policy.mode],["Observed at",height(q.height)],
     ["Observed block hash",q.hash],["Registration transaction",q.registration.tx_id],["Localnet genesis",rec.genesis]]),
@@ -270,7 +270,7 @@ function quietPage(rec) {
 }
 function absent(text) { return panel("Subnet unavailable",text); }
 function marketPanel(m, live) {
-  const p=panel("Alpha market");
+  const p=panel("Subnet token market");
   if (!m.bids.length && !m.asks.length) p.append(el("p","The order book is empty. There are no funded bids or asks at this block."));
   const price = midPrice(m);
   p.append(facts([["Pair",m.symbol+" / SILT"],["Price",price === null ? "—" : price+" SILT"],["Buyers want",availableToTrade(m,"sell")],["Sellers offer",availableToTrade(m,"buy")],["Lot size",quantity(m.lotGrains,m.symbol)]]));
@@ -314,14 +314,14 @@ function positionForm(s, view, readPosition) {
 function livePage(s, view, readPosition) {
   if (!s || s.hash !== view.hash || s.genesis !== view.genesis || !SYMBOL.test(s.symbol)) throw new Error("Could not verify the subnet at the selected block.");
   const f=document.createDocumentFragment(), sn="SN"+s.netuid, unit=s.symbol;
-  f.append(hero(unit,sn+" · Mainnet", [["Grading",String(s.mode)],["Alpha in circulation",quantity(s.circulatingGrains,unit)],["Read at block",block(s.height,s.hash,true)]]));
+  f.append(hero(unit,sn+"", [["Grading",String(s.mode)],["Subnet tokens in circulation",quantity(s.circulatingGrains,unit)],["Read at block",block(s.height,s.hash,true)]]));
   const work=panel("Work and grading");
   if (s.work.length) work.append(table(["Work","Worker","Submission","Settled at"],s.work.map(e=>[e.label,acct(e.worker,true),e.submission,e.block==null ? "—" : link(height(e.block),"#explorer/"+e.block)])));
   else work.append(el("p","No work records are available in this chain view. Subnets may deliver submissions privately or through their own services."));
   if (s.grades.length) work.append(table(["Validator","Target","Grade","Submitted at"],s.grades.map(e=>[acct(e.validator,true),e.miner ? acct(e.miner,true) : e.label, e.mechanism==null ? e.label : String(e.weight)+" · mechanism "+e.mechanism, e.block==null?"—":link(height(e.block),"#explorer/"+e.block)])));
   else work.append(el("p","No published grades in this view."));
   f.append(work);
-  const rewards=panel("Alpha rewards",s.epochThrough==null ? "A settled epoch has not been reported in this view." : "Latest recorded epoch through "+height(s.epochThrough)+".");
+  const rewards=panel("Subnet token rewards",s.epochThrough==null ? "A settled daily reward round has not been reported in this view." : "Latest recorded daily reward round through "+height(s.epochThrough)+".");
   if (s.settlement) rewards.append(facts([["Settled at",block(s.settlement.height,s.settlement.hash,true)]]));
   if (s.rewards.length) rewards.append(table(["Role","Account","Amount","Basis"],s.rewards.map(r=>[r.role,acct(r.account,true),quantity(r.amountGrains,unit),r.basis])));
   rewards.append(positionForm(s,view,readPosition));
@@ -355,7 +355,7 @@ export function createSubnetView({readSubnet,readPosition}) {
     if(!value) return;
     let retry;
     try {
-      if (!/^SN[1-9][0-9]{0,19}$/.test(value) && !SYMBOL.test(value)) throw new Error("Enter a subnet number or alpha ticker.");
+      if (!/^SN[1-9][0-9]{0,19}$/.test(value) && !SYMBOL.test(value)) throw new Error("Enter a subnet name, number or ticker.");
       let body;
       if (recorded) {
         content.append(el("p","Loading the recorded work cycle…","index-note"));

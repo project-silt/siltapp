@@ -661,7 +661,7 @@ function renderLedger(snapshot) {
     bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", (bps / 100).toFixed(2));
     const fill = element("span"); fill.style.width = (bps / 100).toFixed(2) + "%"; bar.append(fill);
     const scale = element("p"); scale.className = "meter-scale";
-    scale.append(element("span", (bps / 100).toFixed(1) + "% mined"), element("span", "of " + cap + " SILT by block 400,000"));
+    scale.append(element("span", (bps / 100).toFixed(1) + "% mined"), element("span", "of " + cap + " SILT in all"));
     ledger.append(bar, scale);
   }
   const facts = element("dl");
@@ -670,8 +670,8 @@ function renderLedger(snapshot) {
   if (staking) facts.append(identityItem("Staking", groupedGrains(staking)));
   facts.append(identityItem("Burned", groupedGrains(BigInt(snapshot.issuance.burned))));
   const reward = element("p", snapshot.phase === "pow"
-    ? "Miners earn 0.25 SILT per block until block 400,000, about 100,000 SILT in all, and then mining stops for good. New SILT resumes only under Silt v2, paid to chain validators and nominators instead of miners. If v2 isn’t live at block 400,001, no new SILT is issued until it is."
-    : "New SILT goes to the chain validators and nominators who secure the network, paid per 24-hour era and shared by stake after each chain validator’s commission.");
+    ? "Miners earn 0.25 SILT per block until around December 19, about 100,000 SILT in all, and then mining stops for good. After that, new SILT is paid to chain validators and the people who stake behind them instead of miners. If staking isn’t live by then, no new SILT is issued until it is."
+    : "New SILT goes to the chain validators and the people who stake behind them, paid in a daily reward round and shared by stake after each chain validator’s commission.");
   reward.className = "panel-note";
   ledger.append(facts, reward);
 }
@@ -691,8 +691,8 @@ function renderExplorer() {
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
   set("consensus", s.phase === "pow" ? "Mining" : s.phase === "v2" || s.phase === "npos" ? "Staking" : "Unreported");
-  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Ends at block 400,000, around Dec 19" : s.phase === "v2" ? "Validators chosen by the SILT staked" : "");
-  set("final-note", state.source === "live" && s.phase === "pow" ? "Starts with Silt v2" : "");
+  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Ends around December 19" : s.phase === "v2" ? "Validators chosen by the SILT staked" : "");
+  set("final-note", state.source === "live" && s.phase === "pow" ? "Starts with staking" : "");
   set("final-height", s.phase === "pow" && !s.finalizedHeight ? "Not yet" : (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
   byId("mining-finality-note").hidden = !(s.phase === "pow" && s.finalizedHeight === 0);
   // Statistics from the previous read stay on screen until the next one arrives.
@@ -785,7 +785,7 @@ async function lookup(page, value) {
       if (state.source !== "live") throw new Error("Account balances require the mainnet observer. This snapshot contains order books only.");
       const result = await readAccount(value, snapshot);
       const amount = key => result[key] == null ? undefined : formatGrains(BigInt(result[key])) + " SILT";
-      rows = [["Public address", receivingAddress(result.address)], ["Free balance", amount("freeGrains")], ["Bonded", amount("bondedGrains")], ["Nominated", amount("nominatedGrains")], ["Mining rewards awaiting maturity", amount("immatureGrains")]];
+      rows = [["Public address", receivingAddress(result.address)], ["Free balance", amount("freeGrains")], ["Bonded", amount("bondedGrains")], ["Staked behind a validator", amount("nominatedGrains")], ["Mining rewards awaiting maturity", amount("immatureGrains")]];
     }
     if (lookupId !== id) return;
     fields.replaceChildren(...rows.filter(([, val]) => val != null).map(([label, val]) => {

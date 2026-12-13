@@ -4,10 +4,10 @@ import {MILESTONES, MINED_SUPPLY_GRAINS, TARGET_BLOCK_MS} from "./config.mjs";
 export function milestoneEstimates(height, avgBlockMs, nowMs = Date.now()) {
   const ms = Number.isFinite(avgBlockMs) && avgBlockMs > 0 ? avgBlockMs : TARGET_BLOCK_MS;
   const rows = [
-    {key: "bridge", height: MILESTONES.bridge, title: "Network upgrade (version 47)",
-      detail: "Anyone running a node needs version 47 by now. Older nodes stop following the chain."},
+    {key: "bridge", height: MILESTONES.bridge, title: "Node upgrade",
+      detail: "Anyone running a node needs node version 47 by now. Older nodes stop following the chain."},
     {key: "lastMined", height: MILESTONES.lastMined, title: "Last mined block: mining ends",
-      detail: "Mining ends after about 100,000 SILT. Silt v2 starts at block 400,001: SILT can then be staked and traded, and balances carry over. It begins with one validator run by the founder; more join after multi-validator testing, target early January."},
+      detail: "Mining ends after about 100,000 SILT. Staking and trading then start, and balances carry over. It begins with one validator run by the founder; more join after testing, aimed for early January."},
   ];
   return rows.map(row => {
     const remaining = Math.max(0, row.height - height);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#FAF7FF" media="(prefers-color-scheme: light)">
-  <meta name="description" content="Explore Silt blocks, accounts and subnets. Trade alpha tokens against SILT on the native order book.">
+  <meta name="description" content="Explore Silt blocks, accounts and subnets. Trade subnet tokens against SILT on the native order book.">
   <meta name="theme-color" content="#151233" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./silt.svg" type="image/svg+xml">
   <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
@@ -89,10 +89,10 @@
   <main id="content" class="shell" tabindex="-1">
     <p id="global-search-error" role="status" hidden></p>
     <aside id="launch-notice" class="launch-notice lead" hidden aria-labelledby="launch-notice-title">
-      <h2 id="launch-notice-title">Silt v2 starts on Dec 19</h2>
+      <h2 id="launch-notice-title">Silt goes live on December 19</h2>
       <ul>
-        <li><strong>Mining ends.</strong> The last mined block is block 400,000, after about 100,000 SILT.</li>
-        <li><strong>Staking and trading start.</strong> Silt v2 takes over from block 400,001.</li>
+        <li><strong>Mining ends.</strong> The last mined block comes around December 19, after about 100,000 SILT in all.</li>
+        <li><strong>Staking and trading start.</strong> People who stake SILT take over from miners.</li>
         <li><strong>Your balances carry over.</strong> Nothing to move or claim.</li>
       </ul>
       <p class="lead-actions"><a class="button primary" href="https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib" rel="noopener">Get the wallet</a> <a class="button" href="https://testnet.siltapp.io/portal/" rel="noopener">Try the testnet</a> <a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How the switch works ↗</a></p>
@@ -146,12 +146,12 @@
         </div>
         <div class="overview-facts">
           <dl>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg><span class="tip" tabindex="0" title="How new blocks are made. Until Dec 19, miners compete to add each block (proof of work). From Silt v2 on, validators who stake SILT take over.">How blocks are made</span></dt><dd id="consensus">—</dd><dd class="fact-note" id="consensus-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg><span class="tip" tabindex="0" title="How new blocks are made. Until Dec 19, miners compete to add each block (proof of work). After that, validators backed by people who stake SILT take over.">How blocks are made</span></dt><dd id="consensus">—</dd><dd class="fact-note" id="consensus-note"></dd></div>
             <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><span class="tip" tabindex="0" title="The average gap between blocks over the last 1,200 blocks. The aim is one block every 3 seconds.">Time per block</span></dt><dd id="avg-block">—</dd><dd class="fact-note" id="avg-block-note"></dd></div>
             <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6c2.5.2 4 1.9 4.5 4.6"/></svg><span id="producers-label">Active miners</span></dt><dd id="active-producers">—</dd><dd class="fact-note" id="active-producers-note"></dd></div>
-            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg><span class="tip" tabindex="0" title="The newest block that can never be undone. Until Silt v2 starts, no block is confirmed yet, so a recent block could still be replaced by a longer chain.">Confirmed</span></dt><dd id="final-height" aria-describedby="finality-note">—</dd><dd class="fact-note" id="final-note"></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4 3 7.7 7.5 9.5 4.5-1.8 7.5-5.5 7.5-9.5V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-4.8"/></svg><span class="tip" tabindex="0" title="The newest block that can never be undone. Until staking starts, no block is confirmed yet, so a recent block could still be replaced by a longer chain.">Confirmed</span></dt><dd id="final-height" aria-describedby="finality-note">—</dd><dd class="fact-note" id="final-note"></dd></div>
           </dl>
-          <p id="finality-note"><strong>Confirmed</strong> means a block can never be undone.<span id="mining-finality-note" hidden> While mining, nothing is confirmed yet: a recent block could still be replaced by a longer chain. Confirming starts with Silt v2.</span></p>
+          <p id="finality-note"><strong>Confirmed</strong> means a block can never be undone.<span id="mining-finality-note" hidden> While mining, nothing is confirmed yet: a recent block could still be replaced by a longer chain. Confirming starts with staking.</span></p>
         </div>
       </div>
       <section class="panel detail-panel" id="search-results" hidden><h2>Search results</h2><p role="status"></p><ul class="search-matches"></ul></section>
@@ -171,7 +171,7 @@
       </div>
     </section>
     <section data-page="network" hidden>
-      <p class="network-intro">How blocks are made now, who makes them, and what changes when Silt v2 takes over. You don’t need any of this to use Silt.</p>
+      <p class="network-intro">How blocks are made now, who makes them, and what changes when staking takes over. You don’t need any of this to use Silt.</p>
       <section class="milestones" id="milestones" hidden aria-label="Upcoming network milestones">
         <article class="milestone" data-milestone="bridge"></article>
         <article class="milestone" data-milestone="lastMined"></article>
@@ -183,23 +183,23 @@
           </section>
       <section class="panel v2-panel" data-mainnet-only hidden aria-labelledby="v2-title">
         <div class="v2-copy">
-          <span class="eyebrow">From block 400,001</span>
-          <h2 id="v2-title">Silt v2 takes over from mining</h2>
-          <p>From block 400,001, Silt v2 replaces mining with staking. Anyone can stake their SILT behind a validator, a computer that runs the network, and earn a share of the new SILT. Validators put up at least 1,000 SILT of their own (still being finalized), and elections pick which validators run the network.</p>
+          <span class="eyebrow">From around December 19</span>
+          <h2 id="v2-title">Staking takes over from mining</h2>
+          <p>From around December 19, staking replaces mining. Anyone can stake their SILT behind a validator, a computer that runs the network, and earn a share of the new SILT. Validators put up at least 1,000 SILT of their own (still being finalized), and elections pick which validators run the network.</p>
         </div>
         <dl class="v2-facts">
-          <div><dt><span class="tip" tabindex="0" title="Nominated proof of stake, modeled closely on Polkadot’s current staking. Silt v2 is a fork of Bittensor’s Subtensor.">How blocks are made</span></dt><dd>Validators chosen by stake</dd></div>
-          <div><dt>Rewards</dt><dd>Every 24 hours, shared by stake after the validator’s fee</dd></div>
-          <div><dt><span class="tip" tabindex="0" title="Nominators are people who stake SILT behind a validator. Slashing is a penalty that destroys part of a stake.">If you stake</span></dt><dd>Your stake can’t be cut, and you can unstake instantly</dd></div>
+          <div><dt><span class="tip" tabindex="0" title="Nominated proof of stake, modeled closely on Polkadot’s current staking. Silt is a fork of Bittensor’s Subtensor.">How blocks are made</span></dt><dd>Validators chosen by stake</dd></div>
+          <div><dt>Rewards</dt><dd>Once a day, in the daily reward round, shared by stake after the validator’s fee</dd></div>
+          <div><dt><span class="tip" tabindex="0" title="People who stake SILT choose a validator to back. Slashing is a penalty that destroys part of a stake.">If you stake</span></dt><dd>Your stake can’t be cut, and you can unstake instantly</dd></div>
           <div><dt><span class="tip" tabindex="0" title="ML-DSA-65: signatures that stay secure against quantum computers.">Signatures</span></dt><dd>Quantum-safe</dd></div>
         </dl>
         <details><summary>Launch and what to do now</summary>
           <div class="disclosure-body">
-          <p>Silt v2 starts at block 400,001 with one chain validator, run by the founder. More are added after multi-validator testing, with a target of early January, and then through elections.</p>
-          <p>Nominators can’t be slashed and can unstake instantly. Rewards are paid every 24 hours, so unstaking partway through forfeits that period’s reward. A chain validator’s own stake is slashed if it double-signs. Rewards are paid in SILT.</p>
+          <p>Staking starts with one chain validator, run by the founder. More are added after multi-validator testing, with a target of early January, and then through elections.</p>
+          <p>People who stake can’t be slashed and can unstake instantly. Rewards are paid in a daily reward round, so unstaking partway through forfeits that round’s reward. A chain validator’s own stake is slashed if it double-signs. Rewards are paid in SILT.</p>
           <p>Until others join, the founder alone produces and finalizes blocks. Every node still checks every block. The founder can’t forge signatures, move others’ funds, mint extra SILT or change the rules outside the 90-day steward window.</p>
-          <p>You don’t need to do anything before v2. Balances and accounts carry over unchanged. Don’t bond on the current chain: it isn’t needed and won’t carry over as anything special.</p>
-          <p class="v2-links"><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How Silt v2 works</a><a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">SILT supply</a></p>
+          <p>You don’t need to do anything before then. Balances and accounts carry over unchanged. Don’t bond on the current chain: it isn’t needed and won’t carry over as anything special.</p>
+          <p class="v2-links"><a class="inline-action" href="https://siltnetwork.org/docs/silt-consensus.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How staking works</a><a class="inline-action" href="https://siltnetwork.org/docs/tokenomics.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">SILT supply</a></p>
           </div>
         </details>
       </section>
@@ -242,7 +242,7 @@
     <section data-page="trade" hidden>
     <a class="inline-action market-back" id="back-markets" href="#trade" hidden>← All trading pairs</a>
     <div class="market-landing" id="empty-market" hidden>
-      <div class="landing-copy"><div class="instrument-label">SILT / ALPHA</div><h2 id="empty-title">Loading markets…</h2><p id="empty-reason"></p><div class="landing-actions"><a class="landing-primary" href="#subnets">Subnet directory <span aria-hidden="true">→</span></a><a id="market-demo-link" data-mainnet-only data-localnet-link href="https://localnet.siltapp.io/#localnet">Visit localnet demos <span aria-hidden="true">↗</span></a></div></div>
+      <div class="landing-copy"><div class="instrument-label">SILT / subnet token</div><h2 id="empty-title">Loading markets…</h2><p id="empty-reason"></p><div class="landing-actions"><a class="landing-primary" href="#subnets">Subnet directory <span aria-hidden="true">→</span></a><a id="market-demo-link" data-mainnet-only data-localnet-link href="https://localnet.siltapp.io/#localnet">Visit localnet demos <span aria-hidden="true">↗</span></a></div></div>
       <svg class="contour-art" viewBox="0 0 360 180" aria-hidden="true"><use href="#market-contours"/></svg>
     </div>
     <details class="trade-walkthrough" id="trade-walkthrough" hidden>
@@ -266,7 +266,7 @@
       <section class="panel depth" aria-labelledby="depth-title">
         <div class="panel-heading"><h2 id="depth-title">Market depth</h2>
           <div class="metrics-toggle" role="group" aria-label="Chart quantity unit">
-            <button type="button" id="unit-alpha" aria-pressed="true">Alpha</button><button type="button" id="unit-silt" aria-pressed="false">SILT</button>
+            <button type="button" id="unit-alpha" aria-pressed="true">Subnet token</button><button type="button" id="unit-silt" aria-pressed="false">SILT</button>
           </div>
         </div>
         <div class="depth-box">
@@ -286,7 +286,7 @@
         <dl class="estimate" id="estimate"><div><dt id="matched-label">Quantity covered</dt><dd id="matched">—</dd></div><div id="guard-row" hidden><dt id="guard-label"></dt><dd id="guard"></dd></div><div><dt>Network fee</dt><dd id="fee">—</dd></div><div class="value"><dt id="value-label">Purchase value</dt><dd id="value">—</dd></div></dl>
         <p class="quote-detail" id="quote-detail" role="status"></p>
         <button type="button" class="primary" id="review" disabled>Review in wallet</button><p role="status" class="bridge-status" id="bridge-status"></p>
-        <a class="trade-guide" href="https://siltnetwork.org/docs/alpha-markets.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How the Alpha Market works ↗</a>
+        <a class="trade-guide" href="https://siltnetwork.org/docs/alpha-markets.html" target="_blank" rel="noopener" aria-description="Opens in a new tab">How subnet token markets work ↗</a>
       </section>
       <section class="panel book" aria-labelledby="book-title">
         <div class="panel-heading"><h2 id="book-title">Order book</h2><span id="book-summary" class="secondary"></span></div>
