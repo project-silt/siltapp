@@ -1,3 +1,4 @@
+import { ThemeSwitch } from "./ThemeSwitch"
 import { Link } from "@tanstack/react-router"
 import { type ReactElement, useState } from "react"
 import { ConnectButton } from "@/components/molecules/ConnectButton"
@@ -61,7 +62,8 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 				</nav>
 				<div className="flex items-center gap-3 max-[399px]:[&_a]:px-3 max-[399px]:[&_button]:px-3 max-[399px]:[&_button]:text-sm">
 					<NetworkPill className="hidden sm:flex" />
-					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden text-sm underline underline-offset-4 sm:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
+					<ThemeSwitch className="hidden min-[1200px]:flex" />
+					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden whitespace-nowrap text-sm underline underline-offset-4 sm:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
 					<ConnectButton />
 				</div>
 				<div className="flex items-center justify-end min-[1200px]:hidden">
@@ -86,6 +88,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 				<Link to="/activity" onClick={() => setMobileNavOpen(false)}>
 					<SiteMobileNav.Item label="Activity" icon={ICONS.Portfolio!} />
 				</Link>
+				<div className="px-4 py-3"><ThemeSwitch className="w-fit" /></div>
 			</SiteMobileNav>
 		</header>
 	)

@@ -3,6 +3,8 @@ import containerQueries from "@tailwindcss/container-queries"
 import animate from "tailwindcss-animate"
 import { palette } from "./src/palette.js"
 
+const v = (n) => `rgb(var(--c-${n}) / <alpha-value>)`
+
 export default {
 	darkMode: ["class"],
 	content: ["./src/**/*.{ts,tsx}", "!./src/ui/**", "!./src/icons/**"],
@@ -28,20 +30,21 @@ export default {
 				surt: ["Figtree", "system-ui", "sans-serif"],
 				sans: ["Figtree", "system-ui", "sans-serif"],
 			},
+			// Colours are CSS variables (set from src/palette.js at load, for the chosen theme) so Tailwind's opacity modifiers keep working.
 			colors: {
-				border: palette.border,
-				background: palette.background,
-				foreground: palette.foreground,
-				primary: { DEFAULT: palette.primary, foreground: palette.onPrimary },
-				link: palette.link,
-				control: palette.borderControl,
-				muted: { foreground: palette.mutedForeground },
-				card: { DEFAULT: palette.card },
-				up: palette.up,
-				down: palette.down,
-				warn: palette.warn,
-				tooltip: { DEFAULT: palette.tooltip.background, foreground: palette.tooltip.foreground },
-				gray: palette.gray,
+				border: v("border"),
+				background: v("background"),
+				foreground: v("foreground"),
+				primary: { DEFAULT: v("primary"), foreground: v("onPrimary") },
+				link: v("link"),
+				control: v("borderControl"),
+				muted: { foreground: v("mutedForeground") },
+				card: { DEFAULT: v("card") },
+				up: v("up"),
+				down: v("down"),
+				warn: v("warn"),
+				tooltip: { DEFAULT: v("tooltipBackground"), foreground: v("tooltipForeground") },
+				gray: Object.fromEntries(Object.keys(palette.gray).map((k) => [k, v("gray" + k)])),
 			},
 			borderRadius: {
 				lg: "var(--radius)", // cards: 16px

@@ -42,7 +42,7 @@ export const ValidatorsPage = () => {
 				<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 					<Stat label="Active validators" value={`${active.length} of ${info.validatorCount}`} />
 					<Stat label="Waiting" value={String(info.validators.length - active.length)} />
-					<Stat label="Total staked" value={amount(info.totalStaked, { dp: 2 }) + " SILT"} />
+					<Stat label="Total staked" value={amount(info.totalStaked, { dp: 2, min: 2 }) + " SILT"} />
 					<Stat label="Round" value={String(info.era.index)} note={left !== null ? "Next reward round in " + duration(left) : null} />
 				</dl>
 			) : null}

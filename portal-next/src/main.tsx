@@ -9,6 +9,9 @@ import ThemeProvider from "@/App.Theme"
 import { router } from "@/router"
 import { SiltProvider } from "@/silt/SiltProvider"
 import { applyLegacyHash } from "@/legacyHash"
+import { applyPalette } from "@/palette"
+
+applyPalette() // the colours of the chosen theme (System, Light or Dark) as CSS variables, before anything draws
 
 applyLegacyHash() // #account/5… (the wallet, the old portal, old links) becomes #/account/5…
 // a hash typed or clicked in the page fires popstate before the router looks; registered first, this runs first

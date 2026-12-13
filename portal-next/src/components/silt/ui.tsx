@@ -2,7 +2,11 @@
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, shortAddress, utc } from "@/lib/format"
-import banner from "@/assets/banner.svg"
+import bannerDark from "@/assets/banner.svg"
+import bannerLight from "@/assets/banner-light.svg"
+import { themeMode } from "@/palette"
+
+const banner = themeMode() === "light" ? bannerLight : bannerDark
 import { Tooltip } from "@/ui/atoms/Tooltip"
 import { explain } from "@silt/lib/glossary.mjs"
 import { SearchBox } from "@/components/silt/SearchBox"
