@@ -1013,7 +1013,7 @@ navSize.observe(navigation);
 for (const link of navigation.querySelectorAll("a")) navSize.observe(link);
 
 // The Dec 19 lead (what happens, Get the wallet, Try the testnet) opens the explorer's first screen, before the switch only.
-function showLead() { const r = routeParts(); byId("launch-notice").hidden = !(state.launchPhase && r.page === "explorer" && !r.value); }
+function showLead() {} // the Dec 19 card was removed; the header links to the testnet
 function renderRoute(updateLookup = true, refreshOverview = false) {
   const {page, value, inclusion} = routeParts();
   showLead();

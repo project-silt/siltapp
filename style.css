@@ -1088,3 +1088,7 @@ code, code * { font-family: var(--code) !important }
 
 .producers-panel { padding: 1.15rem 1.3rem; margin-top: 1rem }
 @media (max-width: 640px) { .producers-panel { padding: 1rem } }
+
+.navigation .nav-testnet { margin-left: .4rem; border: 1px solid var(--control); border-radius: 999px }
+
+@media (max-width: 68rem) { .navigation .nav-testnet { margin: 0; border: 0; border-radius: 0; text-transform: capitalize; white-space: nowrap } .nav-pre, .nav-arrow { display: none } }
