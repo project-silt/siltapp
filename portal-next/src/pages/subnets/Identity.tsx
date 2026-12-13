@@ -36,6 +36,9 @@ export const IdentityLinks = ({ s }: { s: any }) => {
 /** True when the connected account is the subnet's owner. */
 export const isOwner = (w: { status: string; address?: string | null }, s: any) => w.status === "connected" && !!s.owner && w.address === s.owner
 
+/** Silt Wallet 4.3.x does not sign set_subnet_identity from a website; from 4.4 it does. Until then the owner is pointed to siltcli instead of a signature that would be refused. */
+const WALLET_SIGNS_IDENTITY = false
+
 const LIMITS = { name: 256, description: 1024, url: 1024, github: 1024, discord: 256, contact: 1024, logo: 1024 }
 
 /** The subnet owner's form: name, description, links and logo address, saved on the chain with set_subnet_identity. Shown only to the owner. */
@@ -72,7 +75,12 @@ export const IdentityEditor = ({ s, netuid, onSaved, openSignal = 0 }: { s: any;
 	return (
 		<Panel title="Subnet identity" className="mb-4">
 			<p className="text-foreground/80 text-base">You own this subnet, so you can set its name, description, links and logo. They are saved on the chain and shown to everyone.</p>
-			{!open ? (
+			{!WALLET_SIGNS_IDENTITY ? (
+				<div className="bg-foreground/5 mt-3 rounded-lg p-4 text-base">
+					<p><b>Setting these from siltapp needs the next Silt Wallet.</b> Until it arrives, set them with siltcli: <code className="font-mono">siltcli hparams set-identity</code> (run it with <code className="font-mono">--help</code> to see the fields).</p>
+					<p className="text-foreground/70 mt-1">Whatever you set is saved on the chain, and this page shows it, with the logo through siltapp’s own cache.</p>
+				</div>
+			) : !open ? (
 				<ActionButton small className="mt-3" onClick={() => { setOpen(true); clear() }}>Edit identity</ActionButton>
 			) : (
 				<div className="mt-3 grid gap-3 md:grid-cols-2">
