@@ -103,8 +103,14 @@ export function PriceChart({ points, height = 220 }: { points: Pt[]; height?: nu
 	const fmt = (v: number) => price({ n: Math.round(v * 1e9), d: 1e9 })
 	const yTicks = [0, 1, 2, 3].map((i) => lo + ((hi - lo) * i) / 3)
 	const span = (t1 - t0) / 86400
-	const date = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", span <= 2 ? { hour: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" }) + (span <= 2 ? " UTC" : "")
-	const xTicks = [0, 1, 2, 3].map((i) => t0 + ((t1 - t0) * i) / 3)
+	// a short range needs the time of day on its labels, or neighbouring labels repeat the same date
+	const date = (t: number) => {
+		const d = new Date(t * 1000)
+		const day = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+		return span < 4 ? `${day} ${String(d.getUTCHours()).padStart(2, "0")}:00` : day
+	}
+	const nx = Math.max(2, Math.min(4, Math.floor((w - L - R) / 120))) // as many labels as fit without touching
+	const xTicks = Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
 	const h = hover === null ? null : points[hover]!
 	return (
 		<div ref={ref} className="relative w-full min-w-0 overflow-hidden">
@@ -112,7 +118,7 @@ export function PriceChart({ points, height = 220 }: { points: Pt[]; height?: nu
 				onMouseLeave={() => setHover(null)}
 				onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const t = t0 + ((e.clientX - r.left - L) / (w - L - R)) * (t1 - t0); let best = 0; points.forEach((p, i) => { if (Math.abs(p[0] - t) < Math.abs(points[best]![0] - t)) best = i }); setHover(best) }}>
 				{yTicks.map((v, i) => <g key={i}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke={cv("foreground", 0.1)} /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={cv("mutedForeground")}>{fmt(v)}</text></g>)}
-				{xTicks.map((t, i) => <text key={i} x={x(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"} fontSize="12" fill={cv("mutedForeground")}>{date(t)}</text>)}
+				{xTicks.map((t, i) => <text key={i} x={x(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === nx - 1 ? "end" : "middle"} fontSize="12" fill={cv("mutedForeground")}>{date(t)}</text>)}
 				<path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
 				{h ? <g><line x1={x(h[0])} x2={x(h[0])} y1={T} y2={height - B} stroke={cv("foreground", 0.3)} /><circle cx={x(h[0])} cy={y(h[1])} r="4" fill="currentColor" /></g> : null}
 			</svg>
