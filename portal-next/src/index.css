@@ -41,3 +41,9 @@
 		scrollbar-width: none; /* Firefox */
 	}
 }
+
+/* Light only: secondary text (foreground at 50-60%) measures just under 4.5:1, so it uses the muted colour instead. */
+html[data-mode="light"] .text-foreground\/60,
+html[data-mode="light"] .text-foreground\/50 {
+	color: rgb(var(--c-mutedForeground));
+}

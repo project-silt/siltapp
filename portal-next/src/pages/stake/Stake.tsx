@@ -111,8 +111,7 @@ export const StakePage = () => {
 				<div className="mb-4 max-lg:order-2"><Skeleton rows={2} /></div>
 			)}
 			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 max-lg:contents lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-				<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-lg:order-3">
-					<Panel title="Choose validators" className={cn(!choosing && "hidden")} right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["active", `Active (${info.validators.filter((v: any) => v.active).length})`], ["waiting", `Waiting (${info.validators.filter((v: any) => !v.active).length})`]]} /> : null}>
+					<Panel title="Choose validators" className={cn("max-lg:order-3 lg:col-start-1", !choosing && "hidden")} right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["active", `Active (${info.validators.filter((v: any) => v.active).length})`], ["waiting", `Waiting (${info.validators.filter((v: any) => !v.active).length})`]]} /> : null}>
 						{!info ? <Skeleton rows={6} /> : (
 							<>
 								<DataTable
@@ -158,7 +157,7 @@ export const StakePage = () => {
 							</>
 						)}
 					</Panel>
-					<Panel title="Your rewards per daily reward round">
+					<Panel title="Your rewards per daily reward round" className="min-w-0 max-lg:order-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
 						{per100 !== null ? <p className="text-foreground/60 mb-3 text-sm">Now ≈ {amount(per100, { dp: 2 })} SILT per 100 SILT staked</p> : null}
 						{!connected ? <Empty>Connect Silt Wallet to see your stake and rewards.</Empty> : me?.rewards === null || me?.rewards === undefined ? <Empty>Reward history appears when the indexer is running.</Empty> : (
 							<DataTable rows={me.rewards} rowKey={(r: any) => r.era + ":" + (r.validator ?? "")} empty="No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot." columns={[
@@ -170,8 +169,7 @@ export const StakePage = () => {
 						)}
 						<p className="text-foreground/60 mt-3 text-sm">Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 daily reward rounds.</p>
 					</Panel>
-				</div>
-				<div className="min-w-0 max-lg:order-1"><Panel title="Stake SILT">
+				<div className="min-w-0 max-lg:order-1 lg:col-start-1 lg:row-start-1"><Panel title="Stake SILT">
 					{connected && (!me || !a) ? <Skeleton rows={4} /> : (
 						<>
 							{connected && me && a ? (
@@ -209,10 +207,18 @@ export const StakePage = () => {
 									{me?.nominations.length ? (
 										<p><span className="text-foreground/60">Your stake is behind: </span><b>{me.nominations.map(nameOf).join(", ")}</b></p>
 									) : (
-										<>
-											<p><span className="text-foreground/60">Validators: chosen for you. </span><b>{(selected.size ? info.validators.filter((v: any) => selected.has(v.stash)) : autoPick(info.validators, max)).map((v: any) => validatorName(v)).join(", ") || "none available yet"}</b></p>
-											{!selected.size ? <p className="text-foreground/60 mt-0.5 text-xs">{AUTO_PICK_RULE}</p> : null}
-										</>
+										(() => {
+											const picked = selected.size ? info.validators.filter((v: any) => selected.has(v.stash)) : autoPick(info.validators, max)
+											const live = picked.filter((v: any) => v.active)
+											return (
+												<>
+													<p><b>Validators: {picked.length} {selected.size ? "chosen by you" : "chosen for you"}</b></p>
+													{picked.length ? <p className="text-foreground/70 mt-0.5 text-xs">{live.length ? `Earning now: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p> : null}
+													{picked.length ? <p className="text-foreground/70 mt-0.5 text-xs">{picked.map((v: any) => validatorName(v)).join(", ")}</p> : null}
+													{!selected.size ? <p className="text-foreground/60 mt-0.5 text-xs">{AUTO_PICK_RULE}</p> : null}
+												</>
+											)
+										})()
 									)}
 									<button type="button" className="text-link mt-1 min-h-[2.4rem] underline" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>{choosing ? "Hide the validator table" : me?.nominations.length ? "Change validators" : "Choose validators myself"}</button>
 								</div>

@@ -81,7 +81,7 @@ export const MarketsPage = () => {
 		<section className="py-4">
 			<PageHead title="Markets" sub={loaded ? `${markets.length} pairs${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""} · on Silt’s on-chain order book` : error ? "Markets are unavailable right now." : "Loading markets…"} />
 			{moved.length ? <div className="mb-3"><Strip rows={[...gainers, ...losers]} /></div> : null}
-			<div className="grid items-start gap-4 min-[1600px]:grid-cols-[minmax(0,1fr)_20rem]">
+			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1600px]:grid-cols-[minmax(0,1fr)_20rem]">
 				<Panel>
 					<div className="mb-1 flex flex-wrap items-center justify-between gap-3">
 						<Tabs label="Filter markets" value={filter} onChange={setFilter} options={[["all", "All"], ["fav", "★ Starred"], ["new", "New"]]} />

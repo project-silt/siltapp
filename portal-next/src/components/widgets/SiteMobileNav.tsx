@@ -6,6 +6,12 @@ import { IconContext } from "@/icons/utils"
 import { Dialog } from "@/ui/atoms/Dialog"
 import { useSurfaceColorAtElevation } from "@/ui/atoms/Surface"
 import { Text } from "@/ui/atoms/Text"
+import { palette, themeMode } from "@/palette"
+
+// The menu covers the page with the page colour: near-black on dark, the light background on light.
+const LIGHT = themeMode() === "light"
+const SCRIM = LIGHT ? "rgba(250,247,255,0.97)" : "rgba(18,18,18,0.9)"
+const SCRIM_OFF = LIGHT ? "rgba(250,247,255,0)" : "rgba(18,18,18,0)"
 
 export type SiteMobileNavProps = {
 	open?: boolean
@@ -31,18 +37,18 @@ const fadeOut = keyframes`
 
 const backdropKeyframes = keyframes`
   from {
-    background: rgba(18,18,18,0);
+    background: ${SCRIM_OFF};
     backdrop-filter: blur(0);
   }
   to {
-    background: rgba(18,18,18,0.9);
+    background: ${SCRIM};
     backdrop-filter: blur(32px);
   }
 `
 
 const backdropOutKeyframes = keyframes`
   to {
-    background: rgba(18,18,18,0);
+    background: ${SCRIM_OFF};
     backdrop-filter: blur(0);
   }
 `
@@ -64,7 +70,7 @@ export const SiteMobileNav = Object.assign(
 				"&[open]": {
 					animation: `${fadeIn} .5s ease`,
 					"::backdrop": {
-						background: "rgba(18,18,18,0.9)",
+						background: SCRIM,
 						backdropFilter: "blur(32px)",
 						animation: `${backdropKeyframes} .5s ease forwards`,
 					},
@@ -78,7 +84,7 @@ export const SiteMobileNav = Object.assign(
 			}}
 		>
 			<Context.Provider value={{ open, onRequestDismiss }}>
-				<div className="mx-auto flex h-full w-full max-w-screen-xl flex-col gap-8 overflow-auto px-8">
+				<div className="mx-auto flex h-full w-full max-w-screen-xl flex-col gap-8 overflow-auto px-8" style={{ color: palette.foreground }}>
 					<header className="flex h-32 shrink-0 items-center justify-between gap-8">
 						{headerIcon}
 						<button className="block p-4" type="button" onClick={onRequestDismiss}>
@@ -118,7 +124,9 @@ function SiteMobileNavItem({
 				boxShadow: "0px 2px 2px rgba(0, 0, 0, 0.25)",
 				width: "100%",
 				padding: "2.4rem 4rem",
-				backgroundColor: `color-mix(in srgb, ${useSurfaceColorAtElevation((x) => x + 1)}, transparent 60%)`,
+				backgroundColor: LIGHT ? palette.card : `color-mix(in srgb, ${useSurfaceColorAtElevation((x) => x + 1)}, transparent 60%)`,
+				color: palette.foreground,
+				...(LIGHT ? { border: `1px solid ${palette.border}`, boxShadow: "none" } : {}),
 				cursor: "pointer",
 				":hover": { filter: "brightness(1.2)" },
 			}}
