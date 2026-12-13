@@ -1,7 +1,7 @@
 import { useParams } from "@tanstack/react-router"
 import { useState } from "react"
 import { AccountLink, BlockLink, Chip, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
-import { amount, ago, humanName, plainParts, rawJson, tidy, utc } from "@/lib/format"
+import { amount, ago, errorWords, humanName, plainParts, rawJson, tidy, utc } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -66,7 +66,7 @@ export const TxPage = () => {
 			<Panel>
 				<Kv
 					rows={[
-						["Result", x.ok ? <Chip tone="ok">succeeded</Chip> : <Chip tone="bad">failed: {x.error}</Chip>],
+						["Result", !x.ok ? <Chip tone="bad">failed: {errorWords(x.error)}</Chip> : x.partial ? <span key="r"><Chip tone="warn">partly failed</Chip> <span className="text-foreground/70 ml-1">{x.partial.failed} of {x.partial.total} steps failed: {errorWords(x.partial.error)}</span></span> : <Chip tone="ok">succeeded</Chip>],
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>In a block, not yet confirmed</Chip>],
 						["Hash", <HashText key="h" value={x.hash} />],
 						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {x.id} · {utc(b.time)} ({ago(b.time)})</span></span>],

@@ -51,10 +51,13 @@ export function explainBlock(b, describeError) {
   const extrinsics = b.extrinsics.map((x, idx) => {
     const evs = byExtrinsic.get(idx) ?? [];
     const failed = evs.find(e => e.pallet === "System" && e.name === "ExtrinsicFailed");
+    const itemFailed = evs.filter(e => e.pallet === "Utility" && e.name === "ItemFailed");
+    const steps = itemFailed.length + evs.filter(e => e.pallet === "Utility" && e.name === "ItemCompleted").length;
+    const partial = !failed && itemFailed.length ? {failed: itemFailed.length, total: steps, error: describeError(itemFailed[0].data.error ?? itemFailed[0].data[0])} : null;
     const fee = evs.find(e => e.pallet === "TransactionPayment" && e.name === "TransactionFeePaid");
     const d = x.call ? describe(x.call, evs) : {kind: "Unreadable", summary: "This transaction couldn’t be decoded."};
     return {idx, id: `${b.height}-${idx}`, hash: x.hash, signer: x.signer, pallet: x.call?.pallet ?? null, method: x.call?.method ?? null, args: x.call?.args ?? null,
-      kind: d.kind, summary: d.summary, ok: !failed, error: failed ? describeError(failed.data.dispatch_error ?? failed.data[0]) : null,
+      kind: d.kind, summary: d.summary, ok: !failed, partial, error: failed ? describeError(failed.data.dispatch_error ?? failed.data[0]) : null,
       fee: fee ? BigInt(fee.data.actual_fee) : null, events: evs.length};
   });
   const events = b.events.map((e, i) => ({i, extrinsic: e.extrinsic ?? null, pallet: e.pallet, name: e.name, data: e.data}));

@@ -1,7 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink, WithTip } from "@/components/silt/ui"
-import { amount, ago, tidy, utc, valueText } from "@/lib/format"
+import { amount, ago, errorWords, tidy, utc, valueText } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -69,7 +69,7 @@ export const BlockPage = () => {
 							{ key: "what", label: "What", cell: (x: any) => (x.signer ? <span><b>{x.kind}</b> <span className="text-foreground/60">{tidy(x.summary)}</span></span> : <b className="text-foreground/80">{x.kind}</b>) },
 							{ key: "from", label: "From", hideOnPhone: true, cell: (x: any) => (x.signer ? <AccountLink address={x.signer} /> : <span className="text-foreground/60 text-xs">the chain</span>) },
 							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (x: any) => (x.fee === null ? "—" : amount(x.fee)) },
-							{ key: "ok", label: "Result", cell: (x: any) => (x.ok ? <Chip tone="ok">✓ ok</Chip> : <Chip tone="bad" title={x.error}>✗ failed</Chip>) },
+							{ key: "ok", label: "Result", cell: (x: any) => (!x.ok ? <Chip tone="bad" title={errorWords(x.error)}>✗ failed</Chip> : x.partial ? <Chip tone="warn" title={`${x.partial.failed} of ${x.partial.total} steps failed: ${errorWords(x.partial.error)}`}>! partly failed</Chip> : <Chip tone="ok">✓ ok</Chip>) },
 						]}
 					/>
 					{b.extrinsics.length > b.signed ? <button type="button" className="mt-3 underline" onClick={() => setChainRows((v) => !v)}>{chainRows ? "Hide automatic" : `Show automatic (${b.extrinsics.length - b.signed})`}</button> : null}

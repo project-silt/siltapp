@@ -55,7 +55,7 @@ export async function render(ctx, view) {
       {key: "hash", phone: "title", label: "Transaction", cell: x => txLink(x.hash)},
       {key: "what", label: "What", cell: x => h("span", {style: {whiteSpace: "normal"}}, h("b", x.kind), " ", h("span.sub", x.summary))},
       {key: "from", label: "From", cell: x => accountLink(x.signer)},
-      {key: "ok", label: "", cell: x => h("span.chip", {class: x.ok ? "ok" : "bad", title: x.error ?? ""}, x.ok ? "ok" : "failed")},
+      {key: "ok", label: "", cell: x => h("span.chip", {class: !x.ok ? "bad" : x.partial ? "warn" : "ok", title: x.partial ? x.partial.failed + " of " + x.partial.total + " steps failed" : x.error ?? ""}, !x.ok ? "failed" : x.partial ? "partly failed" : "ok")},
     ]}));
   }
   draw();

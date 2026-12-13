@@ -36,7 +36,7 @@ export async function render(ctx, view, [id]) {
         {key: "what", label: "What", cell: x => h("span", {style: {whiteSpace: "normal"}}, h("b", x.kind), " ", h("span.sub", x.summary))},
         {key: "from", label: "From", cell: x => x.signer ? accountLink(x.signer) : h("span.sub.small", "the chain")},
         {key: "fee", label: "Fee (SILT)", num: true, cell: x => x.fee === null ? "—" : amount(x.fee)},
-        {key: "ok", label: "Result", cell: x => h("span.chip", {class: x.ok ? "ok" : "bad", title: x.error ?? ""}, x.ok ? "ok" : "failed: " + x.error)},
+        {key: "ok", label: "Result", cell: x => h("span.chip", {class: !x.ok ? "bad" : x.partial ? "warn" : "ok", title: x.partial ? x.partial.failed + " of " + x.partial.total + " steps failed" : x.error ?? ""}, !x.ok ? "failed: " + x.error : x.partial ? "partly failed" : "ok")},
       ]})
       : table({id: "be", rows: b.events, columns: [
         {key: "i", label: "#", cell: e => String(e.i)},
