@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { ActionButton, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, formatRate, rateTooHigh, RATE_TOO_HIGH, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
+import { AUTO_PICK_RULE, autoPick } from "./autoPick"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -24,6 +25,7 @@ export const StakePage = () => {
 	const [selected, setSelected] = useState<Set<string>>(new Set())
 	const [mode, setMode] = useState("stake")
 	const [text, setText] = useState("")
+	const [choosing, setChoosing] = useState(false) // the validator table is open ("Choose validators myself")
 	const connected = w.status === "connected"
 	const me = a?.staking
 
@@ -62,8 +64,8 @@ export const StakePage = () => {
 		if (mode === "stake") {
 			if (!value) label = "Enter an amount"
 			else if (value + FEE_HINT * 2n > a.free) label = "Not enough free SILT"
-			else if (first && !selected.size && !info?.validators.some((x: any) => x.active)) label = "Pick a validator"
-			else { label = first ? `Stake ${amount(value)} SILT and stake behind` : `Stake ${amount(value)} SILT more`; disabled = false; action = () => stake(value, first) }
+			else if (first && !selected.size && !autoPick(info?.validators ?? [], max).length) label = "No validator is taking stake"
+			else { label = first ? `Stake ${amount(value)} SILT` : `Stake ${amount(value)} SILT more`; disabled = false; action = () => stake(value, first) }
 		} else if (!value) label = "Enter an amount"
 		else if (value > me.bonded) label = "More than you have staked"
 		else { label = `Unstake ${amount(value)} SILT`; disabled = false; action = () => unstake(value) }
@@ -77,7 +79,7 @@ export const StakePage = () => {
 		const r = await send({ pallet: "Staking", method: "bond", args: { value: String(v), payee: "Staked" } }, { what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block" })
 		if (r.status !== "final" && r.status !== "in-block") return
 		setText("")
-		const targets = selected.size ? [...selected] : [info.validators.find((x: any) => x.active).stash]
+		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)
 		await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}` })
 	}
 	const nominate = () => send({ pallet: "Staking", method: "nominate", args: { targets: [...selected] } }, { what: `Stake behind ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
@@ -94,11 +96,11 @@ export const StakePage = () => {
 	const per100 = info && info.totalStaked > 0n ? (info.rewardPerEra * 100n * GRAIN) / info.totalStaked : null
 
 	return (
-		<section className="py-4">
+		<section className="flex flex-col gap-4 py-4 lg:block">
 			<PageHead title="Stake" sub="Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to people who stake. Your stake is never cut, and you can unstake at once." />
 			{info ? (
 				<>
-					<dl className="mb-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
+					<dl className="grid grid-cols-2 gap-4 max-lg:order-2 lg:mb-2 lg:grid-cols-4">
 						<Stat label="Daily reward round" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{amount(info.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Paid a day" tip="SILT the chain pays to people who stake every day, shared by stake." value={<>≈ {amount(info.rewardPerDay, { dp: 0 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
@@ -106,11 +108,11 @@ export const StakePage = () => {
 					</dl>
 				</>
 			) : (
-				<div className="mb-4"><Skeleton rows={2} /></div>
+				<div className="mb-4 max-lg:order-2"><Skeleton rows={2} /></div>
 			)}
-			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-				<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-					<Panel title="Validators" right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["active", `Active (${info.validators.filter((v: any) => v.active).length})`], ["waiting", `Waiting (${info.validators.filter((v: any) => !v.active).length})`]]} /> : null}>
+			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 max-lg:contents lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+				<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-lg:order-3">
+					<Panel title="Choose validators" className={cn(!choosing && "hidden")} right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["active", `Active (${info.validators.filter((v: any) => v.active).length})`], ["waiting", `Waiting (${info.validators.filter((v: any) => !v.active).length})`]]} /> : null}>
 						{!info ? <Skeleton rows={6} /> : (
 							<>
 								<DataTable
@@ -169,43 +171,63 @@ export const StakePage = () => {
 						<p className="text-foreground/60 mt-3 text-sm">Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 daily reward rounds.</p>
 					</Panel>
 				</div>
-				<div className="order-first min-w-0 lg:order-none"><Panel title="Your stake">
-					{!connected ? (
-						<Empty><span>Connect Silt Wallet to stake.</span><span className="mt-3 flex justify-center"><ActionButton disabled={!source || w.status === "connecting"} onClick={() => wallet?.connect()}>Connect Silt Wallet</ActionButton></span></Empty>
-					) : !me || !a ? <Skeleton rows={4} /> : (
+				<div className="min-w-0 max-lg:order-1"><Panel title="Stake SILT">
+					{connected && (!me || !a) ? <Skeleton rows={4} /> : (
 						<>
-							<dl className="text-sm">
-								<Row label="Staked">{a4(me.bonded)} SILT</Row>
-								<Row label="Nominating">{me.nominations.length ? me.nominations.map(nameOf).join(", ") : "nobody yet"}</Row>
-								<Row label="Rewards go to">
-									<select aria-label="Reward destination" disabled={first} value={me.payee} onChange={(e) => setPayee(e.target.value)} className={cn(inputCls, "py-1")}>
-										<option value="Staked">Added to your stake</option>
-										<option value="Stash">Your free balance</option>
-									</select>
-								</Row>
-								<Row label="Free SILT">{a4(a.free)} SILT</Row>
-							</dl>
-							{me.unlocking?.length ? (
-								<p className="mt-2 text-sm">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline" onClick={withdraw}>Withdraw unlocked</button></p>
+							{connected && me && a ? (
+								<>
+									<dl className="text-sm">
+										<Row label="Staked">{a4(me.bonded)} SILT</Row>
+										<Row label="Free SILT">{a4(a.free)} SILT</Row>
+										<Row label="Rewards go to">
+											<select aria-label="Reward destination" disabled={first} value={me.payee} onChange={(e) => setPayee(e.target.value)} className={cn(inputCls, "py-1")}>
+												<option value="Staked">Added to your stake</option>
+												<option value="Stash">Your free balance</option>
+											</select>
+										</Row>
+									</dl>
+									{me.unlocking?.length ? (
+										<p className="mt-2 text-sm">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline" onClick={withdraw}>Withdraw unlocked</button></p>
+									) : null}
+									<div className="my-3"><Tabs label="Stake or unstake" value={mode} onChange={(m) => { setMode(m); clear() }} options={[["stake", "Stake"], ["unstake", "Unstake"]]} /></div>
+								</>
 							) : null}
-							<div className="my-3"><Tabs label="Stake or unstake" value={mode} onChange={(m) => { setMode(m); clear() }} options={[["stake", "Stake"], ["unstake", "Unstake"]]} /></div>
 							{mode === "unstake" ? (
 								<p className={cn("mb-3 rounded-lg border px-3 py-2 text-sm", isValidator ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>
 									{isValidator ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then." : "Unstaked SILT is free in the same block. Unstaking during a daily reward round forfeits this round’s reward on the part you unstake."}
 								</p>
 							) : null}
 							<label className="block">
-								<span className="text-foreground/60 text-xs"><Tip label={mode === "stake" ? "SILT to stake" : "SILT to unstake"} text={mode === "stake" ? "How much SILT to lock behind the validators you pick." : "How much of your stake to take back."} /></span>
+								<span className="text-foreground/60 text-xs"><Tip label={mode === "stake" ? "SILT to stake" : "SILT to unstake"} text={mode === "stake" ? "How much SILT to lock behind validators." : "How much of your stake to take back."} /></span>
 								<span className={cn(inputCls, "mt-1 flex items-center gap-2", over && "border-down")}>
 									<input inputMode="decimal" autoComplete="off" placeholder="0" aria-label="Amount of SILT" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-lg outline-none" />
-									<button type="button" className="text-link text-sm font-bold" onClick={setMax}>Max</button>
+									{connected ? <button type="button" className="text-link min-h-[2.4rem] min-w-[2.4rem] text-sm font-bold" onClick={setMax}>Max</button> : null}
 								</span>
 							</label>
-							{mode === "stake" && first ? <p className="text-foreground/60 mt-2 text-sm">First stake takes two wallet approvals: stake, then nominate {selected.size ? `the ${selected.size} validator${selected.size > 1 ? "s" : ""} you selected.` : "the active validator."}</p> : null}
-							<ActionButton className="mt-3 w-full" disabled={disabled} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
-							{disabled ? <p className={cn("mt-1 text-center text-xs", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
-							{me.nominations.length ? <p className="mt-3 text-sm"><button type="button" className="underline" onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
-							<TxResult state={state} />
+							{mode === "stake" && info ? (
+								<div className="mt-3 text-sm">
+									{me?.nominations.length ? (
+										<p><span className="text-foreground/60">Your stake is behind: </span><b>{me.nominations.map(nameOf).join(", ")}</b></p>
+									) : (
+										<>
+											<p><span className="text-foreground/60">Validators: chosen for you. </span><b>{(selected.size ? info.validators.filter((v: any) => selected.has(v.stash)) : autoPick(info.validators, max)).map((v: any) => validatorName(v)).join(", ") || "none available yet"}</b></p>
+											{!selected.size ? <p className="text-foreground/60 mt-0.5 text-xs">{AUTO_PICK_RULE}</p> : null}
+										</>
+									)}
+									<button type="button" className="text-link mt-1 min-h-[2.4rem] underline" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>{choosing ? "Hide the validator table" : me?.nominations.length ? "Change validators" : "Choose validators myself"}</button>
+								</div>
+							) : null}
+							{connected && mode === "stake" && first ? <p className="text-foreground/60 mt-2 text-sm">First stake takes two wallet approvals: stake, then choose the validators.</p> : null}
+							{connected ? (
+								<>
+									<ActionButton className="mt-3 w-full" disabled={disabled} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
+									{disabled ? <p className={cn("mt-1 text-center text-xs", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
+									{me?.nominations.length ? <p className="mt-3 text-sm"><button type="button" className="underline" onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
+									<TxResult state={state} />
+								</>
+							) : (
+								<ActionButton className="mt-3 w-full" disabled={!source || w.status === "connecting"} onClick={() => wallet?.connect()}>{w.status === "connecting" ? "Connecting…" : "Connect Silt Wallet"}</ActionButton>
+							)}
 						</>
 					)}
 				</Panel></div>

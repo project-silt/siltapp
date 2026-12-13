@@ -63,7 +63,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 				<div className="flex items-center gap-3 max-[399px]:[&_a]:px-3 max-[399px]:[&_button]:px-3 max-[399px]:[&_button]:text-sm">
 					<NetworkPill className="hidden sm:flex" />
 					<ThemeSwitch className="hidden min-[1200px]:flex" />
-					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden whitespace-nowrap text-sm underline underline-offset-4 sm:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
+					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden whitespace-nowrap text-sm underline underline-offset-4 min-[1500px]:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
 					<ConnectButton />
 				</div>
 				<div className="flex items-center justify-end min-[1200px]:hidden">
