@@ -118,13 +118,26 @@ const apply = () => {
 	window.dispatchEvent(new Event("silt-theme"))
 	return true
 }
+/** Changes the theme as one cross-fade of the whole page (the same View Transition siltnetwork.org uses: the old look fades away over the new one). No fade when motion is reduced, the tab is hidden or the browser lacks View Transitions. */
+let fading
+const fade = (change) => {
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+	fading?.skipTransition?.()
+	if (!document.startViewTransition || reduced || document.hidden) return change()
+	document.documentElement.classList.add("theme-fading")
+	const t = document.startViewTransition(change)
+	fading = t
+	t.finished.finally(() => { if (fading === t) { fading = undefined; document.documentElement.classList.remove("theme-fading") } })
+}
 export const setThemeChoice = (v) => {
 	try { if (v === "system") localStorage.removeItem("silt-theme"); else localStorage.setItem("silt-theme", v) } catch { /* private mode: not kept */ }
-	apply()
-	window.dispatchEvent(new Event("silt-theme")) // the choice may have changed with the mode the same (System → Dark on a dark device)
+	fade(() => {
+		apply()
+		window.dispatchEvent(new Event("silt-theme")) // the choice may have changed with the mode the same (System → Dark on a dark device)
+	})
 }
 /** Sets the mode if the early script has not, and makes "System" follow the device live. */
 export const applyPalette = () => {
 	apply()
-	matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (themeChoice() === "system") apply() })
+	matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (themeChoice() === "system") fade(apply) })
 }

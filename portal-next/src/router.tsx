@@ -27,7 +27,6 @@ const pages = {
 	BlockPage: () => import("@/pages/explorer/Block"),
 	ExplorerHome: () => import("@/pages/explorer/Home"),
 	SubnetPage: () => import("@/pages/subnets/Subnet"),
-	SubnetsPage: () => import("@/pages/subnets/Subnets"),
 	ValidatorPage: () => import("@/pages/validators/Validator"),
 	ValidatorsPage: () => import("@/pages/validators/Validators"),
 	PortfolioPage: () => import("@/pages/portfolio/Portfolio"),
@@ -55,7 +54,7 @@ const routes = [
 	page("/trade/$netuid", "SwapRoute"),
 	page("/trade/$netuid/advanced", "AdvancedRoute"),
 	page("/stake", "StakePage"),
-	page("/subnets", "SubnetsPage"),
+	createRoute({ getParentRoute: () => layout, path: "/subnets", component: () => <Navigate to="/markets" replace /> }),
 	page("/subnets/register", "RegisterPage"),
 	page("/subnets/$netuid", "SubnetPage"),
 	page("/validators", "ValidatorsPage"),
@@ -66,7 +65,8 @@ const routes = [
 ]
 
 const routeTree = root.addChildren([layout.addChildren(routes)])
-export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: "intent" })
+// Page changes cross-fade (View Transitions); the header keeps its own layer so it never moves. Skipped under reduced motion.
+export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: "intent", defaultViewTransition: typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches })
 
 declare module "@tanstack/react-router" {
 	interface Register {

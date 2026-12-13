@@ -10,7 +10,7 @@ import { cn } from "@/util/cn"
 import { effectiveImpact, excludeOwn, groupingSteps, groupLevels, guardPrice, impactLevel, ownCrossed, quoteBuy, quoteSell, spread, depthCurve } from "@silt/lib/book.mjs"
 import { priceValue, alphaFor, comparePrice, formatAmount, formatPercent, formatPrice, parseAmount, parsePrice, siltFor } from "@silt/lib/units.mjs"
 import { FEE_TITLE, feeFor, feeText, offerTemplate, orderLeft } from "@silt/ui.mjs"
-import { pickDefault, TokenPick, TradeTabs, useBook } from "./Swap"
+import { pickDefault, TradeBar, useBook } from "./Swap"
 
 const FEE_FALLBACK = 3_100_000n
 const DEPOSIT = 10_000_000n
@@ -83,16 +83,11 @@ const AdvancedBody = ({ netuid }: { netuid: number }) => {
 
 	return (
 		<section className="py-4">
-			<div className="bg-card border-foreground/10 mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border p-3">
-				<TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: "/trade/$netuid/advanced", params: { netuid: String(n) } })} />
-				<div className="text-[2rem] font-bold tabular-nums">{px(market.last)} <span className="text-foreground/60 text-[1.4rem] font-normal">SILT</span></div>
-				<Head label="24 h"><Change x={market.change24h} /></Head>
+			<TradeBar netuid={netuid} mode="advanced" fmt={px}>
 				<Head label="24 h high / low">{market.high24h ? `${px(market.high24h)} / ${px(market.low24h)}` : "—"}</Head>
 				<Head label="24 h volume">{market.volume24h == null ? "—" : compact(market.volume24h) + " SILT"}</Head>
 				<Head label="Spread">{sp !== null && sp !== undefined ? pct(sp) : "—"}</Head>
-				<span className="flex-1" />
-				<TradeTabs netuid={netuid} mode="advanced" />
-			</div>
+			</TradeBar>
 			<div className="mb-3 lg:hidden">
 				<Tabs label="Market panels" value={tab} onChange={setTab} options={[["chart", "Chart"], ["book", "Book"], ["trades", "Trades"], ["order", "Order"], ["orders", "My orders"]]} />
 			</div>

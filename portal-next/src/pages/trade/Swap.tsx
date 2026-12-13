@@ -1,8 +1,9 @@
 import { Link, notFound, useNavigate, useParams } from "@tanstack/react-router"
 import { Change } from "@/components/silt/Spark"
 import { useEffect, useRef, useState } from "react"
+import { MarketChart } from "@/components/silt/MarketChart"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, amount4, price, round4, subnetName } from "@/lib/format"
+import { amount, amount4, compact, price, round4, subnetName } from "@/lib/format"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -56,6 +57,47 @@ export const SwapRoute = () => {
 	return <Swap netuid={n} />
 }
 
+/** The bar above both trade views: the pair, its price and 24 h change, and the Swap / Advanced switch, which sits in the same place on both. */
+export const TradeBar = ({ netuid, mode, children, fmt = price }: { netuid: number; mode: "swap" | "advanced"; children?: React.ReactNode; fmt?: (p: any) => string }) => {
+	const { markets } = useSilt()
+	const nav = useNavigate()
+	const market = markets.find((m: any) => m.netuid === netuid) ?? { netuid }
+	const base = mode === "swap" ? "/trade/$netuid" : "/trade/$netuid/advanced"
+	return (
+		<div className="bg-card border-foreground/10 mb-4 rounded-lg border p-4">
+			<div className="flex items-center justify-between gap-3">
+				<TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: base, params: { netuid: String(n) } })} />
+				<TradeTabs netuid={netuid} mode={mode} />
+			</div>
+			<div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2">
+				<div className="text-[2.4rem] font-bold leading-none tabular-nums">{market.last ? fmt(market.last) : "—"} <span className="text-foreground/60 text-[1.4rem] font-normal">SILT</span></div>
+				<div><div className="text-foreground/60 text-[1.3rem]">24 h</div><div className="text-[1.8rem] font-bold"><Change x={market.change24h} /></div></div>
+				{children}
+			</div>
+		</div>
+	)
+}
+
+const Swap = ({ netuid }: { netuid: number }) => {
+	const { markets } = useSilt()
+	const market = markets.find((m: any) => m.netuid === netuid) ?? { netuid }
+	const unit = subnetName(market)
+	return (
+		<section className="py-4">
+			<TradeBar netuid={netuid} mode="swap">
+				<div><div className="text-foreground/60 text-[1.3rem]">24 h volume</div><div className="text-[1.8rem] font-bold tabular-nums">{market.volume24h == null ? "—" : compact(market.volume24h) + " SILT"}</div></div>
+			</TradeBar>
+			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
+				<SwapBox netuid={netuid} />
+				<Panel title={`${unit} price`} className="min-w-0">
+					<MarketChart netuid={netuid} last={market.last} height={260} />
+					<p className="mt-3 text-[1.4rem]"><Link to="/subnets/$netuid" params={{ netuid: String(netuid) }} className="text-link underline underline-offset-4">Order book, trades, holders and details for {unit}</Link></p>
+				</Panel>
+			</div>
+		</section>
+	)
+}
+
 export const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets: any[]; onPick: (n: number) => void }) => {
 	const [open, setOpen] = useState(false)
 	const [q, setQ] = useState("")
@@ -95,7 +137,8 @@ export const TokenPick = ({ netuid, markets, onPick }: { netuid: number; markets
 	)
 }
 
-const Swap = ({ netuid }: { netuid: number }) => {
+/** The swap card itself: used on the Trade page and on each market's page. `embedded` keeps you on the market page when you pick another pair. */
+export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boolean }) => {
 	const { source, markets, account, wallet, walletState: w } = useSilt()
 	const nav = useNavigate()
 	const { send, state, clear } = useSendTx()
@@ -179,7 +222,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 		setText(formatAmount(side === "buy" ? (balance > FEE * 2n + DEPOSIT ? balance - FEE * 2n - DEPOSIT : 0n) : balance, { dp: 9, group: false }))
 	}
 	const shown = (own: bigint | null, field: "pay" | "get") => (edited === field ? text : own ? formatAmount(round4(own), { dp: 4, min: 4, group: false }) : "")
-	const pairSelect = <TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: "/trade/$netuid", params: { netuid: String(n) } })} />
+	const pairSelect = <TokenPick netuid={netuid} markets={markets} onPick={(n) => nav(embedded ? { to: "/subnets/$netuid", params: { netuid: String(n) } } : { to: "/trade/$netuid", params: { netuid: String(n) } })} />
 	const siltChip = <span className="bg-foreground/10 rounded-full px-3 py-1.5 text-[1.6rem] font-bold">SILT</span>
 	const field = (name: "pay" | "get", title: string, unitSlot: React.ReactNode) => (
 		<label className="block">
@@ -198,15 +241,12 @@ const Swap = ({ netuid }: { netuid: number }) => {
 	const partial = !!q && !q.complete
 	const bestPrice = price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price)
 	return (
-		<section className="px-0 py-4">
-			<PageHead title="Trade" sub={<>{unit} now <b className="text-foreground tabular-nums">{market.last ? price(market.last) : "—"} SILT</b> <span className="ml-1 whitespace-nowrap">24 h <Change x={market.change24h} /></span></>} />
-			<div className="mx-auto w-full max-w-[44rem]">
-				<div className="mb-3 flex items-center justify-between"><TradeTabs netuid={netuid} mode="swap" /></div>
+		<div className="w-full">
 				<div className="bg-card border-foreground/10 rounded-xl border p-4 text-[1.6rem] sm:p-5">
 					<div className="mb-3 flex items-center justify-between gap-3">
 						<p className="text-foreground/80">{side === "buy" ? `Buying ${unit} with SILT` : `Selling ${unit} for SILT`}</p>
 						<WithTip text="The most you will pay above the best price (or the least you accept below it). If the price moves further than this before your swap runs, that part does not fill. Anything not filled stays on the book as an open order you can cancel." focusable>
-							<button type="button" aria-label="Max price setting" aria-expanded={gear} onClick={() => setGear(!gear)} className="text-foreground/80 hover:text-foreground flex items-center gap-1 text-[1.4rem] whitespace-nowrap"><span aria-hidden className="text-[1.7rem] leading-none">⚙</span> {side === "buy" ? "Max price" : "Min price"} {side === "buy" ? "+" : "−"}{tol / 100}%</button>
+							<button type="button" aria-label="Max price setting" aria-expanded={gear} onClick={() => setGear(!gear)} className="border-foreground/30 hover:border-foreground/60 flex min-h-[4rem] items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[1.5rem] font-bold"><span aria-hidden className="text-[1.8rem] leading-none">⚙</span> {side === "buy" ? "Max price" : "Min price"} {side === "buy" ? "+" : "−"}{tol / 100}%</button>
 						</WithTip>
 					</div>
 					{gear ? (
@@ -274,7 +314,6 @@ const Swap = ({ netuid }: { netuid: number }) => {
 					<summary className="cursor-pointer">Learn how swaps work</summary>
 					<p className="mt-2">A swap is one order on Silt’s order book that fills right away: it takes the cheapest offers up to your price limit. If the book moves before your swap is included and part can’t fill within the price limit, the rest stays on the book as an open order (with a refundable deposit). For limit orders and the full book, use <Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">Advanced</Link>.</p>
 				</details>
-			</div>
-		</section>
+		</div>
 	)
 }

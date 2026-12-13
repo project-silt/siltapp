@@ -3,6 +3,8 @@ import { Suspense, useEffect, useState } from "react"
 import { ErrorBox } from "@/components/silt/ui"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useSilt } from "@/silt/SiltProvider"
+import artDark from "@/assets/art-dark.svg"
+import artLight from "@/assets/art-light.svg"
 
 import { SiteFooter } from "@/components/widgets/SiteFooter"
 import { SiteNav } from "@/components/widgets/SiteNav"
@@ -40,6 +42,11 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
 	usePageTitle()
 	return (
 	<div className="flex min-h-screen flex-col gap-8">
+		{/* Calm background art from the Estuary sediment waves: fixed, low opacity, behind everything, on every page. */}
+		<div aria-hidden className="page-art pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+			<div className="art-dark absolute inset-0 bg-[right_bottom] bg-no-repeat [background-size:cover]" style={{ backgroundImage: `url(${artDark})` }} />
+			<div className="art-light absolute inset-0 bg-[right_bottom] bg-no-repeat [background-size:cover]" style={{ backgroundImage: `url(${artLight})` }} />
+		</div>
 		<SiteNav contentClassName="mx-auto w-full max-w-screen-xl px-4 sm:px-8" />
 		<Offline />
 		<Suspense fallback={<p className="text-foreground/60 mx-auto w-full max-w-screen-xl px-8">Loading…</p>}>

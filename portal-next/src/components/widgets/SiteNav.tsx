@@ -38,7 +38,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 
 	return (
 		// z-50 keeps this above the fullscreen suspense loader, so you can still navigate while a page loads
-		<header className={cn("relative z-50", className)}>
+		<header className={cn("site-header relative z-50", className)}>
 			<div
 				className="pointer-events-none absolute bottom-0 left-0 right-0 top-0 z-0 opacity-5"
 				style={{

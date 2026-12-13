@@ -1,7 +1,9 @@
 import { Link, useParams } from "@tanstack/react-router"
-import { useEffect, useMemo, useState } from "react"
-import { Change, PriceChart } from "@/components/silt/Spark"
-import { AccountLink, BlockLink, Chip, Skeleton, Termed, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When, WithTip } from "@/components/silt/ui"
+import { useEffect, useState } from "react"
+import { Change } from "@/components/silt/Spark"
+import { MarketChart } from "@/components/silt/MarketChart"
+import { SwapBox, TradeTabs } from "@/pages/trade/Swap"
+import { AccountLink, Avatar, BlockLink, Chip, Skeleton, Termed, DataTable, Empty, ErrorBox, Kv, PageHead, Panel, Stat, Tabs, Tip, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact, price, spanWords, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -9,7 +11,7 @@ import { cv } from "@/palette"
 import { cn } from "@/util/cn"
 import { groupLevels } from "@silt/lib/book.mjs"
 
-const SECTIONS: [string, string][] = [["market", "Market"], ["neurons", "Miners & validators"], ["emission", "Emission"], ["settings", "Settings"], ["holders", "Holders"]]
+const SECTIONS: [string, string][] = [["book", "Order book"], ["trades", "Trades"], ["details", "Details"], ["holders", "Holders"], ["emission", "Emission"], ["neurons", "Miners & validators"], ["settings", "Settings"]]
 const frac = (x: number) => (x ? (x * 100).toFixed(2) + "%" : <span className="text-foreground/50">0</span>)
 const blocksToText = (n: number, blockMs: number) => {
 	const m = Math.round((n * blockMs) / 60000)
@@ -25,49 +27,9 @@ export const SubnetPage = () => {
 	const netuid = Number(raw)
 	const { source, markets } = useSilt()
 	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
-	const [tab, setTab] = useState("market")
+	const [tab, setTab] = useState("book")
 	const s = subnets.data?.find((x) => x.netuid === netuid)
 	const m = markets.find((x: any) => x.netuid === netuid) ?? null
-
-	if (subnets.loading) return <Panel><Skeleton rows={8} /></Panel>
-	if (subnets.error) return <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox>
-	if (!s)
-		return (
-			<section className="py-4">
-				<PageHead title="Subnet not found" sub={`There is no subnet SN${raw} yet.`} />
-				<Link to="/subnets" className="underline">All subnets</Link>
-			</section>
-		)
-	return (
-		<section className="py-4">
-			<p className="mb-3 text-sm"><Link to="/subnets" className="text-foreground/60 hover:underline">← All subnets</Link></p>
-			<PageHead
-				title={<>{subnetName(s)} {s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}{s.name && s.name !== s.ticker ? <span className="text-foreground/70 ml-2 text-lg font-normal">{s.name}</span> : null}</>}
-				sub={cleanAbout(s.about) || "No description set by the owner."}
-				action={m ? <Link to="/trade/$netuid" params={{ netuid: String(netuid) }} className="bg-primary rounded-full px-5 py-2 text-sm font-bold text-primary-foreground">Trade</Link> : <WithTip text="This subnet has no market yet."><span tabIndex={0} aria-disabled="true" className="border-foreground/20 cursor-not-allowed rounded-full border px-5 py-2 text-sm font-bold opacity-50">Trade</span></WithTip>}
-			/>
-			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />
-				<Stat label="24 h" value={<Change x={m?.change24h} />} />
-				<Stat label="24 h volume" value={m?.volume24h === null || m?.volume24h === undefined ? "—" : compact(m.volume24h) + " SILT"} />
-				<Stat label="Market cap" value={m?.last ? compact(siltFor(s.supply, m.last)) + " SILT" : "—"} />
-			</dl>
-			<div className="mb-4"><Tabs label="Subnet sections" value={tab} onChange={setTab} options={SECTIONS} /></div>
-			{tab === "market" && <MarketTab s={s} netuid={netuid} />}
-			{["neurons", "emission", "settings"].includes(tab) && <ChainTabs s={s} netuid={netuid} tab={tab} />}
-			{tab === "holders" && <HoldersTab s={s} />}
-			<p className="text-foreground/60 mt-4 text-sm">Subnets are permanent: none can be dissolved or pruned. The subnet token price is for display only; no protocol rule reads it.</p>
-		</section>
-	)
-}
-
-/** The owner's description only: notes that were put in for testing, like "(W6 population)", are left out. */
-const cleanAbout = (about: string | null | undefined) => (about ?? "").replace(/\s*\((?:W\d+|test|testing)[^)]*\)/gi, "").trim()
-
-function MarketTab({ s, netuid }: { s: any; netuid: number }) {
-	const { source } = useSilt()
-	const [range, setRange] = useState(24 * 7)
-	const candles = useRead<any[]>(source?.candles ? () => source.candles(netuid, 3600) : null, [source, netuid])
 	const [book, setBook] = useState<any | undefined>(undefined)
 	const [trades, setTrades] = useState<any[] | null | undefined>(undefined)
 	useEffect(() => {
@@ -76,62 +38,93 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 		const b = source.onTrades?.(netuid, setTrades)
 		return () => { a?.(); b?.() }
 	}, [source, netuid])
-	const pts = useMemo(() => (candles.data ?? []).slice(-range).map((c) => [c.time, c.close] as [number, number]), [candles.data, range])
+
+	if (subnets.loading) return <Panel><Skeleton rows={8} /></Panel>
+	if (subnets.error) return <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox>
+	if (!s)
+		return (
+			<section className="py-4">
+				<PageHead title="Subnet not found" sub={`There is no subnet SN${raw} yet.`} />
+				<Link to="/markets" className="underline">All markets</Link>
+			</section>
+		)
 	const unit = subnetName(s)
+	return (
+		<section className="py-4">
+			<p className="mb-3 text-base"><Link to="/markets" className="text-foreground/70 hover:underline">← All markets</Link></p>
+			<PageHead
+				title={<span className="flex flex-wrap items-center gap-3"><Avatar glyph={s.glyph} name={s.ticker || s.name} netuid={netuid} size={4} /><span>{subnetName(s)}</span>{s.ticker ? <span className="text-foreground/50 text-xl font-normal">SN{netuid}</span> : null}{s.name && s.name !== s.ticker ? <span className="text-foreground/70 text-lg font-normal">{s.name}</span> : null}</span>}
+				sub={cleanAbout(s.about) || "No description set by the owner."}
+			/>
+			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+				<Stat label="Last price" value={m?.last ? price(m.last) + " SILT" : "—"} note={m?.last ? null : "no trades yet"} />
+				<Stat label="24 h" value={<Change x={m?.change24h} />} />
+				<Stat label="24 h volume" value={m?.volume24h === null || m?.volume24h === undefined ? "—" : compact(m.volume24h) + " SILT"} />
+				<Stat label="Market cap" value={m?.last ? compact(siltFor(s.supply, m.last)) + " SILT" : "—"} />
+			</dl>
+			{/* Trading is on this page: the chart and the sections on the left, the swap box on the right (below the chart on a phone). */}
+			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,44rem)] [&>*]:min-w-0">
+				<Panel title="Subnet token price"><MarketChart netuid={netuid} last={s.last} /></Panel>
+				<div className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+					<div className="mb-3"><TradeTabs netuid={netuid} mode="swap" /></div>
+					<SwapBox netuid={netuid} embedded />
+				</div>
+				<div className="lg:col-start-1">
+					<div className="mb-4"><Tabs label="Subnet sections" value={tab} onChange={setTab} options={SECTIONS} /></div>
+					{tab === "book" && <BookPanel book={book} unit={unit} />}
+					{tab === "trades" && <TradesPanel trades={trades} unit={unit} />}
+					{tab === "details" && <DetailsPanel s={s} netuid={netuid} unit={unit} />}
+					{["neurons", "emission", "settings"].includes(tab) && <ChainTabs s={s} netuid={netuid} tab={tab} />}
+					{tab === "holders" && <HoldersTab s={s} />}
+				</div>
+			</div>
+			<p className="text-foreground/60 mt-4 text-sm">Subnets are permanent: none can be dissolved or pruned. The subnet token price is for display only; no protocol rule reads it.</p>
+		</section>
+	)
+}
+
+/** The owner's description only: notes that were put in for testing, like "(W6 population)", are left out. */
+const cleanAbout = (about: string | null | undefined) => (about ?? "").replace(/\s*\((?:W\d+|test|testing)[^)]*\)/gi, "").trim()
+
+function BookPanel({ book, unit }: { book: any; unit: string }) {
 	const asks = book ? groupLevels(book.asks.slice(0, 8), "ask").reverse() : []
 	const bids = book ? groupLevels(book.bids.slice(0, 8), "bid") : []
-	const noMarket = !s.last && book !== undefined && trades !== undefined && !(book?.bids.length || book?.asks.length) && !(trades && trades.length)
-	if (noMarket)
-		return (
-			<div className="grid gap-4 lg:grid-cols-2">
-				<Panel title="Market">
-					<p>No market yet: {unit} has never traded and nobody has placed an order.</p>
-					<p className="text-foreground/60 mt-2 text-sm">When the first order is placed, the price, chart, order book and recent trades appear here.</p>
-				</Panel>
-				<DetailsPanel s={s} netuid={netuid} unit={unit} />
-			</div>
-		)
 	return (
-		<>
-			<div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-				<Panel title="Subnet token price" right={<Tabs label="Chart range" value={String(range)} onChange={(v) => setRange(Number(v))} options={[["24", "1 d"], ["168", "7 d"], ["720", "30 d"]]} />}>
-					{candles.loading ? <Empty>Loading…</Empty> : pts.length > 1 ? <PriceChart points={pts} /> : <Empty>{!source?.indexer ? "Price history appears when the indexer is running." : s.last ? "Not enough trades yet." : "Never traded."}</Empty>}
-				</Panel>
-				<DetailsPanel s={s} netuid={netuid} unit={unit} />
-			</div>
-			<div className="mt-4 grid gap-4 lg:grid-cols-2">
-				<Panel title="Order book">
-					{book === undefined ? <Empty>Loading…</Empty> : !book || (!book.bids.length && !book.asks.length) ? <Empty>The book is empty.</Empty> : (
-						<table className="w-full text-sm tabular-nums">
-							<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
-							<tbody>
-								<tr><td colSpan={3} className="text-down pb-0.5 text-xs">Sell orders (asks)</td></tr>
-								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
-								<tr><td colSpan={3} className="text-foreground/60 border-foreground/10 border-y py-1 text-center text-xs">{book.bids[0] && book.asks[0] ? "spread " + ((priceValue(book.asks[0].price) / priceValue(book.bids[0].price) - 1) * 100).toFixed(2) + "%" : "one-sided book"}</td></tr>
-								<tr><td colSpan={3} className="text-up pt-1 pb-0.5 text-xs">Buy orders (bids)</td></tr>
-								{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
-							</tbody>
-						</table>
-					)}
-				</Panel>
-				<Panel title="Recent trades">
-					{trades === undefined ? <Empty>Loading…</Empty> : trades === null ? <Empty>Recent trades appear when the indexer is running.</Empty> : (
-						<DataTable
-							rows={trades.slice(0, 12)}
-							rowKey={(t: any, i) => t.id ?? String(i)}
-							empty="No trades yet."
-							columns={[
-								{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{price(t.price)}</span> },
-								{ key: "side", label: "Side", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{t.side}</span> },
-								{ key: "a", label: unit, num: true, cell: (t: any) => amount(t.alpha, { dp: 4, min: 4 }) },
-								{ key: "s", label: "SILT", num: true, cell: (t: any) => amount(t.silt, { dp: 4, min: 4 }) },
-								{ key: "b", label: "Block", num: true, cell: (t: any) => <BlockLink n={t.block} /> },
-							]}
-						/>
-					)}
-				</Panel>
-			</div>
-		</>
+		<Panel title="Order book">
+			{book === undefined ? <Empty>Loading…</Empty> : !book || (!book.bids.length && !book.asks.length) ? <Empty>The book is empty.</Empty> : (
+				<table className="w-full text-sm tabular-nums">
+					<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
+					<tbody>
+						<tr><td colSpan={3} className="text-down pb-0.5 text-xs">Sell orders (asks)</td></tr>
+						{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-1">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
+						<tr><td colSpan={3} className="text-foreground/60 border-foreground/10 border-y py-1.5 text-center text-xs">{book.bids[0] && book.asks[0] ? "spread " + ((priceValue(book.asks[0].price) / priceValue(book.bids[0].price) - 1) * 100).toFixed(2) + "%" : "one-sided book"}</td></tr>
+						<tr><td colSpan={3} className="text-up pt-1 pb-0.5 text-xs">Buy orders (bids)</td></tr>
+						{bids.map((g, i) => <tr key={"b" + i}><td className="text-up py-1">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
+					</tbody>
+				</table>
+			)}
+		</Panel>
+	)
+}
+
+function TradesPanel({ trades, unit }: { trades: any[] | null | undefined; unit: string }) {
+	return (
+		<Panel title="Recent trades">
+			{trades === undefined ? <Empty>Loading…</Empty> : trades === null ? <Empty>Recent trades appear when the indexer is running.</Empty> : (
+				<DataTable
+					rows={trades.slice(0, 20)}
+					rowKey={(t: any, i) => t.id ?? String(i)}
+					empty="No trades yet."
+					columns={[
+						{ key: "p", label: "Price (SILT)", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{price(t.price)}</span> },
+						{ key: "side", label: "Side", cell: (t: any) => <span className={cn(t.side === "Buy" ? "text-up" : "text-down")}>{t.side}</span> },
+						{ key: "a", label: unit, num: true, cell: (t: any) => amount(t.alpha, { dp: 4, min: 4 }) },
+						{ key: "s", label: "SILT", num: true, cell: (t: any) => amount(t.silt, { dp: 4, min: 4 }) },
+						{ key: "b", label: "Block", num: true, cell: (t: any) => <BlockLink n={t.block} /> },
+					]}
+				/>
+			)}
+		</Panel>
 	)
 }
 
