@@ -99,6 +99,8 @@ export function decodeAccountInfo(wire) {
   const nonce = s.u32(); s.u32(); s.u32(); s.u32();
   return {nonce, free: s.u64(), reserved: s.u64(), frozen: s.u64()};
 }
+/** The chain's reserved total minus the stake it holds: what is left is held for open orders and their deposits. Never below zero. */
+export const reservedForOrders = (reserved, stakeHeld) => (reserved > stakeHeld ? reserved - stakeHeld : 0n);
 export function decodeLedger(wire) {
   if (!wire) return null;
   const s = new Scale(wire);
@@ -345,8 +347,11 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     }
     for (const x of alpha.values()) x.inOrders = offers.filter(o => o.netuid === x.netuid && o.side === "Sell").reduce((t, o) => t + o.amount, 0n);
     const l = decodeLedger(ledger), n = decodeNominations(noms);
+    // The chain's "reserved" figure includes the stake itself (staking is a hold), which the account view shows as Staked.
+    // Reserved here is what is left: the money held for open orders and their deposits. (Never below zero.)
+    const ordersReserved = reservedForOrders(bal.reserved, l?.total ?? 0n);
     const rewards = await fromIndexer("/v1/rewards/" + address);
-    return {address, stakeUnread: stakeInfo === null, nonce: bal.nonce, free: bal.free, reserved: bal.reserved, frozen: bal.frozen,
+    return {address, stakeUnread: stakeInfo === null, nonce: bal.nonce, free: bal.free, reserved: ordersReserved, held: bal.reserved, frozen: bal.frozen,
       alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
       staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
         rewards: rewards ? rewards.map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})) : null}};

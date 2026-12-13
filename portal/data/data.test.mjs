@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {decodeBook, decodeOptionPrice, decodeAccountInfo, decodeLedger, decodeExposure, decodeRewardPoints, decodeActiveEra, decodeValidatorPrefs, decodePayee, decodeOffers, createV2} from "./v2.mjs";
+import {decodeBook, decodeOptionPrice, decodeAccountInfo, decodeLedger, decodeExposure, decodeRewardPoints, decodeActiveEra, decodeValidatorPrefs, decodePayee, decodeOffers, reservedForOrders, createV2} from "./v2.mjs";
 import {createMock} from "./mock.mjs";
 import {storageKey, twox64Concat, blake2_128Concat, enc, hex} from "../lib/scale.mjs";
 import {isOrdered, quoteBuy} from "../lib/book.mjs";
@@ -141,4 +141,11 @@ test("subnet ticker from the identity's additional field: letters only, never SI
   assert.equal(tickerFrom("myticker=ABC"), null);
   assert.equal(tickerFrom("ticker=<b>"), null);
   assert.equal(tickerFrom(""), null);
+});
+
+test("reservedForOrders: the stake is a hold, so it is not counted again as reserved", () => {
+  const G = 1_000_000_000n;
+  assert.equal(reservedForOrders(1000n * G, 1000n * G), 0n);          // a validator with 1,000 staked and no orders
+  assert.equal(reservedForOrders(1030n * G + 10_000_000n, 1000n * G), 30n * G + 10_000_000n); // plus a buy order and its deposit
+  assert.equal(reservedForOrders(0n, 5n * G), 0n);                      // never below zero
 });

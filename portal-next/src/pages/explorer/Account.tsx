@@ -53,7 +53,8 @@ const AccountView = ({ address }: { address: string }) => {
 		return m?.last ? s + siltFor(a.free + a.staked + (a.inOrders ?? 0n), m.last) : s
 	}, 0n)
 	// Reserved is the SILT held for open buy orders plus each order’s 0.01 SILT deposit, so it is added once, as its own tile.
-	const total = acct.stakeUnread ? null : acct.free + staked + acct.reserved + alphaValue
+	const unlocking = (acct.staking?.unlocking ?? []).reduce((s: bigint, u: any) => s + u.value, 0n) // still held by the chain until it can be withdrawn
+	const total = acct.stakeUnread ? null : acct.free + staked + unlocking + acct.reserved + alphaValue
 	const tab = picked ?? (acct.alpha.length ? "alpha" : acct.nonce > 0 ? "activity" : acct.offers.length ? "orders" : "alpha")
 	const setTab = setPicked
 	const never = acct.nonce === 0 && acct.free === 0n && staked === 0n && acct.reserved === 0n && !acct.alpha.length && !acct.offers.length
