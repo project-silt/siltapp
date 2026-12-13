@@ -11,6 +11,14 @@ import { SiltProvider } from "@/silt/SiltProvider"
 import { applyLegacyHash } from "@/legacyHash"
 import { applyPalette } from "@/palette"
 
+// A page fade that a quicker click or a redirect cuts short is not an error: keep the browser from reporting "Transition was skipped".
+const startVT = document.startViewTransition?.bind(document)
+if (startVT) document.startViewTransition = (cb?: ViewTransitionUpdateCallback) => {
+	const t = startVT(cb)
+	for (const p of [t.ready, t.finished, t.updateCallbackDone]) p.catch(() => {})
+	return t
+}
+
 applyPalette() // the colours of the chosen theme (System, Light or Dark) as CSS variables, before anything draws
 
 applyLegacyHash() // #account/5… (the wallet, the old portal, old links) becomes #/account/5…

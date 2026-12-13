@@ -127,7 +127,7 @@ const fade = (change) => {
 	document.documentElement.classList.add("theme-fading")
 	const t = document.startViewTransition(change)
 	fading = t
-	t.finished.finally(() => { if (fading === t) { fading = undefined; document.documentElement.classList.remove("theme-fading") } })
+	t.finished.catch(() => {}).then(() => { if (fading === t) { fading = undefined; document.documentElement.classList.remove("theme-fading") } })
 }
 export const setThemeChoice = (v) => {
 	try { if (v === "system") localStorage.removeItem("silt-theme"); else localStorage.setItem("silt-theme", v) } catch { /* private mode: not kept */ }

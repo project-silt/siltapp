@@ -108,7 +108,7 @@ const globalStyle = (theme: Theme) => css`
   }
 
   body {
-    background: ${theme.color.background};
+    background: transparent; /* the page colour is on html, so the fixed background art can sit between */
     color: ${theme.color.onBackground};
     font-size: var(--font-size-normal);
   }

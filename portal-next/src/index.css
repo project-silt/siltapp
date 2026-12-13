@@ -25,8 +25,9 @@
 		outline: 2px solid theme("colors.link") !important;
 		outline-offset: 2px !important;
 	}
+	html { background-color: rgb(var(--c-background)); }
 	body {
-		@apply bg-background text-foreground;
+		@apply text-foreground; background: transparent; /* the page colour is on html, so the fixed background art can sit between the two */
 	}
 }
 

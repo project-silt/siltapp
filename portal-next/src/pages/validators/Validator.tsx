@@ -32,6 +32,7 @@ export const ValidatorPage = () => {
 				title={validatorName(v)}
 				sub={<span><AddressLine address={v.stash} /> <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> <Link to="/account/$address" params={{ address: v.stash }} className="font-sans text-sm underline">Account</Link></span>}
 			/>
+			<p className="mb-4"><Link to="/stake" search={{ validator: v.stash }} className={"rounded-full px-6 py-3 text-base font-bold " + (v.blocked ? "border-foreground/20 text-foreground/50 pointer-events-none border" : "bg-primary text-primary-foreground")} aria-disabled={v.blocked}>Stake with this validator</Link>{v.blocked ? <span className="text-foreground/60 ml-3 text-sm">It isn’t taking new stake right now.</span> : null}</p>
 			{id && (id.description || id.url) ? (
 				<p className="text-foreground/70 mb-4">{id.description || ""} {id.url && /^https:\/\//.test(id.url) ? <a className="underline" href={id.url} rel="noopener nofollow" target="_blank">{id.url.replace(/^https:\/\//, "")} ↗</a> : null}</p>
 			) : null}

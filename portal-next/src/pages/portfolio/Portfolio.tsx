@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { ActionButton, Amt, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
+import { ActionButton, Amt, Avatar, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, amount4, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useState } from "react"
@@ -82,7 +82,7 @@ export const PortfolioPage = () => {
 					rowKey={(r) => String(r.netuid)}
 					empty="Nothing held yet."
 					columns={[
-						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><span aria-hidden className="bg-foreground/10 grid h-7 w-7 place-items-center rounded-full">{r.glyph}</span><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
+						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><Avatar glyph={r.glyph} name={r.unit} netuid={r.netuid} size={3} /><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
 						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free, { dp: 2, min: 2 }) },
 						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : amount(r.staked, { dp: 2, min: 2 })) },
 						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders, { dp: 2, min: 2 }) },

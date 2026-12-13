@@ -44,8 +44,8 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
 	<div className="flex min-h-screen flex-col gap-8">
 		{/* Calm background art from the Estuary sediment waves: fixed, low opacity, behind everything, on every page. */}
 		<div aria-hidden className="page-art pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-			<div className="art-dark absolute inset-0 bg-[right_bottom] bg-no-repeat [background-size:cover]" style={{ backgroundImage: `url(${artDark})` }} />
-			<div className="art-light absolute inset-0 bg-[right_bottom] bg-no-repeat [background-size:cover]" style={{ backgroundImage: `url(${artLight})` }} />
+			<div className="art-dark absolute inset-0 bg-[right_bottom] bg-no-repeat [background-size:max(75%,60rem)_auto]" style={{ backgroundImage: `url(${artDark})` }} />
+			<div className="art-light absolute inset-0 bg-[right_bottom] bg-no-repeat [background-size:max(75%,60rem)_auto]" style={{ backgroundImage: `url(${artLight})` }} />
 		</div>
 		<SiteNav contentClassName="mx-auto w-full max-w-screen-xl px-4 sm:px-8" />
 		<Offline />

@@ -63,7 +63,7 @@ export const SubnetPage = () => {
 				<Stat label="Market cap" value={m?.last ? compact(siltFor(s.supply, m.last)) + " SILT" : "—"} />
 			</dl>
 			{/* Trading is on this page: the chart and the sections on the left, the swap box on the right (below the chart on a phone). */}
-			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,44rem)] [&>*]:min-w-0">
+			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,44rem)] [&>*]:min-w-0">
 				<Panel title="Subnet token price"><MarketChart netuid={netuid} last={s.last} /></Panel>
 				<div className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
 					<div className="mb-3"><TradeTabs netuid={netuid} mode="swap" /></div>

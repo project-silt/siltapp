@@ -87,7 +87,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 			<TradeBar netuid={netuid} mode="swap">
 				<div><div className="text-foreground/60 text-[1.3rem]">24 h volume</div><div className="text-[1.8rem] font-bold tabular-nums">{market.volume24h == null ? "—" : compact(market.volume24h) + " SILT"}</div></div>
 			</TradeBar>
-			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
+			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
 				<SwapBox netuid={netuid} />
 				<Panel title={`${unit} price`} className="min-w-0">
 					<MarketChart netuid={netuid} last={market.last} height={260} />

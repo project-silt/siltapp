@@ -41,6 +41,8 @@ const pages = {
 } as const
 const page = <P extends string>(path: P, name: keyof typeof pages) =>
 	createRoute({ getParentRoute: () => layout, path, component: lazyRouteComponent(pages[name] as () => Promise<any>, name as never) })
+// The Stake page can open with a validator already chosen: #/stake?validator=<address>.
+const stakeRoute = createRoute({ getParentRoute: () => layout, path: "/stake", validateSearch: (s: Record<string, unknown>): { validator?: string } => (typeof s.validator === "string" ? { validator: s.validator } : {}), component: lazyRouteComponent(pages.StakePage as () => Promise<any>, "StakePage" as never) })
 
 const routes = [
 	createRoute({ getParentRoute: () => layout, path: "/", component: () => <Navigate to="/explorer" /> }),
@@ -53,7 +55,7 @@ const routes = [
 	page("/trade", "SwapRoute"),
 	page("/trade/$netuid", "SwapRoute"),
 	page("/trade/$netuid/advanced", "AdvancedRoute"),
-	page("/stake", "StakePage"),
+	stakeRoute,
 	createRoute({ getParentRoute: () => layout, path: "/subnets", component: () => <Navigate to="/markets" replace /> }),
 	page("/subnets/register", "RegisterPage"),
 	page("/subnets/$netuid", "SubnetPage"),
