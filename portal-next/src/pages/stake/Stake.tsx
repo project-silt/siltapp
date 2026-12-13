@@ -145,7 +145,7 @@ export const StakePage = () => {
 								<p className="text-foreground/60 mt-3 text-sm">
 									Pick up to {max}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : ""}
 								</p>
-								<div className={cn("bg-card border-foreground/10 sticky bottom-3 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "border-dashed")}>
+								<div className={cn("bg-card border-foreground/10 sticky bottom-3 z-10 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "border-dashed")}>
 									<b>{selected.size ? `${selected.size} selected` : "None selected"}</b>
 									{selected.size ? <button type="button" className="text-foreground/60 underline" onClick={() => setSelected(new Set())}>Clear</button> : null}
 									<span className="flex-1" />
@@ -199,7 +199,7 @@ export const StakePage = () => {
 									{isValidator ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then." : "Unstaked SILT is free in the same block. Unstaking during a daily reward round forfeits this round’s reward on the part you unstake."}
 								</p>
 							) : null}
-							{unfinished && mode === "stake" ? (
+							{unfinished && mode === "stake" && state.kind !== "wait" ? (
 								<div className="border-warn/40 bg-warn/10 text-warn mb-3 rounded-lg border px-3 py-2 text-sm">
 									<p>Your stake isn’t earning yet: it isn’t behind any validator.</p>
 									<ActionButton small className="mt-2" onClick={finish}>Finish: stake behind the chosen validators</ActionButton>
@@ -223,7 +223,7 @@ export const StakePage = () => {
 											return (
 												<>
 													<p><b>Validators: {picked.length} {selected.size ? "chosen by you" : "chosen for you"}</b></p>
-													{picked.length ? <p className="text-foreground/70 mt-0.5 text-xs">{live.length ? `Earning now: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p> : null}
+													{picked.length ? <p className="text-foreground/70 mt-0.5 text-xs">{live.length ? `${unfinished ? "Active now" : "Earning now"}: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p> : null}
 													{picked.length > live.length ? <p className="text-foreground/70 mt-0.5 text-xs">Waiting: {picked.filter((v: any) => !v.active).map((v: any) => validatorName(v)).join(", ")}</p> : null}
 													{!selected.size ? <p className="text-foreground/60 mt-0.5 text-xs">{AUTO_PICK_RULE}</p> : null}
 												</>
