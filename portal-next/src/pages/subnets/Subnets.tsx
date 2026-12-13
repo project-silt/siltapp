@@ -30,7 +30,6 @@ export const SubnetsPage = () => {
 	const nav = useNavigate()
 	const [q, setQ] = useState("")
 	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
-	const costs = useRead<Map<number, any>>(source?.neuronCosts ? () => source.neuronCosts() : null, [source])
 	const reg = useRead<any>(source?.registration ? () => source.registration() : null, [source])
 	const next: number | null = reg.data?.schedule?.nextAllowed ?? (reg.data?.schedule?.lastBlock && reg.data?.schedule?.spacing ? reg.data.schedule.lastBlock + reg.data.schedule.spacing : null)
 	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
@@ -77,15 +76,6 @@ export const SubnetsPage = () => {
 							{ key: "spark", label: "7 d trend", hideOnPhone: true, cell: (s: any) => <Trend netuid={s.netuid} /> },
 							{ key: "vol", label: "24 h volume (SILT)", num: true, hideOnPhone: true, sort: (s: any) => { const v = marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? null : Number(v) }, cell: (s: any) => { const v = marketOf(s.netuid)?.volume24h; return v === null || v === undefined ? "—" : compact(v) } },
 							{ key: "cap", label: "Market cap (SILT)", num: true, hideOnPhone: true, sort: (s: any) => (s.last ? Number(siltFor(s.supply, s.last)) : null), cell: (s: any) => (s.last ? compact(siltFor(s.supply, s.last)) : "—") },
-							{
-								key: "reg",
-								label: <Tip label="Miner reg. cost (SILT)" text="What it costs to register a miner or a validator on this subnet (not the cost of a new subnet). Both pay the same burn, which doubles a little with each registration and halves over time." />,
-								num: true,
-								hideOnPhone: true,
-								sort: (s: any) => (costs.data?.get(s.netuid) ? Number(costs.data.get(s.netuid).burn) : null),
-								cell: (s: any) => { const c = costs.data?.get(s.netuid); return !c ? (costs.loading ? "…" : "—") : c.open ? amount(c.burn, { dp: 4 }) : <WithTip text="Registration on this subnet is closed."><span className="text-foreground/60">closed</span></WithTip> },
-							},
-							{ key: "em", label: <Tip label="Emission / day (subnet token)" text="New subnet tokens this subnet mints a day, shared by its miners, validators and owner. These are subnet tokens, not SILT." />, num: true, hideOnPhone: true, sort: (s: any) => (s.emissionPerDay === null ? null : Number(s.emissionPerDay)), cell: (s: any) => (s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)) },
 						]}
 					/>
 				)}

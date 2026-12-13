@@ -71,11 +71,10 @@ export const TxPage = () => {
 						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {x.id} · {utc(b.time)} ({ago(b.time)})</span></span>],
 						["From", x.signer ? <span key="f"><span className="hidden md:inline"><AccountLink address={x.signer} label={x.signer} /></span><span className="md:hidden"><AccountLink address={x.signer} /></span> <CopyButton text={x.signer} /></span> : "the chain itself"],
 						["Fee", x.fee === null ? "—" : `${amount(x.fee)} SILT`],
-						["Call", <span key="c" className="font-mono text-xs">{x.pallet}.{x.method}</span>],
 					]}
 				/>
 			</Panel>
-			<Panel title="Call details" className="mt-4">
+			<Panel title="What it did" className="mt-4">
 				{x.method.endsWith("batch") || x.method === "batch_all" ? (
 					<ul className="mb-1 list-disc pl-5">
 						{Object.entries(((a.calls ?? []) as any[]).reduce((m: Record<string, number>, c: any) => { const p = Object.keys(c)[0]!; const k = humanName(p) + ": " + humanName(Object.keys(c[p])[0]!).toLowerCase(); m[k] = (m[k] ?? 0) + 1; return m }, {})).map(([k, n]) => <li key={k}>{k}{(n as number) > 1 ? ` ×${n}` : ""}</li>)}
@@ -83,27 +82,32 @@ export const TxPage = () => {
 				) : <p className="break-words">{tidy(callText, tickers) || "No arguments."}</p>}
 				<Raw label="Raw arguments" text={rawJson(x.args)} />
 			</Panel>
-			<Panel title={`Events (${evs.length})`} className="mt-4">
+			<Panel title={`What happened (${evs.length})`} className="mt-4">
 				{!evs.length ? (
 					<p className="text-foreground/60 py-4 text-center">No events.</p>
 				) : (
 					<ul className="divide-foreground/10 divide-y">
 						{evs.slice(0, all ? evs.length : 5).map((e: any) => (
 							<li key={e.i} className="py-3">
-								<div><b>{humanName(e.name)}</b> <span className="text-foreground/50 text-xs">{e.pallet}.{e.name}</span></div>
+								<div><b>{humanName(e.name)}</b></div>
 								<p className="text-foreground/70 mt-0.5 break-words text-sm">{tidy(plainParts(e.data), tickers)}</p>
 								<Raw text={rawJson(e.data)} />
 							</li>
 						))}
 					</ul>
 				)}
-				{feeEvs.length ? <p className="text-foreground/60 border-foreground/10 mt-1 border-t pt-3 text-sm">Fees (from {feeEvs.length} bookkeeping events): {x.fee === null || x.fee === undefined ? "—" : `${amount(x.fee)} SILT`}</p> : null}
+				{feeEvs.length ? <p className="text-foreground/60 border-foreground/10 mt-1 border-t pt-3 text-sm">Fee: {x.fee === null || x.fee === undefined ? "—" : `${amount(x.fee)} SILT`}</p> : null}
 				{evs.length > 5 ? (
 					<button type="button" className="mt-3 underline" onClick={() => setAll((v) => !v)}>
-						{all ? "Show fewer" : `Show all ${evs.length} events`}
+						{all ? "Show fewer" : `Show all ${evs.length}`}
 					</button>
 				) : null}
 			</Panel>
+			<details className="text-foreground/60 mt-4 text-sm">
+				<summary className="cursor-pointer">Technical details</summary>
+				<p className="mt-2 font-mono text-xs break-all">Call: {x.pallet}.{x.method}</p>
+				{evs.length ? <p className="mt-1 font-mono text-xs break-all">Events: {evs.map((e: any) => e.pallet + "." + e.name).join(", ")}</p> : null}
+			</details>
 		</section>
 	)
 }

@@ -48,7 +48,7 @@ export const BlockPage = () => {
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>Not yet confirmed · about {Math.max(1, b.height - (head?.finalized ?? b.height))} blocks to go</Chip>],
 						["Hash", <HashText key="h" value={b.hash} />],
 						["Parent", b.height > 0 ? <span key="p"><BlockLink n={b.height - 1} /> <span className="text-foreground/60 font-mono text-xs">{b.parentHash.slice(0, 10)}…</span></span> : "—"],
-						["Transactions", `${b.signed} signed · ${b.extrinsics.length - b.signed} by the chain itself`],
+						["Transactions", `${b.signed} signed · ${b.extrinsics.length - b.signed} automatic`],
 						["Events", String(b.events.length)],
 					]}
 				/>
@@ -72,7 +72,7 @@ export const BlockPage = () => {
 							{ key: "ok", label: "Result", cell: (x: any) => (x.ok ? <Chip tone="ok">✓ ok</Chip> : <Chip tone="bad" title={x.error}>✗ failed</Chip>) },
 						]}
 					/>
-					{b.extrinsics.length > b.signed ? <button type="button" className="mt-3 underline" onClick={() => setChainRows((v) => !v)}>{chainRows ? "Hide chain rows" : `Show ${b.extrinsics.length - b.signed} chain rows`}</button> : null}
+					{b.extrinsics.length > b.signed ? <button type="button" className="mt-3 underline" onClick={() => setChainRows((v) => !v)}>{chainRows ? "Hide automatic" : `Show automatic (${b.extrinsics.length - b.signed})`}</button> : null}
 					</>
 				) : (
 					<DataTable
