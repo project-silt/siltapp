@@ -75,9 +75,9 @@ export const Termed = ({ label, tip, icon }: { label: ReactNode; tip?: string | 
 }
 
 export const Stat = ({ label, tip, value, note, muted }: { label: string; tip?: string; value: ReactNode | undefined; note?: ReactNode; muted?: boolean }) => (
-	<div className="bg-card border-foreground/10 min-h-[7.2rem] rounded-lg border p-4">
+	<div className="bg-card border-foreground/10 min-h-[7.2rem] min-w-0 rounded-lg border p-4">
 		<dt className="text-foreground/60 text-sm"><Termed label={label} tip={tip} /></dt>
-		<dd className={cn("mt-1 whitespace-nowrap tabular-nums", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value === undefined ? <span className="bg-foreground/10 inline-block h-[1.1em] w-24 animate-pulse rounded align-middle" role="status" aria-label="Loading" /> : value}</dd>
+		<dd className={cn("mt-1 break-words tabular-nums sm:whitespace-nowrap", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value === undefined ? <span className="bg-foreground/10 inline-block h-[1.1em] w-24 animate-pulse rounded align-middle" role="status" aria-label="Loading" /> : value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-sm">{note}</p> : null}
 	</div>
 )
@@ -107,7 +107,7 @@ export const Tabs = <T extends string>({ options, value, onChange, label }: { op
 				role="tab"
 				aria-selected={v === value}
 				onClick={() => onChange(v)}
-				className={cn("whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold", v === value ? "bg-primary text-primary-foreground" : "text-foreground/60 hover:text-foreground")}
+				className={cn("whitespace-nowrap rounded-full px-5 py-2.5 text-base font-bold", v === value ? "bg-primary text-primary-foreground" : "text-foreground/60 hover:text-foreground")}
 			>
 				{text}
 			</button>
@@ -115,14 +115,14 @@ export const Tabs = <T extends string>({ options, value, onChange, label }: { op
 	</div>
 )
 
-export const CopyButton = ({ text }: { text: string }) => {
+export const CopyButton = ({ text, label = "Copy to clipboard" }: { text: string; label?: string }) => {
 	const [done, setDone] = useState<string | null>(null)
 	return (
-		<Tooltip content="Copy to clipboard">
+		<Tooltip content={done ?? label}>
 		<button
 			type="button"
-			aria-label="Copy to clipboard"
-			className="text-foreground/60 hover:text-foreground text-xs underline"
+			aria-label={done ?? label}
+			className="text-foreground/70 hover:text-foreground relative -my-1.5 inline-grid h-[3.2rem] w-[3.2rem] shrink-0 place-items-center rounded-full align-middle"
 			onClick={async () => {
 				try {
 					await navigator.clipboard.writeText(text)
@@ -133,9 +133,42 @@ export const CopyButton = ({ text }: { text: string }) => {
 				setTimeout(() => setDone(null), 1500)
 			}}
 		>
-			{done ?? "Copy"}
+			<svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+				{done === "Copied" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" /></>}
+			</svg>
+			<span role="status" className="sr-only">{done}</span>
 		</button>
 		</Tooltip>
+	)
+}
+
+/** The address as the person should copy it: silt_… when the chain knows the account's key, else the 5… form. */
+export const AddressCopy = ({ address }: { address: string }) => <CopyButton text={useSiltForm(address) ?? address} label="Copy address" />
+
+/** A round coloured avatar with the market's letter (or its number when it has no letter): the same colour for the same subnet everywhere. */
+export const Avatar = ({ glyph, name, netuid, size = 3.2 }: { glyph?: string | null; name?: string | null; netuid: number; size?: number }) => {
+	const first = (glyph && /[\p{L}\p{N}]/u.test(glyph) ? glyph : null) ?? (name ?? "").match(/[\p{L}\p{N}]/u)?.[0] ?? String(netuid)
+	const hue = (netuid * 47 + 215) % 360
+	return (
+		<span
+			aria-hidden
+			className="grid shrink-0 select-none place-items-center rounded-full font-bold leading-none text-white"
+			style={{ width: `${size}rem`, height: `${size}rem`, fontSize: `${size * 0.46}rem`, background: `hsl(${hue} 48% 36%)` }}
+		>
+			{first.toUpperCase().slice(0, 2)}
+		</span>
+	)
+}
+
+/** The Silt address under the title: silt_… when the chain knows it, with the 5… form beneath ("Also works"). */
+export const AddressLine = ({ address }: { address: string }) => {
+	const silt = useSiltForm(address)
+	return (
+		<span className="block font-mono text-sm break-all">
+			<span className="hidden md:inline">{silt ?? address}</span>
+			<span className="md:hidden">{(silt ?? address).slice(0, 12)}…{(silt ?? address).slice(-8)}</span> <CopyButton text={silt ?? address} />
+			{silt ? <span className="text-muted-foreground mt-1 block text-sm"><span className="hidden md:inline">Also works: {address}</span><span className="md:hidden">Also works: {address.slice(0, 5)}…{address.slice(-5)}</span></span> : null}
+		</span>
 	)
 }
 
@@ -190,7 +223,7 @@ export const Kv = ({ rows }: { rows: [string, ReactNode][] }) => (
 	</dl>
 )
 
-export const inputCls = "bg-card border-control focus:border-primary min-w-0 rounded-full border px-5 py-2.5 text-sm outline-none"
+export const inputCls = "bg-card border-control focus:border-primary min-w-0 rounded-full border px-5 py-3 text-base outline-none"
 
 /** Placeholder rows at the final row height, so the page doesn't jump when the data arrives. */
 export const Skeleton = ({ rows = 6, className, rowClass = "h-[3.6rem]" }: { rows?: number; className?: string; rowClass?: string }) => (
@@ -357,7 +390,7 @@ export const ActionButton = ({ children, disabled, onClick, small, className, va
 		onClick={onClick}
 		className={cn(
 			"rounded-full border font-bold whitespace-nowrap",
-			small ? "px-3 py-1 text-xs" : "px-5 py-2.5 text-sm",
+			small ? "px-4 py-2 text-sm" : "px-6 py-3 text-base",
 			disabled ? "border-foreground/20 bg-foreground/10 text-foreground/50 cursor-not-allowed" : variant === "primary" ? "border-primary bg-primary text-primary-foreground hover:opacity-90" : variant === "danger" ? "border-foreground/40 text-foreground hover:border-down hover:bg-down/15 hover:text-down" : variant === "caution" ? "border-warn text-warn hover:bg-warn/15" : "border-foreground/40 text-foreground hover:bg-foreground/10",
 			className,
 		)}
@@ -375,7 +408,7 @@ export const Check = ({ checked, disabled, onChange, label }: { checked: boolean
 		aria-label={label}
 		disabled={disabled}
 		onClick={(e) => { e.stopPropagation(); onChange(!checked) }}
-		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.4rem] leading-none text-primary-foreground before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-control bg-transparent", disabled && "opacity-30")}
+		className={cn("relative grid h-[2rem] w-[2rem] shrink-0 place-items-center rounded border-2 text-[1.5rem] leading-none text-primary-foreground before:absolute before:-inset-[0.7rem] before:content-['']", checked ? "border-primary bg-primary" : "border-control bg-transparent", disabled && "opacity-30")}
 	>
 		{checked ? "✓" : ""}
 	</button>
@@ -395,14 +428,14 @@ export const OptionPill = ({ value, options, onChange, label }: { value: string;
 	const cur = options.find(([v]) => v === value)?.[1] ?? value
 	return (
 		<div ref={box} className="relative">
-			<button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className="bg-foreground/10 hover:bg-foreground/20 flex items-center gap-1 rounded-full px-3 py-1 text-[1.2rem] font-bold whitespace-nowrap">
+			<button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className="bg-foreground/10 hover:bg-foreground/20 flex items-center gap-1 rounded-full px-4 py-2 text-[1.4rem] font-bold whitespace-nowrap">
 				{cur}
 				<svg aria-hidden width="14" height="14" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 			</button>
 			{open ? (
 				<ul role="listbox" className="bg-card border-foreground/20 absolute right-0 z-20 mt-1 min-w-[12rem] rounded-xl border p-1 shadow-xl">
 					{options.map(([v, t]) => (
-						<li key={v}><button type="button" role="option" aria-selected={v === value} onClick={() => { setOpen(false); onChange(v) }} className={cn("hover:bg-foreground/10 w-full rounded-lg px-3 py-1.5 text-left text-[1.3rem]", v === value && "bg-foreground/10 font-bold")}>{t}</button></li>
+						<li key={v}><button type="button" role="option" aria-selected={v === value} onClick={() => { setOpen(false); onChange(v) }} className={cn("hover:bg-foreground/10 w-full rounded-lg px-3 py-1.5 text-left text-[1.4rem]", v === value && "bg-foreground/10 font-bold")}>{t}</button></li>
 					))}
 				</ul>
 			) : null}

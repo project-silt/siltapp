@@ -1,7 +1,7 @@
 import { useSiltForm } from "@/silt/siltForm"
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { Amt, Chip, CopyButton, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
+import { AddressLine, Amt, Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
 import { ago, amount, compact, int, siltFor } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
@@ -61,9 +61,9 @@ const AccountView = ({ address }: { address: string }) => {
 	const never = acct.nonce === 0 && acct.free === 0n && staked === 0n && acct.reserved === 0n && !acct.alpha.length && !acct.offers.length
 	return (
 		<section className="py-4">
-			<PageHead title="Account" sub={<AddressSub address={address} />} />
-			{info.data?.get?.(address)?.v1 ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This is an older account type; it works normally.</p> : null}
-			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This address has never been used on Silt.</p> : null}
+			<PageHead title="Account" sub={<AddressLine address={address} />} />
+			{info.data?.get?.(address)?.v1 ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.5rem]">This is an older account type; it works normally.</p> : null}
+			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.5rem]">This address has never been used on Silt.</p> : null}
 			{acct.stakeUnread ? <ErrorBox>This account’s staked subnet tokens couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
 				<Stat label="Total value" tip="Free + Staked + Reserved SILT, plus subnet tokens at each subnet’s last traded price. Subnet tokens that have never traded add nothing." value={total === null ? "—" : amount(total, { dp: 2, min: 2 }) + " SILT"} note={alphaValue > 0n ? `includes ${amount(alphaValue, { dp: 2, min: 2 })} SILT of subnet tokens` : null} />
@@ -128,17 +128,5 @@ const AccountView = ({ address }: { address: string }) => {
 				)}
 			</Panel>
 		</section>
-	)
-}
-
-/** The Silt address under the title: silt_… when the chain knows it, with the 5… form beneath ("Also works"). */
-const AddressSub = ({ address }: { address: string }) => {
-	const silt = useSiltForm(address)
-	return (
-		<span className="block font-mono text-sm break-all">
-			<span className="hidden md:inline">{silt ?? address}</span>
-			<span className="md:hidden">{(silt ?? address).slice(0, 12)}…{(silt ?? address).slice(-8)}</span> <CopyButton text={silt ?? address} />
-			{silt ? <span className="text-muted-foreground mt-1 block text-xs"><span className="hidden md:inline">Also works: {address}</span><span className="md:hidden">Also works: {address.slice(0, 5)}…{address.slice(-5)}</span></span> : null}
-		</span>
 	)
 }

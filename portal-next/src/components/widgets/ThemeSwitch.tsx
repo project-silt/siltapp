@@ -22,7 +22,7 @@ export const ThemeSwitch = ({ className }: { className?: string }) => {
 					aria-pressed={now === value}
 					title={label}
 					onClick={() => { if (value !== now) setThemeChoice(value) }}
-					className={cn("grid h-[2.4rem] w-[2.4rem] place-items-center rounded-full text-sm", now === value ? "bg-primary text-primary-foreground" : "text-foreground/70")}
+					className={cn("grid h-[3.2rem] w-[3.2rem] place-items-center rounded-full text-base", now === value ? "bg-primary text-primary-foreground" : "text-foreground/70")}
 				>
 					<span aria-hidden>{glyph}</span>
 				</button>

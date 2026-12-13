@@ -69,7 +69,7 @@ const STEPS = ["Approve in wallet", "Sent", "In block", "Confirmed"]
 /** The inline result of a send: the four steps as one small line, then what happened. */
 export const TxResult = ({ state }: { state: TxState }) =>
 	state.kind === "idle" ? null : (
-		<div role="status" aria-live="polite" className="mt-3 text-[1.3rem]">
+		<div role="status" aria-live="polite" className="mt-3 text-[1.4rem]">
 			{state.what && state.kind === "wait" ? <p className="mb-1 font-bold">{state.what}…</p> : null}
 			{state.step !== undefined ? (
 				<p className="text-foreground/60 flex flex-wrap gap-x-2">

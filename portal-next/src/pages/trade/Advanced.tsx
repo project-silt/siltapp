@@ -85,7 +85,7 @@ const AdvancedBody = ({ netuid }: { netuid: number }) => {
 		<section className="py-4">
 			<div className="bg-card border-foreground/10 mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border p-3">
 				<TokenPick netuid={netuid} markets={markets} onPick={(n) => nav({ to: "/trade/$netuid/advanced", params: { netuid: String(n) } })} />
-				<div className="text-[2rem] font-bold tabular-nums">{px(market.last)} <span className="text-foreground/60 text-[1.3rem] font-normal">SILT</span></div>
+				<div className="text-[2rem] font-bold tabular-nums">{px(market.last)} <span className="text-foreground/60 text-[1.4rem] font-normal">SILT</span></div>
 				<Head label="24 h"><Change x={market.change24h} /></Head>
 				<Head label="24 h high / low">{market.high24h ? `${px(market.high24h)} / ${px(market.low24h)}` : "—"}</Head>
 				<Head label="24 h volume">{market.volume24h == null ? "—" : compact(market.volume24h) + " SILT"}</Head>
@@ -109,7 +109,7 @@ const AdvancedBody = ({ netuid }: { netuid: number }) => {
 				</div>
 			</div>
 			<div className="bg-card border-foreground/20 fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t p-3 lg:hidden" hidden={tab === "order"}>
-				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.5rem] font-bold text-primary-foreground [html[data-mode=light]_&]:text-white", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
+				{(["buy", "sell"] as const).map((s) => <button key={s} type="button" onClick={() => { setForm({ ...form, side: s }); setTab("order"); window.scrollTo({ top: 0 }) }} className={cn("rounded-full py-3 text-[1.6rem] font-bold text-primary-foreground [html[data-mode=light]_&]:text-white", s === "buy" ? "bg-up" : "bg-down")}>{s === "buy" ? "Buy" : "Sell"} {unit}</button>)}
 			</div>
 			<div className="h-20 lg:hidden" />
 		</section>
@@ -117,7 +117,7 @@ const AdvancedBody = ({ netuid }: { netuid: number }) => {
 }
 
 const Head = ({ label, children }: { label: string; children: React.ReactNode }) => (
-	<dl><dt className="text-foreground/60 text-[1.2rem] [&_*]:!no-underline hover:[&_*]:!underline"><Tip label={label} text={label === "Spread" ? "The gap between the best buy price and the best sell price. A small gap means a busy market." : label.startsWith("24 h high") ? "The highest and lowest trade prices in the last 24 hours." : label === "24 h volume" ? "SILT traded on this pair in the last 24 hours." : "How the price moved over the last 24 hours."} /></dt><dd className="text-[1.5rem] font-bold tabular-nums">{children}</dd></dl>
+	<dl><dt className="text-foreground/60 text-[1.3rem] [&_*]:!no-underline hover:[&_*]:!underline"><Tip label={label} text={label === "Spread" ? "The gap between the best buy price and the best sell price. A small gap means a busy market." : label.startsWith("24 h high") ? "The highest and lowest trade prices in the last 24 hours." : label === "24 h volume" ? "SILT traded on this pair in the last 24 hours." : "How the price moved over the last 24 hours."} /></dt><dd className="text-[1.6rem] font-bold tabular-nums">{children}</dd></dl>
 )
 
 // ---- Chart --------------------------------------------------------------------------------------------
@@ -178,14 +178,14 @@ const ChartPanel = ({ netuid, book, unit, last }: { netuid: number; book: any; u
 	return (
 		<Panel>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-				{mode !== "depth" ? <Tabs label="Candle interval" value={String(interval)} onChange={(v) => { setMsg("Loading…"); setIv(Number(v)) }} options={[["3600", "1h"], ["14400", "4h"], ["86400", "1d"]]} /> : <span className="text-foreground/60 text-[1.3rem]">Cumulative SILT: buys on the left, sells on the right</span>}
+				{mode !== "depth" ? <Tabs label="Candle interval" value={String(interval)} onChange={(v) => { setMsg("Loading…"); setIv(Number(v)) }} options={[["3600", "1h"], ["14400", "4h"], ["86400", "1d"]]} /> : <span className="text-foreground/60 text-[1.4rem]">Cumulative SILT: buys on the left, sells on the right</span>}
 				<Tabs label="Chart" value={mode} onChange={(m) => { setMsg("Loading…"); setMode(m) }} options={[["candles", "Candles"], ["line", "Line"], ["depth", "Depth"]]} />
 			</div>
 			<div className="relative h-[48rem]">
 				{mode === "depth" ? <DepthChart book={book} /> : (
 					<>
 						<div ref={box} className="absolute inset-0" />
-						{msg ? <p className="text-foreground/60 absolute inset-0 grid place-items-center px-6 text-center text-[1.4rem]">{msg}</p> : null}
+						{msg ? <p className="text-foreground/60 absolute inset-0 grid place-items-center px-6 text-center text-[1.5rem]">{msg}</p> : null}
 					</>
 				)}
 			</div>
@@ -253,19 +253,19 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 	}
 	return (
 		<Panel title="Order book" right={<OptionPill label="Group prices" value={String(cur)} onChange={(v) => setStep(Number(v))} options={steps.map((s) => [String(s), s === 0 ? "Exact prices" : "Group " + s.toPrecision(1)] as [string, string])} />}>
-			<table className="w-full text-[1.3rem]">
-				<thead><tr className="text-foreground/60 text-[1.2rem]"><th className="pl-1 text-left font-normal">Price (SILT)</th><th className="text-right font-normal">{unit}</th><th className="pr-1 text-right font-normal">SILT</th></tr></thead>
+			<table className="w-full text-[1.4rem]">
+				<thead><tr className="text-foreground/60 text-[1.3rem]"><th className="pl-1 text-left font-normal">Price (SILT)</th><th className="text-right font-normal">{unit}</th><th className="pr-1 text-right font-normal">SILT</th></tr></thead>
 				<tbody>
-					<tr><td colSpan={3} className="text-down pt-1 text-[1.2rem]">Sell orders (asks)</td></tr>
+					<tr><td colSpan={3} className="text-down pt-1 text-[1.3rem]">Sell orders (asks)</td></tr>
 					{[...asks].reverse().map((g) => row(g, "ask"))}
-					<tr><td colSpan={3} className="border-foreground/10 border-y py-1 text-center text-[1.3rem]">
-						{book.asks[0] && book.bids[0] ? <>{px(book.asks[0].price)} <span className="text-foreground/60 text-[1.2rem]">spread {pct(spread(book)!)}</span></> : <span className="text-foreground/60">{!book.asks[0] && !book.bids[0] ? "Empty book" : !book.bids[0] ? "No buy orders" : "No sell orders"}</span>}
+					<tr><td colSpan={3} className="border-foreground/10 border-y py-1 text-center text-[1.4rem]">
+						{book.asks[0] && book.bids[0] ? <>{px(book.asks[0].price)} <span className="text-foreground/60 text-[1.3rem]">spread {pct(spread(book)!)}</span></> : <span className="text-foreground/60">{!book.asks[0] && !book.bids[0] ? "Empty book" : !book.bids[0] ? "No buy orders" : "No sell orders"}</span>}
 					</td></tr>
-					<tr><td colSpan={3} className="text-up pt-1 text-[1.2rem]">Buy orders (bids)</td></tr>
+					<tr><td colSpan={3} className="text-up pt-1 text-[1.3rem]">Buy orders (bids)</td></tr>
 					{bids.map((g) => row(g, "bid"))}
 				</tbody>
 			</table>
-			<p className="text-foreground/60 mt-2 text-[1.2rem]">Click a level to fill the order form. • marks your own orders.</p>
+			<p className="text-foreground/60 mt-2 text-[1.3rem]">Click a level to fill the order form. • marks your own orders.</p>
 		</Panel>
 	)
 }
@@ -355,21 +355,21 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 		<Panel>
 			<div className="mb-3 grid grid-cols-2 gap-2" role="tablist" aria-label="Side">
 				{(["buy", "sell"] as const).map((s) => (
-					<button key={s} type="button" role="tab" aria-selected={form.side === s} onClick={() => set({ side: s })} className={cn("rounded-full border py-2 text-[1.5rem] font-bold", form.side === s ? (s === "buy" ? "border-up bg-up text-primary-foreground [html[data-mode=light]_&]:text-white" : "border-down bg-down text-primary-foreground [html[data-mode=light]_&]:text-white") : "border-foreground/20 text-foreground/70")}>{s === "buy" ? "Buy" : "Sell"}</button>
+					<button key={s} type="button" role="tab" aria-selected={form.side === s} onClick={() => set({ side: s })} className={cn("rounded-full border py-2 text-[1.6rem] font-bold", form.side === s ? (s === "buy" ? "border-up bg-up text-primary-foreground [html[data-mode=light]_&]:text-white" : "border-down bg-down text-primary-foreground [html[data-mode=light]_&]:text-white") : "border-foreground/20 text-foreground/70")}>{s === "buy" ? "Buy" : "Sell"}</button>
 				))}
 			</div>
 			<div className="mb-3"><Tabs label="Order type" value={form.type} onChange={(t) => set({ type: t })} options={[["limit", "Limit"], ["market", "Market"]]} /></div>
-			<div className="grid gap-3 text-[1.4rem]">
+			<div className="grid gap-3 text-[1.5rem]">
 				{form.type === "limit" ? (
-					<div className="block"><span className="text-foreground/60 flex items-center justify-between text-[1.2rem]"><label htmlFor="adv-price">Price (SILT per {unit})</label>
+					<div className="block"><span className="text-foreground/60 flex items-center justify-between text-[1.3rem]"><label htmlFor="adv-price">Price (SILT per {unit})</label>
 						{(form.side === "buy" ? book?.asks[0] : book?.bids[0]) ? <button type="button" className="bg-foreground/10 hover:bg-foreground/20 rounded-full px-2 py-0.5 font-bold" onClick={() => set({ price: inputPrice((form.side === "buy" ? book.asks[0] : book.bids[0]).price, dp) })}>{form.side === "buy" ? "Best ask " : "Best bid "}{px((form.side === "buy" ? book.asks[0] : book.bids[0]).price)}</button> : null}</span>
-						<span className={cn(input, "border-control flex items-center gap-2")}><input id="adv-price" inputMode="decimal" autoComplete="off" aria-label="Price in SILT" placeholder="0.0000" value={form.price} onChange={(e) => set({ price: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.3rem]">SILT</span></span></div>
-				) : <p className="text-foreground/60 text-[1.3rem]"><Tip label="Market: fills now at the best prices." text="Fills now at the best prices, up to 1% past the last level the quote needs. Unlike Swap, an order that the price limit stops part-way keeps the rest on the book as an open order; Swap refuses an amount the book can’t fill." /></p>}
-				<label className="block"><span className="text-foreground/60 text-[1.2rem]">Amount ({unit})</span>
-					<span className={cn(input, "flex items-center gap-2", over ? "border-down" : "border-control")}><input inputMode="decimal" autoComplete="off" aria-label="Amount" placeholder="0.0000" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.3rem]">{unit}</span></span></label>
-				<div className="flex gap-2">{[25n, 50n, 75n, 100n].map((p) => <button key={String(p)} type="button" disabled={avail === null} onClick={() => pctFill(p)} className="bg-foreground/10 hover:bg-foreground/20 flex-1 rounded-full py-1 text-[1.3rem] font-bold disabled:opacity-40">{String(p)}%</button>)}</div>
-				{limitWarning ? <p className="border-warn/40 bg-warn/10 text-warn rounded-lg border px-3 py-2 text-[1.3rem]">{limitWarning}</p> : null}
-				{book && !book.asks.length && !book.bids.length ? <p className="text-foreground/70 text-[1.3rem]">No orders yet: your limit order sets the first price.</p> : null}
+						<span className={cn(input, "border-control flex items-center gap-2")}><input id="adv-price" inputMode="decimal" autoComplete="off" aria-label="Price in SILT" placeholder="0.0000" value={form.price} onChange={(e) => set({ price: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.4rem]">SILT</span></span></div>
+				) : <p className="text-foreground/60 text-[1.4rem]"><Tip label="Market: fills now at the best prices." text="Fills now at the best prices, up to 1% past the last level the quote needs. Unlike Swap, an order that the price limit stops part-way keeps the rest on the book as an open order; Swap refuses an amount the book can’t fill." /></p>}
+				<label className="block"><span className="text-foreground/60 text-[1.3rem]">Amount ({unit})</span>
+					<span className={cn(input, "flex items-center gap-2", over ? "border-down" : "border-control")}><input inputMode="decimal" autoComplete="off" aria-label="Amount" placeholder="0.0000" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className="min-w-0 flex-1 bg-transparent outline-none" /><span className="text-foreground/60 text-[1.4rem]">{unit}</span></span></label>
+				<div className="flex gap-2">{[25n, 50n, 75n, 100n].map((p) => <button key={String(p)} type="button" disabled={avail === null} onClick={() => pctFill(p)} className="bg-foreground/10 hover:bg-foreground/20 flex-1 rounded-full py-1 text-[1.4rem] font-bold disabled:opacity-40">{String(p)}%</button>)}</div>
+				{limitWarning ? <p className="border-warn/40 bg-warn/10 text-warn rounded-lg border px-3 py-2 text-[1.4rem]">{limitWarning}</p> : null}
+				{book && !book.asks.length && !book.bids.length ? <p className="text-foreground/70 text-[1.4rem]">No orders yet: your limit order sets the first price.</p> : null}
 				<dl>
 					{row("Available", avail === null ? "—" : amount4(avail) + " " + (form.side === "buy" ? "SILT" : unit))}
 					{row("Total", total === null ? "—" : (form.type === "market" ? "≈ " : "") + amount4(total) + " SILT")}
@@ -381,13 +381,13 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 					{row(<WithTip text={FEE_TITLE}><span>Network fee</span></WithTip>, feeText(feeMax))}
 				</dl>
 				{q?.complete && level !== "low" && eff.impact !== null && form.type === "market" ? (
-					<p className={cn("rounded-lg border px-3 py-2 text-[1.3rem]", level === "high" ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>{level === "high" ? "High price impact" : "Price impact"}: you {form.side === "buy" ? "pay" : "get"} about {pct(eff.impact)} {form.side === "buy" ? "above" : "below"} the best price.{level === "high" ? " You will be asked to confirm." : ""}</p>
+					<p className={cn("rounded-lg border px-3 py-2 text-[1.4rem]", level === "high" ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>{level === "high" ? "High price impact" : "Price impact"}: you {form.side === "buy" ? "pay" : "get"} about {pct(eff.impact)} {form.side === "buy" ? "above" : "below"} the best price.{level === "high" ? " You will be asked to confirm." : ""}</p>
 				) : null}
-				<ActionButton className="w-full !py-3 !text-[1.5rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
-				{reason ? <p className={cn("-mt-1 text-center text-[1.3rem]", over ? "text-down" : "text-foreground/70")}>{reason}</p> : null}
+				<ActionButton className="w-full !py-3 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
+				{reason ? <p className={cn("-mt-1 text-center text-[1.4rem]", over ? "text-down" : "text-foreground/70")}>{reason}</p> : null}
 			</div>
 			<TxResult state={state} />
-			{state.kind !== "idle" ? <button type="button" onClick={clear} className="text-foreground/50 mt-1 text-[1.2rem] underline">Dismiss</button> : null}
+			{state.kind !== "idle" ? <button type="button" onClick={clear} className="text-foreground/50 mt-1 text-[1.3rem] underline">Dismiss</button> : null}
 		</Panel>
 	)
 }
@@ -396,8 +396,8 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 const TradesPanel = ({ trades, unit }: { trades: any[] | null | undefined; unit: string }) => { const px = usePx(); return (
 	<Panel title="Recent trades">
 		{trades === undefined ? <Skeleton rows={6} rowClass="h-[2.6rem]" /> : trades === null ? <Empty>Recent trades appear when the indexer is running.</Empty> : !trades.length ? <Empty>No trades yet.</Empty> : (
-			<table className="w-full text-[1.3rem]">
-				<thead><tr className="text-foreground/60 text-[1.2rem]"><th className="text-left font-normal">Price (SILT)</th><th className="text-left font-normal">Side</th><th className="text-right font-normal">{unit}</th><th className="text-right font-normal">Age</th></tr></thead>
+			<table className="w-full text-[1.4rem]">
+				<thead><tr className="text-foreground/60 text-[1.3rem]"><th className="text-left font-normal">Price (SILT)</th><th className="text-left font-normal">Side</th><th className="text-right font-normal">{unit}</th><th className="text-right font-normal">Age</th></tr></thead>
 				<tbody>{trades.slice(0, 14).map((t, i) => (
 					<tr key={i}><td className={cn("py-0.5", num, t.side === "Buy" ? "text-up" : "text-down")}>{px(t.price)}</td><td className={t.side === "Buy" ? "text-up" : "text-down"}>{t.side}</td><td className={cn("text-right", num)}>{amount4(t.alpha)}</td><td className={cn("text-foreground/60 text-right", num)} title={"Block " + t.block?.toLocaleString("en-US")}>{t.time ? ago(t.time) : t.block?.toLocaleString("en-US")}</td></tr>
 				))}</tbody>
@@ -412,8 +412,8 @@ const BalancesPanel = ({ netuid, unit }: { netuid: number; unit: string }) => {
 	const al = a?.alpha?.find((x: any) => x.netuid === netuid)
 	return (
 		<Panel title="Balances">
-			{w.status !== "connected" ? <p className="text-foreground/60 text-[1.3rem]"><button type="button" className="underline" onClick={() => wallet?.connect()}>Connect Silt Wallet</button> to see balances.</p> : (
-				<dl className="text-[1.4rem]">
+			{w.status !== "connected" ? <p className="text-foreground/60 text-[1.4rem]"><button type="button" className="underline" onClick={() => wallet?.connect()}>Connect Silt Wallet</button> to see balances.</p> : (
+				<dl className="text-[1.5rem]">
 					<div className="flex justify-between py-1"><dt className="text-foreground/60">SILT</dt><dd className={num}>{a ? amount4(a.free) : "—"}</dd></div>
 					<div className="flex justify-between py-1"><dt className="text-foreground/60">{unit}</dt><dd className={num}>{amount4(al?.free ?? 0n)}</dd></div>
 					<div className="flex justify-between py-1"><dt className="text-foreground/60">{unit} staked</dt><dd className={num}>{amount4(al?.staked ?? 0n)}</dd></div>
@@ -455,7 +455,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 		<Panel>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<Tabs label="Your orders" value={tab} onChange={setTab} options={[["open", `Open orders (${offers.length})`], ["history", "Order history"]]} />
-				{tab === "open" && offers.length > 1 ? (confirmAll ? <span className="flex items-center gap-2 text-[1.3rem]">Cancel all {offers.length} orders? <ActionButton small variant="caution" onClick={() => { setConfirmAll(false); cancelAll() }}>Yes, cancel all</ActionButton><button type="button" className="underline" onClick={() => setConfirmAll(false)}>No</button></span> : <ActionButton small variant="caution" onClick={() => setConfirmAll(true)}>Cancel all</ActionButton>) : null}
+				{tab === "open" && offers.length > 1 ? (confirmAll ? <span className="flex items-center gap-2 text-[1.4rem]">Cancel all {offers.length} orders? <ActionButton small variant="caution" onClick={() => { setConfirmAll(false); cancelAll() }}>Yes, cancel all</ActionButton><button type="button" className="underline" onClick={() => setConfirmAll(false)}>No</button></span> : <ActionButton small variant="caution" onClick={() => setConfirmAll(true)}>Cancel all</ActionButton>) : null}
 			</div>
 			{!connected ? <Empty><button type="button" className="underline" onClick={() => wallet?.connect()}>Connect Silt Wallet</button> to see and manage your orders.</Empty>
 			: tab === "history" ? (
@@ -482,7 +482,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 				]} />
 			)}
 			<TxResult state={state} />
-			{tab === "open" && connected ? <p className="text-foreground/60 mt-3 text-[1.2rem]">Editing keeps your place in the queue only when you lower the amount at the same price. Cancelling returns the escrow and the 0.01 SILT deposit.</p> : null}
+			{tab === "open" && connected ? <p className="text-foreground/60 mt-3 text-[1.3rem]">Editing keeps your place in the queue only when you lower the amount at the same price. Cancelling returns the escrow and the 0.01 SILT deposit.</p> : null}
 		</Panel>
 	)
 }

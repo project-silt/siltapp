@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router"
 import { useState } from "react"
-import { AccountLink, BlockLink, Chip, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
+import { AccountLink, BlockLink, Chip, AddressCopy, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
 import { amount, ago, errorWords, humanName, plainParts, rawJson, tidy, utc } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
@@ -71,7 +71,7 @@ export const TxPage = () => {
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>In a block, not yet confirmed</Chip>],
 						["Hash", <HashText key="h" value={x.hash} />],
 						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {x.id} · {utc(b.time)} ({ago(b.time)})</span></span>],
-						["From", x.signer ? <span key="f"><span className="hidden md:inline"><AccountLink address={x.signer} label={x.signer} /></span><span className="md:hidden"><AccountLink address={x.signer} /></span> <CopyButton text={x.signer} /></span> : "the chain itself"],
+						["From", x.signer ? <span key="f"><span className="hidden md:inline"><AccountLink address={x.signer} label={x.signer} /></span><span className="md:hidden"><AccountLink address={x.signer} /></span> <AddressCopy address={x.signer} /></span> : "the chain itself"],
 						["Fee", x.fee === null ? "—" : `${amount(x.fee)} SILT`],
 					]}
 				/>

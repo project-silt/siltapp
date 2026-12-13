@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import path from "node:path"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
@@ -28,6 +29,8 @@ export default defineConfig({
 	plugins: [
 		// The colours of both modes as CSS variables, from the one palette file, in the page head.
 		{ name: "palette-css", transformIndexHtml: () => [{ tag: "style", children: paletteCss(), injectTo: "head-prepend" }] },
+		// The credits page the footer links to: NOTICE, served as plain text from the site itself (the source tree is not on GitHub's main branch yet).
+		{ name: "notice", generateBundle() { this.emitFile({ type: "asset", fileName: "NOTICE.txt", source: readFileSync(path.resolve(import.meta.dirname, "NOTICE")) }) }, configureServer(server) { server.middlewares.use("/NOTICE.txt", (_q, r) => { r.setHeader("content-type", "text/plain; charset=utf-8"); r.end(readFileSync(path.resolve(import.meta.dirname, "NOTICE"))) }) } },
 		react({ jsxImportSource: "@emotion/react", babel: { plugins: ["@emotion/babel-plugin"] } }),
 		svgr(),
 	],

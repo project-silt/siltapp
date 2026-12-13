@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router"
 import { type ReactElement, useEffect, useState } from "react"
 import { ConnectButton } from "@/components/molecules/ConnectButton"
 import { NetworkPill } from "@/components/molecules/NetworkPill"
-import { Activity, BarChart, Check, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
+import { BarChart, Check, Menu, PieChart, Search, Zap } from "@/icons"
 import { cn } from "@/util/cn"
 import { useSilt } from "@/silt/SiltProvider"
 import { WALLET_INSTALL_URL } from "@silt/config.mjs"
@@ -17,17 +17,14 @@ import { NAV } from "./nav"
 const ICONS: Record<string, ReactElement<{ className?: string }>> = {
 	Explorer: <Search />,
 	Markets: <BarChart />,
-	Trade: <Repeat />,
 	Stake: <Zap />,
-	Subnets: <Activity />,
 	Validators: <Check />,
 	Portfolio: <PieChart />,
 }
 
 // Talisman Portal's SiteNav, with Silt's pages, network pill and wallet button.
 export const SiteNav = ({ className, contentClassName }: { className?: string; contentClassName?: string }) => {
-	const { walletState, pick, source } = useSilt()
-	const badge = source?.kind === "mock" ? "Demo data" : pick?.network?.badge
+	const { walletState } = useSilt()
 	const [mobileNavOpen, setMobileNavOpen] = useState(false)
 	const path = useRouterState({ select: (s) => s.location.pathname })
 	// The menu closes on any move to another page (links, back button, search) and when the window grows past the phone layout.
@@ -56,31 +53,27 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					backgroundSize: "100% 400%",
 				}}
 			/>
-			<div className={cn("flex h-24 items-center justify-between gap-6 max-[399px]:gap-1 min-[1200px]:h-32 min-[1200px]:gap-8", contentClassName)}>
-				<div className="flex min-w-0 flex-1 items-center gap-2 max-[399px]:gap-1 min-[1200px]:flex-initial">
-					<Link to="/explorer">
-						<SiteLogo responsive />
-					</Link>
-					{/* On phones the network pill is hidden: keep the badge (Testnet, Demo data) beside the logo so test money is never mistaken for real. */}
-					{badge ? <span className="bg-primary/20 text-link whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-bold sm:hidden">{badge}</span> : null}
-				</div>
-				<nav aria-label="Main" className="hidden items-center gap-5 min-[1200px]:flex xl:gap-8">
+			<div className={cn("flex h-24 items-center gap-4 min-[1180px]:h-32 min-[1180px]:gap-8", contentClassName)}>
+				<Link to="/explorer" data-header-item="logo" className="shrink-0" aria-label="Siltapp home">
+					<SiteLogo responsive />
+				</Link>
+				<nav aria-label="Main" className="hidden min-w-0 flex-1 items-center justify-center gap-6 text-base min-[1180px]:flex min-[1400px]:gap-9">
 					{NAV.map((n) => (
 						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
 					))}
 				</nav>
-				<div className="flex items-center gap-3 max-[399px]:[&_a]:px-3 max-[399px]:[&_button]:px-3 max-[399px]:[&_button]:text-sm">
-					<NetworkPill className="hidden sm:flex" />
-					<ThemeSwitch className="hidden min-[1200px]:flex" />
-					{walletState.status !== "connected" ? <a className="text-muted-foreground hover:text-foreground hidden whitespace-nowrap text-sm underline underline-offset-4 min-[1500px]:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
-					<ConnectButton />
-				</div>
-				<div className="flex items-center justify-end min-[1200px]:hidden">
-					<button className="block p-4 max-[399px]:p-2" type="button" aria-label="Menu" onClick={() => setMobileNavOpen(true)}>
+				<div className="ml-auto flex shrink-0 items-center gap-3 min-[1180px]:ml-0">
+					<NetworkPill className="hidden sm:inline-flex" />
+					<ThemeSwitch className="hidden min-[1180px]:flex" />
+					{walletState.status !== "connected" ? <a data-header-item="getwallet" className="text-muted-foreground hover:text-foreground hidden whitespace-nowrap text-sm underline underline-offset-4 min-[1700px]:block" href={WALLET_INSTALL_URL} target="_blank" rel="noopener">Get the wallet</a> : null}
+					<span data-header-item="connect" className="contents"><ConnectButton /></span>
+					<button data-header-item="menu" className="-mr-2 block p-3 min-[1180px]:hidden" type="button" aria-label="Menu" onClick={() => setMobileNavOpen(true)}>
 						<Menu />
 					</button>
 				</div>
 			</div>
+			{/* On a phone the pill gets its own line so nothing in the top row has to shrink */}
+			<div className={cn("-mt-1 pb-3 sm:hidden", contentClassName)}><NetworkPill /></div>
 
 			{/* Mobile nav drawer */}
 			<SiteMobileNav

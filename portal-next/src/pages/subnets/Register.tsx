@@ -32,7 +32,7 @@ const Row = ({ k, v }: { k: React.ReactNode; v: React.ReactNode }) => (
 const Details = ({ schedule, c }: { schedule: any; c: NonNullable<ReturnType<typeof useCost>> }) => {
 	const { f } = c
 	return (
-		<dl className="text-[1.4rem]">
+		<dl className="text-[1.5rem]">
 			<Row k="Next drop" v={f.atFloor ? "none: it’s at the minimum" : `falls every block: −${amount(f.perBlock, { dp: 6 })} SILT (about ${amount(f.perHour, { dp: 3 })} an hour)`} />
 			<Row k={<Tip label="Lowest price" text="The price never falls below this minimum." />} v={`${amount(schedule.floor, { dp: 4 })} SILT, ${f.atFloor ? "reached now" : `reached in ${span(f.toFloorMs)} (${dateOf(Date.now() + f.toFloorMs)})`}`} />
 			{schedule.spacing ? <Row k="Limit" v={`one new subnet a day for the whole network (${schedule.spacing.toLocaleString("en-US")} blocks)`} /> : null}
@@ -101,33 +101,33 @@ export const RegisterPage = () => {
 						<>
 							<div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
 								<div>
-									<p className="text-foreground/60 text-[1.3rem]">Burn now</p>
-									<p className="text-[3rem] font-bold leading-tight">{burnText} <span className="text-foreground/60 text-[1.5rem] font-normal">SILT</span></p>
+									<p className="text-foreground/60 text-[1.4rem]">Burn now</p>
+									<p className="text-[3rem] font-bold leading-tight">{burnText} <span className="text-foreground/60 text-[1.6rem] font-normal">SILT</span></p>
 								</div>
-								<div className="text-[1.4rem]">
+								<div className="text-[1.5rem]">
 									{wait ? <p><b className="text-warn">Opens in {span(wait.f.waitMs)}</b> <span className="text-foreground/60">· block {wait.f.allowedAt.toLocaleString("en-US")}, {blockDate(wait.f.allowedAt, { best: wait.block }, reg.schedule.blockMs)}</span></p> : <p><b className="text-up">Open now</b> <span className="text-foreground/60">· registers as SN{reg.nextNetuid}</span></p>}
 									<p className="text-foreground/60">Your free SILT: {account ? amount(account.free, { dp: 4, min: 4 }) : "—"}</p>
 								</div>
 							</div>
-							{cost ? <div className="mt-4"><p className="text-foreground/60 mb-1 text-[1.2rem] font-bold uppercase tracking-wide">Details</p><Details schedule={reg.schedule} c={cost} /></div> : <p className="text-foreground/60 mt-3 text-sm">The registration schedule isn’t available right now.</p>}
+							{cost ? <div className="mt-4"><p className="text-foreground/60 mb-1 text-[1.3rem] font-bold uppercase tracking-wide">Details</p><Details schedule={reg.schedule} c={cost} /></div> : <p className="text-foreground/60 mt-3 text-sm">The registration schedule isn’t available right now.</p>}
 						</>
 					)}
 				</Panel>
 				<Panel>
 					<div className="mb-1 flex items-center justify-between gap-2">
-						<label htmlFor="owner" className="text-[1.4rem] font-bold">Owner’s Silt address</label>
+						<label htmlFor="owner" className="text-[1.5rem] font-bold">Owner’s Silt address</label>
 						<span className="flex gap-2">
-							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-control rounded-full border px-3 py-1 text-[1.2rem] font-bold">Use my wallet address</button> : null}
-							<button type="button" onClick={paste} className="border-control rounded-full border px-3 py-1 text-[1.2rem] font-bold">Paste</button>
+							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Use my wallet address</button> : null}
+							<button type="button" onClick={paste} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Paste</button>
 						</span>
 					</div>
-					<p className="text-foreground/60 mb-2 text-[1.3rem]">Who owns the subnet. It is your own address unless you change it.</p>
+					<p className="text-foreground/60 mb-2 text-[1.4rem]">Who owns the subnet. It is your own address unless you change it.</p>
 					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Owner’s Silt address" />
 					<AddressNote state={addr} />
-					<p className="text-foreground/60 mt-3 text-[1.3rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–8 letters or digits, unique, that explorers show beside the subnet number. SILT is reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
-					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.4rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
-					<ActionButton className="mt-4 w-full !py-3 !text-[1.5rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
-					{reason ? <p className="text-foreground/70 mt-2 text-center text-[1.3rem]">{reason}</p> : null}
+					<p className="text-foreground/60 mt-3 text-[1.4rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–8 letters or digits, unique, that explorers show beside the subnet number. SILT is reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
+					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.5rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
+					<ActionButton className="mt-4 w-full !py-3 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
+					{reason ? <p className="text-foreground/70 mt-2 text-center text-[1.4rem]">{reason}</p> : null}
 					<TxResult state={state} />
 				</Panel>
 			</div>

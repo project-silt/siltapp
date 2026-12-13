@@ -39,7 +39,7 @@ export const AddressNote = ({ state }: { state: AddrState }) => {
 }
 
 export const AddressInput = ({ value, onChange, label, id }: { value: string; onChange: (v: string) => void; label: string; id?: string }) => (
-	<input id={id} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} aria-label={label} placeholder="silt_… (a 5… address also works)" className={cn(inputCls, "!rounded-lg w-full font-mono !text-[1.3rem]")} />
+	<input id={id} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} aria-label={label} placeholder="silt_… (a 5… address also works)" className={cn(inputCls, "!rounded-lg w-full font-mono !text-[1.4rem]")} />
 )
 
 /** The stop screen for a 5… address the chain has never seen. Go back is the default. */
@@ -55,11 +55,11 @@ export const StopScreen = ({ open, address, onDone }: { open: boolean; address: 
 	return (
 		<dialog ref={ref} aria-labelledby="addr-stop-title" onCancel={(e) => { e.preventDefault(); onDone(false) }} className="bg-card text-foreground border-foreground/20 max-w-md rounded-xl border p-5 backdrop:bg-black/60">
 			<h2 id="addr-stop-title" className="mb-2 text-lg font-bold">{TEXT.unknownTitle}</h2>
-			<p className="bg-background mb-3 break-all rounded-lg px-3 py-2 font-mono text-[1.3rem] leading-relaxed" aria-label="The address you entered">{(address.match(/.{1,6}/g) ?? []).join(" ")}</p>
-			<p className="mb-3 text-[1.4rem]">If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can’t be recovered. Addresses from Silt Wallet start with silt_.</p>
-			<div className="mb-4 flex items-start gap-3 text-[1.4rem]"><Check checked={tick} onChange={setTick} label={TEXT.unknownTick} /><span>{TEXT.unknownTick}</span></div>
+			<p className="bg-background mb-3 break-all rounded-lg px-3 py-2 font-mono text-[1.4rem] leading-relaxed" aria-label="The address you entered">{(address.match(/.{1,6}/g) ?? []).join(" ")}</p>
+			<p className="mb-3 text-[1.5rem]">If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can’t be recovered. Addresses from Silt Wallet start with silt_.</p>
+			<div className="mb-4 flex items-start gap-3 text-[1.5rem]"><Check checked={tick} onChange={setTick} label={TEXT.unknownTick} /><span>{TEXT.unknownTick}</span></div>
 			<div className="flex justify-end gap-2">
-				<button type="button" autoFocus onClick={() => onDone(false)} className="border-control rounded-full border px-5 py-2 text-[1.4rem] font-bold">Go back</button>
+				<button type="button" autoFocus onClick={() => onDone(false)} className="border-control rounded-full border px-5 py-2 text-[1.5rem] font-bold">Go back</button>
 				<ActionButton disabled={!tick} onClick={() => tick && onDone(true)}>Continue</ActionButton>
 			</div>
 		</dialog>

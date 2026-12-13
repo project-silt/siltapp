@@ -1,7 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useRead } from "@/hooks/useSilt"
 import { useState } from "react"
-import { AccountLink, BlockLink, Chip, CopyButton, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
+import { AccountLink, BlockLink, Chip, AddressLine, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
 import { amount, compact, formatRate, rateTooHigh, RATE_TOO_HIGH, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { useSilt } from "@/silt/SiltProvider"
@@ -30,7 +30,7 @@ export const ValidatorPage = () => {
 			<p className="mb-3 text-sm"><Link to="/validators" className="text-foreground/60 hover:underline">← All validators</Link></p>
 			<PageHead
 				title={validatorName(v)}
-				sub={<span className="font-mono text-xs break-all">{v.stash} <CopyButton text={v.stash} /> <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> <Link to="/account/$address" params={{ address: v.stash }} className="font-sans text-sm underline">Account</Link></span>}
+				sub={<span><AddressLine address={v.stash} /> <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> <Link to="/account/$address" params={{ address: v.stash }} className="font-sans text-sm underline">Account</Link></span>}
 			/>
 			{id && (id.description || id.url) ? (
 				<p className="text-foreground/70 mb-4">{id.description || ""} {id.url && /^https:\/\//.test(id.url) ? <a className="underline" href={id.url} rel="noopener nofollow" target="_blank">{id.url.replace(/^https:\/\//, "")} ↗</a> : null}</p>

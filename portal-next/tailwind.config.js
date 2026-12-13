@@ -17,11 +17,11 @@ export default {
 		extend: {
 			// Talisman's root font size is 10px, so Tailwind's default rem sizes come out at 62%: set them as for 16px.
 			fontSize: {
-				xs: ["1.2rem", { lineHeight: "1.6rem" }],
-				sm: ["1.3rem", { lineHeight: "1.8rem" }],
-				base: ["1.5rem", { lineHeight: "2.2rem" }],
-				lg: ["1.7rem", { lineHeight: "2.4rem" }],
-				xl: ["2rem", { lineHeight: "2.6rem" }],
+				xs: ["1.3rem", { lineHeight: "1.8rem" }],
+				sm: ["1.4rem", { lineHeight: "2rem" }],
+				base: ["1.6rem", { lineHeight: "2.4rem" }],
+				lg: ["1.8rem", { lineHeight: "2.6rem" }],
+				xl: ["2.1rem", { lineHeight: "2.8rem" }],
 				"2xl": ["2.4rem", { lineHeight: "3rem" }],
 				"3xl": ["3rem", { lineHeight: "3.6rem" }],
 			},
