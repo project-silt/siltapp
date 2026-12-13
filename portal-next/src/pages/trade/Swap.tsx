@@ -244,7 +244,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 							{row(<Tip label="Price impact" text="How much worse your average price is than the best price now, or than the last trade price, whichever is bigger. A bigger swap reaches deeper into the book." />, <span className={impactCls}>{pct(eff.impact ?? 0)}{eff.vsLast !== null && eff.vsLast <= -0.005 ? <span className="text-foreground/60">{` · ${pct(-eff.vsLast)} better than the last trade`}</span> : null}</span>)}
 							{row(<Tip label={side === "buy" ? "Highest price you pay" : "Lowest price you accept"} text="Set by your price limit. Every part of the swap fills at this price or better, never worse." />, q.guard ? price(q.guard) + " SILT" : "—")}
 							{row(<Tip label="Left on the book" text="Nothing, at today’s book: the swap is sized to fill within your price limit. If the book moves before it is included, any part that can’t fill at your limit stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." />, partial ? "Only part can be filled" : "nothing now")}
-							{side === "buy" ? row(<Tip label="Goes to" text="If you’ve chosen an auto-stake validator in Silt Wallet, the alpha you buy is staked to it and earns from day one; otherwise it stays free in your account." />, "your account") : null}
+							{side === "buy" ? row(<Tip label="Goes to" text="If you’ve chosen an auto-stake validator in Silt Wallet, the subnet tokens you buy are staked to it and earns from day one; otherwise it stays free in your account." />, "your account") : null}
 							{row(<WithTip text={FEE_TITLE}><span>Network fee</span></WithTip>, feeText(feeMax))}
 						</dl>
 					) : null}

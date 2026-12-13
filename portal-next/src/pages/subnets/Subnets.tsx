@@ -85,7 +85,7 @@ export const SubnetsPage = () => {
 								sort: (s: any) => (costs.data?.get(s.netuid) ? Number(costs.data.get(s.netuid).burn) : null),
 								cell: (s: any) => { const c = costs.data?.get(s.netuid); return !c ? (costs.loading ? "…" : "—") : c.open ? amount(c.burn, { dp: 4 }) : <WithTip text="Registration on this subnet is closed."><span className="text-foreground/60">closed</span></WithTip> },
 							},
-							{ key: "em", label: <Tip label="Emission / day (alpha)" text="New alpha this subnet mints a day, shared by its miners, validators and owner. This is alpha, not SILT." />, num: true, hideOnPhone: true, sort: (s: any) => (s.emissionPerDay === null ? null : Number(s.emissionPerDay)), cell: (s: any) => (s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)) },
+							{ key: "em", label: <Tip label="Emission / day (subnet token)" text="New subnet tokens this subnet mints a day, shared by its miners, validators and owner. These are subnet tokens, not SILT." />, num: true, hideOnPhone: true, sort: (s: any) => (s.emissionPerDay === null ? null : Number(s.emissionPerDay)), cell: (s: any) => (s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)) },
 						]}
 					/>
 				)}

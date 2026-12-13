@@ -42,7 +42,7 @@ export function modeTabs(netuid, current) {
 }
 
 export function pairSelect(ctx, netuid, onPick) {
-  return h("select", {"aria-label": "Subnet alpha", on: {change: e => onPick(Number(e.target.value))}},
+  return h("select", {"aria-label": "Subnet subnet token", on: {change: e => onPick(Number(e.target.value))}},
     ctx.markets.map(m => h("option", {value: String(m.netuid), selected: m.netuid === netuid}, subnetName(m) + (m.ticker ? " · SN" + m.netuid : ""))));
 }
 
@@ -152,7 +152,7 @@ async function swap(ctx, view, netuid) {
         row(tip("Price impact", "How much worse your average price is than the best price now, or than the last trade price, whichever is bigger. A bigger swap reaches deeper into the book."), q ? h("span", {class: "impact-" + level}, percent(eff.impact ?? 0).replace("+", ""), eff.vsLast !== null && eff.vsLast <= -0.005 ? h("span.sub", ` · ${percent(-eff.vsLast).replace("+", "")} better than the last trade`) : "") : "—"),
         row(tip(side === "buy" ? "Highest price you pay" : "Lowest price you accept", "Set by your price limit. Every part of the swap fills at this price or better, never worse."), q?.guard ? price(q.guard) + " SILT" : "—"),
         row(tip("Left on the book", "Nothing, at today’s book: the swap is sized to fill within your price limit. If the book moves before it is included, any part that can’t fill at your limit stays on the book as an open order (with a refundable deposit) until it fills or you cancel it."), "nothing now"),
-        side === "buy" ? row(tip("Goes to", "If you’ve chosen an auto-stake validator in Silt Wallet, the alpha you buy is staked to it and earns from day one; otherwise it stays free in your account."), h("span.small", "your account")) : null,
+        side === "buy" ? row(tip("Goes to", "If you’ve chosen an auto-stake validator in Silt Wallet, the subnet tokens you buy are staked to it and earns from day one; otherwise it stays free in your account."), h("span.small", "your account")) : null,
         row(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     button.className = "wide " + cls; button.disabled = disabled; button.textContent = label; buttonAction = action;
 

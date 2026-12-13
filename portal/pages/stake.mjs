@@ -27,7 +27,7 @@ export async function render(ctx, view, [preselect]) {
     if (!info) return;
     const left = info.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null;
     // One line, as on taostats: era and countdown, total staked, paid a day, return now.
-    clear(stats, h("p.totals", tip("Reward period", "Rewards are worked out and paid once per period of 24 hours. The chain calls it an era."), " ", h("b.mono", String(info.era.index)), left !== null ? " · next payout in " + duration(left) : "",
+    clear(stats, h("p.totals", tip("Reward period", "Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round."), " ", h("b.mono", String(info.era.index)), left !== null ? " · next payout in " + duration(left) : "",
         " · ", h("span.mono", compact(info.totalStaked)), " SILT staked · ≈ ", h("span.mono", amount(info.rewardPerDay, {dp: 0})), " SILT a day to stakers · ",
         tip("return now", "A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise."), " ≈ ", h("b.mono.bid", formatRate(networkRate()))),
       h("p.small.sub.rate-note", rateTooHigh(networkRate()) ? RATE_TOO_HIGH + " " + RATE_NOTE : RATE_NOTE));
@@ -49,39 +49,39 @@ export async function render(ctx, view, [preselect]) {
       h("div.scroll", {style: {marginTop: ".6rem"}}, table({id: "sv", rows, empty: list === "active" ? "No active validators." : "No waiting validators.", columns: [
         {key: "pick", label: h("span.sr-only", "Select"), cell: v => h("input", {type: "checkbox", checked: selected.has(v.stash), disabled: v.blocked || (!selected.has(v.stash) && selected.size >= (info.maxNominations ?? 16)), "aria-label": "Select " + (v.name || v.stash),
           on: {change: e => { e.target.checked ? selected.add(v.stash) : selected.delete(v.stash); drawValidators(); drawStake(); }}})},
-        {key: "name", phone: "title", label: "Validator", sort: v => validatorName(v).toLowerCase(), cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you nominate") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
+        {key: "name", phone: "title", label: "Validator", sort: v => validatorName(v).toLowerCase(), cell: v => [h("a.inline", {href: "#validator/" + v.stash}, h("b", {class: v.name ? "" : "mono"}, validatorName(v))), mine.has(v.stash) ? h("span.chip.ok", {style: {marginLeft: ".4rem"}}, "you stake behind") : null, v.name ? h("div.mono.small.sub", short(v.stash)) : null]},
         {key: "commission", label: "Commission", num: true, sort: v => v.commission, cell: v => (v.commission * 100).toFixed(v.commission * 100 % 1 ? 1 : 0) + "%"},
-        {key: "noms", label: "Nominators", num: true, sort: v => v.active ? v.nominators ?? 0 : null, cell: v => v.active ? (v.nominators ?? 0).toLocaleString("en-US") : h("span.sub", {title: "Counted once the validator is active (from the era’s exposure)."}, "—")},
+        {key: "noms", label: "Stakers", num: true, sort: v => v.active ? v.nominators ?? 0 : null, cell: v => v.active ? (v.nominators ?? 0).toLocaleString("en-US") : h("span.sub", {title: "Counted once the validator is active (from the round’s exposure)."}, "—")},
         {key: "self", label: "Self-stake", num: true, sort: v => Number(v.selfStake), cell: v => compact(v.selfStake)},
         {key: "backing", label: "Total backing", num: true, sort: v => Number(v.backing), cell: v => compact(v.backing)},
         {key: "rate", label: "Network avg. return", num: true, sort: v => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission), cell: v => { const x = yearlyRate(info.rewardPerDay, info.totalStaked, v.commission); return rateTooHigh(x) ? tip("—", RATE_TOO_HIGH) : h("span.bid", {title: RATE_NOTE}, formatRate(x)); }},
-        {key: "points", phone: "hide", label: tip("Era points", "Earned mostly by making blocks. They decide each validator’s part of this era’s rewards."), num: true, sort: v => v.points ?? 0, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
+        {key: "points", phone: "hide", label: tip("Reward points", "Earned mostly by making blocks. They decide each validator’s part of this round’s rewards."), num: true, sort: v => v.points ?? 0, cell: v => v.points ? v.points.toLocaleString("en-US") : "—"},
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),
-      h("p.small.sub", {style: {marginTop: ".6rem"}}, `Pick up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt v2 starts with one validator; waiting validators can be nominated now and become active when the count is raised." : "")),
+      h("p.small.sub", {style: {marginTop: ".6rem"}}, `Pick up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be nominated now and become active when the count is raised." : "")),
       // Sticks to the bottom of the screen while validators are selected.
       h("div.row.select-bar", {class: selected.size ? "on" : ""},
         h("b", selected.size ? `${selected.size} selected` : "None selected"),
         selected.size ? h("button.link", {type: "button", on: {click: () => { selected.clear(); drawValidators(); drawStake(); }}}, "Clear") : null,
         h("span.grow"),
-        !connected() ? h("span.small.sub", "Connect Silt Wallet to nominate") : !(me()?.bonded > 0n) ? h("span.small.sub", "Stake some SILT first") : null,
-        h("button.primary", {type: "button", disabled: !selected.size || !connected() || !(me()?.bonded > 0n), on: {click: nominate}}, "Nominate")));
+        !connected() ? h("span.small.sub", "Connect Silt Wallet to stake behind") : !(me()?.bonded > 0n) ? h("span.small.sub", "Stake some SILT first") : null,
+        h("button.primary", {type: "button", disabled: !selected.size || !connected() || !(me()?.bonded > 0n), on: {click: nominate}}, "Stake behind")));
   }
 
   function drawRewards() {
     const s = me();
     const per100 = info && info.totalStaked > 0n ? info.rewardPerEra * 100n * GRAIN / info.totalStaked : null;
-    clear(rewardsPanel, h("div.row.between.wrap", h("h2", "Your rewards per era"),
-        per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked, per era (24 h)`) : null),
+    clear(rewardsPanel, h("div.row.between.wrap", h("h2", "Your rewards per daily reward round"),
+        per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked, per daily reward round (24 h)`) : null),
       !connected() ? h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your stake and rewards.")
       : s?.rewards === null || s?.rewards === undefined ? h("p.empty", "Reward history appears when the indexer is running.")
-      : table({id: "sr", rows: s.rewards, empty: "No rewards yet: rewards are paid per era (24 hours) from the era’s snapshot.", columns: [
-        {key: "era", label: "Era", cell: r => String(r.era)},
+      : table({id: "sr", rows: s.rewards, empty: "No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot.", columns: [
+        {key: "era", label: "Round", cell: r => String(r.era)},
         {key: "stake", label: "Your stake", num: true, cell: r => r.stake == null ? "—" : amount(r.stake, {dp: 2})},
         {key: "reward", label: "Reward", num: true, cell: r => h("span.bid", "+" + amount(r.reward) + " SILT")},
         {key: "st", label: "Status", cell: r => r.claimed ? h("span.chip.ok", "paid") : [h("span.chip.warn", "unclaimed"), " ", h("button.small", {type: "button", on: {click: () => claim(r)}}, "Claim")]},
       ]}),
-      h("p.small.sub", {style: {marginTop: ".5rem"}}, "Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 eras."));
+      h("p.small.sub", {style: {marginTop: ".5rem"}}, "Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 daily reward rounds."));
   }
 
   function drawStake() {
@@ -97,7 +97,7 @@ export async function render(ctx, view, [preselect]) {
         h("div", h("dt", "Rewards go to"), h("dd", h("select", {"aria-label": "Reward destination", disabled: first, on: {change: e => setPayee(e.target.value)}},
           [["Staked", "Added to your stake"], ["Stash", "Your free balance"]].map(([val, txt]) => h("option", {value: val, selected: s.payee === val}, txt))))),
         h("div", h("dt", "Free SILT"), h("dd", amount(a.free)))),
-      s.unlocking?.length ? h("p.small", "Unlocking (validator delay): " + s.unlocking.map(u => amount(u.value) + " SILT at era " + u.era).join(", "), " ", h("button.small", {type: "button", on: {click: withdraw}}, "Withdraw unlocked")) : null,
+      s.unlocking?.length ? h("p.small", "Unlocking (validator delay): " + s.unlocking.map(u => amount(u.value) + " SILT at daily reward round " + u.era).join(", "), " ", h("button.small", {type: "button", on: {click: withdraw}}, "Withdraw unlocked")) : null,
       h("div.tabs", {style: {display: "flex", marginTop: ".4rem"}}, [["stake", "Stake"], ["unstake", "Unstake"]].map(([k, t]) =>
         h("button", {type: "button", class: mode === k ? "on" : "", style: {flex: "1"}, "aria-pressed": String(mode === k), on: {click: () => { mode = k; drawStake(); }}}, t))));
     stakeField.querySelector(".stake-label").textContent = mode === "stake" ? "SILT to stake" : "SILT to unstake";
@@ -116,7 +116,7 @@ export async function render(ctx, view, [preselect]) {
       if (!v) label = "Enter an amount";
       else if (v + FEE_HINT * 2n > a.free) label = "Not enough free SILT";
       else if (first && !selected.size && !info?.validators.some(x => x.active)) label = "Pick a validator";
-      else { label = first ? `Stake ${amount(v)} SILT and nominate` : `Stake ${amount(v)} SILT more`; disabled = false; action = () => stake(v, first); }
+      else { label = first ? `Stake ${amount(v)} SILT and stake behind` : `Stake ${amount(v)} SILT more`; disabled = false; action = () => stake(v, first); }
     } else {
       if (!v) label = "Enter an amount";
       else if (v > s.bonded) label = "More than you have staked";
@@ -124,11 +124,11 @@ export async function render(ctx, view, [preselect]) {
     }
     clear(stakeBottom,
       mode === "unstake" ? h("p.small", {class: isValidator ? "error" : "sub", style: {marginTop: ".5rem"}}, isValidator
-        ? "You are a validator: your own stake unlocks after 28 eras and stays slashable until then."
-        : "Unstaked SILT is free in the same block. Unstaking during an era forfeits this era’s reward on the part you unstake.") : null,
-      mode === "stake" && first ? h("p.small.sub", {style: {marginTop: ".5rem"}}, "First stake takes two wallet approvals: stake, then nominate " + (selected.size ? `the ${selected.size} validator${selected.size > 1 ? "s" : ""} you selected.` : "the active validator (or select others on the left).")) : null,
+        ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then."
+        : "Unstaked SILT is free in the same block. Unstaking during a daily reward round forfeits this round’s reward on the part you unstake.") : null,
+      mode === "stake" && first ? h("p.small.sub", {style: {marginTop: ".5rem"}}, "First stake takes two wallet approvals: stake, then stake behind " + (selected.size ? `the ${selected.size} validator${selected.size > 1 ? "s" : ""} you selected.` : "the active validator (or select others on the left).")) : null,
       h("button.wide.primary", {type: "button", disabled, style: {marginTop: ".7rem"}, on: {click: () => action?.()}}, label),
-      s.nominations.length ? h("p.small", {style: {marginTop: ".5rem"}}, h("button.link", {type: "button", on: {click: chill}}, "Stop nominating"), h("span.sub", " (your SILT stays staked and earns nothing until you nominate again)")) : null);
+      s.nominations.length ? h("p.small", {style: {marginTop: ".5rem"}}, h("button.link", {type: "button", on: {click: chill}}, "Stop backing"), h("span.sub", " (your SILT stays staked and earns nothing until you stake behind again)")) : null);
   }
 
   // ---- Actions ----------------------------------------------------------------------------
@@ -138,19 +138,19 @@ export async function render(ctx, view, [preselect]) {
     if (r.status !== "final" && r.status !== "in-block") return;
     text = "";
     const targets = selected.size ? [...selected] : [info.validators.find(x => x.active).stash];
-    await sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets}}, {into: stakeResult, what: `Step 2 of 2 · nominate ${targets.map(nameOf).join(", ")}`});
+    await sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets}}, {into: stakeResult, what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}`});
   }
-  const nominate = () => sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets: [...selected]}}, {into: stakeResult, what: `Nominate ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => { selected.clear(); }});
+  const nominate = () => sendTx(ctx, {pallet: "Staking", method: "nominate", args: {targets: [...selected]}}, {into: stakeResult, what: `Stake behind ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => { selected.clear(); }});
   const unstake = v => sendTx(ctx, {pallet: "Staking", method: "unbond", args: {value: String(v)}}, {into: stakeResult, what: `Unstake ${amount(v)} SILT`, onInBlock: () => { text = ""; }});
-  const chill = () => sendTx(ctx, {pallet: "Staking", method: "chill", args: {}}, {into: stakeResult, what: "Stop nominating"});
+  const chill = () => sendTx(ctx, {pallet: "Staking", method: "chill", args: {}}, {into: stakeResult, what: "Stop backing"});
   const setPayee = payee => sendTx(ctx, {pallet: "Staking", method: "set_payee", args: {payee}}, {into: stakeResult, what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance"});
   const withdraw = () => sendTx(ctx, {pallet: "Staking", method: "withdraw_unbonded", args: {num_slashing_spans: 0}}, {into: stakeResult, what: "Withdraw unlocked SILT"});
-  const claim = r => sendTx(ctx, {pallet: "Staking", method: "payout_stakers", args: {validator_stash: r.validator, era: r.era}}, {into: stakeResult, what: `Claim era ${r.era} rewards`});
+  const claim = r => sendTx(ctx, {pallet: "Staking", method: "payout_stakers", args: {validator_stash: r.validator, era: r.era}}, {into: stakeResult, what: `Claim daily reward round ${r.era} rewards`});
 
   // ---- Wiring -----------------------------------------------------------------------------
   const refresh = async () => {
     const first = !info; info = await ctx.source.staking();
-    // Arriving from a waiting validator's "Nominate": show the list it's in.
+    // Arriving from a waiting validator's "Stake behind": show the list it's in.
     if (first && preselect && info.validators.some(v => v.stash === preselect && !v.active)) list = "waiting";
     drawStats(); drawValidators(); drawRewards(); drawStake(); };
   const onAccount = () => { drawValidators(); drawRewards(); drawStake(); };

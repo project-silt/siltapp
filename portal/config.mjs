@@ -18,7 +18,7 @@ export const WALLET_INSTALL_URL = WALLET_IN_STORE ? WALLET_STORE_URL : WALLET_RE
 
 export const NETWORKS = Object.freeze({
   mainnet: Object.freeze({
-    label: "Silt v2",
+    label: "Silt",
     endpoint: null,          // wss://… siltapp's own RPC node (E10), set at launch
     genesis: null,           // the signed v2 genesis hash
     indexer: null,           // https://…/indexer (E9)

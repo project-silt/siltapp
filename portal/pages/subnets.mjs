@@ -42,7 +42,7 @@ async function list(ctx, view) {
         {key: "cap", label: "Market cap (SILT)", num: true, sort: s => s.last ? Number(siltFor(s.supply, s.last)) : null, cell: s => s.last ? compact(siltFor(s.supply, s.last)) : "—"},
         {key: "reg", label: tip("Reg. cost (SILT)", "What it costs to register a miner or a validator on this subnet. Both pay the same burn, which doubles a little with each registration and halves over time."), num: true, narrow: true,
           sort: s => costs.get(s.netuid) ? Number(costs.get(s.netuid).burn) : null, cell: s => { const c = costs.get(s.netuid); return !c ? "…" : c.open ? amount(c.burn, {dp: 4}) : h("span.sub", {title: "Registration on this subnet is closed."}, "closed"); }},
-        {key: "emission", label: tip("Emission / day (alpha)", "New alpha this subnet mints a day, shared by its miners, validators and owner. This is alpha, not SILT."), num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
+        {key: "emission", label: tip("Emission / day (subnet token)", "New subnet tokens this subnet mints a day, shared by its miners, validators and owner. These are subnet tokens, not SILT."), num: true, sort: s => s.emissionPerDay === null ? null : Number(s.emissionPerDay), cell: s => s.emissionPerDay === null ? "—" : compact(s.emissionPerDay)},
       ]}));
   }
   draw();
@@ -71,20 +71,20 @@ async function detail(ctx, view, netuid) {
     h("div", {style: {marginTop: "1rem"}, class: "sn-tabs"}, tabsBox),
     h("div", {id: "sn-market"},
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
-      h("section.panel", h("div.panel-head", h("h2", "Alpha price"), rangeBox), chart),
+      h("section.panel", h("div.panel-head", h("h2", "Subnet token price"), rangeBox), chart),
       h("section.panel", h("h2", "Details"), h("dl.quote",
         h("div", h("dt", "Netuid"), h("dd", String(netuid))),
         h("div", h("dt", "Ticker"), h("dd", s.ticker ?? "none set")),
         h("div", h("dt", "Owner"), h("dd", s.owner ? accountLink(s.owner) : "—")),
         h("div", h("dt", "Registered"), h("dd", s.registeredAt ? h("a.inline", {href: "#block/" + s.registeredAt}, "block " + s.registeredAt.toLocaleString("en-US")) : "—")),
-        h("div", h("dt", "Alpha in circulation"), h("dd", amount(s.supply, {dp: 0}))),
-        h("div", h("dt", "Alpha emission"), h("dd", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " a day")),
+        h("div", h("dt", "Subnet tokens in circulation"), h("dd", amount(s.supply, {dp: 0}))),
+        h("div", h("dt", "Subnet token emission"), h("dd", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " a day")),
         h("div", h("dt", "Ticker history"), h("dd", s.tickerHistory?.length ? s.tickerHistory.map(t => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"))))),
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", "Order book"), h("a.inline.small", {href: "#trade/" + netuid + "/advanced"}, "Trade →")), bookBox),
       h("section.panel", h("h2", "Recent trades"), tradesBox))),
     neuronsBox, emissionBox, settingsBox, holdersBox,
-    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Subnets are permanent: none can be dissolved or pruned. The alpha price is for display only; no protocol rule reads it."));
+    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Subnets are permanent: none can be dissolved or pruned. The subnet token price is for display only; no protocol rule reads it."));
 
   function drawStats() {
     const m = ctx.marketOf(netuid);

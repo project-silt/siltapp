@@ -24,7 +24,7 @@ export async function render(ctx, view) {
     h("div.markets-layout",
       h("section.panel.markets-main", h("div.filter-bar", tabBox, search), body),
       side),
-    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Market cap = alpha in circulation × last price. Prices update every block; “—” means the pair has never traded."));
+    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Market cap = subnet tokens in circulation × last price. Prices update every block; “—” means the pair has never traded."));
 
   function toggleFav(netuid) {
     fav.has(netuid) ? fav.delete(netuid) : fav.add(netuid);
@@ -72,7 +72,7 @@ export async function render(ctx, view) {
         {key: "fav", phone: "hide", label: h("span.sr-only", "Star"), cell: m => h("button.fav", {type: "button", "aria-pressed": String(fav.has(m.netuid)), "aria-label": "Star " + (m.ticker ?? "SN" + m.netuid), on: {click: () => toggleFav(m.netuid)}}, fav.has(m.netuid) ? "★" : "☆")},
         {key: "subnet", phone: "title", label: "Pair", sort: m => m.netuid, cell: m => h("div.two",
           h("span", h("span.glyph", {"aria-hidden": "true"}, m.glyph || "·"), " ", h("b", subnetName(m)), h("span.sub", " / SILT")),
-          h("a.sub.small", {href: "#subnets/" + m.netuid, title: "About this subnet"}, "SN" + m.netuid + (m.name ? " · " + m.name : "")))},
+          h("a.sub.small", {href: "#subnets/" + m.netuid, title: "About this subnet"}, (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid)))},
         {key: "last", label: "Last price (SILT)", num: true, sort: m => m.last ? priceValue(m.last) : null, cell: m => h("div.two", h("span", price(m.last)),
           h("span.sub.small", {title: m.depth ? `Within 2% of the middle price: ${compact(m.depth.bid)} SILT bid, ${compact(m.depth.ask)} SILT ask` : ""}, m.spread !== null ? "spread " + percent(m.spread).replace("+", "") : !m.bid && !m.ask ? "empty book" : !m.bid ? "no bids" : "no asks"))},
         {key: "change", label: "24 h", num: true, sort: m => m.change24h, cell: m => change(m.change24h)},

@@ -104,7 +104,7 @@ export const MarketsPage = () => {
 										<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="-ml-3 grid h-11 w-11 shrink-0 place-items-center text-lg md:hidden" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
 										<span className="flex flex-col">
 											<span><span aria-hidden>{m.glyph || "·"}</span> <b>{subnetName(m)}</b><span className="text-foreground/60"> / SILT</span></span>
-											{(m.ticker ? "SN" + m.netuid + (m.name ? " · " + m.name : "") : m.name) ? <span className="text-foreground/60 max-w-[12rem] truncate text-xs">{m.ticker ? "SN" + m.netuid + (m.name ? " · " + m.name : "") : m.name}</span> : null}
+											{(m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name) ? <span className="text-foreground/60 max-w-[12rem] truncate text-xs">{m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name}</span> : null}
 										</span>
 									</span>
 								) },
@@ -125,7 +125,7 @@ export const MarketsPage = () => {
 					{losers.length ? <Movers title="Top losers" rows={losers} /> : null}
 				</div>
 			</div>
-			<p className="text-foreground/60 mt-3 text-sm">Market cap = alpha in circulation × last price. Prices update every block; “—” means the pair has never traded.</p>
+			<p className="text-foreground/60 mt-3 text-sm">Market cap = subnet tokens in circulation × last price. Prices update every block; “—” means the pair has never traded.</p>
 		</section>
 	)
 }

@@ -68,13 +68,13 @@ export const PortfolioPage = () => {
 	return (
 		<section className="py-4">
 			<PageHead title="Portfolio" sub={<HashText value={address} />} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
-			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
+			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked subnet tokens couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1">
-				<Stat label="Total value" tip="Free + Staked + SILT in open orders + Alpha value." value={<Amt g={c.total} unit="SILT" />} />
+				<Stat label="Total value" tip="Free + Staked + SILT in open orders + Subnet token value." value={<Amt g={c.total} unit="SILT" />} />
 				<Stat label="Free SILT" value={<Amt g={acct.free} unit="SILT" />} />
 				<Stat label="Staked SILT" value={<Amt g={s.bonded} unit="SILT" />} />
 				<Stat label="SILT in open orders" tip="SILT set aside for your open buy orders. It comes back when an order fills or is cancelled." value={<Amt g={c.rows[0]!.inOrders} unit="SILT" />} />
-				<Stat label="Alpha value" value={<Amt g={c.alphaValue} unit="SILT" />} />
+				<Stat label="Subnet token value" value={<Amt g={c.alphaValue} unit="SILT" />} />
 			</dl>
 			<Panel title="Balances">
 				<DataTable
@@ -84,14 +84,14 @@ export const PortfolioPage = () => {
 					columns={[
 						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><span aria-hidden className="bg-foreground/10 grid h-7 w-7 place-items-center rounded-full">{r.glyph}</span><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
 						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free, { dp: 2, min: 2 }) },
-						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked alpha could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : amount(r.staked, { dp: 2, min: 2 })) },
+						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : amount(r.staked, { dp: 2, min: 2 })) },
 						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders, { dp: 2, min: 2 }) },
 						{ key: "price", label: "Price (SILT)", num: true, hideOnPhone: true, cell: (r) => (r.netuid ? price(r.price) : "1") },
 						{ key: "value", label: "Value (SILT)", num: true, cell: (r) => (r.value === null ? <span className="text-foreground/60">no price</span> : amount(r.value, { dp: 2 })) },
 					]}
 				/>
 				{acct.free < 50_000_000n ? <p className="mt-3 text-warn">Keep a little SILT for fees: fees are paid in SILT only.</p> : null}
-				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total. Staking and unstaking are on the Stake page. Cancelling an order refunds its escrow and 0.01 SILT deposit.</p>
+				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. A subnet token that has never traded shows “no price” and adds nothing to the total. Staking and unstaking are on the Stake page. Cancelling an order refunds its escrow and 0.01 SILT deposit.</p>
 			</Panel>
 			<div className="mt-4 grid gap-4 lg:grid-cols-2">
 				<Panel title={`Open orders (${acct.offers.length})`}>
@@ -108,7 +108,7 @@ export const PortfolioPage = () => {
 					<dl>
 						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded, { dp: 2, min: 2 })} SILT</dd></div>
 						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="whitespace-nowrap underline decoration-foreground/30 underline-offset-2"><WithTip text={x}><span>{vName(x)}</span></WithTip></Link></span>) : "nobody"}</dd></div>
-						<div className="flex justify-between gap-4 py-2 text-sm"><dt className="text-foreground/60">Last era reward</dt><dd>{s.rewards?.length ? <span className="text-up">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
+						<div className="flex justify-between gap-4 py-2 text-sm"><dt className="text-foreground/60">Last daily reward</dt><dd>{s.rewards?.length ? <span className="text-up">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
 					</dl>
 				</Panel>
 			</div>

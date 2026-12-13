@@ -353,7 +353,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           if (a.staking.bonded < v) fail("ChainError", "Staking.InsufficientBond");
           a.staking.bonded -= v; a.free += v;
           events.push({pallet: "Staking", name: "Unbonded", data: {stash: address, amount: String(v)}}, {pallet: "Staking", name: "Withdrawn", data: {stash: address, amount: String(v)}});
-          kind = "Unstake"; summary = `Unstaked ${fmt(v)} SILT (free now; this era's reward on it is forfeited)`;
+          kind = "Unstake"; summary = `Unstaked ${fmt(v)} SILT (free now; this round’s reward on it is forfeited)`;
           break;
         }
         case "Staking.nominate": {
@@ -361,10 +361,10 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           if (!t.length || t.length > 16) fail("BadArgs", "targets: 1 to 16 validators");
           if (a.staking.bonded === 0n) fail("ChainError", "Staking.NotController");
           a.staking.nominations = [...t];
-          kind = "Nominate"; summary = `Nominated ${t.map(s => VALIDATORS.find(v => v.stash === s)?.name || s.slice(0, 6)).join(", ")}`;
+          kind = "Stake behind"; summary = `Nominated ${t.map(s => VALIDATORS.find(v => v.stash === s)?.name || s.slice(0, 6)).join(", ")}`;
           break;
         }
-        case "Staking.chill": a.staking.nominations = []; kind = "Stop nominating"; summary = "Stopped nominating; the bond stays"; break;
+        case "Staking.chill": a.staking.nominations = []; kind = "Stop backing"; summary = "Stopped backing; the bond stays"; break;
         case "Staking.set_payee": a.staking.payee = args.payee; kind = "Reward destination"; summary = "Rewards go to " + (typeof args.payee === "string" ? args.payee : "another account"); break;
         case "Staking.payout_stakers": {
           const row = a.staking.rewards.find(x => x.era === Number(args.era) && !x.claimed);
@@ -372,7 +372,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           row.claimed = true;
           if (a.staking.payee === "Staked") a.staking.bonded += row.reward; else a.free += row.reward;
           events.push({pallet: "Staking", name: "Rewarded", data: {stash: address, amount: String(row.reward)}});
-          kind = "Claim reward"; summary = `Era ${row.era}: +${fmt(row.reward)} SILT`;
+          kind = "Claim reward"; summary = `Round ${row.era}: +${fmt(row.reward)} SILT`;
           break;
         }
         case "SubtensorModule.stake_alpha": case "SubtensorModule.unstake_alpha": {
@@ -380,7 +380,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           if ((staking ? al.free : al.staked) < v) fail("ChainError", "SubtensorModule.NotEnoughStake");
           if (staking) { al.free -= v; al.staked += v; } else { al.staked -= v; al.free += v; }
           const m = markets.get(Number(args.netuid));
-          kind = staking ? "Stake alpha" : "Unstake alpha"; summary = `${staking ? "Staked" : "Unstaked"} ${fmt(v)} ${m?.ticker ?? "SN" + args.netuid}`;
+          kind = staking ? "Stake subnet token" : "Unstake subnet token"; summary = `${staking ? "Staked" : "Unstaked"} ${fmt(v)} ${m?.ticker ?? "SN" + args.netuid}`;
           break;
         }
         case "SubtensorModule.register_network": {

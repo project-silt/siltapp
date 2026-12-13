@@ -45,7 +45,7 @@ export function checkRequest(call) {
 export function describe(call, source) {
   const a = call.args ?? {}, k = call.pallet + "." + call.method;
   const t = g => (Number(BigInt(g)) / 1e9).toLocaleString("en-US", {maximumFractionDigits: 9});
-  const unit = n => "SN" + n + " alpha";
+  const unit = n => "SN" + n + " subnet token";
   switch (k) {
     case "OrderBook.place_offer": {
       const p = (a.price.n / a.price.d).toPrecision(6);
@@ -57,11 +57,11 @@ export function describe(call, source) {
     case "OrderBook.update_offer": return `Change order #${a.offer_id} to ${t(a.new_amount)} at ${(a.new_price.n / a.new_price.d).toPrecision(6)}`;
     case "Staking.bond": return `Stake ${t(a.value)} SILT`;
     case "Staking.bond_extra": return `Stake ${t(a.max_additional)} more SILT`;
-    case "Staking.unbond": return `Unstake ${t(a.value)} SILT now. Unstaking mid-era forfeits this era’s reward on that SILT`;
-    case "Staking.nominate": return `Nominate ${a.targets.length} validator${a.targets.length > 1 ? "s" : ""}`;
-    case "Staking.chill": return "Stop nominating (your stake stays bonded)";
+    case "Staking.unbond": return `Unstake ${t(a.value)} SILT now. Unstaking mid-daily reward round forfeits this round’s reward on that SILT`;
+    case "Staking.nominate": return `Stake behind ${a.targets.length} validator${a.targets.length > 1 ? "s" : ""}`;
+    case "Staking.chill": return "Stop backing (your stake stays bonded)";
     case "Staking.set_payee": return "Send staking rewards to: " + (typeof a.payee === "string" ? a.payee : "another account");
-    case "Staking.payout_stakers": return `Pay out era ${a.era} rewards for a validator and its nominators`;
+    case "Staking.payout_stakers": return `Pay out daily reward round ${a.era} rewards for a validator and its people who stake`;
     case "SubtensorModule.stake_alpha": return `Stake ${t(a.amount)} ${unit(a.netuid)}`;
     case "SubtensorModule.unstake_alpha": return `Unstake ${t(a.amount)} ${unit(a.netuid)}`;
     case "SubtensorModule.register_network": return "Register a new subnet. The current burn is taken from your SILT and is not refunded";

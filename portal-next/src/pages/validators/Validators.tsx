@@ -34,7 +34,7 @@ export const ValidatorsPage = () => {
 		<section className="py-4">
 			<PageHead
 				title="Validators"
-				sub="The validators that make Silt’s blocks. Nominate them with SILT to share the rewards; nominators are never slashed."
+				sub="The validators that make Silt’s blocks. Stake SILT behind them to share the rewards; people who stake are never slashed."
 				right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["all", `All (${info.validators.length})`], ["active", `Active (${active.length})`], ["waiting", `Waiting (${info.validators.length - active.length})`]]} /> : null}
 			/>
 			{failed && !info ? <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox> : null}
@@ -43,7 +43,7 @@ export const ValidatorsPage = () => {
 					<Stat label="Active validators" value={`${active.length} of ${info.validatorCount}`} />
 					<Stat label="Waiting" value={String(info.validators.length - active.length)} />
 					<Stat label="Total staked" value={compact(info.totalStaked) + " SILT"} />
-					<Stat label="Era" value={String(info.era.index)} note={left !== null ? "Next era in " + duration(left) : null} />
+					<Stat label="Round" value={String(info.era.index)} note={left !== null ? "Next reward round in " + duration(left) : null} />
 				</dl>
 			) : null}
 			<Panel>
@@ -67,17 +67,17 @@ export const ValidatorsPage = () => {
 							{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> },
 							{ key: "share", label: "Share", num: true, sort: (v: any) => share(v) ?? -1, cell: (v: any) => (share(v) === null ? "—" : share(v)!.toFixed(2) + "%") },
 							{ key: "backing", label: "Total backing (SILT)", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
-							{ key: "noms", label: "Nominators", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the era’s exposure). Its page lists everyone nominating it now."><span>—</span></WithTip>) },
+							{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure). Its page lists everyone backing it now."><span>—</span></WithTip>) },
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
-							{ key: "points", label: "Era points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
+							{ key: "points", label: "Reward points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
 							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? (rateTooHigh(rate(v)) ? <WithTip text={RATE_TOO_HIGH}><span className="text-foreground/50">—</span></WithTip> : <span className="text-up">{formatRate(rate(v))}</span>) : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
 						]}
 					/>
 				)}
 				{info && list === "all" && info.validators.length > active.length ? <button type="button" className="mt-3 underline" onClick={() => setWaitingToggled(!showWaiting)}>{showWaiting ? "Hide waiting validators" : `Show ${info.validators.length - active.length} waiting validators`}</button> : null}
 			</Panel>
-			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Era points: blocks made and other work this era, which decide each validator’s part of the era’s rewards. Network avg. return is the network’s average yearly return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT.</p>
+			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Reward points: blocks made and other work this daily reward round, which decide each validator’s part of the round’s rewards. Network avg. return is the network’s average yearly return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT.</p>
 		</section>
 	)
 }

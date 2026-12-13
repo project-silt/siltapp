@@ -39,30 +39,30 @@ export const ValidatorPage = () => {
 				<Stat label="Total backing" value={compact(v.backing) + " SILT"} />
 				<Stat label="Self-stake" value={compact(v.selfStake) + " SILT"} />
 				<Stat label="Commission" value={(v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%"} />
-				<Stat label="Network avg. return" tip="The network’s average yearly return after this validator’s commission, at today’s numbers. It is not what this validator pays: rewards follow the blocks a validator makes, not its stake, so a validator with more backing pays less per staked SILT. A waiting validator earns nothing this era. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? formatRate(rate) : "—"} note={v.active ? (rateTooHigh(rate) ? RATE_TOO_HIGH : "testnet figure") : "shown once active"} />
+				<Stat label="Network avg. return" tip="The network’s average yearly return after this validator’s commission, at today’s numbers. It is not what this validator pays: rewards follow the blocks a validator makes, not its stake, so a validator with more backing pays less per staked SILT. A waiting validator earns nothing this daily reward round. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? formatRate(rate) : "—"} note={v.active ? (rateTooHigh(rate) ? RATE_TOO_HIGH : "testnet figure") : "shown once active"} />
 			</dl>
 			<div className="grid items-start gap-4 lg:grid-cols-2">
-				<Panel title={`Nominators (${v.nominatorStakes.length})`} right={<span className="text-foreground/60 text-sm">{compact(nominated)} SILT</span>}>
-					<p className="text-foreground/60 mb-2 text-sm">Accounts nominating this validator now. Stake counts from the next era’s snapshot.</p>
-					<DataTable rows={allNoms ? v.nominatorStakes : v.nominatorStakes.slice(0, 10)} rowKey={(x: any) => x.who} empty="No nominators yet." columns={[
+				<Panel title={`Stakers (${v.nominatorStakes.length})`} right={<span className="text-foreground/60 text-sm">{compact(nominated)} SILT</span>}>
+					<p className="text-foreground/60 mb-2 text-sm">Accounts backing this validator now. Stake counts from the next round’s snapshot.</p>
+					<DataTable rows={allNoms ? v.nominatorStakes : v.nominatorStakes.slice(0, 10)} rowKey={(x: any) => x.who} empty="No people who stake yet." columns={[
 						{ key: "who", label: "Account", cell: (x: any) => <AccountLink address={x.who} /> },
 						{ key: "b", label: "Staked (SILT)", num: true, sort: (x: any) => Number(x.bonded), cell: (x: any) => amount(x.bonded, { dp: 2, min: 2 }) },
 					]} defaultSort={{ key: "b", dir: -1 }} />
 					{v.nominatorStakes.length > 10 ? <button type="button" className="mt-3 underline" onClick={() => setAllNoms((a) => !a)}>{allNoms ? "Show fewer" : `Show all ${v.nominatorStakes.length}`}</button> : null}
 				</Panel>
-				<Panel title="Era points">
-					<p className="text-foreground/60 mb-2 text-sm">Points decide each validator’s part of an era’s rewards: mostly one point set per block it makes.</p>
-					<DataTable rows={v.history} rowKey={(x: any) => String(x.era)} empty="No eras yet." columns={[
-						{ key: "e", label: "Era", cell: (x: any) => String(x.era) + (x.era === v.era.index ? " (now)" : "") },
+				<Panel title="Reward points">
+					<p className="text-foreground/60 mb-2 text-sm">Points decide each validator’s part of an round’s rewards: mostly one point set per block it makes.</p>
+					<DataTable rows={v.history} rowKey={(x: any) => String(x.era)} empty="No daily reward rounds yet." columns={[
+						{ key: "e", label: "Round", cell: (x: any) => String(x.era) + (x.era === v.era.index ? " (now)" : "") },
 						{ key: "p", label: "Points", num: true, cell: (x: any) => (x.points ? x.points.toLocaleString("en-US") : "—") },
-						{ key: "s", label: "Share of era", num: true, cell: (x: any) => (x.total ? ((x.points / x.total) * 100).toFixed(1) + "%" : "—") },
+						{ key: "s", label: "Share of round", num: true, cell: (x: any) => (x.total ? ((x.points / x.total) * 100).toFixed(1) + "%" : "—") },
 					]} />
 				</Panel>
 			</div>
 			<Panel className="mt-4" title="Rewards paid to the validator">
 				{v.rewards === null ? <Empty>Reward history appears when the indexer is running.</Empty> : (
-					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per era (24 h), after the era ends." columns={[
-						{ key: "e", label: "Era", cell: (x: any) => String(x.era) },
+					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per daily reward round (24 h), after the daily reward round ends." columns={[
+						{ key: "e", label: "Round", cell: (x: any) => String(x.era) },
 						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-up">+{amount(x.reward)}</span> },
 						{ key: "b", label: "Paid in", num: true, cell: (x: any) => (x.block ? <BlockLink n={x.block} /> : "—") },
 					]} />

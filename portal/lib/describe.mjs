@@ -48,17 +48,17 @@ export function describe(call, events) {
     case "Staking.bond_extra": return {kind: "Stake", summary: `Bonded ${silt(args.max_additional)} more`};
     case "Staking.unbond": return {kind: "Unstake", summary: `Unstaked ${silt(args.value)}`};
     case "Staking.withdraw_unbonded": { const w = ev("Withdrawn")[0]; return {kind: "Unstake", summary: w ? `Withdrew ${silt(w.data.amount)}` : "Withdrew unbonded SILT"}; }
-    case "Staking.nominate": return {kind: "Nominate", summary: `Nominated ${args.targets.map(t => shortAddress(typeof t === "string" ? t : t.Id ?? Object.values(t)[0])).join(", ")}`};
-    case "Staking.chill": return {kind: "Stop nominating", summary: "Stopped nominating; SILT stays staked"};
+    case "Staking.nominate": return {kind: "Stake behind", summary: `Nominated ${args.targets.map(t => shortAddress(typeof t === "string" ? t : t.Id ?? Object.values(t)[0])).join(", ")}`};
+    case "Staking.chill": return {kind: "Stop backing", summary: "Stopped backing; SILT stays staked"};
     case "Staking.set_payee": return {kind: "Reward destination", summary: typeof args.payee === "string" ? `Rewards: ${args.payee === "Staked" ? "added to stake" : args.payee.toLowerCase()}` : "Rewards: to another account"};
     case "Staking.payout_stakers": case "Staking.payout_stakers_by_page":
-      return {kind: "Claim reward", summary: `Era ${args.era} for ${shortAddress(args.validator_stash)}`};
+      return {kind: "Claim reward", summary: `Round ${args.era} for ${shortAddress(args.validator_stash)}`};
     case "SubtensorModule.register_network": {
       const a = ev("NetworkAdded")[0], n = a ? (Array.isArray(a.data) ? a.data[0] : a.data.netuid ?? Object.values(a.data)[0]) : null;
       return {kind: "Register subnet", summary: n !== null ? `Registered SN${n}` : "Registered a subnet"};
     }
-    case "SubtensorModule.stake_alpha": return {kind: "Stake alpha", summary: `${alpha(args.amount, args.netuid)} to ${shortAddress(args.hotkey)}`};
-    case "SubtensorModule.unstake_alpha": return {kind: "Unstake alpha", summary: `${alpha(args.amount, args.netuid)} from ${shortAddress(args.hotkey)}`};
+    case "SubtensorModule.stake_alpha": return {kind: "Stake subnet token", summary: `${alpha(args.amount, args.netuid)} to ${shortAddress(args.hotkey)}`};
+    case "SubtensorModule.unstake_alpha": return {kind: "Unstake subnet token", summary: `${alpha(args.amount, args.netuid)} from ${shortAddress(args.hotkey)}`};
     case "Balances.transfer_keep_alive": case "Balances.transfer_allow_death": case "Balances.transfer_all": {
       const t = ev("Transfer")[0];
       const to = t?.data.to ?? (typeof args.dest === "string" ? args.dest : args.dest?.Id ?? null);

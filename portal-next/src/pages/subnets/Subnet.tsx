@@ -56,7 +56,7 @@ export const SubnetPage = () => {
 			{tab === "market" && <MarketTab s={s} netuid={netuid} />}
 			{["neurons", "emission", "settings"].includes(tab) && <ChainTabs s={s} netuid={netuid} tab={tab} />}
 			{tab === "holders" && <HoldersTab s={s} />}
-			<p className="text-foreground/60 mt-4 text-sm">Subnets are permanent: none can be dissolved or pruned. The alpha price is for display only; no protocol rule reads it.</p>
+			<p className="text-foreground/60 mt-4 text-sm">Subnets are permanent: none can be dissolved or pruned. The subnet token price is for display only; no protocol rule reads it.</p>
 		</section>
 	)
 }
@@ -91,7 +91,7 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 	return (
 		<>
 			<div className="grid gap-4 lg:grid-cols-2">
-				<Panel title="Alpha price" right={<Tabs label="Chart range" value={String(range)} onChange={(v) => setRange(Number(v))} options={[["24", "1 d"], ["168", "7 d"], ["720", "30 d"]]} />}>
+				<Panel title="Subnet token price" right={<Tabs label="Chart range" value={String(range)} onChange={(v) => setRange(Number(v))} options={[["24", "1 d"], ["168", "7 d"], ["720", "30 d"]]} />}>
 					{candles.loading ? <Empty>Loading…</Empty> : pts.length > 1 ? <Sparkline points={pts} width={560} height={160} className="h-40 w-full" /> : <Empty>{!source?.indexer ? "Price history appears when the indexer is running." : s.last ? "Not enough trades yet." : "Never traded."}</Empty>}
 				</Panel>
 				<DetailsPanel s={s} netuid={netuid} unit={unit} />
@@ -100,7 +100,7 @@ function MarketTab({ s, netuid }: { s: any; netuid: number }) {
 				<Panel title="Order book">
 					{book === undefined ? <Empty>Loading…</Empty> : !book || (!book.bids.length && !book.asks.length) ? <Empty>The book is empty.</Empty> : (
 						<table className="w-full text-sm tabular-nums">
-							<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s alpha token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
+							<thead><tr className="text-foreground/60"><th className="py-1 text-left text-xs font-normal"><Termed label="Price (SILT)" /></th><th className="text-right text-xs font-normal"><Tip label={unit} text={`${unit} is this subnet’s token.`} /></th><th className="text-right text-xs font-normal"><Termed label="SILT" /></th></tr></thead>
 							<tbody>
 								<tr><td colSpan={3} className="text-down pb-0.5 text-xs">Sell orders (asks)</td></tr>
 								{asks.map((g, i) => <tr key={"a" + i}><td className="text-down py-0.5">{price(g.exact)}</td><td className="text-right">{amount(g.alpha, { dp: 4, min: 4 })}</td><td className="text-right">{amount(g.silt, { dp: 4, min: 4 })}</td></tr>)}
@@ -141,8 +141,8 @@ function DetailsPanel({ s, netuid, unit }: { s: any; netuid: number; unit: strin
 							["Ticker", s.ticker ?? "none set"],
 							["Owner", s.owner ? <AccountLink address={s.owner} /> : "—"],
 							["Registered", s.registeredAt ? <BlockLink n={s.registeredAt} /> : "with the chain"],
-							["Alpha in circulation", amount(s.supply, { dp: 0 }) + " " + unit],
-							["Alpha emission", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " " + unit + " a day"],
+							["Subnet tokens in circulation", amount(s.supply, { dp: 0 }) + " " + unit],
+							["Subnet token emission", s.emissionPerDay === null ? "—" : compact(s.emissionPerDay) + " " + unit + " a day"],
 							["Ticker history", s.tickerHistory?.length ? s.tickerHistory.map((t: any) => `${t.ticker} from block ${t.from.toLocaleString("en-US")}`).join("; ") : "—"],
 						]}
 					/>
@@ -185,7 +185,7 @@ function Neurons({ s, d }: { s: any; d: any }) {
 					{ key: "hotkey", label: "Hotkey", sort: (n: any) => n.hotkey, cell: (n: any) => <span className="inline-flex flex-wrap items-center gap-2"><AccountLink address={n.hotkey} />{n.validator ? <Chip>validator</Chip> : null}{!n.active ? <Chip title="Hasn't set weights or earned emission within the activity cutoff.">inactive</Chip> : null}</span> },
 					{ key: "stake", label: `Stake (${unit})`, num: true, sort: (n: any) => Number(n.stake), cell: (n: any) => (n.stake ? amount(n.stake, { dp: 2 }) : "0") },
 					...(asVal ? [
-						{ key: "delegated", label: <Tip label={`Delegated (${unit})`} text="Alpha other accounts have staked to this validator: its total stake less its owner's own." />, num: true, hideOnPhone: true, sort: (n: any) => (n.delegated === null ? null : Number(n.delegated)), cell: (n: any) => (n.delegated === null ? "—" : amount(n.delegated, { dp: 2 })) },
+						{ key: "delegated", label: <Tip label={`Delegated (${unit})`} text="Subnet tokens other accounts have staked to this validator: its total stake less its owner's own." />, num: true, hideOnPhone: true, sort: (n: any) => (n.delegated === null ? null : Number(n.delegated)), cell: (n: any) => (n.delegated === null ? "—" : amount(n.delegated, { dp: 2 })) },
 						{ key: "take", label: <Tip label="Take" text="The share of the dividends this validator keeps before paying its stakers." />, num: true, hideOnPhone: true, sort: (n: any) => n.take, cell: (n: any) => (n.take === null ? "—" : n.take.toFixed(2) + "%") },
 					] : []),
 					{ key: "trust", label: <Tip label="Trust" text="Validators: V-trust, how closely other validators' weights agree with theirs. Miners: consensus, the stake-weighted share of validators that back them." />, num: true, hideOnPhone: true, sort: (n: any) => (n.validator ? n.vtrust : n.consensus), cell: (n: any) => frac(n.validator ? n.vtrust : n.consensus) },
@@ -228,9 +228,9 @@ function Emission({ s, d, history, blockMs }: { s: any; d: any; history: { data:
 	return (
 		<>
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="Emission" value={e.enabled ? <Chip tone="ok">On</Chip> : <Chip>Off</Chip>} note={e.enabled ? "The subnet mints alpha every block." : "No new alpha is minted for this subnet."} />
+				<Stat label="Emission" value={e.enabled ? <Chip tone="ok">On</Chip> : <Chip>Off</Chip>} note={e.enabled ? "The subnet mints subnet tokens every block." : "No new subnet tokens are minted for this subnet."} />
 				<Stat label="Owner cut" tip="The share of the subnet's emission the owner receives. It is part of the split below." value={e.split ? e.split.owner.toFixed(2) + "%" : e.ownerCut === null ? "—" : (Math.round(e.ownerCut * 100) / 100).toFixed(2) + "%"} />
-				<Stat label="Alpha a day" value={s.emissionPerDay === null || s.emissionPerDay === undefined ? "not indexed yet" : compact(s.emissionPerDay)} muted={s.emissionPerDay === null || s.emissionPerDay === undefined} note={s.emissionPerDay === null || s.emissionPerDay === undefined ? "The runtime hasn’t reported a daily amount." : null} />
+				<Stat label="Subnet tokens a day" value={s.emissionPerDay === null || s.emissionPerDay === undefined ? "not indexed yet" : compact(s.emissionPerDay)} muted={s.emissionPerDay === null || s.emissionPerDay === undefined} note={s.emissionPerDay === null || s.emissionPerDay === undefined ? "The runtime hasn’t reported a daily amount." : null} />
 				<Stat label="Next payout" value={left === null ? "—" : shortDur(left * blockMs)} note={left === null ? null : `${left.toLocaleString("en-US")} blocks · every ${shortDur((e.tempo ?? 0) * blockMs)}`} />
 			</dl>
 			<div className="grid gap-4 lg:grid-cols-2">
@@ -315,10 +315,10 @@ function HoldersTab({ s }: { s: any }) {
 					columns={[
 						{ key: "rank", label: "#", num: true, sort: (r: any) => r.rank, cell: (r: any) => r.rank },
 						{ key: "a", label: "Holder", cell: (r: any) => <span className="inline-flex items-center gap-2"><AccountLink address={r.address} />{r.address === s.owner ? <Chip title="Registered this subnet">owner</Chip> : null}</span> },
-						{ key: "st", label: <Tip label={`Staked (${unit})`} text="Alpha staked to validators: it earns dividends." />, num: true, sort: (r: any) => Number(r.staked), cell: (r: any) => (r.staked ? amount(r.staked, { dp: 2 }) : "0") },
-						{ key: "fr", label: <Tip label={`Free (${unit})`} text="Alpha held but not staked: it earns nothing." />, num: true, hideOnPhone: true, sort: (r: any) => Number(r.free), cell: (r: any) => (r.free ? amount(r.free, { dp: 2 }) : "0") },
+						{ key: "st", label: <Tip label={`Staked (${unit})`} text="Subnet tokens staked to validators: it earns dividends." />, num: true, sort: (r: any) => Number(r.staked), cell: (r: any) => (r.staked ? amount(r.staked, { dp: 2 }) : "0") },
+						{ key: "fr", label: <Tip label={`Free (${unit})`} text="Subnet tokens held but not staked: it earns nothing." />, num: true, hideOnPhone: true, sort: (r: any) => Number(r.free), cell: (r: any) => (r.free ? amount(r.free, { dp: 2 }) : "0") },
 						{ key: "to", label: `Total (${unit})`, num: true, sort: (r: any) => Number(r.total), cell: (r: any) => amount(r.total, { dp: 2 }) },
-						{ key: "sh", label: <Tip label="Share" text="Of all alpha in circulation on this subnet." />, num: true, sort: (r: any) => Number(r.total), cell: (r: any) => (supply ? ((Number(r.total) / supply) * 100).toFixed(2) + "%" : "—") },
+						{ key: "sh", label: <Tip label="Share" text="Of all subnet tokens in circulation on this subnet." />, num: true, sort: (r: any) => Number(r.total), cell: (r: any) => (supply ? ((Number(r.total) / supply) * 100).toFixed(2) + "%" : "—") },
 					]}
 				/>
 			)}

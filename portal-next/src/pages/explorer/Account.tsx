@@ -62,7 +62,7 @@ const AccountView = ({ address }: { address: string }) => {
 			<PageHead title="Account" sub={<span className="font-mono text-xs break-all">{address} <CopyButton text={address} /></span>} />
 			{info.data?.get?.(address)?.v1 ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This is an older account type; it works normally.</p> : null}
 			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.4rem]">This address has never been used on Silt.</p> : null}
-			{acct.stakeUnread ? <ErrorBox>This account’s staked alpha couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
+			{acct.stakeUnread ? <ErrorBox>This account’s staked subnet tokens couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
 				<Stat label="Total value" tip="Free + Staked + Reserved SILT, plus subnet tokens at each subnet’s last traded price. Subnet tokens that have never traded add nothing." value={total === null ? "—" : amount(total, { dp: 2, min: 2 }) + " SILT"} note={alphaValue > 0n ? `includes ${amount(alphaValue, { dp: 2, min: 2 })} SILT of subnet tokens` : null} />
 				<Stat label="Free" tip="SILT you can spend right now." value={<Amt g={acct.free} unit="SILT" />} />

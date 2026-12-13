@@ -63,7 +63,7 @@ export const StakePage = () => {
 			if (!value) label = "Enter an amount"
 			else if (value + FEE_HINT * 2n > a.free) label = "Not enough free SILT"
 			else if (first && !selected.size && !info?.validators.some((x: any) => x.active)) label = "Pick a validator"
-			else { label = first ? `Stake ${amount(value)} SILT and nominate` : `Stake ${amount(value)} SILT more`; disabled = false; action = () => stake(value, first) }
+			else { label = first ? `Stake ${amount(value)} SILT and stake behind` : `Stake ${amount(value)} SILT more`; disabled = false; action = () => stake(value, first) }
 		} else if (!value) label = "Enter an amount"
 		else if (value > me.bonded) label = "More than you have staked"
 		else { label = `Unstake ${amount(value)} SILT`; disabled = false; action = () => unstake(value) }
@@ -78,14 +78,14 @@ export const StakePage = () => {
 		if (r.status !== "final" && r.status !== "in-block") return
 		setText("")
 		const targets = selected.size ? [...selected] : [info.validators.find((x: any) => x.active).stash]
-		await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · nominate ${targets.map(nameOf).join(", ")}` })
+		await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}` })
 	}
-	const nominate = () => send({ pallet: "Staking", method: "nominate", args: { targets: [...selected] } }, { what: `Nominate ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
+	const nominate = () => send({ pallet: "Staking", method: "nominate", args: { targets: [...selected] } }, { what: `Stake behind ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
 	const unstake = (v: bigint) => send({ pallet: "Staking", method: "unbond", args: { value: String(v) } }, { what: `Unstake ${amount(v)} SILT`, onInBlock: () => setText("") })
-	const chill = () => send({ pallet: "Staking", method: "chill", args: {} }, { what: "Stop nominating" })
+	const chill = () => send({ pallet: "Staking", method: "chill", args: {} }, { what: "Stop backing" })
 	const setPayee = (payee: string) => send({ pallet: "Staking", method: "set_payee", args: { payee } }, { what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance" })
 	const withdraw = () => send({ pallet: "Staking", method: "withdraw_unbonded", args: { num_slashing_spans: 0 } }, { what: "Withdraw unlocked SILT" })
-	const claim = (r: any) => send({ pallet: "Staking", method: "payout_stakers", args: { validator_stash: r.validator, era: r.era } }, { what: `Claim era ${r.era} rewards` })
+	const claim = (r: any) => send({ pallet: "Staking", method: "payout_stakers", args: { validator_stash: r.validator, era: r.era } }, { what: `Claim daily reward round ${r.era} rewards` })
 	const setMax = () => {
 		if (!a || !me) return
 		const v = mode === "stake" ? (a.free > FEE_HINT * 4n ? a.free - FEE_HINT * 4n : 0n) : me.bonded
@@ -99,7 +99,7 @@ export const StakePage = () => {
 			{info ? (
 				<>
 					<dl className="mb-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
-						<Stat label="Reward period" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it an era." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
+						<Stat label="Reward period" tip="Rewards are worked out and paid once per period of 24 hours. The chain calls it a daily reward round." value={String(info.era.index)} note={left !== null ? "next payout in " + duration(left) : null} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{a4(info.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Paid a day" tip="SILT the chain pays to stakers every day, shared by stake." value={<>≈ {a4(info.rewardPerDay)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Return now" tip={"A simple yearly rate from today’s numbers: SILT paid to stakers per day × 365 ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatRate(networkRate)} note={rateTooHigh(networkRate) ? RATE_TOO_HIGH : "High while little SILT is staked."} />
@@ -130,7 +130,7 @@ export const StakePage = () => {
 											</span>
 										) },
 										{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
-										{ key: "noms", label: "Nominators", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the era’s exposure)."><span>—</span></WithTip>) },
+										{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure)."><span>—</span></WithTip>) },
 										{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 										{ key: "backing", label: "Total backing", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
 										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? (rateTooHigh(rate(v)) ? <WithTip text={RATE_TOO_HIGH}><span className="text-foreground/50">—</span></WithTip> : <span className="text-up">{formatRate(rate(v))}</span>) : <span className="text-foreground/50">—</span>) },
@@ -138,17 +138,17 @@ export const StakePage = () => {
 									]}
 								/>
 								<p className="text-foreground/60 mt-3 text-sm">
-									Pick up to {max}. {info.validatorCount <= 1 ? "Silt v2 starts with one validator; waiting validators can be nominated now and become active when the count is raised." : ""}
+									Pick up to {max}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be nominated now and become active when the count is raised." : ""}
 								</p>
 								<div className={cn("bg-card border-foreground/10 sticky bottom-3 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "opacity-80")}>
 									<b>{selected.size ? `${selected.size} selected` : "None selected"}</b>
 									{selected.size ? <button type="button" className="text-foreground/60 underline" onClick={() => setSelected(new Set())}>Clear</button> : null}
 									<span className="flex-1" />
 									{!connected ? (
-										<span className="text-foreground/60 text-sm">Connect to nominate</span>
+										<span className="text-foreground/60 text-sm">Connect to stake behind</span>
 									) : (
 										<span className="flex flex-col items-end">
-											<ActionButton disabled={!selected.size || !(me?.bonded > 0n)} onClick={nominate}>{selected.size ? `Nominate ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Nominate"}</ActionButton>
+											<ActionButton disabled={!selected.size || !(me?.bonded > 0n)} onClick={nominate}>{selected.size ? `Stake behind ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Stake behind"}</ActionButton>
 											{!selected.size ? <span className="text-foreground/60 mt-1 text-xs">Pick a validator first</span> : !(me?.bonded > 0n) ? <span className="text-foreground/60 mt-1 text-xs">Stake some SILT first</span> : null}
 										</span>
 									)}
@@ -156,17 +156,17 @@ export const StakePage = () => {
 							</>
 						)}
 					</Panel>
-					<Panel title="Your rewards per era">
+					<Panel title="Your rewards per daily reward round">
 						{per100 !== null ? <p className="text-foreground/60 mb-3 text-sm">Now ≈ {amount(per100, { dp: 2 })} SILT per 100 SILT staked, per era (24 h)</p> : null}
 						{!connected ? <Empty>Connect Silt Wallet to see your stake and rewards.</Empty> : me?.rewards === null || me?.rewards === undefined ? <Empty>Reward history appears when the indexer is running.</Empty> : (
-							<DataTable rows={me.rewards} rowKey={(r: any) => r.era + ":" + (r.validator ?? "")} empty="No rewards yet: rewards are paid per era (24 hours) from the era’s snapshot." columns={[
-								{ key: "era", label: "Era", cell: (r: any) => String(r.era) },
+							<DataTable rows={me.rewards} rowKey={(r: any) => r.era + ":" + (r.validator ?? "")} empty="No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot." columns={[
+								{ key: "era", label: "Round", cell: (r: any) => String(r.era) },
 								{ key: "stake", label: "Your stake", num: true, cell: (r: any) => (r.stake == null ? "—" : a4(r.stake)) },
 								{ key: "reward", label: "Reward", num: true, cell: (r: any) => <span className="text-up">+{a4(r.reward)} SILT</span> },
 								{ key: "st", label: "Status", cell: (r: any) => (r.claimed ? <Chip tone="ok">paid</Chip> : <span className="flex items-center gap-2"><Chip tone="warn">unclaimed</Chip><ActionButton small onClick={() => claim(r)}>Claim</ActionButton></span>) },
 							]} />
 						)}
-						<p className="text-foreground/60 mt-3 text-sm">Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 eras.</p>
+						<p className="text-foreground/60 mt-3 text-sm">Anyone can trigger a payout, so rewards are usually paid without you doing anything. Unclaimed rewards stay claimable for 84 daily reward rounds.</p>
 					</Panel>
 				</div>
 				<div className="order-first min-w-0 lg:order-none"><Panel title="Your stake">
@@ -186,12 +186,12 @@ export const StakePage = () => {
 								<Row label="Free SILT">{a4(a.free)} SILT</Row>
 							</dl>
 							{me.unlocking?.length ? (
-								<p className="mt-2 text-sm">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at era " + u.era).join(", ")} <button type="button" className="underline" onClick={withdraw}>Withdraw unlocked</button></p>
+								<p className="mt-2 text-sm">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline" onClick={withdraw}>Withdraw unlocked</button></p>
 							) : null}
 							<div className="my-3"><Tabs label="Stake or unstake" value={mode} onChange={(m) => { setMode(m); clear() }} options={[["stake", "Stake"], ["unstake", "Unstake"]]} /></div>
 							{mode === "unstake" ? (
 								<p className={cn("mb-3 rounded-lg border px-3 py-2 text-sm", isValidator ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>
-									{isValidator ? "You are a validator: your own stake unlocks after 28 eras and stays slashable until then." : "Unstaked SILT is free in the same block. Unstaking during an era forfeits this era’s reward on the part you unstake."}
+									{isValidator ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then." : "Unstaked SILT is free in the same block. Unstaking during a daily reward round forfeits this round’s reward on the part you unstake."}
 								</p>
 							) : null}
 							<label className="block">
@@ -204,7 +204,7 @@ export const StakePage = () => {
 							{mode === "stake" && first ? <p className="text-foreground/60 mt-2 text-sm">First stake takes two wallet approvals: stake, then nominate {selected.size ? `the ${selected.size} validator${selected.size > 1 ? "s" : ""} you selected.` : "the active validator."}</p> : null}
 							<ActionButton className="mt-3 w-full" disabled={disabled} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
 							{disabled ? <p className={cn("mt-1 text-center text-xs", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
-							{me.nominations.length ? <p className="mt-3 text-sm"><button type="button" className="underline" onClick={chill}>Stop nominating</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you nominate again)</span></p> : null}
+							{me.nominations.length ? <p className="mt-3 text-sm"><button type="button" className="underline" onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
 							<TxResult state={state} />
 						</>
 					)}

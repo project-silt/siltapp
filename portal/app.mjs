@@ -61,12 +61,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") setMore(fals
 let lastBest = 0, lastBlockAt = 0;
 function renderNetwork(head) {
   const el = $("network");
-  el.title = (ctx.source?.label ?? "Silt v2") + (head?.best ? ` · latest block #${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · confirmed #${head.finalized.toLocaleString("en-US")}` : "") + (lastBlockAt ? ` · ${Math.round((Date.now() - lastBlockAt) / 1000)} s ago` : "");
+  el.title = (ctx.source?.label ?? "Silt") + (head?.best ? ` · latest block #${head.best.toLocaleString("en-US")}` : "") + (head?.finalized ? ` · confirmed #${head.finalized.toLocaleString("en-US")}` : "") + (lastBlockAt ? ` · ${Math.round((Date.now() - lastBlockAt) / 1000)} s ago` : "");
   if (head?.best && head.best !== lastBest) { lastBest = head.best; lastBlockAt = Date.now(); }
   const badge = ctx.source?.kind === "mock" ? h("span.chip.warn", {title: "Made-up markets for trying the portal. Nothing here is on chain."}, "Demo data")
     : pick.network?.badge ? h("span.chip.netbadge", {title: "Test network: test SILT has no value."}, pick.network.badge) : null;
   clear(el, badge, h("span.dot", {class: head?.best ? "live" : ""}),
-    h("span.net-text", (badge ? "" : (ctx.source?.label ?? "Silt v2") + " · ") + (head?.best ? "#" + head.best.toLocaleString("en-US") : "connecting…")));
+    h("span.net-text", (badge ? "" : (ctx.source?.label ?? "Silt") + " · ") + (head?.best ? "#" + head.best.toLocaleString("en-US") : "connecting…")));
 }
 
 let account = null, menuOpen = false;
@@ -98,12 +98,12 @@ function renderWallet() {
 function renderBanners() {
   const w = ctx.wallet?.state, el = $("banners");
   const items = [];
-  if (w?.status === "connected" && !ctx.wallet.networkMatches()) items.push(h("p.banner.warn", `Silt Wallet is on ${w.network?.name ?? "another network"}. Switch it to ${ctx.source?.label ?? "Silt v2"} in the wallet’s Network settings; nothing can be signed until they match.`));
+  if (w?.status === "connected" && !ctx.wallet.networkMatches()) items.push(h("p.banner.warn", `Silt Wallet is on ${w.network?.name ?? "another network"}. Switch it to ${ctx.source?.label ?? "Silt"} in the wallet’s Network settings; nothing can be signed until they match.`));
   if (w?.status === "connected" && ctx.faucet && (faucetState || (account && account.free < 1_000_000_000n))) {
     // Testnet: a new account has nothing; offer test SILT right here.
     if (faucetState?.done && account && account.free >= 1_000_000_000n) {
       items.push(h("p.banner", `Arrived: this account has ${amount(account.free, {dp: 2})} test SILT. Next: `,
-        h("a.inline", {href: "#stake"}, "stake it"), ", ", h("a.inline", {href: "#trade"}, "swap for a subnet’s alpha"), " or ", h("a.inline", {href: "#trade/" + (ctx.markets[0]?.netuid ?? 1) + "/advanced"}, "place an order"), "."));
+        h("a.inline", {href: "#stake"}, "stake it"), ", ", h("a.inline", {href: "#trade"}, "swap for a subnet’s subnet token"), " or ", h("a.inline", {href: "#trade/" + (ctx.markets[0]?.netuid ?? 1) + "/advanced"}, "place an order"), "."));
     } else items.push(h("p.banner", faucetState?.text ?? `This testnet account has ${amount(account.free, {dp: 2})} SILT. Test SILT is free and has no value.`, " ",
       faucetState?.busy ? null : faucetState?.done ? null
         : h("button.primary.small", {type: "button", on: {click: claimTestSilt}}, `Get ${ctx.faucet.amount} test SILT`),
@@ -215,8 +215,8 @@ async function main() {
   toastHost($("toasts")); installTooltips();
   renderNetwork(null);
   if (pick.mode === "not-live") {
-    clear($("view"), h("section.panel.not-live", h("h1", "The portal opens with Silt v2"),
-      h("p", "Trading, staking and subnets move here at block 400,001, when Silt v2 takes over from mining. Until then, follow the countdown in the Explorer."),
+    clear($("view"), h("section.panel.not-live", h("h1", "The portal opens with Silt"),
+      h("p", "Trading, staking and subnets move here at block 400,001, when Silt takes over from mining. Until then, follow the countdown in the Explorer."),
       h("p", h("a.button.primary", {href: V1_EXPLORER_URL}, "Open the Explorer"))));
     $("wallet").hidden = true;
     return;

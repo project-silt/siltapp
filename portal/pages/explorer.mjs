@@ -24,14 +24,14 @@ export async function render(ctx, view) {
   let blocks = null, head = ctx.source.head(), issuance = null, staking = null;
   const stats = h("div.stats"), blocksBox = h("div.scroll"), txBox = h("div.scroll");
   view.append(
-    h("div.page-head", h("div", h("h1", "Explorer"), h("p.sub", "Blocks, transactions and accounts on " + (ctx.source.label ?? "Silt v2") + ", live."))),
+    h("div.page-head", h("div", h("h1", "Explorer"), h("p.sub", "Blocks, transactions and accounts on " + (ctx.source.label ?? "Silt") + ", live."))),
     explorerTabs(ctx, "explorer"),
     searchForm(ctx, {big: true}),
     stats,
     h("div.grid.cols-2", {style: {marginTop: "1rem"}},
       h("section.panel", h("div.panel-head", h("h2", "Latest blocks"), h("span.small.sub", "new block every ~" + Math.round((ctx.source.blockMs ?? 3000) / 1000) + " s")), blocksBox),
       h("section.panel", h("div.panel-head", h("h2", "Latest transactions"), h("span.small.sub", "signed by accounts")), txBox)),
-    ...(ctx.pick.network?.label === "Silt v2" ? [h("p.small.sub", {style: {marginTop: ".8rem"}}, "Mining-era history (before block 400,001): ", h("a.inline", {href: V1_EXPLORER_URL}, "Silt v1 explorer"))] : []));
+    ...(ctx.pick.network?.label === "Silt" ? [h("p.small.sub", {style: {marginTop: ".8rem"}}, "History before December 2026: ", h("a.inline", {href: V1_EXPLORER_URL}, "Archive"))] : []));
 
   function draw() {
     const gaps = (blocks ?? []).slice(0, 20).map((b, i, a) => i ? (a[i - 1].time - b.time) / (a[i - 1].height - b.height) / 1000 : null).filter(x => x > 0);

@@ -64,7 +64,7 @@ export const WithTip = ({ text, children, focusable = false }: { text?: string |
 	)
 /** A heading or label: its own explanation, or the shared glossary's. */
 export const Termed = ({ label, tip, icon }: { label: ReactNode; tip?: string | null; icon?: boolean }) => {
-	const text = tip ?? (typeof label === "string" ? (explain(label) ?? (/^[A-Z][A-Z0-9]{1,7}$/.test(label) ? `${label} is this subnet’s alpha token.` : null)) : null)
+	const text = tip ?? (typeof label === "string" ? (explain(label) ?? (/^[A-Z][A-Z0-9]{1,7}$/.test(label) ? `${label} is this subnet’s token.` : null)) : null)
 	return text ? <Tip label={label} text={text} icon={icon} /> : <>{label}</>
 }
 

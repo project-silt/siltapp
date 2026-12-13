@@ -97,7 +97,7 @@ export function plainValue(key: string, v: any): string {
 	}
 	return String(v)
 }
-/** "offer #1301910 · alpha 0.8388 · price 129.08 SILT" */
+/** "offer #1301910 · subnet token 0.8388 · price 129.08 SILT" */
 export function plainParts(data: any): string {
 	if (data === null || data === undefined) return ""
 	if (Array.isArray(data) || typeof data !== "object") return plainValue("", data)

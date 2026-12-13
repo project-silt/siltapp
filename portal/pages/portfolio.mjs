@@ -57,11 +57,11 @@ export async function render(ctx, view, [address]) {
       rows.push({netuid: x.netuid, m, unit: subnetName(m), free: x.free, staked: x.staked, inOrders: x.inOrders ?? 0n, value, price: m.last, stakes: x.stakes});
     }
     clear(stats, stat("Total value", compact(rows[0].value + alphaValue) + " SILT"), stat("Free SILT", amount(acct.free, {dp: 2})),
-      stat("Staked SILT", amount(acct.staking.bonded, {dp: 2})), stat("Alpha value", compact(alphaValue) + " SILT"));
-    clear(balances, h("h2", "Balances"), acct.stakeUnread ? h("p.small.warn", "Your staked alpha couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.") : null, h("div.scroll", table({rows, columns: [
+      stat("Staked SILT", amount(acct.staking.bonded, {dp: 2})), stat("Subnet token value", compact(alphaValue) + " SILT"));
+    clear(balances, h("h2", "Balances"), acct.stakeUnread ? h("p.small.warn", "Your staked subnet tokens couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.") : null, h("div.scroll", table({rows, columns: [
       {key: "asset", phone: "title", label: "Asset", cell: r => r.netuid ? h("span.subnet", h("span.glyph", r.m.glyph || "·"), h("b", r.unit), h("span.sub.small", r.m.ticker ? "SN" + r.netuid : "")) : h("span.subnet", h("span.glyph", "S"), h("b", "SILT"))},
       {key: "free", label: "Free", num: true, cell: r => amount(r.free)},
-      {key: "staked", label: "Staked", num: true, cell: r => r.netuid !== 0 && acct.stakeUnread ? h("span.warn", {title: "Your staked alpha could not be read just now. It has not gone anywhere; reload to try again."}, "couldn’t be read") : amount(r.staked)},
+      {key: "staked", label: "Staked", num: true, cell: r => r.netuid !== 0 && acct.stakeUnread ? h("span.warn", {title: "Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."}, "couldn’t be read") : amount(r.staked)},
       {key: "orders", label: "In open orders", num: true, cell: r => amount(r.inOrders)},
       {key: "price", label: "Price (SILT)", num: true, cell: r => r.netuid ? price(r.price) : "1"},
       {key: "value", label: "Value (SILT)", num: true, cell: r => r.value === null ? h("span.sub", "no price") : amount(r.value, {dp: 2})},
@@ -69,7 +69,7 @@ export async function render(ctx, view, [address]) {
         : [h("a.button.small", {href: "#trade/" + r.netuid}, "Trade"), " ", r.free > 0n ? h("button.small", {type: "button", on: {click: () => { alphaAction = {kind: "stake", r}; drawLower(true); }}}, "Stake") : null,
            " ", r.staked > 0n ? h("button.small", {type: "button", on: {click: () => { alphaAction = {kind: "unstake", r}; drawLower(true); }}}, "Unstake") : null]},
     ]})), acct.free < 50_000_000n && !readOnly() ? h("p.banner.warn", {style: {marginTop: ".6rem"}}, "Keep a little SILT for fees: fees are paid in SILT only.") : null,
-    h("p.small.sub", {style: {marginTop: ".5rem"}}, "Values use each pair’s last traded price. Alpha that has never traded shows “no price” and adds nothing to the total."));
+    h("p.small.sub", {style: {marginTop: ".5rem"}}, "Values use each pair’s last traded price. A subnet token that has never traded shows “no price” and adds nothing to the total."));
     // "#portfolio?stake=<netuid>:<hotkey>" (the Stake button on a subnet's validators) opens the stake form for that validator.
     const wanted = hashQuery().get("stake");
     if (wanted && !readOnly()) {
@@ -95,7 +95,7 @@ export async function render(ctx, view, [address]) {
     const stakeCard = h("section.panel", h("h2", "Staking"), h("dl.quote",
       h("div", h("dt", "Staked"), h("dd", amount(s.bonded) + " SILT")),
       h("div", h("dt", "Nominating"), h("dd", s.nominations.length ? s.nominations.flatMap((x, i) => [i ? ", " : null, h("a.inline", {href: "#validator/" + x}, staking?.validators.find(v => v.stash === x)?.name || short(x))]) : "nobody")),
-      h("div", h("dt", "Last era reward"), h("dd", s.rewards?.length ? h("span.bid", "+" + amount(s.rewards[0].reward) + " SILT") : "—"))),
+      h("div", h("dt", "Last daily reward"), h("dd", s.rewards?.length ? h("span.bid", "+" + amount(s.rewards[0].reward) + " SILT") : "—"))),
       readOnly() ? null : h("a.inline.small", {href: "#stake"}, "Manage staking →"));
     clear(lower, alphaAction ? alphaForm() : null, orders, stakeCard);
   }
@@ -125,7 +125,7 @@ export async function render(ctx, view, [address]) {
           if (res.status === "in-block" || res.status === "final") { alphaAction = null; drawLower(true); }
         }}}, kind === "stake" ? "Stake" : "Unstake")),
       kind === "stake" && max === 0n ? h("p.banner.warn", {style: {marginTop: ".6rem"}}, `You hold no free ${r.unit} to stake. `, h("a.inline", {href: "#trade/" + r.netuid}, `Swap SILT for ${r.unit} first`), ".") : null,
-      h("p.small.sub", {style: {marginTop: ".4rem"}}, "Staked alpha earns dividends from that subnet’s validator; free alpha earns nothing. Unstaking is instant."));
+      h("p.small.sub", {style: {marginTop: ".4rem"}}, "staked subnet tokens earns dividends from that subnet’s validator; free subnet tokens earns nothing. Unstaking is instant."));
   }
 
   // The account's history from the indexer: every transaction it signed, fills of its orders, rewards.

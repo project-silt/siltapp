@@ -20,7 +20,7 @@ export function drawNeurons(ctx, s, d, box, state) {
       !n.active ? h("span.chip", {style: {marginLeft: ".4rem"}, title: "Hasn't set weights or earned emission within the activity cutoff."}, "inactive") : null]},
     {key: "stake", label: `Stake (${unit})`, num: true, sort: n => Number(n.stake), cell: n => n.stake ? amount(n.stake, {dp: 2}) : h("span.sub", "0")},
     ...(asVal ? [
-      {key: "delegated", label: tip(`Delegated (${unit})`, "Alpha other accounts have staked to this validator: its total stake less its owner's own."), num: true, narrow: true, sort: n => n.delegated === null ? null : Number(n.delegated), cell: n => n.delegated === null ? "—" : amount(n.delegated, {dp: 2})},
+      {key: "delegated", label: tip(`Delegated (${unit})`, "Subnet tokens other accounts have staked to this validator: its total stake less its owner's own."), num: true, narrow: true, sort: n => n.delegated === null ? null : Number(n.delegated), cell: n => n.delegated === null ? "—" : amount(n.delegated, {dp: 2})},
       {key: "take", label: tip("Take", "The share of the dividends this validator keeps before paying its stakers."), num: true, narrow: true, sort: n => n.take, cell: n => n.take === null ? "—" : n.take.toFixed(2) + "%"},
       {key: "children", label: tip("Child keys", "Hotkeys this validator hands part of its stake weight to, with the share each gets."), narrow: true, phone: "hide", cell: n => n.children.length ? n.children.map((c, i) => h("span", [i ? ", " : "", c.proportion.toFixed(0) + "% → ", accountLink(c.hotkey)])) : n.parents.length ? h("span.sub", {title: n.parents.map(p => p.proportion.toFixed(0) + "% from " + p.hotkey).join("\n")}, "child of " + n.parents.length) : "—"},
     ] : []),
@@ -54,9 +54,9 @@ export function drawEmission(ctx, s, d, box, history) {
   const hist = (history ?? []).slice().sort((a, b) => b.block - a.block);
   clear(box,
     h("div.stats", {style: {marginBottom: "1rem"}},
-      stat("Emission", e.enabled ? h("span.chip.ok", "On") : h("span.chip", "Off"), "", e.enabled ? "The subnet mints alpha every block." : "No new alpha is minted for this subnet."),
+      stat("Emission", e.enabled ? h("span.chip.ok", "On") : h("span.chip", "Off"), "", e.enabled ? "The subnet mints subnet tokens every block." : "No new subnet tokens are minted for this subnet."),
       stat(tip("Owner cut", "The share of the subnet's emission the owner receives. It is part of the split below."), e.split ? e.split.owner.toFixed(2) + "%" : e.ownerCut === null ? "—" : e.ownerCut.toFixed(2) + "%", "", e.ownerCutEnabled === false ? "Owner cut is switched off." : null),
-      stat("Alpha a day", s.emissionPerDay === null || s.emissionPerDay === undefined ? "—" : compact(s.emissionPerDay)),
+      stat("Subnet tokens a day", s.emissionPerDay === null || s.emissionPerDay === undefined ? "—" : compact(s.emissionPerDay)),
       stat("Next payout", left === null ? "—" : shortDur(left * blockMs), "", left === null ? null : `${left.toLocaleString("en-US")} blocks · every ${shortDur((e.tempo ?? 0) * blockMs)}`)),
     h("div.grid.cols-2",
       h("section.panel", h("h2", "Split"), bar,
@@ -103,8 +103,8 @@ export function drawHolders(ctx, s, holders, box) {
     table({id: "ho", rows: rows.slice(0, 200).map((r, i) => ({...r, rank: i + 1})), empty: "No holders.", columns: [
       {key: "rank", label: "#", num: true, sort: r => r.rank, cell: r => r.rank},
       {key: "address", phone: "title", label: "Holder", cell: r => accountLink(r.address)},
-      {key: "staked", label: tip(`Staked (${unit})`, "Alpha staked to validators: it earns dividends."), num: true, sort: r => Number(r.staked), cell: r => r.staked ? amount(r.staked, {dp: 2}) : h("span.sub", "0")},
-      {key: "free", label: tip(`Free (${unit})`, "Alpha held but not staked: it earns nothing."), num: true, sort: r => Number(r.free), cell: r => r.free ? amount(r.free, {dp: 2}) : h("span.sub", "0")},
+      {key: "staked", label: tip(`Staked (${unit})`, "Subnet tokens staked to validators: it earns dividends."), num: true, sort: r => Number(r.staked), cell: r => r.staked ? amount(r.staked, {dp: 2}) : h("span.sub", "0")},
+      {key: "free", label: tip(`Free (${unit})`, "Subnet tokens held but not staked: it earns nothing."), num: true, sort: r => Number(r.free), cell: r => r.free ? amount(r.free, {dp: 2}) : h("span.sub", "0")},
       {key: "total", label: `Total (${unit})`, num: true, sort: r => Number(r.total), cell: r => amount(r.total, {dp: 2})},
-      {key: "share", label: tip("Share", "Of all alpha in circulation on this subnet."), num: true, sort: r => Number(r.total), cell: r => supply ? (Number(r.total) / supply * 100).toFixed(2) + "%" : "—"}]}));
+      {key: "share", label: tip("Share", "Of all subnet tokens in circulation on this subnet."), num: true, sort: r => Number(r.total), cell: r => supply ? (Number(r.total) / supply * 100).toFixed(2) + "%" : "—"}]}));
 }

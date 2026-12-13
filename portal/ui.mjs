@@ -36,7 +36,7 @@ export const compact = g => g === null || g === undefined ? "—" : formatCompac
 export function subnetName(m) { return m?.ticker ?? "SN" + m?.netuid; }
 export function subnetTag(m, {name = true} = {}) {
   return h("span.subnet", h("span.glyph", {"aria-hidden": "true"}, m.glyph || "·"), h("b", subnetName(m)),
-    h("span.sub.small", m.ticker ? "SN" + m.netuid + (name && m.name ? " · " + m.name : "") : (name && m.name ? m.name : "no ticker")));
+    h("span.sub.small", m.ticker ? (name && m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : (name && m.name ? m.name : "no ticker")));
 }
 /** A price change: an arrow and the up/down colour, never colour alone ("▲ 1.20%", "▼ 0.40%"). */
 export function change(x) {
@@ -47,8 +47,8 @@ export function change(x) {
 export const changeClass = x => x === null || x === undefined ? "sub" : x > 0 ? "bid" : x < 0 ? "ask" : "sub";
 
 export function stat(label, value, cls, note) { return h("div.panel.stat", h("dt", label), h("dd", {class: cls}, value), note ? h("p.stat-note", note) : null); }
-/** "Era 12" with "Next era in 8 h 54 m" under it. */
-export const eraStat = (era, leftMs, duration) => stat("Era", String(era), "", leftMs !== null ? "Next era in " + duration(leftMs) : null);
+/** "Round 12" with "Next reward round in 8 h 54 m" under it. */
+export const eraStat = (era, leftMs, duration) => stat("Round", String(era), "", leftMs !== null ? "Next reward round in " + duration(leftMs) : null);
 
 export function tabs(options, current, onPick, label = "Choose") {
   return h("div.tabs", {role: "tablist", "aria-label": label}, options.map(([value, text]) =>

@@ -150,7 +150,7 @@ export function decodeStakeInfo(wire) {
 // ---- The source ----------------------------------------------------------------------------
 export const tickerFrom = tickerOf; // the shared rules (lib/subnet-names.mjs)
 
-export async function createV2({endpoint, genesis = null, indexer = null, indexerTimeoutMs = 8000, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt v2", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
+export async function createV2({endpoint, genesis = null, indexer = null, indexerTimeoutMs = 8000, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
   const rpc = new Rpc(endpoint, {WebSocketImpl});
   await rpc.ready;
   const chainGenesis = await rpc.call("chain_getBlockHash", [0]);
@@ -277,7 +277,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     const info = await stakingInfo();
     const v = info.validators.find(x => x.stash === stash);
     if (!v) return null;
-    const nomKeys = await keys(storageKey("Staking", "Nominators"), 5000);
+    const nomKeys = await keys(storageKey("Staking", "Stakers"), 5000);
     const changes = nomKeys.length ? (await rpc.call("state_queryStorageAt", [nomKeys]))[0]?.changes ?? [] : [];
     const nominators = changes.map(([k, w]) => ({who: new Scale("0x" + k.slice(-64)).account(), n: decodeNominations(w)}))
       .filter(x => x.n?.targets.includes(stash)).map(x => x.who);
@@ -327,7 +327,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   const accountKeys = address => {
     const a = acc(address);
     return {account: storageKey("System", "Account", [blake2_128Concat, a]), bonded: storageKey("Staking", "Bonded", [twox64Concat, a]),
-      ledger: storageKey("Staking", "Ledger", [blake2_128Concat, a]), nominators: storageKey("Staking", "Nominators", [twox64Concat, a]),
+      ledger: storageKey("Staking", "Ledger", [blake2_128Concat, a]), nominators: storageKey("Staking", "Stakers", [twox64Concat, a]),
       payee: storageKey("Staking", "Payee", [twox64Concat, a])};
   };
   async function accountView(address) {
