@@ -21,10 +21,10 @@ describe("plainValue", () => {
 
 describe("plainParts and names", () => {
 	it("makes one readable line", () => {
-		expect(plainParts({ offer_id: "5", amount: "1000000000" })).toBe("offer id #5 · amount 1")
+		expect(plainParts({ offer_id: "5", amount: "1000000000" })).toBe("order id #5 · amount 1")
 	})
 	it("humanises event names", () => {
-		expect(humanName("OfferUpdated")).toBe("Offer updated")
+		expect(humanName("OfferUpdated")).toBe("Order updated")
 		expect(humanName("force_batch")).toBe("Force batch")
 	})
 })
