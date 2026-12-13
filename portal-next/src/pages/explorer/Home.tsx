@@ -70,7 +70,7 @@ export const ExplorerHome = () => {
 							empty="No signed transactions in the latest blocks."
 							columns={[
 								{ key: "hash", label: "Transaction", cell: (x) => <TxLink hash={x.hash} /> },
-								{ key: "what", label: "What", cell: (x) => (<WithTip text={`${x.kind} ${x.summary ?? ""}`.trim()}><span className="block w-[13rem] max-w-[24rem] truncate md:w-auto"><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span></WithTip>) },
+								{ key: "what", label: "What", cell: (x) => (<WithTip text={`${x.kind} ${x.summary ?? ""}`.trim()}><span className="line-clamp-2 block w-[14rem] max-w-[24rem] md:w-auto md:truncate"><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span></WithTip>) },
 								{ key: "from", label: "From", hideOnPhone: true, cell: (x) => <AccountLink address={x.signer} /> },
 								{ key: "ok", label: "", cell: (x) => (x.ok ? <WithTip text="Succeeded"><span className="text-foreground/40">✓</span></WithTip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
 							]}

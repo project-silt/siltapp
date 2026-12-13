@@ -47,6 +47,7 @@ describe("shortSilt and price", () => {
 		expect([2.2777, 0.58322, 1143.88, 0.025443].map((v) => price({ n: Math.round(v * 1e6), d: 1e6 }))).toEqual(["2.278", "0.5832", "1,144", "0.02544"])
 		expect(compact(16_640_000n * 1_000_000_000n)).toBe("16.64M")
 		expect(compact(32_926n * 1_000_000_000n)).toBe("32.93k")
+		expect(compact(2_117_800_000_000n)).toBe("2,117.80")
 		expect(compact(950n * 1_000_000_000n)).toBe("950.00")
 	})
 })
