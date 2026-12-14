@@ -419,6 +419,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
 
   return {
     kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling,
+    // Where the indexer serves a subnet's logo from (its own checked cache); null without an indexer. The page never loads a subnet owner's address itself.
+    logoUrl: netuid => (indexer ? indexer.replace(/\/$/, "") + "/v1/subnet-logo/" + netuid : null),
     head: () => ({...head}),
     onHead: cb => { headListeners.add(cb); if (head.best) queueMicrotask(() => cb({...head})); return () => headListeners.delete(cb); },
     markets: marketList,
@@ -432,8 +434,6 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     subnets: async () => { const ns = await netuids(); return dropSharedTickers(await Promise.all(ns.map(async n => ({...await subnetInfo(n), last: await lastPrice(n)})))); },
     registration: async () => {
       const burn = new Scale(await call("SubnetRegistrationRuntimeApi_get_network_registration_cost")).u64();
-    // Where the indexer serves a subnet's logo from (its own checked cache); null without an indexer. The page never loads a subnet owner's address itself.
-    logoUrl: netuid => (indexer ? indexer.replace(/\/$/, "") + "/v1/subnet-logo/" + netuid : null),
       const ns = await netuids();
       const schedule = await reader.registrationSchedule().catch(() => null);
       return {burn, nextNetuid: (ns[ns.length - 1] ?? 0) + 1, decaysToOneIn: null, schedule: schedule && {...schedule, block: head.best, blockMs}};
