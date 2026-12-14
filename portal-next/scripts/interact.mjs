@@ -24,7 +24,7 @@ const errs = []
 	ok((await amt.inputValue()) === "12.5", "amount typed survives theme switch")
 	ok((await p.evaluate(() => window.__m)) === 1, "no page reload on theme switch")
 	ok((await hdr()).replace(/[☀☾◐]/g, "") === before.replace(/[☀☾◐]/g, ""), "wallet connection kept (header unchanged)")
-	ok(await p.evaluate(() => document.documentElement.dataset.mode === "light" && getComputedStyle(document.body).backgroundColor === "rgb(250, 247, 255)"), "light colours applied")
+	ok(await p.evaluate(() => document.documentElement.dataset.mode === "light" && getComputedStyle(document.documentElement).colorScheme.includes("light")), "light colours applied (body is transparent over the page art, so the mode and colour scheme are checked)")
 	const stakeBtn = p.getByRole("button", { name: /^Stake\b/ }).last()
 	if (await stakeBtn.isEnabled().catch(() => false)) {
 		await stakeBtn.click(); await p.waitForTimeout(3000)

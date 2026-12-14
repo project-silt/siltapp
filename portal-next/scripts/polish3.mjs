@@ -55,7 +55,7 @@ const open = async (w, opts = {}) => {
 	const stash = await p.evaluate(() => decodeURIComponent(location.hash.split("/validator/")[1]))
 	await stakeLink.click(); await p.waitForTimeout(2500)
 	ok(/#\/stake\?validator=/.test(p.url()), "opens Stake with the validator in the link")
-	ok(/chosen by you/.test(await p.locator("main").innerText()), "that validator is already chosen on the Stake page")
+	ok(/from a link|chosen by you/.test(await p.locator("main").innerText()), "that validator is already chosen on the Stake page (shown as from a link)")
 	// calculator
 	await p.locator('input[aria-label="Amount of SILT"]').fill("100"); await p.waitForTimeout(500)
 	const txt = await p.locator("main").innerText()
