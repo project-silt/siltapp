@@ -160,7 +160,7 @@ async function register(ctx, view) {
   const action = h("div"), facts = h("dl.quote");
   const cost = h("div"); let stopCost = () => {};
   panel.append(cost, facts, h("label.field", h("span", "Subnet’s hotkey (Silt address)"), h("span.small.sub", {style: {display: "block"}}, "The account you connect becomes the subnet’s owner and pays the burn. This hotkey is only the key the subnet is registered under; it does not own anything. Leave it as your own address unless you know you need another."), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
-    "You can set a ticker (2–8 letters or digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
+    "You can set a ticker (2–10 letters, no digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
   function drawFacts() {
     clear(facts,
       h("div", h("dt", "Next subnet"), h("dd", reg ? "SN" + reg.nextNetuid : "…")),

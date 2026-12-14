@@ -59,6 +59,16 @@ const cleanName = name => {
 };
 
 /**
+ * A validator's name is its operator's. No control, invisible or direction characters, one line, at most 32
+ * letters, and never SILT or a well-known coin (SA-19). Returns undefined when nothing is left (the address is shown instead).
+ */
+export function cleanValidatorName(name) {
+  const clean = cleanName(String(name ?? "").normalize("NFKC").replace(/[\t\n\r\u2028\u2029]+/g, " "));
+  const word = clean ? fold(clean) : "";
+  return word && (word === "SILT" || KNOWN_COINS.has(word)) ? undefined : clean;
+}
+
+/**
  * A subnet's name is its owner's too. No control, invisible or direction characters, no subnet number
  * ("SN2", "Subnet 2", "netuid 2": the portal writes the number itself), and never SILT or a coin.
  * Returns undefined when nothing is left, so the subnet goes by its number.

@@ -69,7 +69,7 @@ await step("stake page has no auto-buy", async () => {
   if (await page.getByText(/auto-buy/i).count()) throw new Error("auto-buy is still shown");
   await page.screenshot({path: S + "stake.png", fullPage: true});
 });
-await step("claim reward", async () => { await page.click("button:has-text('Claim')"); await approve(); await inBlock(); await clearToasts(); });
+await step("claim reward", async () => { await page.click("button:has-text('Pay out now')"); await approve(); await inBlock(); await clearToasts(); });
 await step("subnets: registration cost strip and per-subnet cost; subnet tabs", async () => {
   await page.goto(B + "#subnets"); await page.waitForSelector("text=Registering a subnet:"); await page.waitForSelector("th:has-text('Reg. cost')");
   if (!/falls to [0-9.,]+ SILT over the next/.test(await page.locator(".cost-box").innerText())) throw new Error("cost strip has no schedule");
@@ -141,9 +141,9 @@ await step("explorer: latest blocks, a transaction, search to a block and an acc
 });
 await step("validators: list, a validator's page, nominate from it", async () => {
   await page.goto(B + "#validators"); await page.waitForSelector("tbody tr.clickable");
-  await page.locator("tbody tr.clickable").first().click(); await page.waitForSelector("h2:has-text('Nominators')");
-  await page.waitForSelector("h2:has-text('Era points')");
-  await page.click("a:has-text('Nominate')"); await page.waitForSelector("tbody input[type=checkbox]:checked");
+  await page.locator("tbody tr.clickable").first().click(); await page.waitForSelector("h2:has-text('Stakers')");
+  await page.waitForSelector("h2:has-text('Reward points')");
+  await page.click("a:has-text('Stake behind')"); await page.waitForSelector("tbody input[type=checkbox]:checked");
 });
 await step("subnet page: market, book, trades; search by ticker", async () => {
   await page.goto(B + "#subnets"); await page.locator("tbody tr.clickable").first().click();
@@ -152,8 +152,8 @@ await step("subnet page: market, book, trades; search by ticker", async () => {
   await page.waitForSelector("h1:has-text('VEC')");
 });
 await step("reject shows not sent", async () => {
-  await page.goto(B + "#stake"); await page.waitForSelector("text=Stop nominating");
-  await page.click("text=Stop nominating"); await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button:has-text('Reject')");
+  await page.goto(B + "#stake"); await page.waitForSelector("text=Stop backing");
+  await page.click("text=Stop backing"); await page.waitForSelector(".mock-wallet"); await page.click(".mock-wallet button:has-text('Reject')");
   await page.waitForSelector(".toast:has-text('Not sent')");
 });
 await step("phone layout", async () => {

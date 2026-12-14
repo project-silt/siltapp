@@ -7,10 +7,10 @@ export const title = () => "Stake";
 const FEE_HINT = 3_100_000n;
 const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
 
-export // Where rewards go when it is not the stake or the free balance (the chain allows other accounts).
+// Where rewards go when it is not the stake or the free balance (the chain allows other accounts).
 const otherPayee = p => p === "Controller" ? "your controller account" : p === "None" ? "nowhere: rewards are not paid out" : p && p.Account ? "another account (" + p.Account.slice(0, 8) + "…" + p.Account.slice(-6) + ")" : "somewhere other than your stake or free balance";
 
-async function render(ctx, view, [preselect]) {
+export async function render(ctx, view, [preselect]) {
   let info = null, list = "active", selected = new Set(preselect ? [preselect] : []), mode = "stake", text = "";
   const stats = h("div.stake-top"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
@@ -125,6 +125,7 @@ async function render(ctx, view, [preselect]) {
     if (mode === "stake") {
       if (!v) label = "Enter an amount";
       else if (v + FEE_HINT * 2n > a.free) label = "Not enough free SILT";
+      else if (first && info?.minNominatorBond && v < info.minNominatorBond) label = `First stake: at least ${amount(info.minNominatorBond)} SILT`;
       else if (first && !selected.size && !info?.validators.some(x => x.active)) label = "Pick a validator";
       else { label = first ? `Stake ${amount(v)} SILT and stake behind` : `Stake ${amount(v)} SILT more`; disabled = false; action = () => stake(v, first); }
     } else {

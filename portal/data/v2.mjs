@@ -14,7 +14,7 @@ import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {findUnpaid} from "./unpaid.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
-import {siltFor, cleanSubnetName, subnetLetter, tickerOf, dropSharedTickers} from "../lib/units.mjs";
+import {siltFor, cleanSubnetName, cleanValidatorName, subnetLetter, tickerOf, dropSharedTickers} from "../lib/units.mjs";
 
 const PER_BLOCK = 250_000_000n;
 
@@ -133,7 +133,7 @@ export function decodeIdentity(wire) {
   try {
     const s = new Scale(wire);
     const [name, url, github, image, discord, description] = [s.text(), s.text(), s.text(), s.text(), s.text(), s.text()];
-    return {name: name.trim(), url, github, image, discord, description};
+    return {name: cleanValidatorName(name) ?? "", url, github, image, discord, description};
   } catch { return null; }
 }
 export function decodeActiveEra(wire) {
@@ -304,9 +304,9 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
     const eraIdx = active?.index ?? 0;
     const eraKey = [twox64Concat, enc.u32(eraIdx)];
-    const [vkeys, count, pts, minBond] = await Promise.all([
+    const [vkeys, count, pts, minBond, minNomBond] = await Promise.all([
       keys(storageKey("Staking", "Validators")), get(storageKey("Staking", "ValidatorCount")),
-      get(storageKey("Staking", "ErasRewardPoints", eraKey)), get(storageKey("Staking", "MinValidatorBond"))]);
+      get(storageKey("Staking", "ErasRewardPoints", eraKey)), get(storageKey("Staking", "MinValidatorBond")), get(storageKey("Staking", "MinNominatorBond"))]);
     const points = decodeRewardPoints(pts);
     const validators = await Promise.all(vkeys.map(async k => {
       const stash = new Scale("0x" + k.slice(-64)).account();
@@ -325,7 +325,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       rewardPerEra: PER_BLOCK * BigInt(Math.round(eraMs / blockMs)),
       rewardPerDay: PER_BLOCK * BigInt(Math.round(86_400_000 / blockMs)),
       validators, validatorCount: count ? new Scale(count).u32() : 1, maxNominations: 16,
-      minValidatorBond: minBond ? new Scale(minBond).u64() : null};
+      minValidatorBond: minBond ? new Scale(minBond).u64() : null, minNominatorBond: minNomBond ? new Scale(minNomBond).u64() : null};
   }
 
   // Accounts.
@@ -375,8 +375,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
       if (!active) return null;
       const e = n => [twox64Concat, enc.u32(n)], v = x => [twox64Concat, acc(x)];
-      return await findUnpaid({accountHex: hex(accountBytes).slice(2), targets, activeEra: Number(active.index), read: {
-        overviews: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ErasStakersOverview", e(era), v(x))))).map(w => decodeExposure(w)?.pages ?? 0),
+      return await findUnpaid({accountHex: hex(accountBytes).slice(2), targets, activeEra: Number(active.index), self: address, read: {
+        overviews: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ErasStakersOverview", e(era), v(x))))).map(w => decodeExposure(w)?.pages ?? null),
         claimed: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ClaimedRewards", e(era), v(x))))).map(w => { if (!w) return []; const s = new Scale(w); return s.vec(y => y.u32(), 4096); }),
         pages: async triples => queryMany(triples.map(([era, x, pg]) => storageKey("Staking", "ErasStakersPaged", e(era), v(x), [twox64Concat, enc.u32(pg)]))) .then(ws => ws.map(w => w ?? null))}});
     } catch { return null; }

@@ -82,6 +82,7 @@ export const StakePage = () => {
 		if (mode === "stake") {
 			if (!value) label = "Enter an amount"
 			else if (value + FEE_HINT * 2n > a.free) label = "Not enough free SILT"
+			else if (first && info?.minNominatorBond && value < info.minNominatorBond) label = `First stake: at least ${amount(info.minNominatorBond)} SILT`
 			else if (first && !selected.size && !autoPick(info?.validators ?? [], max).length) label = "No validator is taking stake"
 			else { label = first ? `Stake ${amount(value)} SILT` : `Stake ${amount(value)} SILT more`; disabled = false; action = () => stake(value, first) }
 		} else if (!value) label = "Enter an amount"

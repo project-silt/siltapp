@@ -301,7 +301,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 		const lv = Number(limit.n) / Number(limit.d), lastV = market.last ? Number(market.last.n) / Number(market.last.d) : null
 		const best = form.side === "buy" ? open?.asks[0]?.price : open?.bids[0]?.price
 		const bestV = best ? Number(best.n) / Number(best.d) : null
-		if (crossing && form.side === "buy") limitWarning = `Your buy limit crosses the book. The chain spends all ${amount4(total!)} SILT this order sends while offers are at or below your price, so it can buy more than the ${amount4(qty)} ${unit} you typed. To buy exactly that amount, use a Market order.`
+		if (crossing && form.side === "buy") limitWarning = `Your buy limit crosses the book. The chain spends all ${amount4(total!)} SILT this order sends while offers are at or below your price, so it can buy more than the ${amount4(qty)} ${unit} you typed. To get close to that amount, use a Market order.`
 		else if (crossing) limitWarning = `Your ${form.side} limit crosses the book, so it will fill straight away at the book’s prices.`
 		else if (lastV && Math.abs(lv - lastV) / lastV > 0.1) limitWarning = `Your ${form.side} limit is ${Math.round((Math.abs(lv - lastV) / lastV) * 100)}% ${lv > lastV ? "above" : "below"} the last price${bestV ? "" : ""}. Check the price.`
 	}

@@ -244,13 +244,13 @@ export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boole
 				<div className="bg-card border-foreground/10 rounded-xl border p-4 text-[1.6rem] sm:p-5">
 					<div className="mb-3 flex items-center justify-between gap-3">
 						<p className="text-foreground/80">{side === "buy" ? `Buying ${unit} with SILT` : `Selling ${unit} for SILT`}</p>
-						<WithTip text="The most you will pay above the best price (or the least you accept below it). If the price moves further than this before your swap runs, that part does not fill. Anything not filled stays on the book as an open order you can cancel." focusable>
+						<WithTip text="The most you will pay beyond the last offer your swap needs to reach (or the least you accept below it), measured from that offer, not from the best price. If the price moves further than this before your swap runs, that part does not fill. Anything not filled stays on the book as an open order you can cancel." focusable>
 							<button type="button" aria-label="Max price setting" aria-expanded={gear} onClick={() => setGear(!gear)} className="border-foreground/30 hover:border-foreground/60 flex min-h-[4rem] items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[1.5rem] font-bold"><span aria-hidden className="text-[1.8rem] leading-none">⚙</span> {side === "buy" ? "Max price" : "Min price"} {side === "buy" ? "+" : "−"}{tol / 100}%</button>
 						</WithTip>
 					</div>
 					{gear ? (
 						<div className="bg-foreground/5 mb-3 rounded-lg p-3 text-[1.4rem]">
-							<p className="mb-2"><Tip label="Price limit" text="How far past the best price your swap may fill. Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." /></p>
+							<p className="mb-2"><Tip label="Price limit" text="How far past the last offer your swap needs it may fill (measured from that offer, not from the best price). Fills what it can up to your price limit. Anything left stays on the book as an open order (with a refundable deposit) until it fills or you cancel it." /></p>
 							<div className="flex gap-2">
 								{[50, 100, 200, 500].map((v) => (
 									<button key={v} type="button" aria-pressed={tol === v} onClick={() => { setTol(v); localStorage.setItem(TOL, String(v)) }} className={cn("rounded-full px-4 py-1.5 font-bold", tol === v ? "bg-primary text-primary-foreground" : "bg-foreground/10")}>{side === "buy" ? "+" : "−"}{v / 100}%</button>

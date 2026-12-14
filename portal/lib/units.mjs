@@ -129,7 +129,7 @@ export const formatPercent = (x, dp = 2) => (x === null || x === undefined || !i
 export const shortAddress = a => !a ? "" : a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a;
 
 // Subnet names and tickers: see ./subnet-names.mjs.
-export {cleanSubnetName, subnetLetter, tickerOf, dropSharedTickers} from "./subnet-names.mjs";
+export {cleanSubnetName, cleanValidatorName, subnetLetter, tickerOf, dropSharedTickers} from "./subnet-names.mjs";
 
 // Staking return as a simple yearly rate (no compounding): what the fixed daily staking reward
 // pays over a year, after the validator's commission, spread over everything staked now.

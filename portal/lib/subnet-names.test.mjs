@@ -1,7 +1,7 @@
 // W7's cases for subnet tickers and names (TK-1 to TK-5), as in Silt Wallet's reads.test.ts.
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {tickerOf, cleanSubnetName, dropSharedTickers, subnetLetter} from "./subnet-names.mjs";
+import {cleanValidatorName, tickerOf, cleanSubnetName, dropSharedTickers, subnetLetter} from "./subnet-names.mjs";
 
 test("a ticker is what the owner put in the identity", () => {
   assert.equal(tickerOf("ticker=ORCA"), "ORCA");
@@ -51,4 +51,15 @@ test("takes out a number behind a word in look-alike letters (W7, TK-6)", async 
     assert.equal(cleanSubnetName(bad), "ORCA", bad);
   assert.equal(cleanSubnetName("Subnеt 2"), undefined);
   for (const ok of ["Subnet builders", "Подсеть 2", "Planet 9"]) assert.equal(cleanSubnetName(ok), ok);
+});
+
+test("validator names: invisible, direction and control characters go; one line; 32 letters; SILT and coins are refused (SA-19)", () => {
+  assert.equal(cleanValidatorName("  Quarry\u200B Node\u202E  "), "Quarry Node");
+  assert.equal(cleanValidatorName("Silt\nOne"), "Silt One");
+  assert.equal(cleanValidatorName("\u200B\u202E "), undefined);
+  assert.equal(cleanValidatorName("x".repeat(60)).length, 32);
+  assert.equal(cleanValidatorName("SILT"), undefined);
+  assert.equal(cleanValidatorName("ѕіlt"), undefined, "look-alike letters");
+  assert.equal(cleanValidatorName("Ｂｉｔｃｏｉｎ"), undefined, "full-width letters");
+  assert.equal(cleanValidatorName("Silt-One"), "Silt-One");
 });

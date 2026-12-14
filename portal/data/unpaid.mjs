@@ -5,19 +5,21 @@ export const PAYOUT_ROUNDS = 84;
 
 /**
  * read = {
- *   overviews(pairs)  -> for each [era, validator]: number of payout pages (0 or null: validator had nothing that round)
+ *   overviews(pairs)  -> for each [era, validator]: number of payout pages, or null if the validator had no stake that round
  *   claimed(pairs)    -> for each [era, validator]: array of page numbers already paid
  *   pages(triples)    -> for each [era, validator, page]: the page's raw bytes as a hex string, or null
  * }
  * accountHex = the account's 32 raw bytes as lowercase hex (no 0x).
- * Returns [{era, validator}] oldest round first. Throws if the chain can't be read (the caller says "unknown").
+ * Returns [{era, validator, page}] oldest round first (page = the first unpaid page that holds the account). Throws if the chain can't be read (the caller says "unknown").
  */
-export async function findUnpaid({accountHex, targets, activeEra, read, rounds = PAYOUT_ROUNDS}) {
-  const first = Math.max(0, activeEra - rounds + 1), pairs = [];
+export async function findUnpaid({accountHex, targets, activeEra, read, rounds = PAYOUT_ROUNDS, self = null}) {
+  // The chain still pays round (current - 84), so the round about to expire is included.
+  const first = Math.max(0, activeEra - rounds), pairs = [];
   for (let era = first; era < activeEra; era++) for (const v of targets) pairs.push([era, v]);
   if (!pairs.length) return [];
   const counts = await read.overviews(pairs);
-  const live = pairs.map((p, i) => ({p, total: counts[i] ?? 0})).filter(x => x.total > 0);
+  // A validator with no backers has no payout pages but still has its own reward, paid with page 0 (the payout service counts max(pages, 1)).
+  const live = pairs.map((p, i) => ({p, total: counts[i] == null ? 0 : p[1] === self ? Math.max(counts[i], 1) : counts[i]})).filter(x => x.total > 0);
   if (!live.length) return [];
   const claimed = await read.claimed(live.map(x => x.p));
   const wanted = [];
@@ -28,6 +30,10 @@ export async function findUnpaid({accountHex, targets, activeEra, read, rounds =
   if (!wanted.length) return [];
   const raw = await read.pages(wanted);
   const out = new Map();
-  wanted.forEach(([era, v], i) => { if (raw[i] && raw[i].toLowerCase().includes(accountHex)) out.set(era + ":" + v, {era, validator: v}); });
+  wanted.forEach(([era, v, page], i) => {
+    // The account's own validator reward is paid with page 0 whatever the page holds; anyone else must be listed in an unpaid page.
+    const mine = v === self ? page === 0 : raw[i] && raw[i].toLowerCase().includes(accountHex);
+    if (mine && !out.has(era + ":" + v)) out.set(era + ":" + v, {era, validator: v, page});
+  });
   return [...out.values()].sort((a, b) => a.era - b.era);
 }

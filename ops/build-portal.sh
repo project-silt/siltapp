@@ -19,6 +19,7 @@ fi
 for f in $(find portal chain vendor -name '*.mjs' ! -path 'portal/e2e/*' ! -name '*.test.mjs' | sort); do
   node --check "$f" || { echo "build-portal: $f does not parse (node --check)" >&2; exit 1; }
 done
+node ops/check-pages.mjs || exit 1
 mkdir "$output"
 mkdir -p "$output/portal-old" "$output/chain" "$output/vendor/lightweight-charts"
 for f in $(cd portal && find . -type f \( -name '*.mjs' -o -name '*.css' -o -name '*.html' \) ! -name '*.test.mjs' ! -path './e2e/*' ! -path './data/mock*' | sort); do
