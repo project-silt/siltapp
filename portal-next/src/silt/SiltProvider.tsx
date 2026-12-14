@@ -73,13 +73,16 @@ export function SiltProvider({ children }: { children: ReactNode }) {
 				off.push(s.onHead(setHead))
 				off.push(s.onMarkets(setMarkets))
 				let unAccount: (() => void) | undefined
+				let watching: string | null = null // answers for any other account (a read that finishes after a switch) are dropped
 				off.push(
 					w.onChange((st: WalletState) => {
 						setWalletState({ ...st })
 						unAccount?.()
 						unAccount = undefined
+						watching = st.status === "connected" ? (st.address ?? null) : null
 						setAccount(null)
-						if (st.status === "connected" && st.address) unAccount = s.onAccount(st.address, setAccount)
+						const mine = watching
+						if (mine) unAccount = s.onAccount(mine, (v: any) => { if (watching === mine && (!v?.address || v.address === mine)) setAccount(v) })
 					}),
 				)
 				off.push(() => unAccount?.())

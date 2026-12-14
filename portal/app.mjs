@@ -235,7 +235,7 @@ async function main() {
   ctx.wallet.onChange(w => {
     if (w.address !== watching) {
       unsubAccount?.(); account = null; watching = w.address;
-      if (w.address) unsubAccount = ctx.source.onAccount(w.address, a => { account = a; ctx.account = a; renderWallet(); window.dispatchEvent(new Event("portal:account")); });
+      if (w.address) unsubAccount = ctx.source.onAccount(w.address, a => { if (watching !== a.address && a.address) return; account = a; ctx.account = a; renderWallet(); window.dispatchEvent(new Event("portal:account")); });
       ctx.account = null;
       window.dispatchEvent(new Event("portal:account"));
     }

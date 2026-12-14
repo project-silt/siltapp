@@ -475,11 +475,12 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     onAccount: (address, cb) => {
       // Balances and staking push on change; offers can fill on anyone's trade, so also re-read
       // each block while the account has open offers.
-      let hasOffers = false;
-      const run = latest(() => accountView(address), v => { hasOffers = v.offers.length > 0; cb(v); });
+      let hasOffers = false, stopped = false;
+      // A read that was already under way when the caller stopped listening (an account switch) must not be delivered.
+      const run = latest(() => accountView(address), v => { if (stopped) return; hasOffers = v.offers.length > 0; cb(v); });
       const unsubStorage = rpc.subscribe("state_subscribeStorage", [Object.values(accountKeys(address))], "state_unsubscribeStorage", () => run());
       const unsubBlock = everyBlock(() => { if (hasOffers) run(); });
-      return () => { unsubStorage(); unsubBlock(); };
+      return () => { stopped = true; unsubStorage(); unsubBlock(); };
     },
     offersOf,
     activity: activityOf,
