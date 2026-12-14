@@ -30,6 +30,7 @@ export const StakePage = () => {
 	const [payeeChoice, setPayeeChoice] = useState<"Staked" | "Stash" | null>("Staked") // where rewards go for a first stake
 	const wanted = (useSearch({ strict: false }) as { validator?: string }).validator // "Stake with this validator" on a validator's page
 	const preset = useRef<string | null>(null)
+	const [fromLink, setFromLink] = useState(false) // the choice came from a ?validator= link, not from the person
 	const connected = w.status === "connected"
 	const me = a?.staking
 
@@ -49,10 +50,12 @@ export const StakePage = () => {
 		if (!v || v.blocked) return
 		preset.current = wanted
 		setSelected(new Set([wanted]))
+		setFromLink(true)
 		setMode("stake")
 		if (me?.nominations.length) setChoosing(true)
 	}, [wanted, info, me?.nominations.length])
 
+	const linkedV = fromLink && wanted && selected.size === 1 && selected.has(wanted) ? info?.validators.find((x: any) => x.stash === wanted) ?? null : null // a stranger's choice, shown for what it is
 	const nameOf = (stash: string) => validatorName(info?.validators.find((v: any) => v.stash === stash) ?? { stash })
 	const rate = (v: any) => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)
 	const avgCommission = useMemo(() => {
@@ -269,6 +272,13 @@ export const StakePage = () => {
 							) : null}
 							{mode === "stake" && info ? (
 								<div className="mt-3 text-base">
+									{linkedV ? (
+										<div className="border-warn/40 bg-warn/10 mb-2 rounded-lg border px-3 py-2 text-base">
+											<p><b>This validator came from a link, not from you:</b> {validatorName(linkedV)}</p>
+											<p className="text-foreground/80 mt-0.5">Address <span className="break-all font-mono">{linkedV.stash}</span> · commission {(linkedV.commission * 100).toFixed((linkedV.commission * 100) % 1 ? 1 : 0)}%</p>
+											<p className="text-foreground/80 mt-0.5">Check that this is the validator you want before you approve.{me?.nominations.length ? ` Backing it replaces the validators your stake is behind now (${me.nominations.map(nameOf).join(", ")}).` : ""}</p>
+										</div>
+									) : null}
 									{me?.nominations.length ? (
 										<p><span className="text-foreground/60">Your stake is behind: </span><b>{me.nominations.map(nameOf).join(", ")}</b></p>
 									) : (
@@ -277,7 +287,7 @@ export const StakePage = () => {
 											const live = picked.filter((v: any) => v.active)
 											return (
 												<>
-													<p><b>Validators: {picked.length} {selected.size ? "chosen by you" : "chosen for you"}</b></p>
+													<p><b>Validators: {picked.length} {linkedV ? "from a link" : selected.size ? "chosen by you" : "chosen for you"}</b></p>
 													{!selected.size ? <p className="text-foreground/80 mt-0.5 text-[1.7rem] leading-snug">{AUTO_PICK_RULE}</p> : null}
 													{picked.length ? <button type="button" className="text-link mt-1 mr-5 block min-h-[2.4rem] underline" aria-expanded={showNames} onClick={() => setShowNames((v) => !v)}>{showNames ? "Hide validators" : "Show validators"}</button> : null}
 													{showNames && picked.length ? (

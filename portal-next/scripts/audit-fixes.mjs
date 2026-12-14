@@ -79,6 +79,23 @@ if (want("sa5")) {
 	await q.goto(base + "#/stake"); await q.waitForTimeout(2500); await connect(q); await q.goto(base + "#/stake"); await q.waitForTimeout(3500)
 	ok(await q.locator('input[name="payee"]:checked').count() === 1 && !/currently go to/.test(await q.locator("main").innerText()), "SA-5 a normal payee (stake) shows no warning and one choice selected")
 }
+if (want("sa6")) {
+	const V = "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy" // quarry, 3 %
+	const p = await open()
+	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
+	await connect(p)
+	await p.goto(base + "#/stake?validator=" + V); await p.waitForTimeout(3500)
+	let t = await p.locator("main").innerText()
+	ok(/This validator came from a link, not from you/.test(t) && /quarry/.test(t) && t.includes(V) && /commission 3%/.test(t), "SA-6 a ?validator= link shows the name, address and commission and says it came from a link")
+	ok(/replaces the validators your stake is behind now/.test(t), "SA-6 it says backing it replaces the current validators")
+	// no current validators: the same notice, no “replaces” sentence, and not called “chosen by you”
+	await p.goto(base + "#/stake"); await p.waitForTimeout(1500)
+	await p.getByRole("button", { name: /Stop backing/ }).first().click(); await p.waitForTimeout(500)
+	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(2500)
+	await p.goto(base + "#/stake?validator=" + V); await p.waitForTimeout(3500)
+	t = await p.locator("main").innerText()
+	ok(/came from a link/.test(t) && !/replaces the validators/.test(t) && /Validators: 1 from a link/.test(t) && !/chosen by you/.test(t), "SA-6 with no current validators it says “from a link”, not “chosen by you”")
+}
 await b.close()
 if (errs.length) console.log("page errors:", [...new Set(errs)].slice(0, 4))
 console.log(bad ? `FAIL: ${bad}` : "all ok")

@@ -62,6 +62,8 @@ async function render(ctx, view, [preselect]) {
         {key: "status", label: "Status", cell: v => h("span.chip", {class: v.blocked ? "warn" : v.active ? "ok" : ""}, v.blocked ? "not taking nominations" : v.active ? "active" : "waiting")},
       ]})),
       h("p.small.sub", {style: {marginTop: ".6rem"}}, `Pick up to ${info.maxNominations ?? 16}. ` + (info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : "")),
+      // A choice that arrived in the link, not from the person: say so, with the name, address and commission, until they change it.
+      (v => v ? h("p.small", {style: {marginTop: ".6rem", color: "var(--warn, #b45309)"}}, h("b", "This validator came from a link, not from you: "), `${nameOf(v.stash)}, address ${v.stash}, commission ${(v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0)}%. Check it is the one you want before you approve.` + (me()?.nominations?.length ? ` Backing it replaces the validators your stake is behind now (${me().nominations.map(nameOf).join(", ")}).` : "")) : null)(preselect && selected.size === 1 && selected.has(preselect) ? info.validators.find(x => x.stash === preselect) : null),
       // Sticks to the bottom of the screen while validators are selected.
       h("div.row.select-bar", {class: selected.size ? "on" : ""},
         h("b", selected.size ? `${selected.size} selected` : "None selected"),
