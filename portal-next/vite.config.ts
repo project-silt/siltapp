@@ -10,7 +10,10 @@ import { NETWORKS } from "../portal/config.mjs"
 // Local-node sources stay in dev and in the mock-wallet test build.
 const releaseConnectSrc = () => {
 	const origins = new Set<string>()
-	for (const n of Object.values(NETWORKS) as any[]) {
+	// The launch build (siltapp.io) lists only the mainnet's origins: SILT_RELEASE_NETWORKS=mainnet. Default: every network (testnet host).
+	const only = process.env.SILT_RELEASE_NETWORKS?.split(",").map((x) => x.trim()).filter(Boolean)
+	for (const [key, n] of Object.entries(NETWORKS) as [string, any][]) {
+		if (only && !only.includes(key)) continue
 		for (const u of [n.endpoint, n.indexer, n.faucet?.claim]) { if (u) origins.add(new URL(u).origin.replace(/^https:/, u === n.endpoint ? "wss:" : "https:")) }
 	}
 	return ["'self'", ...origins].join(" ")
