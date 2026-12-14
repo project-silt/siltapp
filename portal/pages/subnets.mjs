@@ -154,12 +154,12 @@ async function register(ctx, view) {
   const panel = h("section.panel", {style: {maxWidth: "34rem"}});
   view.append(h("p", h("a.inline.small", {href: "#subnets"}, "← All subnets")), h("div.page-head", {style: {marginTop: ".6rem"}}, h("div", h("h1", "Register a subnet"),
     h("p.sub", "Registration burns SILT. Nothing is locked and nothing is refunded. The subnet is permanent."))), panel);
-  const owner = addressField({label: "Owner’s Silt address", mock: ctx.source.kind === "mock", onChange: st => { hotkey = st.ok ? st.account : ""; ownerState = st; drawAction(); }});
+  const owner = addressField({label: "Subnet’s hotkey (Silt address)", mock: ctx.source.kind === "mock", onChange: st => { hotkey = st.ok ? st.account : ""; ownerState = st; drawAction(); }});
   const hotkeyInput = owner.input;
   let ownerState = {ok: false};
   const action = h("div"), facts = h("dl.quote");
   const cost = h("div"); let stopCost = () => {};
-  panel.append(cost, facts, h("label.field", h("span", "Owner’s Silt address (who owns the subnet; your own address unless you change it)"), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
+  panel.append(cost, facts, h("label.field", h("span", "Subnet’s hotkey (Silt address)"), h("span.small.sub", {style: {display: "block"}}, "The account you connect becomes the subnet’s owner and pays the burn. This hotkey is only the key the subnet is registered under; it does not own anything. Leave it as your own address unless you know you need another."), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
     "You can set a ticker (2–8 letters or digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
   function drawFacts() {
     clear(facts,
@@ -172,7 +172,7 @@ async function register(ctx, view) {
     let label = "Burn and register", disabled = true, act = null;
     if (w.status !== "connected") { label = "Connect Silt Wallet"; disabled = false; act = ctx.openConnect; }
     else if (!reg) label = "Reading the burn…";
-    else if (!ownerState.ok) label = ownerState.message ? "Check the owner’s Silt address" : "Enter the owner’s Silt address";
+    else if (!ownerState.ok) label = ownerState.message ? "Check the hotkey address" : "Enter the hotkey address";
     else if (ownerState.known === null) label = "Checking the address…";
     else if (ctx.account && ctx.account.free < reg.burn + 5_000_000n) label = "Not enough SILT for the burn and fee";
     else if (busy) label = "Waiting for Silt Wallet…";

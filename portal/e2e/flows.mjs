@@ -99,7 +99,7 @@ await step("register subnet", async () => {
 });
 await step("address rules: tao_ blocked, silt_ typo, unknown 5… stop screen with Go back", async () => {
   await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
-  const f = 'input[aria-label="Owner’s Silt address"]', note = () => page.locator(".addr-note").innerText();
+  const f = 'input[aria-label="Subnet’s hotkey (Silt address)"]', note = () => page.locator(".addr-note").innerText();
   await page.fill(f, "tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l");
   if (!/Bittensor address/.test(await note())) throw new Error("tao_ not blocked: " + await note());
   await page.fill(f, "silt_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB5Pe67H0woWt");

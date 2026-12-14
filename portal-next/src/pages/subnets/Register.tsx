@@ -70,7 +70,7 @@ export const RegisterPage = () => {
 	if (wait) { label = `Available in ${span(wait.f.waitMs)}`; reason = `A new subnet can be registered from block ${wait.f.allowedAt.toLocaleString("en-US")}.` }
 	else if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = () => wallet?.connect() }
 	else if (!reg) reason = "Reading the burn…"
-	else if (!addr.ok) reason = addr.message ? "Check the owner’s Silt address" : "Enter the owner’s Silt address"
+	else if (!addr.ok) reason = addr.message ? "Check the hotkey address" : "Enter the hotkey address"
 	else if (addr.known === null) reason = "Checking the address…"
 	else if (account && account.free < (burn ?? reg.burn) + 5_000_000n) reason = "Not enough SILT for the burn and fee"
 	else if (busy) reason = null
@@ -115,14 +115,14 @@ export const RegisterPage = () => {
 				</Panel>
 				<Panel>
 					<div className="mb-1 flex items-center justify-between gap-2">
-						<label htmlFor="owner" className="text-[1.5rem] font-bold">Owner’s Silt address</label>
+						<label htmlFor="owner" className="text-[1.5rem] font-bold">Subnet’s hotkey (Silt address)</label>
 						<span className="flex gap-2">
 							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Use my wallet address</button> : null}
 							<button type="button" onClick={paste} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Paste</button>
 						</span>
 					</div>
-					<p className="text-foreground/60 mb-2 text-[1.4rem]">Who owns the subnet. It is your own address unless you change it.</p>
-					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Owner’s Silt address" />
+					<p className="text-foreground/60 mb-2 text-[1.4rem]"><b className="text-foreground">The account you connect becomes the subnet’s owner</b> and pays the burn. This hotkey is only the key the subnet is registered under; it does not own anything. Leave it as your own address unless you know you need another.</p>
+					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Subnet’s hotkey (Silt address)" />
 					<AddressNote state={addr} />
 					<p className="text-foreground/60 mt-3 text-[1.4rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–8 letters or digits, unique, that explorers show beside the subnet number. SILT is reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
 					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.5rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
