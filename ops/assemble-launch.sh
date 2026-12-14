@@ -41,7 +41,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 sh ops/build-portal.sh "$tmp/old" >/dev/null
 # 2. the portal-next release build (release-guard, tsc, vite build, version stamp)
 ( cd portal-next
-  if [ "$mode" = launch ]; then SILT_RELEASE_NETWORKS=mainnet pnpm build; else pnpm build; fi ) >/dev/null
+  if [ "$mode" = launch ]; then SILT_RELEASE_NETWORKS=mainnet pnpm --config.verify-deps-before-run=false build; else pnpm --config.verify-deps-before-run=false build; fi ) >/dev/null
 cp -R portal-next/dist/. "$out/"
 mkdir -p "$out/portal-old" "$out/v1"
 cp -R "$tmp/old/portal-old/." "$out/portal-old/"

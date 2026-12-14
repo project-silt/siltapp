@@ -11,7 +11,9 @@ Lagoon are also selectable in Settings → Appearance. Mock-ups: `../directions/
 - `fonts/`: self-hosted woff2 (Latin and Latin Extended) with each SIL OFL 1.1 licence. Ship the licence
   files with the fonts and name them in NOTICE. Do not load fonts from Google or another CDN.
   Other scripts (Chinese, Russian and so on) fall back to the system font.
-- `art/`: `*-hero-*` (landing), `*-banner-*` (app page header), `*-card-*` (wallet balance card), `*-mark.svg`.
+- `art/`: `*-hero-*` (landing), `*-banner-*` (app page header), `*-strip-*` (a low app page header, about 96 px tall: place it at the right with
+  `background: right center / auto 100% no-repeat`), `*-card-*` (wallet balance card), `*-mark.svg`.
+  The official logo files are in `../logo/`.
   Use them as `<img>` or CSS background files. The art is a first pass drawn in code.
 - `adapters/`: the same values under each product's existing variable names.
 

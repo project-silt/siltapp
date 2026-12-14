@@ -171,7 +171,19 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     }
     return out;
   };
-  const fromIndexer = async (path) => {
+  // One request at a time per address: the same page asked for within a few seconds (several parts of a page
+  // want the markets) shares one answer instead of fetching again.
+  const shared = new Map(); // key → {at, promise}
+  const once = (key, ms, make) => {
+    const hit = shared.get(key);
+    if (hit && Date.now() - hit.at < ms) return hit.promise;
+    const promise = make();
+    shared.set(key, {at: Date.now(), promise});
+    if (shared.size > 200) for (const [k, v] of shared) if (Date.now() - v.at > 60e3) shared.delete(k);
+    return promise;
+  };
+  const fromIndexer = (path) => once("idx:" + path, path.startsWith("/v1/markets") ? 8000 : 2000, () => fetchIndexer(path));
+  const fetchIndexer = async (path) => {
     if (!indexer) return null;
     // A stuck indexer must not hold up pages that can draw from the chain: give up after a few seconds
     // (the panel then says it's waiting for the indexer).
@@ -222,7 +234,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       owner: owner ? new Scale(owner).account() : null, registeredAt: at ? Number(new Scale(at).u64()) : null,
       supply: supplyOut > burned ? supplyOut - burned : 0n, emissionPerDay: emit ? new Scale(emit).u64() * BigInt(Math.round(86_400_000 / blockMs)) : null, tickerHistory: []};
   }
-  async function marketList() {
+  const marketList = () => once("marketList", 5000, marketListNow);
+  async function marketListNow() {
     const ns = await netuids();
     const stats = (await fromIndexer("/v1/markets")) ?? {};
     return dropSharedTickers(await Promise.all(ns.map(async netuid => {
@@ -374,6 +387,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     try {
       const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
       if (!active) return null;
+      const curW = await get(storageKey("Staking", "CurrentEra")); // stored as a plain u32 (checked on testnet)
+      const currentEra = curW ? new Scale(curW).u32() : null;
       const e = n => [twox64Concat, enc.u32(n)], v = x => [twox64Concat, acc(x)];
       return await findUnpaid({accountHex: hex(accountBytes).slice(2), targets, activeEra: Number(active.index), currentEra, self: address, read: {
         overviews: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ErasStakersOverview", e(era), v(x))))).map(w => decodeExposure(w)?.pages ?? null),
@@ -387,8 +402,6 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     return rows ? rows.map(r => ({...r, fee: r.fee == null ? null : BigInt(r.fee), status: r.failed ? "failed" : r.block <= head.finalized ? "final" : "in-block"})) : null;
   };
 
-      const curW = await get(storageKey("Staking", "CurrentEra")); // stored as a plain u32 (checked on testnet)
-      const currentEra = curW ? new Scale(curW).u32() : null;
   // Fee ceiling for a wallet-API call: the chain's own figure (TransactionPaymentCallApi), which is
   // what's charged up front; the part of the weight a call doesn't use is refunded after it runs.
   // Metadata is read once (and again if the runtime is upgraded); answers are kept for a minute.

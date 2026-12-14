@@ -52,7 +52,7 @@ fs.writeFileSync(OUT+'fonts/fonts.css',faces);
 
 // art: hero (landing), banner (app header), card (wallet balance), and the mark
 const uniq=(svg,p)=>svg.replace(/id="(\w+)"/g,`id="${p}$1"`).replace(/url\(#(\w+)\)/g,`url(#${p}$1)`);
-for(const [k,d] of Object.entries(D)){ for(const m of ['dark','light']) for(const [n,w,h] of [['hero',760,560],['banner',720,k==='opal'?300:220],['card',k==='opal'?420:460,k==='opal'?190:200]])
+for(const [k,d] of Object.entries(D)){ for(const m of ['dark','light']) for(const [n,w,h] of [['hero',760,560],['banner',720,k==='opal'?300:220],['strip',560,96],['card',k==='opal'?420:460,k==='opal'?190:200]])
    fs.writeFileSync(OUT+`art/${k}-${n}-${m}.svg`,uniq(hero(k,d,m,w,h),`${k[0]}${n[0]}${m[0]}-`)+'\n');
  fs.writeFileSync(OUT+`art/${k}-mark.svg`,logo(T[k].modes.dark.primary,T[k].modes.dark.onPrimary)+'\n'); }
 

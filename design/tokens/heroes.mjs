@@ -25,5 +25,5 @@ export function hero(key,d,mode,w=680,h=460){
  ch(-20,h*.52,0,h*.085,0); ch(w*.14,h*.55,.5,h*.035,2); ch(w*.2,h*.46,-.55,h*.035,2);
  return wrap(w,h,`<defs><linearGradient id="r" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${w}" y2="0"><stop offset="0" stop-color="${g[1]}"/><stop offset=".55" stop-color="#7FD6B4"/><stop offset="1" stop-color="#FFD166"/></linearGradient></defs><g fill="none" stroke="url(#r)" stroke-linecap="round">${paths}</g>`);
 }
-export const logo=(fill,ink)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="${fill}"/><path fill="${ink}" d="M88 149h107l70-42h159v57H265l-70 42H88zM88 249h107l70-42h159v57H265l-70 42H88zM88 349h107l70-42h159v57H265l-70 42H88z"/></svg>`;
+export const logo=(fill,ink)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="70" fill="${fill}"/><path fill="${ink}" d="M88 149h107l70-42h159v57H265l-70 42H88zM88 249h107l70-42h159v57H265l-70 42H88zM88 349h107l70-42h159v57H265l-70 42H88z"/></svg>`;
 export const uri=s=>'data:image/svg+xml;base64,'+Buffer.from(s).toString('base64');
