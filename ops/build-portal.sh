@@ -11,6 +11,14 @@ set -eu
 umask 022
 cd "$(dirname "$0")/.."
 output=${1:?usage: ops/build-portal.sh OUTPUT_DIR}
+# A release is built from committed files only: refuse local edits to what it ships.
+if [ -n "$(git status --porcelain --untracked-files=no -- portal portal-next chain vendor ops silt.svg)" ]; then
+  echo "build-portal: uncommitted changes in portal/, portal-next/, chain/, vendor/ or ops/; commit or stash them first" >&2; exit 1
+fi
+# Every script that ships must parse (a syntax error would otherwise build fine and serve a broken page).
+for f in $(find portal chain vendor -name '*.mjs' ! -path 'portal/e2e/*' ! -name '*.test.mjs' | sort); do
+  node --check "$f" || { echo "build-portal: $f does not parse (node --check)" >&2; exit 1; }
+done
 mkdir "$output"
 mkdir -p "$output/portal-old" "$output/chain" "$output/vendor/lightweight-charts"
 for f in $(cd portal && find . -type f \( -name '*.mjs' -o -name '*.css' -o -name '*.html' \) ! -name '*.test.mjs' ! -path './e2e/*' ! -path './data/mock*' | sort); do
