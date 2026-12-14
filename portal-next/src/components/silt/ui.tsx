@@ -314,7 +314,7 @@ function ScrollBox({ children }: { children: ReactNode }) {
 }
 
 // A column that stays in view while the table scrolls sideways: opaque, covers the strip to its left, and gets an edge once something has scrolled under it.
-const STICKY = "bg-card sticky left-0 before:absolute before:inset-y-0 before:-left-4 before:w-4 before:bg-card before:content-[''] group-data-[scrolled=true]/sb:shadow-[1px_0_0_0_rgb(var(--c-foreground)/0.35),6px_0_8px_-6px_rgba(0,0,0,0.45)]"
+const STICKY = "bg-card sticky left-0 before:absolute before:inset-y-0 before:-left-4 before:w-4 before:bg-card before:content-[''] after:absolute after:inset-y-0 after:right-0 after:w-px after:content-[''] group-data-[scrolled=true]/sb:after:bg-foreground/40"
 
 export function DataTable<R>({
 	rows,
