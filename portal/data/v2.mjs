@@ -375,7 +375,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
       if (!active) return null;
       const e = n => [twox64Concat, enc.u32(n)], v = x => [twox64Concat, acc(x)];
-      return await findUnpaid({accountHex: hex(accountBytes).slice(2), targets, activeEra: Number(active.index), self: address, read: {
+      return await findUnpaid({accountHex: hex(accountBytes).slice(2), targets, activeEra: Number(active.index), currentEra, self: address, read: {
         overviews: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ErasStakersOverview", e(era), v(x))))).map(w => decodeExposure(w)?.pages ?? null),
         claimed: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ClaimedRewards", e(era), v(x))))).map(w => { if (!w) return []; const s = new Scale(w); return s.vec(y => y.u32(), 4096); }),
         pages: async triples => queryMany(triples.map(([era, x, pg]) => storageKey("Staking", "ErasStakersPaged", e(era), v(x), [twox64Concat, enc.u32(pg)]))) .then(ws => ws.map(w => w ?? null))}});
@@ -387,6 +387,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     return rows ? rows.map(r => ({...r, fee: r.fee == null ? null : BigInt(r.fee), status: r.failed ? "failed" : r.block <= head.finalized ? "final" : "in-block"})) : null;
   };
 
+      const curW = await get(storageKey("Staking", "CurrentEra")); // stored as a plain u32 (checked on testnet)
+      const currentEra = curW ? new Scale(curW).u32() : null;
   // Fee ceiling for a wallet-API call: the chain's own figure (TransactionPaymentCallApi), which is
   // what's charged up front; the part of the weight a call doesn't use is refunded after it runs.
   // Metadata is read once (and again if the runtime is upgraded); answers are kept for a minute.

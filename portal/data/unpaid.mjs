@@ -12,9 +12,9 @@ export const PAYOUT_ROUNDS = 84;
  * accountHex = the account's 32 raw bytes as lowercase hex (no 0x).
  * Returns [{era, validator, page}] oldest round first (page = the first unpaid page that holds the account). Throws if the chain can't be read (the caller says "unknown").
  */
-export async function findUnpaid({accountHex, targets, activeEra, read, rounds = PAYOUT_ROUNDS, self = null}) {
-  // The chain still pays round (current - 84), so the round about to expire is included.
-  const first = Math.max(0, activeEra - rounds), pairs = [];
+export async function findUnpaid({accountHex, targets, activeEra, read, rounds = PAYOUT_ROUNDS, self = null, currentEra = null}) {
+  // The chain pays rounds from (CurrentEra - 84); CurrentEra runs one ahead of the active era for part of each day, so count from it.
+  const first = Math.max(0, (currentEra ?? activeEra) - rounds), pairs = [];
   for (let era = first; era < activeEra; era++) for (const v of targets) pairs.push([era, v]);
   if (!pairs.length) return [];
   const counts = await read.overviews(pairs);

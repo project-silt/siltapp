@@ -55,3 +55,11 @@ test("the result names the first unpaid page that holds the account", async () =
   const out = await findUnpaid({accountHex: ME, targets: ["V"], activeEra: 3, read: chain({paid: {2: [0]}, members: {"2:1": ME}})});
   assert.deepEqual(out, [{era: 2, validator: "V", page: 1}]);
 });
+
+test("the lower limit counts from CurrentEra when it is ahead of the active era", async () => {
+  const seen = [];
+  const read = {overviews: async pairs => { seen.push(...pairs.map(p => p[0])); return pairs.map(() => null); }, claimed: async () => [], pages: async () => []};
+  await findUnpaid({accountHex: ME, targets: ["V"], activeEra: 200, currentEra: 201, read});
+  assert.equal(Math.min(...seen), 201 - PAYOUT_ROUNDS);
+  assert.equal(Math.max(...seen), 199);
+});
