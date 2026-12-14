@@ -29,5 +29,5 @@ test("mainnet with the placeholder genesis is not live; testnet is live", () => 
   assert.equal(pickNetwork(at("testnet.siltapp.io")).mode, "v2");
 });
 test("unknown public host falls to mainnet rules, never to mock or a dev node", () => {
-  assert.equal(pickNetwork({hostname: "evil.example", search: "?data=mock&node=ws://x"}).mode, NETWORKS.mainnet.endpoint ? "v2" : "not-live");
+  assert.equal(pickNetwork({hostname: "evil.example", search: "?data=mock&node=ws://x"}).mode, hasPinnedGenesis(NETWORKS.mainnet) ? "v2" : "not-live");
 });
