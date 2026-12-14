@@ -7,7 +7,7 @@
   "description": "Silt portal rebuild: Talisman Portal UI, Taostats-style explorer, StellarTerm trading, wired to Silt's chain and indexer.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/release-guard.mjs && tsc --noEmit && vite build && node scripts/release-guard.mjs --stamp",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

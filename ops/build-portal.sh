@@ -12,7 +12,7 @@ umask 022
 cd "$(dirname "$0")/.."
 output=${1:?usage: ops/build-portal.sh OUTPUT_DIR}
 # A release is built from committed files only: refuse local edits to what it ships.
-if [ -n "$(git status --porcelain --untracked-files=no -- portal portal-next chain vendor ops silt.svg)" ]; then
+if [ -n "$(git status --porcelain -- portal portal-next chain vendor ops silt.svg)" ]; then
   echo "build-portal: uncommitted changes in portal/, portal-next/, chain/, vendor/ or ops/; commit or stash them first" >&2; exit 1
 fi
 # Every script that ships must parse (a syntax error would otherwise build fine and serve a broken page).
@@ -41,4 +41,5 @@ cat > "$output/index.html" <<'HTML'
 <meta http-equiv="refresh" content="0; url=portal-next/"><title>siltapp</title><link rel="icon" href="silt.svg"></head>
 <body><p><a href="portal-next/">Open siltapp</a></p></body></html>
 HTML
+git rev-parse --short HEAD > "$output/portal-old/version.txt"
 echo "portal build: $(find "$output" -type f | wc -l | tr -d ' ') files in $output (commit $(git rev-parse --short HEAD))"
