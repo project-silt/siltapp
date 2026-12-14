@@ -309,7 +309,7 @@ export const StakePage = () => {
 								<>
 									<ActionButton className="mt-3 w-full" disabled={disabled || busy} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
 									{disabled ? <p className={cn("mt-1 text-center text-sm", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
-									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline" onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
+									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
 									<TxResult state={state} />
 								</>
 							) : (
