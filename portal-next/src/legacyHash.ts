@@ -18,3 +18,16 @@ export function applyLegacyHash() {
 	const next = legacyHash(location.hash)
 	if (next) history.replaceState(history.state, "", location.pathname + location.search + next)
 }
+
+/**
+ * After launch the mining-era explorer lives under /v1/. Shared v1 links (#explorer/<block hash or height>, #transaction/…)
+ * are sent there instead of landing silently on this portal. Strict: only shapes the portal has no meaning for.
+ * #explorer on its own, #network, #accounts, #search and #trade stay here (this portal has pages by those names).
+ * Active only when V1_EXPLORER_URL points at /v1/ (the launch config); returns the address to go to, or null.
+ */
+export function v1Redirect(hash: string, v1Url: string, base: string): string | null {
+	if (!v1Url.startsWith("../v1/")) return null
+	const m = /^#(explorer|transaction)\/([^/?#\s]+)(.*)$/.exec(hash)
+	if (!m) return null
+	return new URL("../v1/", base).pathname + hash
+}
