@@ -4,6 +4,17 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import svgr from "vite-plugin-svgr"
 import { paletteCss } from "./src/palette.js"
+import { NETWORKS } from "../portal/config.mjs"
+
+// A release page may only talk to its own origin and to the configured Silt nodes, indexers and faucet (not any https/wss address).
+// Local-node sources stay in dev and in the mock-wallet test build.
+const releaseConnectSrc = () => {
+	const origins = new Set<string>()
+	for (const n of Object.values(NETWORKS) as any[]) {
+		for (const u of [n.endpoint, n.indexer, n.faucet?.claim]) { if (u) origins.add(new URL(u).origin.replace(/^https:/, u === n.endpoint ? "wss:" : "https:")) }
+	}
+	return ["'self'", ...origins].join(" ")
+}
 
 // Built locally into dist/ and uploaded as static files, like the current portal. Served under
 // /portal-next/ on the testnet host, so assets use relative paths.
@@ -27,6 +38,11 @@ export default defineConfig({
 		},
 	},
 	plugins: [
+		{
+			name: "release-csp",
+			apply: "build",
+			transformIndexHtml: (html) => (process.env.VITE_MOCK_WALLET ? html : html.replace(/connect-src [^;]*;/, `connect-src ${releaseConnectSrc()};`)),
+		},
 		// The colours of both modes as CSS variables, from the one palette file, in the page head.
 		{ name: "palette-css", transformIndexHtml: () => [{ tag: "style", children: paletteCss(), injectTo: "head-prepend" }] },
 		// The credits page the footer links to: NOTICE, served as plain text from the site itself (the source tree is not on GitHub's main branch yet).
