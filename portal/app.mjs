@@ -216,7 +216,7 @@ async function main() {
   renderNetwork(null);
   if (pick.mode === "not-live") {
     clear($("view"), h("section.panel.not-live", h("h1", "The portal opens with Silt"),
-      h("p", "Trading, staking and subnets move here at block 400,001, when Silt takes over from mining. Until then, follow the countdown in the Explorer."),
+      h("p", "Trading, staking and subnets move here at block 400,001, when Silt moves to its new chain. Until then, follow the countdown in the Explorer."),
       h("p", h("a.button.primary", {href: V1_EXPLORER_URL}, "Open the Explorer"))));
     $("wallet").hidden = true;
     return;
