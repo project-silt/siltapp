@@ -7,7 +7,10 @@ export const title = () => "Stake";
 const FEE_HINT = 3_100_000n;
 const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
 
-export async function render(ctx, view, [preselect]) {
+export // Where rewards go when it is not the stake or the free balance (the chain allows other accounts).
+const otherPayee = p => p === "Controller" ? "your controller account" : p === "None" ? "nowhere: rewards are not paid out" : p && p.Account ? "another account (" + p.Account.slice(0, 8) + "…" + p.Account.slice(-6) + ")" : "somewhere other than your stake or free balance";
+
+async function render(ctx, view, [preselect]) {
   let info = null, list = "active", selected = new Set(preselect ? [preselect] : []), mode = "stake", text = "";
   const stats = h("div.stake-top"), validatorsPanel = h("section.panel"), rewardsPanel = h("section.panel"), stakePanel = h("section.panel");
   view.append(
@@ -99,7 +102,8 @@ export async function render(ctx, view, [preselect]) {
         h("div", h("dt", "Staked"), h("dd", amount(s.bonded) + " SILT")),
         h("div", h("dt", "Nominating"), h("dd", s.nominations.length ? s.nominations.map(nameOf).join(", ") : "nobody yet")),
         h("div", h("dt", "Rewards go to"), h("dd", h("select", {"aria-label": "Reward destination", disabled: first, on: {change: e => setPayee(e.target.value)}},
-          [["Staked", "Added to your stake"], ["Stash", "Your free balance"]].map(([val, txt]) => h("option", {value: val, selected: s.payee === val}, txt))))),
+          [...(s.payee === "Staked" || s.payee === "Stash" ? [] : [["", `Now: ${otherPayee(s.payee)}`]]), ["Staked", "Added to your stake"], ["Stash", "Your free balance"]].map(([val, txt]) => h("option", {value: val, disabled: val === "", selected: s.payee === val || (val === "" && s.payee !== "Staked" && s.payee !== "Stash")}, txt))),
+          s.payee === "Staked" || s.payee === "Stash" ? null : h("span.small.warn", {style: {display: "block"}}, `Your rewards currently go to ${otherPayee(s.payee)}. Choose one to change it.`))),
         h("div", h("dt", "Free SILT"), h("dd", amount(a.free)))),
       s.unlocking?.length ? h("p.small", "Unlocking (validator delay): " + s.unlocking.map(u => amount(u.value) + " SILT at daily reward round " + u.era).join(", "), " ", h("button.small", {type: "button", on: {click: withdraw}}, "Withdraw unlocked")) : null,
       h("div.tabs", {style: {display: "flex", marginTop: ".4rem"}}, [["stake", "Stake"], ["unstake", "Unstake"]].map(([k, t]) =>

@@ -1,7 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ActionButton, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatDaily, formatRate, rateTooHigh, yearlyRate } from "@/lib/format"
+import { amount, compact, duration, formatDaily, formatRate, rateTooHigh, shortAddress, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
 import { TxResult, useSendTx } from "@/silt/sendTx"
@@ -27,7 +27,7 @@ export const StakePage = () => {
 	const [text, setText] = useState("")
 	const [showNames, setShowNames] = useState(false) // the names behind "Validators: 7 chosen for you"
 	const [choosing, setChoosing] = useState(false) // the validator table is open ("Choose validators myself")
-	const [payeeChoice, setPayeeChoice] = useState<"Staked" | "Stash">("Staked") // where rewards go for a first stake
+	const [payeeChoice, setPayeeChoice] = useState<"Staked" | "Stash" | null>("Staked") // where rewards go for a first stake
 	const wanted = (useSearch({ strict: false }) as { validator?: string }).validator // "Stake with this validator" on a validator's page
 	const preset = useRef<string | null>(null)
 	const connected = w.status === "connected"
@@ -95,7 +95,7 @@ export const StakePage = () => {
 			await send({ pallet: "Staking", method: "bond_extra", args: { max_additional: String(v) } }, { what: `Stake ${amount(v)} more SILT`, onInBlock: () => setText("") })
 			return
 		}
-		const r = await send({ pallet: "Staking", method: "bond", args: { value: String(v), payee: payeeChoice } }, { what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block" })
+		const r = await send({ pallet: "Staking", method: "bond", args: { value: String(v), payee: payeeChoice ?? "Staked" } }, { what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block" })
 		if (r.status !== "final" && r.status !== "in-block") return
 		setText("")
 		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)
@@ -114,9 +114,12 @@ export const StakePage = () => {
 	}
 	// Where rewards go: a first stake sends it with the bond; someone who already stakes sees their current choice and can save a change.
 	const staking = !!me && me.bonded > 0n
-	const paidTo = me?.payee === "Stash" ? "Stash" : "Staked"
+	// The chain can pay rewards to the stake, the free balance, the controller, nowhere, or any other account: show the real one.
+	const payee = me?.payee
+	const paidTo: "Staked" | "Stash" | null = payee === "Staked" || payee === "Stash" ? payee : null
+	const otherPayee: string | null = !staking || paidTo ? null : payee === "Controller" ? "your controller account" : payee === "None" ? "nowhere: rewards are not paid out" : payee && typeof payee === "object" && payee.Account ? `another account (${shortAddress(payee.Account)})` : "somewhere other than your stake or free balance"
 	useEffect(() => { if (staking) setPayeeChoice(paidTo) }, [staking, paidTo])
-	const payeeDirty = staking && payeeChoice !== paidTo
+	const payeeDirty = staking && payeeChoice !== null && payeeChoice !== paidTo
 	// What this amount would earn each day at today's numbers: the daily reward × your share of the pool (your stake counts in it), after commission.
 	const calc = (() => {
 		if (!info || mode !== "stake" || !value || !(info.rewardPerDay > 0n)) return null
@@ -254,13 +257,14 @@ export const StakePage = () => {
 							{mode === "stake" ? (
 								<fieldset className="mt-4">
 									<legend className="text-foreground/70 mb-1 text-base font-bold">Rewards</legend>
+									{otherPayee ? <p className="border-warn/40 bg-warn/10 text-warn mb-1 rounded-lg border px-3 py-2 text-base">Your rewards currently go to {otherPayee}. Choose one below and save to change it.</p> : null}
 									{([["Staked", "Add rewards to my stake (compounds)"], ["Stash", "Pay to my free balance"]] as const).map(([v, text]) => (
 										<label key={v} className="hover:bg-foreground/5 flex min-h-[4.4rem] cursor-pointer items-center gap-3 rounded-lg px-2 text-base">
 											<input type="radio" name="payee" value={v} checked={payeeChoice === v} onChange={() => setPayeeChoice(v)} className="accent-primary h-5 w-5" />
 											{text}
 										</label>
 									))}
-									{payeeDirty ? <ActionButton small className="mt-1" onClick={() => setPayee(payeeChoice)}>Save this choice</ActionButton> : null}
+									{payeeDirty ? <ActionButton small className="mt-1" onClick={() => payeeChoice && setPayee(payeeChoice)}>Save this choice</ActionButton> : null}
 								</fieldset>
 							) : null}
 							{mode === "stake" && info ? (
