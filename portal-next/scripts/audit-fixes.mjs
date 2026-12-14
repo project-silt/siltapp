@@ -27,6 +27,23 @@ if (want("sa2")) {
 	ok(/The account you connect becomes the subnet’s owner/.test(t), "SA-2 Register says the connected account becomes the owner")
 	ok(/hotkey/i.test(t) && !/Owner’s Silt address/.test(t) && !/Who owns the subnet/.test(t), "SA-2 the field is called the subnet’s hotkey, not “Owner’s Silt address”")
 }
+if (want("sa3")) {
+	const p = await open()
+	await p.goto(base + "#/trade/1/advanced"); await p.waitForTimeout(3500)
+	await connect(p)
+	await p.goto(base + "#/trade/1/advanced"); await p.waitForTimeout(3500)
+	// a limit buy far above every ask: the chain spends everything it is sent while asks are at or below the limit
+	await p.getByLabel("Price in SILT").fill("1000"); await p.getByLabel("Amount").fill("1")
+	await p.waitForTimeout(600)
+	const t = await p.locator("main").innerText()
+	ok(/Most it spends now/.test(t) && /May buy up to/.test(t), "SA-3 a crossing limit buy shows the most it spends and what it may buy")
+	ok(/spends all [\d,.]+ SILT this order sends/.test(t) && /use a Market order/.test(t), "SA-3 the warning says it can buy more than typed and points to Market")
+	ok(!/Fills now/.test(t), "SA-3 no “Fills now: 1” for a buy")
+	const spends = Number((t.match(/Most it spends now\s*([\d,.]+) SILT/) ?? [])[1]?.replace(/,/g, ""))
+	const total = Number((t.match(/Total\s*([\d,.]+) SILT/) ?? [])[1]?.replace(/,/g, ""))
+	ok(spends > 0 && total > 0 && spends <= total + 1e-6, `SA-3 most it spends (${spends}) is the SILT actually sent (Total ${total}) or less`)
+	await p.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/sa3.png" }).catch(() => {})
+}
 await b.close()
 if (errs.length) console.log("page errors:", [...new Set(errs)].slice(0, 4))
 console.log(bad ? `FAIL: ${bad}` : "all ok")

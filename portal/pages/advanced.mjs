@@ -156,7 +156,7 @@ export async function render(ctx, view, netuid) {
       else if (limit) {
         total = siltFor(qty, limit, form.side === "buy" ? "up" : "down");
         const best = form.side === "buy" ? open.asks[0]?.price : open.bids[0]?.price; cancels = ownCrossed(mine ?? [], form.side, limit);
-        if (best && (form.side === "buy" ? comparePrice(best, limit) <= 0 : comparePrice(best, limit) >= 0)) crossing = form.side === "buy" ? quoteBuy({asks: open.asks.filter(l => comparePrice(l.price, limit) <= 0)}, {receive: qty}) : quoteSell({bids: open.bids.filter(l => comparePrice(l.price, limit) >= 0)}, {spend: qty});
+        if (best && (form.side === "buy" ? comparePrice(best, limit) <= 0 : comparePrice(best, limit) >= 0)) crossing = form.side === "buy" ? quoteBuy({asks: open.asks.filter(l => comparePrice(l.price, limit) <= 0)}, {spend: total}) : quoteSell({bids: open.bids.filter(l => comparePrice(l.price, limit) >= 0)}, {spend: qty});
       }
     }
     const avail = form.side === "buy" ? a?.free ?? null : al?.free ?? null;
@@ -196,7 +196,10 @@ export async function render(ctx, view, netuid) {
         form.type === "market" && q?.complete ? frow(tip("Price impact", "How much worse your average price is than the best price now, or than the last trade price, whichever is bigger."), h("span", {class: "impact-" + impactLevel(eff.impact)}, percent(eff.impact ?? 0).replace("+", ""))) : null,
         form.type === "market" && guard ? frow(tip(form.side === "buy" ? "Highest price you pay" : "Lowest price you accept", "1% past the worst price your order needs. Anything the book can’t fill at this price or better stays on the book as an open order."), formatPrice(guard) + " SILT") : null,
         cancels.length ? frow(tip("Cancels your own order", "Silt never trades you against yourself. Your own offers at this price or better are cancelled and refunded first, and the order fills from other people’s offers."), cancels.map(o => orderLeft(ctx, o)).join("; ")) : null,
-        crossing ? frow("Fills now", `${amount(crossing.alpha)} ${unit()}; the rest rests on the book`) : null,
+        crossing && form.side === "buy" ? frow("Most it spends now", `${amount(crossing.silt)} SILT`) : null,
+        crossing && form.side === "buy" ? frow("May buy up to", `${amount(crossing.alpha)} ${unit()}, more than you typed if the price is below your limit`) : null,
+        crossing && form.side === "buy" ? h("p.small", {style: {color: "var(--warn, #b45309)"}}, `Your buy limit crosses the book. The chain spends all ${amount(total)} SILT this order sends while offers are at or below your price, so it can buy more than the ${amount(qty)} ${unit()} you typed. To buy exactly that amount, use a Market order.`) : null,
+        crossing && form.side === "sell" ? frow("Fills now", `${amount(crossing.alpha)} ${unit()}; the rest rests on the book`) : null,
         form.type === "limit" ? frow(tip("Order deposit", "Every resting order holds a small SILT deposit so the book can’t be spammed. You get it back in full when the order fills or you cancel it."), amount(DEPOSIT) + " SILT, returned") : null,
         frow(h("span", {title: FEE_TITLE}, "Network fee"), h("span", {title: FEE_TITLE}, feeText(feeMax))));
     clear(formBottom, h("button.wide", {type: "button", class: form.side === "buy" ? "buy" : "sell", disabled, on: {click: () => action?.()}, style: {marginTop: ".6rem"}}, label), notice());

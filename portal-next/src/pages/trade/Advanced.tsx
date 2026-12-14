@@ -293,7 +293,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 			const best = form.side === "buy" ? open.asks[0]?.price : open.bids[0]?.price
 			cancels = ownCrossed(mine ?? [], form.side, limit)
 			if (best && (form.side === "buy" ? comparePrice(best, limit) <= 0 : comparePrice(best, limit) >= 0))
-				crossing = form.side === "buy" ? quoteBuy({ asks: open.asks.filter((l: any) => comparePrice(l.price, limit) <= 0) }, { receive: qty }) : quoteSell({ bids: open.bids.filter((l: any) => comparePrice(l.price, limit) >= 0) }, { spend: qty })
+				crossing = form.side === "buy" ? quoteBuy({ asks: open.asks.filter((l: any) => comparePrice(l.price, limit) <= 0) }, { spend: total }) : quoteSell({ bids: open.bids.filter((l: any) => comparePrice(l.price, limit) >= 0) }, { spend: qty })
 		}
 	}
 	let limitWarning: string | null = null
@@ -301,7 +301,8 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 		const lv = Number(limit.n) / Number(limit.d), lastV = market.last ? Number(market.last.n) / Number(market.last.d) : null
 		const best = form.side === "buy" ? open?.asks[0]?.price : open?.bids[0]?.price
 		const bestV = best ? Number(best.n) / Number(best.d) : null
-		if (crossing) limitWarning = `Your ${form.side} limit crosses the book, so it will fill straight away at the book’s prices.`
+		if (crossing && form.side === "buy") limitWarning = `Your buy limit crosses the book. The chain spends all ${amount4(total!)} SILT this order sends while offers are at or below your price, so it can buy more than the ${amount4(qty)} ${unit} you typed. To buy exactly that amount, use a Market order.`
+		else if (crossing) limitWarning = `Your ${form.side} limit crosses the book, so it will fill straight away at the book’s prices.`
 		else if (lastV && Math.abs(lv - lastV) / lastV > 0.1) limitWarning = `Your ${form.side} limit is ${Math.round((Math.abs(lv - lastV) / lastV) * 100)}% ${lv > lastV ? "above" : "below"} the last price${bestV ? "" : ""}. Check the price.`
 	}
 	const avail: bigint | null = form.side === "buy" ? (a?.free ?? null) : (al?.free ?? (a ? 0n : null))
@@ -371,7 +372,9 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 					{form.type === "market" && q?.complete ? row(<Tip label="Price impact" text="How much worse your average price is than the best price now, or than the last trade price, whichever is bigger." />, <span className={level === "high" ? "text-down" : level === "medium" ? "text-warn" : ""}>{pct(eff.impact ?? 0)}</span>) : null}
 					{form.type === "market" && guard ? row(<Tip label={form.side === "buy" ? "Highest price you pay" : "Lowest price you accept"} text="1% past the worst price your order needs. Anything the book can’t fill at this price or better stays on the book as an open order." />, formatPrice(guard) + " SILT") : null}
 					{cancels.length ? row(<Tip label="Cancels your own order" text="Silt never trades you against yourself. Your own offers at this price or better are cancelled and refunded first, and the order fills from other people’s offers." />, cancels.map((o) => orderLeft(ctx.current, o)).join("; ")) : null}
-					{crossing ? row("Fills now", `${amount4(crossing.alpha)} ${unit}; the rest rests on the book`) : null}
+					{crossing && form.side === "buy" ? row("Most it spends now", `${amount4(crossing.silt)} SILT`) : null}
+					{crossing && form.side === "buy" ? row("May buy up to", `${amount4(crossing.alpha)} ${unit}, more than you typed if the price is below your limit`) : null}
+					{crossing && form.side === "sell" ? row("Fills now", `${amount4(crossing.alpha)} ${unit}; the rest rests on the book`) : null}
 					{form.type === "limit" ? row(<Tip label="Order deposit" text="Every resting order holds a small SILT deposit so the book can’t be spammed. You get it back in full when the order fills or you cancel it." />, amount(DEPOSIT) + " SILT, returned") : null}
 					{row(<WithTip text={FEE_TITLE}><span>Network fee</span></WithTip>, feeText(feeMax))}
 				</dl>
