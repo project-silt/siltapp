@@ -18,7 +18,7 @@ const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to
 // (Staking.bond / bond_extra / nominate / unbond / chill / set_payee / withdraw_unbonded / payout_stakers).
 export const StakePage = () => {
 	const { source, account: a, walletState: w, wallet, error: netError } = useSilt()
-	const { send, state, clear } = useSendTx()
+	const { send, state, busy, clear } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
 	const [info, setInfo] = useState<any | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("active")
@@ -191,7 +191,7 @@ export const StakePage = () => {
 										<span className="text-foreground/60 text-sm">Connect to stake behind</span>
 									) : (
 										<span className="flex flex-col items-end">
-											<ActionButton disabled={!selected.size || !(me?.bonded > 0n)} onClick={nominate}>{selected.size ? `Stake behind ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Stake behind"}</ActionButton>
+											<ActionButton disabled={busy || !selected.size || !(me?.bonded > 0n)} onClick={nominate}>{selected.size ? `Stake behind ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Stake behind"}</ActionButton>
 											{!selected.size ? <span className="text-foreground/60 mt-1 text-xs">Pick a validator first</span> : !(me?.bonded > 0n) ? <span className="text-foreground/60 mt-1 text-xs">Stake some SILT first</span> : null}
 										</span>
 									)}
@@ -204,7 +204,7 @@ export const StakePage = () => {
 						{overdue.length ? (
 							<div className="border-foreground/15 mb-3 flex flex-wrap items-center gap-3 rounded-lg border p-3">
 								<p className="text-foreground/80 min-w-0 flex-1 text-base">{overdueTotal > 0n ? amount(overdueTotal, { dp: 4, min: 4 }) + " SILT of your" : "Some of your"} rewards haven’t been paid for more than 2 days.</p>
-								<ActionButton small onClick={() => claim(overdue[0])}>Pay out now</ActionButton>
+								<ActionButton small disabled={busy} onClick={() => claim(overdue[0])}>Pay out now</ActionButton>
 							</div>
 						) : null}
 						{per100 !== null ? <p className="text-foreground/60 mb-3 text-sm">Now ≈ {amount(per100, { dp: 2 })} SILT per 100 SILT staked</p> : null}
@@ -240,7 +240,7 @@ export const StakePage = () => {
 							{unfinished && mode === "stake" && state.kind !== "wait" ? (
 								<div className="border-warn/40 bg-warn/10 text-warn mb-3 rounded-lg border px-3 py-2 text-base">
 									<p>Your stake isn’t earning yet: it isn’t behind any validator.</p>
-									<ActionButton small className="mt-2" onClick={finish}>Finish: stake behind the chosen validators</ActionButton>
+									<ActionButton small disabled={busy} className="mt-2" onClick={finish}>Finish: stake behind the chosen validators</ActionButton>
 								</div>
 							) : null}
 							<label className="block">
@@ -267,7 +267,7 @@ export const StakePage = () => {
 											{text}
 										</label>
 									))}
-									{payeeDirty ? <ActionButton small className="mt-1" onClick={() => payeeChoice && setPayee(payeeChoice)}>Save this choice</ActionButton> : null}
+									{payeeDirty ? <ActionButton small disabled={busy} className="mt-1" onClick={() => payeeChoice && setPayee(payeeChoice)}>Save this choice</ActionButton> : null}
 								</fieldset>
 							) : null}
 							{mode === "stake" && info ? (
@@ -306,7 +306,7 @@ export const StakePage = () => {
 							{connected && mode === "stake" && first ? <p className="text-foreground/60 mt-2 text-base">First stake takes two wallet approvals: stake, then choose the validators.</p> : null}
 							{connected ? (
 								<>
-									<ActionButton className="mt-3 w-full" disabled={disabled} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
+									<ActionButton className="mt-3 w-full" disabled={disabled || busy} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
 									{disabled ? <p className={cn("mt-1 text-center text-sm", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
 									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline" onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
 									<TxResult state={state} />

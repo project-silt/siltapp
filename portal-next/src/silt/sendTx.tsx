@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { type ReactNode, useCallback, useState } from "react"
+import { type ReactNode, useCallback, useRef, useState } from "react"
 import { explain } from "@silt/wallet.mjs"
 import { summarizeEvents } from "@silt/ui.mjs"
 import { amount, amount4, subnetName } from "@/lib/format"
@@ -30,9 +30,12 @@ function summarize(events: any[] | undefined, ctx: any, requested?: bigint): str
 export function useSendTx() {
 	const { wallet, markets } = useSilt()
 	const [state, setState] = useState<TxState>({ kind: "idle" })
+	const inflight = useRef(false) // one request at a time: a second click while Silt Wallet has one open is ignored
 	const send = useCallback(
 		async (call: { pallet: string; method: string; args: Record<string, unknown> }, o: { what: string; requested?: bigint; memo?: string; until?: "final" | "in-block"; onInBlock?: () => void }) => {
 			if (!wallet) return { status: "failed" }
+			if (inflight.current) return { status: "busy" }
+			inflight.current = true
 			const ctx = { marketOf: (n: number) => markets.find((m: any) => m.netuid === n) ?? null }
 			let early: (s: any) => void = () => {}
 			const inBlock = new Promise<any>((r) => (early = r))
@@ -57,11 +60,11 @@ export function useSendTx() {
 					else setState({ kind: "err", what: o.what, text: <><b>{s.status === "dropped" ? "Dropped. " : "Failed. "}</b>{explain(s.error)}{link(s)}</> })
 				},
 			})
-			return Promise.race([done, inBlock]) as Promise<{ status: string }>
+			return (Promise.race([done, inBlock]) as Promise<{ status: string }>).finally(() => { inflight.current = false })
 		},
 		[wallet, markets],
 	)
-	return { send, state, clear: () => setState({ kind: "idle" }) }
+	return { send, state, busy: state.kind === "wait", clear: () => setState({ kind: "idle" }) }
 }
 
 const STEPS = ["Approve in wallet", "Sent", "In block", "Confirmed"]

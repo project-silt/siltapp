@@ -270,7 +270,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 	const dp = useContext(PriceDp)
 	const px = usePx()
 	const { source, markets, account, wallet, walletState: w } = useSilt()
-	const { send, state, clear } = useSendTx()
+	const { send, state, busy, clear } = useSendTx()
 	const [confirm, setConfirm] = useState<{ key: string; impact: number } | null>(null)
 	const [, tick] = useState(0)
 	const ctx = useRef<any>({})
@@ -381,7 +381,7 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 				{q?.complete && level !== "low" && eff.impact !== null && form.type === "market" ? (
 					<p className={cn("rounded-lg border px-3 py-2 text-[1.4rem]", level === "high" ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>{level === "high" ? "High price impact" : "Price impact"}: you {form.side === "buy" ? "pay" : "get"} about {pct(eff.impact)} {form.side === "buy" ? "above" : "below"} the best price.{level === "high" ? " You will be asked to confirm." : ""}</p>
 				) : null}
-				<ActionButton className="w-full !py-3 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
+				<ActionButton className="w-full !py-3 !text-[1.6rem]" disabled={disabled || busy} onClick={() => action?.()}>{busy ? "Waiting for Silt Wallet…" : label}</ActionButton>
 				{reason ? <p className={cn("-mt-1 text-center text-[1.4rem]", over ? "text-down" : "text-foreground/70")}>{reason}</p> : null}
 			</div>
 			<TxResult state={state} />
@@ -425,7 +425,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 	const dp = useContext(PriceDp)
 	const px = usePx()
 	const { source, markets, account: a, walletState: w, wallet } = useSilt()
-	const { send, state } = useSendTx()
+	const { send, state, busy } = useSendTx()
 	const [tab, setTab] = useState("open")
 	const [history, setHistory] = useState<any[] | false | null>(null)
 	const [editing, setEditing] = useState<string | null>(null)
@@ -453,7 +453,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 		<Panel>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<Tabs label="Your orders" value={tab} onChange={setTab} options={[["open", `Open orders (${offers.length})`], ["history", "Order history"]]} />
-				{tab === "open" && offers.length > 1 ? (confirmAll ? <span className="flex items-center gap-2 text-[1.4rem]">Cancel all {offers.length} orders? <ActionButton small variant="caution" onClick={() => { setConfirmAll(false); cancelAll() }}>Yes, cancel all</ActionButton><button type="button" className="underline" onClick={() => setConfirmAll(false)}>No</button></span> : <ActionButton small variant="caution" onClick={() => setConfirmAll(true)}>Cancel all</ActionButton>) : null}
+				{tab === "open" && offers.length > 1 ? (confirmAll ? <span className="flex items-center gap-2 text-[1.4rem]">Cancel all {offers.length} orders? <ActionButton small variant="caution" disabled={busy} onClick={() => { setConfirmAll(false); cancelAll() }}>Yes, cancel all</ActionButton><button type="button" className="underline" onClick={() => setConfirmAll(false)}>No</button></span> : <ActionButton small variant="caution" disabled={busy} onClick={() => setConfirmAll(true)}>Cancel all</ActionButton>) : null}
 			</div>
 			{!connected ? <Empty><button type="button" className="underline" onClick={() => wallet?.connect()}>Connect Silt Wallet</button> to see and manage your orders.</Empty>
 			: tab === "history" ? (
@@ -473,9 +473,9 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 					{ key: "left", label: "Left", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : orderLeft(ctx, o) },
 					{ key: "filled", label: "Filled", num: true, hideOnPhone: true, cell: (o: any) => (o.original ? pct(Number(o.original - o.amount) / Number(o.original)) : "—") },
 					{ key: "act", label: <span className="sr-only">Actions</span>, cell: (o: any) => editing === String(o.id) ? (
-						<span className="flex gap-2"><ActionButton small onClick={() => save(o)}>Save</ActionButton><button type="button" className="underline" onClick={() => setEditing(null)}>Keep</button></span>
+						<span className="flex gap-2"><ActionButton small disabled={busy} onClick={() => save(o)}>Save</ActionButton><button type="button" className="underline" onClick={() => setEditing(null)}>Keep</button></span>
 					) : (
-						<span className="flex gap-2"><ActionButton small variant="outline" onClick={() => { setEditing(String(o.id)); setEdit({ price: inputPrice(o.price, dp), amount: formatAmount(o.amount, { dp: 9, group: false }) }) }}>Edit</ActionButton><ActionButton small variant="danger" onClick={() => cancel(o)}>Cancel</ActionButton></span>
+						<span className="flex gap-2"><ActionButton small variant="outline" disabled={busy} onClick={() => { setEditing(String(o.id)); setEdit({ price: inputPrice(o.price, dp), amount: formatAmount(o.amount, { dp: 9, group: false }) }) }}>Edit</ActionButton><ActionButton small variant="danger" disabled={busy} onClick={() => cancel(o)}>Cancel</ActionButton></span>
 					) },
 				]} />
 			)}

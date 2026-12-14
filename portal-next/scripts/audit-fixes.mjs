@@ -96,6 +96,27 @@ if (want("sa6")) {
 	t = await p.locator("main").innerText()
 	ok(/came from a link/.test(t) && !/replaces the validators/.test(t) && /Validators: 1 from a link/.test(t) && !/chosen by you/.test(t), "SA-6 with no current validators it says “from a link”, not “chosen by you”")
 }
+if (want("sa8")) {
+	const p = await open()
+	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
+	await connect(p)
+	await p.goto(base + "#/stake"); await p.waitForTimeout(3500)
+	await p.getByRole("button", { name: "Pay out now" }).click(); await p.waitForTimeout(600)
+	// the wallet request is open (not approved yet): nothing on the page that sends may be clickable
+	ok(await p.getByRole("button", { name: "Pay out now" }).isDisabled(), "SA-8 Stake: Pay out now is locked while a request is open in the wallet")
+	const locked = await p.locator("main button:visible").evaluateAll((bs) => bs.filter((b) => !b.closest("[role=tablist]") && /^(Stake|Unstake|Stake behind|Save this choice|Finish)/.test(b.textContent.trim())).map((b) => [b.textContent.trim().slice(0, 24), b.disabled]))
+	ok(locked.length > 0 && locked.every(([, d]) => d), "SA-8 Stake: every send button is locked: " + JSON.stringify(locked))
+	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(2500)
+	ok(await p.getByRole("button", { name: "Pay out now" }).count() === 0, "SA-8 Stake: after the request ends the page works again")
+	const q = await open()
+	await q.goto(base + "#/trade/1/advanced"); await q.waitForTimeout(2500); await connect(q); await q.goto(base + "#/trade/1/advanced"); await q.waitForTimeout(3500)
+	await q.getByLabel("Price in SILT").fill("0.0001"); await q.getByLabel("Amount").fill("1"); await q.waitForTimeout(500)
+	await q.getByRole("button", { name: /Place buy order/ }).click(); await q.waitForTimeout(600)
+	const btn = q.getByRole("button", { name: /Waiting for Silt Wallet/ })
+	ok(await btn.count() === 1 && await btn.isDisabled(), "SA-8 Advanced: the order button is locked and says it is waiting for the wallet")
+	await q.getByRole("button", { name: /Approve/ }).first().click(); await q.waitForTimeout(2500)
+	ok(await q.getByRole("button", { name: /Waiting for Silt Wallet/ }).count() === 0, "SA-8 Advanced: unlocked again after the request ends")
+}
 await b.close()
 if (errs.length) console.log("page errors:", [...new Set(errs)].slice(0, 4))
 console.log(bad ? `FAIL: ${bad}` : "all ok")
