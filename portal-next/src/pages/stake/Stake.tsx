@@ -275,7 +275,7 @@ export const StakePage = () => {
 												<>
 													<p><b>Validators: {picked.length} {selected.size ? "chosen by you" : "chosen for you"}</b></p>
 													{!selected.size ? <p className="text-foreground/80 mt-0.5 text-[1.7rem] leading-snug">{AUTO_PICK_RULE}</p> : null}
-													{picked.length ? <button type="button" className="text-link mt-1 min-h-[2.4rem] underline" aria-expanded={showNames} onClick={() => setShowNames((v) => !v)}>{showNames ? "Hide validators" : "Show validators"}</button> : null}
+													{picked.length ? <button type="button" className="text-link mt-1 mr-5 block min-h-[2.4rem] underline" aria-expanded={showNames} onClick={() => setShowNames((v) => !v)}>{showNames ? "Hide validators" : "Show validators"}</button> : null}
 													{showNames && picked.length ? (
 														<div className="mt-1">
 															<p className="text-foreground/70 text-base">{live.length ? `${unfinished ? "Active now" : "Earning now"}: ${live.map((v: any) => validatorName(v)).join(", ")}. ` : "None are active yet. "}{picked.length > live.length ? "The others count once they become active." : ""}</p>
@@ -286,7 +286,7 @@ export const StakePage = () => {
 											)
 										})()
 									)}
-									<button type="button" className="text-link mt-1 min-h-[2.4rem] underline" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>{choosing ? "Hide the validator table" : me?.nominations.length ? "Change validators" : "Choose validators myself"}</button>
+									<button type="button" className="text-link mt-1 block min-h-[2.4rem] underline" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>{choosing ? "Hide the validator table" : me?.nominations.length ? "Change validators" : "Choose validators myself"}</button>
 								</div>
 							) : null}
 							{connected && mode === "stake" && first ? <p className="text-foreground/60 mt-2 text-base">First stake takes two wallet approvals: stake, then choose the validators.</p> : null}

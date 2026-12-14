@@ -125,11 +125,11 @@ export const MarketsPage = () => {
 							onRowClick={(m: any) => nav({ to: "/subnets/$netuid", params: { netuid: String(m.netuid) } })}
 							columns={[
 								{ key: "pair", label: "Subnet", sticky: true, sort: (m: any) => m.netuid, cell: (m: any) => (
-									<span className="flex items-center gap-1">
-										<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="-ml-3 grid h-11 w-11 shrink-0 place-items-center text-lg" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
-										<span className="flex flex-col">
-											<span className="flex items-center gap-2.5"><Avatar glyph={m.glyph} name={m.ticker || m.name} netuid={m.netuid} /><b>{subnetName(m)}</b></span>
-											{(m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name) ? <span className="text-foreground/60 max-w-[12rem] truncate text-sm md:max-w-[16rem]">{m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name}</span> : null}
+									<span className="flex w-full items-center gap-1 overflow-hidden">
+										<button type="button" aria-pressed={favs.has(m.netuid)} aria-label={"Star " + subnetName(m)} className="-ml-2 grid h-11 w-11 shrink-0 place-items-center text-lg" onClick={(e) => { e.stopPropagation(); toggle(m.netuid) }}>{favs.has(m.netuid) ? "★" : "☆"}</button>
+										<span className="flex min-w-0 flex-1 flex-col">
+											<span className="flex min-w-0 items-center gap-2.5"><Avatar glyph={m.glyph} name={m.ticker || m.name} netuid={m.netuid} /><b className="truncate">{subnetName(m)}</b></span>
+											{(m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name) ? <span className="text-foreground/60 truncate text-sm">{m.ticker ? (m.name ? m.name + " (SN" + m.netuid + ")" : "SN" + m.netuid) : m.name}</span> : null}
 										</span>
 									</span>
 								) },

@@ -77,7 +77,7 @@ export const ValidatorsPage = () => {
 				)}
 				{info && list === "all" && info.validators.length > active.length ? <button type="button" className="mt-3 underline" onClick={() => setWaitingToggled(!showWaiting)}>{showWaiting ? "Hide waiting validators" : `Show ${info.validators.length - active.length} waiting validators`}</button> : null}
 			</Panel>
-			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Reward points: blocks made and other work this daily reward round, which decide each validator’s part of the round’s rewards. Network avg. return is the network’s average yearly return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT.</p>
+			<p className="text-foreground/60 mt-3 text-sm">Share = this validator’s backing as a part of all active backing. Reward points: blocks made and other work this daily reward round, which decide each validator’s part of the round’s rewards. Network avg. return is the network’s average daily return after this validator’s commission, not what this validator pays: rewards follow the blocks a validator makes, so a validator with more backing pays less per staked SILT.</p>
 		</section>
 	)
 }

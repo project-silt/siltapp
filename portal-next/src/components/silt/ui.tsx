@@ -286,9 +286,10 @@ export type Column<R> = {
 function ScrollBox({ children }: { children: ReactNode }) {
 	const ref = useRef<HTMLDivElement>(null)
 	const [more, setMore] = useState(false)
+	const [scrolled, setScrolled] = useState(false)
 	const check = () => {
 		const el = ref.current
-		if (el) setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4)
+		if (el) { setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4); setScrolled(el.scrollLeft > 2) }
 	}
 	useEffect(() => {
 		check()
@@ -298,7 +299,9 @@ function ScrollBox({ children }: { children: ReactNode }) {
 	})
 	return (
 		<div className="relative">
-			<div ref={ref} onScroll={check} className="-mx-4 overflow-x-auto px-4">
+			{/* The hint is above the table, so it is seen before the sideways scroll is needed. */}
+			{more || scrolled ? <p className="text-foreground/70 mb-2 text-sm" data-scroll-hint>Scroll sideways to see more columns →</p> : null}
+			<div ref={ref} onScroll={check} data-scrolled={scrolled} className="group/sb -mx-4 overflow-x-auto px-4">
 				{children}
 			</div>
 			{more ? (
@@ -306,10 +309,12 @@ function ScrollBox({ children }: { children: ReactNode }) {
 					<span className="text-foreground/70 text-2xl leading-none">›</span>
 				</div>
 			) : null}
-			{more ? <p className="text-foreground/70 mt-2 text-sm" data-scroll-hint>Scroll sideways to see more columns →</p> : null}
 		</div>
 	)
 }
+
+// A column that stays in view while the table scrolls sideways: opaque, covers the strip to its left, and gets an edge once something has scrolled under it.
+const STICKY = "bg-card sticky left-0 before:absolute before:inset-y-0 before:-left-4 before:w-4 before:bg-card before:content-[''] group-data-[scrolled=true]/sb:shadow-[6px_0_8px_-6px_rgba(0,0,0,0.45)]"
 
 export function DataTable<R>({
 	rows,
@@ -350,7 +355,7 @@ export function DataTable<R>({
 								<th
 									key={c.key}
 									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
-									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && "bg-card sticky left-0 z-[1]")}
+									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && STICKY + " z-[2]", c.sticky && "w-[13rem] min-w-[13rem] max-w-[13rem] md:w-[18rem] md:min-w-[18rem] md:max-w-[18rem]")}
 								>
 									{c.sort ? (
 										<span className="inline-flex items-center">
@@ -377,7 +382,7 @@ export function DataTable<R>({
 							onClick={onRowClick ? (e) => !(e.target as HTMLElement).closest("a,button") && onRowClick(r) : undefined}
 						>
 							{columns.map((c) => (
-								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && "bg-card sticky left-0 z-[1] max-w-[9.5rem] md:max-w-none")}>
+								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && STICKY + " z-[1]", c.sticky && "w-[13rem] min-w-[13rem] max-w-[13rem] md:w-[18rem] md:min-w-[18rem] md:max-w-[18rem]", c.sticky === undefined && c === columns[0] && "max-w-[9.5rem] md:max-w-none")}>
 									{c.cell(r)}
 								</td>
 							))}

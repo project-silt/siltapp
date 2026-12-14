@@ -50,6 +50,19 @@ for (const w of [1100, 900, 700, 390, 320]) {
 		const before = (await name.boundingBox()).x
 		await p.evaluate(() => { document.querySelector("table").closest(".overflow-x-auto").scrollLeft = 300 }); await p.waitForTimeout(200)
 		const after = (await name.boundingBox()).x
+		const geo = await p.evaluate(() => {
+			const tbl = document.querySelector("main table"), th = tbl.querySelector("thead th"), tds = [...tbl.querySelectorAll("tbody tr")].map((r) => r.querySelector("td")).filter((td) => { const q = td.getBoundingClientRect(); return q.top > 60 && q.bottom < innerHeight })
+			const bad = []
+			for (const td of [th, ...tds]) {
+				const r = td.getBoundingClientRect()
+				if (r.width < 125) bad.push("narrow " + Math.round(r.width))
+				for (const el of td.querySelectorAll("b, span, a")) { const q = el.getBoundingClientRect(); if (q.width && q.right > r.right + 1) bad.push("text runs out of the cell: " + el.textContent.slice(0, 20)) }
+				for (const [fx, fy] of [[0.05, 0.5], [0.5, 0.5], [0.97, 0.5], [0.97, 0.2], [0.97, 0.8]]) { const e = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (e && !td.contains(e)) bad.push("something else shows through the pinned cell: " + (e.textContent || e.tagName).slice(0, 20)) }
+				const left = document.elementFromPoint(Math.max(1, r.left - 8), r.top + r.height / 2); if (left && !td.contains(left) && !left.closest("table") === false && left.closest("td,th") && left.closest("td,th") !== td) bad.push("strip left of the pinned cell shows " + (left.textContent || "").slice(0, 20))
+			}
+			return bad
+		})
+		ok(geo.length === 0, `${w}: pinned subnet column is wide enough, covers what scrolls under it, and nothing runs out of it ` + geo.slice(0, 3).join("; "))
 		ok(Math.abs(before - after) < 2, `${w}: the subnet name stays put while scrolling sideways (${Math.round(before)} → ${Math.round(after)})`)
 	}
 	ok(!(await p.locator("main").innerText()).match(/Vol \d/), `${w}: no “Vol 71.16 SILT” squeezed under the price`)
@@ -75,6 +88,7 @@ for (const w of [1100, 900, 700, 390, 320]) {
 	ok(/Lowest commission first, spread so smaller validators get more, which earns more per SILT/.test(t2), "validators line is the one short sentence")
 	const toggle = p.getByRole("button", { name: "Show validators" })
 	ok(await toggle.count() === 1, "“Show validators” toggle is there")
+	{ const a = await toggle.boundingBox(), c = await p.getByRole("button", { name: /Choose validators myself/ }).boundingBox(); ok(a && c && (c.y > a.y + 10 || c.x > a.x + a.width + 8), "the two links under the validators line are separate lines") }
 	ok(!/Earning now|None are active yet/.test(t2), "names are hidden until asked")
 	await toggle.click(); await p.waitForTimeout(200)
 	ok(/Earning now|None are active yet|Waiting/.test(await p.locator("main").innerText()) && (await p.getByRole("button", { name: "Hide validators" }).count()) === 1, "names appear after Show validators")
