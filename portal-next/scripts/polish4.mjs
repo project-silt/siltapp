@@ -78,9 +78,9 @@ for (const w of [1100, 900, 700, 390, 320]) {
 	await connect(p)
 	await p.locator('input[inputmode="decimal"]').first().fill("1000"); await p.waitForTimeout(400)
 	const t2a = await p.locator("main").innerText()
-	ok(/Rewards are paid automatically every day\./.test(t2a), "one line: Rewards are paid automatically every day.")
+	ok(/Silt’s payout service pays rewards every day\./.test(t2a), "one line: Silt’s payout service pays rewards every day.")
 	ok(!/\bClaim\b|expire|unclaimed/i.test(t2a), "no Claim button, no expiry wording")
-	ok(!/Pay out now/.test(t2a), "no Pay out now while nothing is more than 2 days late")
+	ok(/Pay out now/.test(t2a) && /Some of your rewards haven’t been paid for more than 2 days/.test(t2a), "Pay out now shows for a round found unpaid on the chain (mock round 7, more than 2 days late)")
 	if (await p.getByRole("button", { name: "Stop backing" }).count()) { await p.getByRole("button", { name: "Stop backing" }).click(); await p.getByRole("button", { name: "Approve" }).click({ timeout: 5000 }).catch(() => {}); await p.getByText(/Validators: \d+ chosen/).waitFor({ timeout: 20000 }).catch(() => {}) } // no validators chosen yet: the "chosen for you" view
 	const t2 = await p.locator("main").innerText()
 	ok(/a day, after validator commission · falls as more SILT is staked/.test(t2), "calculator shows the daily return and that it falls")
@@ -92,7 +92,7 @@ for (const w of [1100, 900, 700, 390, 320]) {
 	ok(!/Earning now|None are active yet/.test(t2), "names are hidden until asked")
 	await toggle.click(); await p.waitForTimeout(200)
 	ok(/Earning now|None are active yet|Waiting/.test(await p.locator("main").innerText()) && (await p.getByRole("button", { name: "Hide validators" }).count()) === 1, "names appear after Show validators")
-	const fs2 = await p.evaluate(() => [...document.querySelectorAll("main p")].filter((e) => /Rewards are paid automatically|Lowest commission first/.test(e.textContent)).map((e) => parseFloat(getComputedStyle(e).fontSize)))
+	const fs2 = await p.evaluate(() => [...document.querySelectorAll("main p")].filter((e) => /payout service pays rewards|Lowest commission first/.test(e.textContent)).map((e) => parseFloat(getComputedStyle(e).fontSize)))
 	ok(fs2.length >= 2 && fs2.every((x) => x >= 17), "description text on Stake is 17 px or more: " + fs2.join(", "))
 }
 // --- 4 subnet identity

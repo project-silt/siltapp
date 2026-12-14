@@ -159,7 +159,9 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
         staking: {bonded: 300n * G, nominations: [VALIDATORS[0].stash], payee: "Staked", rewards: [
           {era: 11, stake: 300n * G, reward: 34_860_000_000n, claimed: true, validator: VALIDATORS[0].stash},
           {era: 10, stake: 300n * G, reward: 36_100_000_000n, claimed: false, validator: VALIDATORS[0].stash},
-          {era: 9, stake: 200n * G, reward: 22_410_000_000n, claimed: true, validator: VALIDATORS[0].stash}]},
+          {era: 9, stake: 200n * G, reward: 22_410_000_000n, claimed: true, validator: VALIDATORS[0].stash},
+          // Found from chain state, not the indexer: no amount known until it is paid.
+          {era: 7, stake: null, reward: null, claimed: false, validator: VALIDATORS[0].stash}]},
         nonce: 0};
       a.alpha.set(1, {free: 0n, staked: 5_210_400_000_000n});
       a.alpha.set(2, {free: 1_350n * G, staked: 0n});
@@ -373,7 +375,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
         case "Staking.payout_stakers": {
           const row = a.staking.rewards.find(x => x.era === Number(args.era) && !x.claimed);
           if (!row) fail("ChainError", "Staking.AlreadyClaimed");
-          row.claimed = true;
+          row.reward ??= 31_000_000_000n; row.claimed = true;
           if (a.staking.payee === "Staked") a.staking.bonded += row.reward; else a.free += row.reward;
           events.push({pallet: "Staking", name: "Rewarded", data: {stash: address, amount: String(row.reward)}});
           kind = "Claim reward"; summary = `Round ${row.era}: +${fmt(row.reward)} SILT`;

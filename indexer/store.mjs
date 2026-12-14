@@ -137,7 +137,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
       hash: r.hash, block: Number(r.block), time: Number(r.time), kind: r.kind, summary: r.summary,
       fee: r.fee === null ? null : String(r.fee), failed: !!r.failed, partial: r.partial ? JSON.parse(r.partial) : null, change: r.change ? JSON.parse(r.change) : null})),
     rewards: (account, limit) => rewardsOf.all(account, limit).map(r => ({
-      era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true, block: Number(r.block)})),
+      era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true /* the indexer only records payouts that happened; rounds still waiting are found from chain state in portal/data/unpaid.mjs */, block: Number(r.block)})),
     // A signed transaction's place in the chain, from its hash (signed transactions only).
     tx(hash) { const r = txByHash.get(hash); return r ? {hash, block: Number(r.block), idx: Number(r.idx), signer: r.account} : null; },
     snapshotDue: (timeMs, everyMs = 3_600_000) => { const r = lastSnapshot.get(); return !r || timeMs - Number(r.time) >= everyMs; },

@@ -194,10 +194,10 @@ export const StakePage = () => {
 						)}
 					</Panel>
 					<Panel title="Your rewards per daily reward round" className="min-w-0 max-lg:order-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-						<p className="mb-3 text-[1.7rem] leading-snug">Rewards are paid automatically every day.</p>
+						<p className="mb-3 text-[1.7rem] leading-snug">Silt’s payout service pays rewards every day. If one is ever late, anyone can trigger it.</p>
 						{overdue.length ? (
 							<div className="border-foreground/15 mb-3 flex flex-wrap items-center gap-3 rounded-lg border p-3">
-								<p className="text-foreground/80 min-w-0 flex-1 text-base">{amount(overdueTotal, { dp: 4, min: 4 })} SILT of your rewards hasn’t been paid for more than 2 days.</p>
+								<p className="text-foreground/80 min-w-0 flex-1 text-base">{overdueTotal > 0n ? amount(overdueTotal, { dp: 4, min: 4 }) + " SILT of your" : "Some of your"} rewards haven’t been paid for more than 2 days.</p>
 								<ActionButton small onClick={() => claim(overdue[0])}>Pay out now</ActionButton>
 							</div>
 						) : null}
@@ -206,7 +206,7 @@ export const StakePage = () => {
 							<DataTable rows={me.rewards} rowKey={(r: any) => r.era + ":" + (r.validator ?? "")} empty="No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot." columns={[
 								{ key: "era", label: "Round", cell: (r: any) => String(r.era) },
 								{ key: "stake", label: "Your stake", num: true, cell: (r: any) => (r.stake == null ? "—" : a4(r.stake)) },
-								{ key: "reward", label: "Reward", num: true, cell: (r: any) => <span className="text-up">+{a4(r.reward)} SILT</span> },
+								{ key: "reward", label: "Reward", num: true, cell: (r: any) => r.reward == null ? <span className="text-foreground/60">not paid yet</span> : <span className="text-up">+{a4(r.reward)} SILT</span> },
 								{ key: "st", label: "Status", cell: (r: any) => (r.claimed ? <Chip tone="ok">paid</Chip> : <Chip tone="neutral">waiting for payout</Chip>) },
 							]} />
 						)}

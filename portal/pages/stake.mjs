@@ -71,18 +71,18 @@ export async function render(ctx, view, [preselect]) {
   function drawRewards() {
     const s = me();
     const per100 = info && info.totalStaked > 0n ? info.rewardPerEra * 100n * GRAIN / info.totalStaked : null;
-    // Rewards are paid automatically every day. Only a payout still waiting after more than 2 days gets a button (anyone may trigger it: payout_stakers).
+    // Silt’s payout service pays rewards every day. If one is ever late, anyone can trigger it. Only a payout still waiting after more than 2 days gets a button (anyone may trigger it: payout_stakers).
     const overdue = (s?.rewards ?? []).filter(r => !r.claimed && (info?.era.index ?? r.era) - r.era > 2).sort((x, y) => x.era - y.era);
     clear(rewardsPanel, h("div.row.between.wrap", h("h2", "Your rewards per daily reward round"),
         per100 !== null ? h("span.small.sub", `Now ≈ ${amount(per100, {dp: 2})} SILT per 100 SILT staked`) : null),
-      h("p", "Rewards are paid automatically every day."),
-      overdue.length ? h("p", `${amount(overdue.reduce((t, r) => t + BigInt(r.reward ?? 0), 0n), {dp: 4})} SILT of your rewards hasn’t been paid for more than 2 days. `, h("button.small", {type: "button", on: {click: () => claim(overdue[0])}}, "Pay out now")) : null,
+      h("p", "Silt’s payout service pays rewards every day. If one is ever late, anyone can trigger it."),
+      overdue.length ? h("p", `${(tot => tot > 0n ? amount(tot, {dp: 4}) + " SILT of your" : "Some of your")(overdue.reduce((t, r) => t + BigInt(r.reward ?? 0), 0n))} rewards haven’t been paid for more than 2 days. `, h("button.small", {type: "button", on: {click: () => claim(overdue[0])}}, "Pay out now")) : null,
       !connected() ? h("p.empty", h("button.link", {type: "button", on: {click: ctx.openConnect}}, "Connect Silt Wallet"), " to see your stake and rewards.")
       : s?.rewards === null || s?.rewards === undefined ? h("p.empty", "Reward history appears when the indexer is running.")
       : table({id: "sr", rows: s.rewards, empty: "No rewards yet: rewards are paid per daily reward round (24 hours) from the round’s snapshot.", columns: [
         {key: "era", label: "Round", cell: r => String(r.era)},
         {key: "stake", label: "Your stake", num: true, cell: r => r.stake == null ? "—" : amount(r.stake, {dp: 2})},
-        {key: "reward", label: "Reward", num: true, cell: r => h("span.bid", "+" + amount(r.reward) + " SILT")},
+        {key: "reward", label: "Reward", num: true, cell: r => r.reward == null ? h("span.sub", "not paid yet") : h("span.bid", "+" + amount(r.reward) + " SILT")},
         {key: "st", label: "Status", cell: r => r.claimed ? h("span.chip.ok", "paid") : h("span.chip", "waiting for payout")},
       ]}),
       );

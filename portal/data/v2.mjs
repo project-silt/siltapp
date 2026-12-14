@@ -11,6 +11,7 @@ import {readRegistry, encodeCall, describeError} from "../lib/meta.mjs";
 import {siltFromDescriptor} from "../lib/address.mjs";
 import {createReader} from "./chain-read.mjs";
 import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
+import {findUnpaid} from "./unpaid.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {spread, depthWithin} from "../lib/book.mjs";
 import {siltFor, cleanSubnetName, subnetLetter, tickerOf, dropSharedTickers} from "../lib/units.mjs";
@@ -353,10 +354,32 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     // Reserved here is what is left: the money held for open orders and their deposits. (Never below zero.)
     const ordersReserved = reservedForOrders(bal.reserved, l?.total ?? 0n);
     const rewards = await fromIndexer("/v1/rewards/" + address);
+    const unpaid = await unpaidRounds(address, a, [...new Set([...(n?.targets ?? []), ...(rewards ?? []).map(r => r.validator)])]);
+    const rewardRows = rewards || unpaid?.length ? [...(rewards ?? []).map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})),
+      ...(unpaid ?? []).map(u => ({era: u.era, validator: u.validator, reward: null, stake: null, claimed: false, block: null}))] : null;
     return {address, stakeUnread: stakeInfo === null, nonce: bal.nonce, free: bal.free, reserved: ordersReserved, held: bal.reserved, frozen: bal.frozen,
       alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
       staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
-        rewards: rewards ? rewards.map(r => ({...r, stake: r.stake == null ? null : BigInt(r.stake), reward: BigInt(r.reward)})) : null}};
+        rewards: rewardRows, unpaidKnown: unpaid !== null}};
+  }
+
+  // Reward rounds still waiting for a payout, from chain state (null if the chain can't be read right now).
+  const queryMany = async ks => {
+    const seen = new Map();
+    for (let i = 0; i < ks.length; i += 200) for (const [k, w] of (await rpc.call("state_queryStorageAt", [ks.slice(i, i + 200)]))[0]?.changes ?? []) seen.set(k, w);
+    return ks.map(k => seen.get(k) ?? null);
+  };
+  async function unpaidRounds(address, accountBytes, targets) {
+    if (!targets.length) return [];
+    try {
+      const active = decodeActiveEra(await get(storageKey("Staking", "ActiveEra")));
+      if (!active) return null;
+      const e = n => [twox64Concat, enc.u32(n)], v = x => [twox64Concat, acc(x)];
+      return await findUnpaid({accountHex: hex(accountBytes).slice(2), targets, activeEra: Number(active.index), read: {
+        overviews: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ErasStakersOverview", e(era), v(x))))).map(w => decodeExposure(w)?.pages ?? 0),
+        claimed: async pairs => (await queryMany(pairs.map(([era, x]) => storageKey("Staking", "ClaimedRewards", e(era), v(x))))).map(w => { if (!w) return []; const s = new Scale(w); return s.vec(y => y.u32(), 4096); }),
+        pages: async triples => queryMany(triples.map(([era, x, pg]) => storageKey("Staking", "ErasStakersPaged", e(era), v(x), [twox64Concat, enc.u32(pg)]))) .then(ws => ws.map(w => w ?? null))}});
+    } catch { return null; }
   }
 
   const activityOf = async address => {

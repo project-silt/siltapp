@@ -44,6 +44,21 @@ if (want("sa3")) {
 	ok(spends > 0 && total > 0 && spends <= total + 1e-6, `SA-3 most it spends (${spends}) is the SILT actually sent (Total ${total}) or less`)
 	await p.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/sa3.png" }).catch(() => {})
 }
+if (want("sa4")) {
+	const p = await open()
+	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
+	await connect(p)
+	await p.goto(base + "#/stake"); await p.waitForTimeout(3500)
+	let t = await p.locator("main").innerText()
+	ok(/Silt’s payout service pays rewards every day\. If one is ever late, anyone can trigger it\./.test(t), "SA-4 wording: payout service normally pays daily, anyone can trigger it")
+	ok(!/paid automatically/.test(t), "SA-4 no “paid automatically” claim")
+	ok(await p.getByRole("button", { name: "Pay out now" }).count() === 1, "SA-4 a round found unpaid (not claimed by the indexer) shows Pay out now")
+	ok(/not yet|not paid yet/.test(t), "SA-4 the unpaid round has no amount, it says not paid yet")
+	await p.getByRole("button", { name: "Pay out now" }).click(); await p.waitForTimeout(500)
+	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(2500)
+	t = await p.locator("main").innerText()
+	ok(await p.getByRole("button", { name: "Pay out now" }).count() === 0, "SA-4 after paying, the button is gone")
+}
 await b.close()
 if (errs.length) console.log("page errors:", [...new Set(errs)].slice(0, 4))
 console.log(bad ? `FAIL: ${bad}` : "all ok")
