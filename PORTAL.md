@@ -117,8 +117,8 @@ python3 serve.py              # then open http://127.0.0.1:8794/portal/
   runtime-upgrade blocks, its queries stay fast on 60k+ bot trades, and the portal no longer
   waits forever on a stuck indexer or misses a just-final transaction in Activity.
 - Waiting on: the RPC node and endpoints for mainnet (E10, with H).
-- Not in the production build yet: `ops/build-static.sh` doesn't copy `portal/`. Adding it is
-  part of the launch-day cutover (decision 1 below).
+- `ops/build-static.sh` (the old root site) is retired and exits with an error. The launch
+  build is `ops/build-portal.sh` plus portal-next and the v1 site (decision 1 below).
 
 ## Performance (plan targets)
 

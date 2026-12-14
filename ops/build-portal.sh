@@ -1,6 +1,6 @@
 #!/bin/sh
-# Static build of the v2 portal alone (testnet.siltapp.io; later the launch cutover adds it to
-# build-static.sh). Build from a clean checkout into a fresh directory:
+# Static build of the v2 portal alone (testnet.siltapp.io). ops/build-static.sh is retired; the launch layout is
+# assembled from this script's output, portal-next and the v1 site, not from build-static.sh. Build from a clean checkout into a fresh directory:
 #   ops/build-portal.sh /path/to/out
 # Serves as: /              -> a link to /portal-next/ (the host should redirect / to /portal-next/, keeping the #fragment)
 #            /portal-old/   the earlier portal, kept as the fallback; the network comes from the host name (portal/config.mjs)

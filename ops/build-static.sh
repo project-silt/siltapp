@@ -1,6 +1,11 @@
 #!/bin/sh
 # Build from a clean checkout. Pass a fresh directory for a local preview.
 set -eu
+# RETIRED. This built the first Silt site (the old root page), which describes a design that is not
+# the launch design. Nothing may deploy it. ops/site/release.py and .do/deploy.template.yaml call it
+# and now fail here, before anything is created.
+echo "build-static: this old site is retired. Use ops/build-portal.sh, or siltapp-site for v1." >&2
+exit 1
 umask 022
 cd "$(dirname "$0")/.."
 output=${1:-siltapp-public}
