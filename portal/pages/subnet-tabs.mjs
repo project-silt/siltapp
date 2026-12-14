@@ -31,6 +31,8 @@ export function drawNeurons(ctx, s, d, box, state) {
     {key: "last", label: tip("Last active", "When it last set weights."), num: true, narrow: true, phone: "hide", sort: n => -n.lastUpdate, cell: n => n.lastUpdate ? when(now - (d.block - n.lastUpdate) * blockMs) : "—"},
     ...(asVal ? [{key: "act", label: h("span.sr-only", "Actions"), phone: "hide", cell: n => n.validator ? h("a.button.small", {href: `#portfolio?stake=${s.netuid}:${n.hotkey}`, title: `Stake ${unit} with this validator`}, "Stake") : null}] : []),
   ];
+  // Child keys are switched off on Silt: show the column only if some validator here actually has links (testnet may).
+  if (!d.neurons.some(n => n.children?.length || n.parents?.length)) cols.splice(0, cols.length, ...cols.filter(c => c.key !== "children"));
   clear(box,
     h("div.row.wrap", {style: {margin: "0 0 .6rem", gap: ".8rem"}},
       tabs([["all", `All ${d.neurons.length}`], ["validators", `Validators ${vcount}`], ["miners", `Miners ${d.neurons.length - vcount}`]], state.filter, v => { state.filter = v; state.redraw(); }, "Show"),
