@@ -53,19 +53,24 @@ const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/;
  * {mode: "not-live", network}. Mock data and the mock wallet exist only on a local host
  * (127.0.0.1, localhost); no public name gets them.
  */
-export function pickNetwork(location) {
+/** A live network must pin its genesis hash (32 bytes, hex). Without it the page would accept any chain at that address. */
+export const hasPinnedGenesis = net => typeof net?.genesis === "string" && /^0x[0-9a-f]{64}$/.test(net.genesis);
+
+export function pickNetwork(location, networks = NETWORKS) {
   const host = location.hostname, params = new URLSearchParams(location.search);
   const local = LOCAL.test(host);
   if (local) {
-    const named = NETWORKS[params.get("net")];
-    if (named?.endpoint && Object.hasOwn(NETWORKS, params.get("net"))) return {mode: "v2", local: true, network: named};
+    const named = networks[params.get("net")];
+    if (named?.endpoint && Object.hasOwn(networks, params.get("net"))) return {mode: "v2", local: true, network: named};
     const node = params.get("node");
     if (node && /^wss?:\/\/[\w.:[\]-]+(\/[\w./-]*)?$/.test(node)) {
       return {mode: "v2", local: true, network: {label: "Dev chain", endpoint: node, genesis: null, indexer: params.get("indexer"), eraMs: Number(params.get("era-ms")) || 3600e3}};
     }
     return {mode: "mock", local: true};
   }
-  const network = NETWORKS[HOSTS[host] ?? "mainnet"];
+  const network = networks[HOSTS[host] ?? "mainnet"];
+  // A public host never runs on an endpoint whose genesis isn't pinned: show "not live" instead.
+  if (network.endpoint && !hasPinnedGenesis(network)) return {mode: "not-live", local: false, network, reason: "genesis-not-pinned"};
   return network.endpoint ? {mode: "v2", local: false, network} : {mode: "not-live", local: false, network};
 }
 
