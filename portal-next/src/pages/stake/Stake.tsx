@@ -228,7 +228,7 @@ export const StakePage = () => {
 										<Row label="Free SILT">{a4(a.free)} SILT</Row>
 									</dl>
 									{me.unlocking?.length ? (
-										<p className="mt-2 text-base">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline" onClick={withdraw}>Withdraw unlocked</button></p>
+										<p className="mt-2 text-base">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={withdraw}>Withdraw unlocked</button></p>
 									) : null}
 									<div className="my-3"><Tabs label="Stake or unstake" value={mode} onChange={(m) => { setMode(m); clear() }} options={[["stake", "Stake"], ["unstake", "Unstake"]]} /></div>
 								</>

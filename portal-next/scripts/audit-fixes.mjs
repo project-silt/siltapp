@@ -96,6 +96,32 @@ if (want("sa6")) {
 	t = await p.locator("main").innerText()
 	ok(/came from a link/.test(t) && !/replaces the validators/.test(t) && /Validators: 1 from a link/.test(t) && !/chosen by you/.test(t), "SA-6 with no current validators it says “from a link”, not “chosen by you”")
 }
+// W7 review of cee6a1c: (b) a stalled confirmation unlocks the page and says so; (c) the first-stake bond's late "Done." must not overwrite step 2.
+if (want("sa8b")) {
+	const p = await open(1280, () => { globalThis.__SILT_SLOW_MS = 3800 })
+	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
+	await connect(p)
+	await p.goto(base + "#/stake"); await p.waitForTimeout(3500)
+	await p.getByRole("button", { name: "Pay out now" }).click(); await p.waitForTimeout(600)
+	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(4300)
+	ok(await p.getByText(/Still waiting\./).count() === 1, "SA-8b a stalled confirmation says 'Still waiting' and points to the transaction")
+	const stakeBtn = p.locator("main button:visible", { hasText: /^Stake/ }).first()
+	ok(await p.locator("main button:visible", { hasText: /Stop backing/ }).first().isDisabled() === false, "SA-8b the page is unlocked again after the wait")
+	await p.waitForTimeout(4500)
+	ok(await p.getByText(/Done\./).count() === 1, "SA-8b the real confirmation still shows when it arrives")
+	// (c) first stake: bond, then nominate. Step 2's status stays after the bond's own Done.
+	const q = await open(1280, () => { globalThis.__SILT_MOCK_BONDED = 0 })
+	await q.goto(base + "#/stake"); await q.waitForTimeout(2500); await connect(q)
+	await q.goto(base + "#/stake"); await q.waitForTimeout(3500)
+	await q.locator("main input[inputmode], main input[type=text], main input:not([type=checkbox])").first().fill("100"); await q.waitForTimeout(400)
+	await q.getByRole("button", { name: /^Stake 100/ }).click(); await q.waitForTimeout(600)
+	await q.getByRole("button", { name: /Approve/ }).first().click(); await q.waitForTimeout(2500)
+	const prompt2 = q.getByRole("button", { name: /Approve/ }).first()
+	ok(await prompt2.count() === 1 && /Step 2 of 2/.test(await q.locator("main [role=status]").innerText()), "SA-8c step 2 is waiting for approval")
+	await q.waitForTimeout(4500) // the bond's own final arrives meanwhile
+	ok(/Step 2 of 2/.test(await q.locator("main [role=status]").innerText()), "SA-8c the bond's late Done does not overwrite step 2: " + (await q.locator("main [role=status]").innerText()).replace(/\s+/g, " ").slice(0, 90))
+}
+
 if (want("sa8")) {
 	const p = await open()
 	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
