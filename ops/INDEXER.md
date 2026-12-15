@@ -23,12 +23,12 @@ docker run -d --name siltapp-indexer --restart unless-stopped \
   --network "container:$NODE" --read-only --cap-drop ALL \
   --security-opt no-new-privileges --pids-limit 64 --memory 256m --cpus 0.5 \
   --mount type=volume,src=siltapp-indexer-data,dst=/data \
-  -e SILTAPP_INDEX_FROM=400001 -e SILTAPP_INDEX_GENESIS=0x… \
+  -e SILTAPP_INDEX_FROM=1 -e SILTAPP_INDEX_GENESIS=0x… \
   --log-opt max-size=4m --log-opt max-file=2 siltapp-indexer:local
 docker exec siltapp-indexer node -e "fetch('http://127.0.0.1:8798/v1/status').then(r => r.json()).then(console.log)"
 ```
 
-For the testnet, use its genesis and `SILTAPP_INDEX_FROM=1`.
+The mainnet is a fresh chain that starts at block 0 under the signed genesis, so it also uses `SILTAPP_INDEX_FROM=1`, with the signed genesis hash. The indexer refuses to start if the node's genesis differs from `SILTAPP_INDEX_GENESIS` (or from the one it stored). For the testnet, use its own genesis hash.
 
 ## Serve it
 
