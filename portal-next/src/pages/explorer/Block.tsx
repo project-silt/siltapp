@@ -68,7 +68,7 @@ export const BlockPage = () => {
 							{ key: "hash", label: "Hash", cell: (x: any) => <TxLink hash={x.hash} /> },
 							{ key: "what", label: "What", cell: (x: any) => (x.signer ? <WithTip text={`${x.kind} ${tidy(x.summary)}`}><span className="line-clamp-2 block w-[14rem] max-w-[24rem] md:w-auto md:truncate"><b>{x.kind}</b> <span className="text-foreground/60">{tidy(x.summary)}</span></span></WithTip> : <b className="text-foreground/80">{x.kind}</b>) },
 							{ key: "from", label: "From", hideOnPhone: true, cell: (x: any) => (x.signer ? <AccountLink address={x.signer} /> : <span className="text-foreground/60 text-xs">the chain</span>) },
-							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (x: any) => (x.fee === null ? "—" : amount(x.fee)) },
+							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (x: any) => (x.fee === null ? "—" : amount(x.fee, { dp: 4 })) },
 							{ key: "ok", label: "Result", cell: (x: any) => (!x.ok ? <Chip tone="bad" title={errorWords(x.error)}>✗ failed</Chip> : x.partial ? <Chip tone="warn" title={`${x.partial.failed} of ${x.partial.total} steps failed: ${errorWords(x.partial.error)}`}>! partly failed</Chip> : <Chip tone="ok">✓ ok</Chip>) },
 						]}
 					/>

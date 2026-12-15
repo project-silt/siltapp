@@ -174,7 +174,7 @@ export const StakePage = () => {
 												{mine.has(v.stash) ? <Chip tone="neutral">yours</Chip> : null}
 											</span>
 										) },
-										{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
+										{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed(2) + "%" },
 										{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure)."><span>—</span></WithTip>) },
 										{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 										{ key: "backing", label: "Total backing", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
@@ -277,7 +277,7 @@ export const StakePage = () => {
 									{linkedV ? (
 										<div className="border-warn/40 bg-warn/10 mb-2 rounded-lg border px-3 py-2 text-base">
 											<p><b>This validator came from a link, not from you:</b> {validatorName(linkedV)}</p>
-											<p className="text-foreground/80 mt-0.5">Address <span className="break-all font-mono">{linkedV.stash}</span> · commission {(linkedV.commission * 100).toFixed((linkedV.commission * 100) % 1 ? 1 : 0)}%</p>
+											<p className="text-foreground/80 mt-0.5">Address <span className="break-all font-mono">{linkedV.stash}</span> · commission {(linkedV.commission * 100).toFixed(2)}%</p>
 											<p className="text-foreground/80 mt-0.5">Check that this is the validator you want before you approve.{me?.nominations.length ? ` Backing it replaces the validators your stake is behind now (${me.nominations.map(nameOf).join(", ")}).` : ""}</p>
 										</div>
 									) : null}

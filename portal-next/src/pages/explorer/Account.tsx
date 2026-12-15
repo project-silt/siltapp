@@ -105,7 +105,7 @@ const AccountView = ({ address }: { address: string }) => {
 									r.hash ? <Link to="/tx/$hash" params={{ hash: r.hash }} className="block min-w-[11rem] whitespace-normal"><b>{r.kind}</b><span className="text-foreground/70 mt-0.5 block text-xs md:hidden">{r.summary}</span></Link> : <span className="block min-w-[11rem] whitespace-normal"><b>{r.kind}</b><span className="text-foreground/70 mt-0.5 block text-xs md:hidden">{r.summary}</span></span>
 								) },
 								{ key: "summary", label: "Details", hideOnPhone: true, cell: (r: any) => <span className="text-foreground/70">{r.summary}</span> },
-								{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee)) },
+								{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee, { dp: 4 })) },
 								{ key: "when", label: "When", cell: (r: any) => <span className="text-foreground/70 whitespace-nowrap">{r.block && head?.best ? ago(Date.now() - Math.max(0, head.best - r.block) * 3000) : "—"}</span> },
 								{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? r.block.toLocaleString("en-US") : "—") },
 								{ key: "st", label: "Status", cell: (r: any) => r.status === "failed" ? <Chip tone="bad">failed</Chip> : r.partial ? <Chip tone="warn" title={`${r.partial.failed} of ${r.partial.total} steps failed`}>partly failed</Chip> : <Chip tone={r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "ok" : "neutral"}>{r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "confirmed" : "not yet confirmed"}</Chip> },

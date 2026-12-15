@@ -2,16 +2,18 @@ import { formatAmount, GRAIN, shortAddress } from "@silt/lib/units.mjs"
 
 export { shortAddress }
 const BILLION = 1_000_000_000n * 1_000_000_000n // 1e9 tokens, in grains
-/** Tokens for people. From a billion up it is compact (123.5B, 9.99T) so it fits a tile; use amountFull for the whole number. */
+/** Tokens for people. Thousands separators always. With `dp` the decimals are fixed (1,234.50, never 1,234.5), so a column lines up; without it up to 4, trailing zeros dropped.
+ * From a billion up it is abbreviated like compact() (1.23B, 9.99T); use amountFull for the whole number. */
 export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string => {
 	if (g === null || g === undefined) return "—"
 	const abs = g < 0n ? -g : g
-	if (abs >= BILLION) {
-		const t = Number(abs / 1_000_000n) / 1000 // tokens
-		const [v, u] = t >= 1e12 ? [t / 1e12, "T"] : [t / 1e9, "B"]
-		return (g < 0n ? "−" : "") + (v >= 100 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$|(\.\d*[1-9])0+$/, "$1") + u
-	}
-	return formatAmount(g, opts)
+	if (abs >= BILLION) return (g < 0n ? "−" : "") + abbrev(Number(abs / 1_000_000n) / 1000)
+	return formatAmount(g, opts?.dp !== undefined && opts.min === undefined ? { ...opts, min: opts.dp } : opts)
+}
+/** 1.23B, 45.60M, 12.30K: the one way big numbers are shortened, always 2 decimals, upper-case units. */
+export const abbrev = (t: number): string => {
+	const a = Math.abs(t)
+	return a >= 1e12 ? (t / 1e12).toFixed(2) + "T" : a >= 1e9 ? (t / 1e9).toFixed(2) + "B" : a >= 1e6 ? (t / 1e6).toFixed(2) + "M" : (t / 1e3).toFixed(2) + "K"
 }
 export const amountFull = (g: bigint | null | undefined, opts?: { dp?: number; min?: number }): string => (g === null || g === undefined ? "—" : formatAmount(g, opts))
 export const int = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("en-US"))
@@ -57,14 +59,11 @@ export function valueText(v: unknown, max = 160, pretty = false) {
 	return s && s.length > max ? s.slice(0, max) + "…" : (s ?? "")
 }
 
-/** One compact format for big numbers in a column: 32.93k, 16.64M, 1.20B (always 2 decimals); under 1,000 plain with 2 decimals. */
+/** One compact format for big numbers in a column: 32.93K, 16.64M, 1.20B, 1.20T (always 2 decimals, upper-case units); under 10,000 written out with separators and 2 decimals (9,770.00). */
 export function compact(grains: bigint | number | string | null | undefined): string {
 	if (grains === null || grains === undefined) return "—"
 	const t = Number(BigInt(grains) / (GRAIN / 1000n)) / 1000
-	const a = Math.abs(t)
-	if (a >= 1e9) return (t / 1e9).toFixed(2) + "B"
-	if (a >= 1e6) return (t / 1e6).toFixed(2) + "M"
-	if (a >= 1e4) return (t / 1e3).toFixed(2) + "k"
+	if (Math.abs(t) >= 1e4) return abbrev(t)
 	return t.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 const SUB = "₀₁₂₃₄₅₆₇₈₉"
@@ -88,7 +87,7 @@ export { yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH } from "@silt/lib/un
 export const formatDaily = (yearly: number | null | undefined, suffix = " a day") => {
 	if (yearly === null || yearly === undefined || !isFinite(yearly)) return "—"
 	const p = (yearly / 365) * 100
-	return "≈ " + p.toLocaleString("en-US", { maximumFractionDigits: p >= 10 ? 1 : 2, minimumFractionDigits: p >= 10 ? 1 : 2 }) + "%" + suffix
+	return "≈ " + p.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + "%" + suffix
 }
 export function duration(ms: number) {
 	if (!isFinite(ms) || ms < 0) return "—"
@@ -117,7 +116,7 @@ export function plainValue(key: string, v: any): string {
 	if (isPrice(v)) return price({ n: Number(v.n), d: Number(v.d) }) + " SILT"
 	if (typeof v === "bigint" || typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v))) {
 		if (ID_KEY.test(key) || key === "netuid") return key.includes("netuid") ? "SN" + v : "#" + Number(v).toLocaleString("en-US")
-		if (AMOUNT_KEY.test(key)) return amount(BigInt(v), { dp: 4 })
+		if (AMOUNT_KEY.test(key)) return amount(BigInt(v), { dp: 4, min: 0 })
 		return Number(v).toLocaleString("en-US")
 	}
 	if (typeof v === "string") return isAddr(v) ? shortAddress(v) : /^0x[0-9a-f]{40,}$/i.test(v) ? v.slice(0, 10) + "…" + v.slice(-6) : v.length > 48 ? v.slice(0, 48) + "…" : v
@@ -150,3 +149,21 @@ export const rawJson = (v: unknown) => valueText(v, 200_000, true)
 /** Amounts shown to people in trading: 4 decimals, rounded (not cut), so a field, a button and a receipt agree. */
 export const round4 = (g: bigint) => ((g + 50_000n) / 100_000n) * 100_000n
 export const amount4 = (g: bigint | null | undefined): string => (g === null || g === undefined ? "—" : amount(round4(g), { dp: 4, min: 4 }))
+
+/** A plain number on a chart axis: 1,234 · 12.30K · 4.50M (same units as compact). */
+export const axisNumber = (v: number): string => (Math.abs(v) >= 1e4 ? abbrev(v) : v.toLocaleString("en-US", { maximumFractionDigits: 2 }))
+
+/** Prices for one column: every row with the same number of decimals (enough for 4 significant digits on the smallest normal price); tiny prices keep the 0.0₇1234 form. */
+export function priceColumn(ps: ({ n: number | bigint; d: number | bigint } | null | undefined)[], sig = 4): (p: { n: number | bigint; d: number | bigint } | null | undefined) => string {
+	let dp = 2
+	for (const p of ps) {
+		if (!p) continue
+		const v = Number(p.n) / Number(p.d)
+		if (v >= 1e-4) dp = Math.max(dp, Math.min(9, sig - 1 - Math.floor(Math.log10(v))))
+	}
+	return (p) => {
+		if (!p) return "—"
+		const v = Number(p.n) / Number(p.d)
+		return v > 0 && v < 1e-4 ? price(p, sig) : v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })
+	}
+}

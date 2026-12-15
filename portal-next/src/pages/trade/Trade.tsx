@@ -3,7 +3,7 @@ import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
 import { Avatar, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
+import { amount, compact, price, priceColumn, priceValue, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
 
@@ -87,6 +87,7 @@ export const TradePage = () => {
 			(!t || String(m.netuid) === t || [m.ticker, m.name].some((x) => x && String(x).toLowerCase().includes(t))))
 	}, [markets, filter, q, favs, best])
 
+	const fmtPrice = useMemo(() => priceColumn(markets.map((m: any) => m.last)), [markets])
 	const traded = markets.filter((m: any) => m.last)
 	const vol = traded.reduce((s: bigint, m: any) => s + (m.volume24h ?? 0n), 0n)
 	const indexed = markets.some((m: any) => m.volume24h !== null)
@@ -123,13 +124,13 @@ export const TradePage = () => {
 									</span>
 								) },
 								{ key: "cap", label: "Market cap (SILT)", num: true, sort: (m: any) => (m.cap === null ? null : Number(m.cap)), cell: (m: any) => (m.cap === null ? "—" : compact(m.cap)) },
-								{ key: "last", label: "Price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? price(m.last) : "—") },
+								{ key: "last", label: "Price (SILT)", num: true, sort: (m: any) => (m.last ? priceValue(m.last) : null), cell: (m: any) => (m.last ? fmtPrice(m.last) : "—") },
 								{ key: "change", label: "24 h", num: true, sort: (m: any) => m.change24h ?? null, cell: (m: any) => <Change x={m.change24h} /> },
 								{ key: "spark", label: "7 d trend", cell: (m: any) => <Trend netuid={m.netuid} /> },
 								{ key: "depth", label: <Tip label="Depth ±2% bid / ask (SILT)" text="How much SILT is waiting to buy (bid) and to sell (ask) within 2% of the middle price, and the gap between the best buy and sell prices (spread). More depth and a smaller spread mean bigger orders move the price less." />, num: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => (m.depth && (m.depth.bid || m.depth.ask) ? <span className="flex flex-col items-end"><span>{compact(m.depth.bid)} / {compact(m.depth.ask)}</span>{m.spread === null || m.spread === undefined ? null : <span className="text-foreground/60 text-sm">spread {(m.spread * 100).toFixed(2)}%</span>}</span> : <span className="text-foreground/60 text-sm">none within 2%</span>) },
-								{ key: "volume", label: "24 h volume (SILT)", num: true, sort: (m: any) => (m.volume24h === null ? null : Number(m.volume24h)), cell: (m: any) => (m.volume24h === null ? "—" : amount(m.volume24h, { dp: 2 })) },
-								{ key: "issued", label: "Issued per day", num: true, sort: (m: any) => (m.emissionPerDay === null || m.emissionPerDay === undefined ? null : Number(m.emissionPerDay)), cell: (m: any) => (m.emissionPerDay === null || m.emissionPerDay === undefined ? "—" : compact(m.emissionPerDay) + " " + subnetName(m)) },
-								{ key: "supply", label: "Circulating supply", num: true, sort: (m: any) => (m.supply === null || m.supply === undefined ? null : Number(m.supply)), cell: (m: any) => (m.supply === null || m.supply === undefined ? "—" : compact(m.supply) + " " + subnetName(m)) },
+								{ key: "volume", label: "24 h volume (SILT)", num: true, sort: (m: any) => (m.volume24h === null ? null : Number(m.volume24h)), cell: (m: any) => (m.volume24h === null ? "—" : compact(m.volume24h)) },
+								{ key: "issued", label: "Issued per day", num: true, sort: (m: any) => (m.emissionPerDay === null || m.emissionPerDay === undefined ? null : Number(m.emissionPerDay)), cell: (m: any) => (m.emissionPerDay === null || m.emissionPerDay === undefined ? "—" : compact(m.emissionPerDay)) },
+								{ key: "supply", label: "Circulating supply", num: true, sort: (m: any) => (m.supply === null || m.supply === undefined ? null : Number(m.supply)), cell: (m: any) => (m.supply === null || m.supply === undefined ? "—" : compact(m.supply)) },
 							]}
 						/>
 					)}

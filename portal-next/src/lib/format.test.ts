@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ago, humanName, plainParts, plainValue, spanWords, valueText } from "./format"
+import { ago, amount, humanName, priceColumn, plainParts, plainValue, spanWords, valueText } from "./format"
 
 describe("plainValue", () => {
 	it("shows grains as tokens under amount-like keys", () => {
@@ -46,7 +46,13 @@ describe("shortSilt and price", () => {
 		const { price, compact } = await import("@/lib/format")
 		expect([2.2777, 0.58322, 1143.88, 0.025443].map((v) => price({ n: Math.round(v * 1e6), d: 1e6 }))).toEqual(["2.278", "0.5832", "1,144", "0.02544"])
 		expect(compact(16_640_000n * 1_000_000_000n)).toBe("16.64M")
-		expect(compact(32_926n * 1_000_000_000n)).toBe("32.93k")
+		expect(compact(32_926n * 1_000_000_000n)).toBe("32.93K")
+		expect(compact(1_234_567n * 1_000_000_000n)).toBe("1.23M")
+		expect(compact(9_770n * 1_000_000_000n)).toBe("9,770.00")
+		expect(amount(7_200n * 1_000_000_000n, { dp: 2 })).toBe("7,200.00") // fixed decimals when dp is given
+		expect(amount(1_234_567n * 1_000_000_000n)).toBe("1,234,567")
+		const fmt = priceColumn([{ n: 1, d: 20 }, { n: 1, d: 102 }, null])
+		expect([fmt({ n: 1, d: 20 }), fmt({ n: 1, d: 102 }), fmt(null)]).toEqual(["0.050000", "0.009804", "—"]) // same number of decimals down the column
 		expect(compact(2_117_800_000_000n)).toBe("2,117.80")
 		expect(compact(950n * 1_000_000_000n)).toBe("950.00")
 	})

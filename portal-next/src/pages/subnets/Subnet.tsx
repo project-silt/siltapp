@@ -13,7 +13,7 @@ import { cn } from "@/util/cn"
 import { groupLevels } from "@silt/lib/book.mjs"
 
 const SECTIONS: [string, string][] = [["details", "Details"], ["neurons", "Miners & validators"], ["emission", "Emission"], ["settings", "Settings"]]
-const frac = (x: number) => (x ? (x * 100).toFixed(2) + "%" : <span className="text-foreground/50">0</span>)
+const frac = (x: number) => (x ? (x * 100).toFixed(2) + "%" : <span className="text-foreground/50">0.00%</span>)
 const blocksToText = (n: number, blockMs: number) => {
 	const m = Math.round((n * blockMs) / 60000)
 	return n.toLocaleString("en-US") + " blocks" + (m >= 1 ? ` (about ${m < 120 ? m + " min" : (m / 60).toFixed(1).replace(/\.0$/, "") + " h"})` : "")
@@ -111,15 +111,15 @@ function Neurons({ s, d }: { s: any; d: any }) {
 				columns={[
 					{ key: "uid", label: "UID", num: true, sort: (n: any) => n.uid, cell: (n: any) => n.uid },
 					{ key: "hotkey", label: "Hotkey", sort: (n: any) => n.hotkey, cell: (n: any) => <span className="inline-flex flex-wrap items-center gap-2"><AccountLink address={n.hotkey} />{n.validator ? <Chip>validator</Chip> : null}{!n.active ? <Chip title="Hasn't set weights or earned emission within the activity cutoff.">inactive</Chip> : null}</span> },
-					{ key: "stake", label: `Stake (${unit})`, num: true, sort: (n: any) => Number(n.stake), cell: (n: any) => (n.stake ? amount(n.stake, { dp: 2 }) : "0") },
+					{ key: "stake", label: `Stake (${unit})`, num: true, sort: (n: any) => Number(n.stake), cell: (n: any) => compact(n.stake ?? 0n) },
 					...(asVal ? [
-						{ key: "delegated", label: <Tip label={`Delegated (${unit})`} text="Subnet tokens other accounts have staked to this validator: its total stake less its owner's own." />, num: true, hideOnPhone: true, sort: (n: any) => (n.delegated === null ? null : Number(n.delegated)), cell: (n: any) => (n.delegated === null ? "—" : amount(n.delegated, { dp: 2 })) },
+						{ key: "delegated", label: <Tip label={`Delegated (${unit})`} text="Subnet tokens other accounts have staked to this validator: its total stake less its owner's own." />, num: true, hideOnPhone: true, sort: (n: any) => (n.delegated === null ? null : Number(n.delegated)), cell: (n: any) => (n.delegated === null ? "—" : compact(n.delegated)) },
 						{ key: "take", label: <Tip label="Take" text="The share of the dividends this validator keeps before paying its stakers." />, num: true, hideOnPhone: true, sort: (n: any) => n.take, cell: (n: any) => (n.take === null ? "—" : n.take.toFixed(2) + "%") },
 					] : []),
 					{ key: "trust", label: <Tip label="Trust" text="Validators: V-trust, how closely other validators' weights agree with theirs. Miners: consensus, the stake-weighted share of validators that back them." />, num: true, hideOnPhone: true, sort: (n: any) => (n.validator ? n.vtrust : n.consensus), cell: (n: any) => frac(n.validator ? n.vtrust : n.consensus) },
 					{ key: "incentive", label: "Incentive", num: true, hideOnPhone: true, sort: (n: any) => n.incentive, cell: (n: any) => frac(n.incentive) },
 					{ key: "dividends", label: "Dividends", num: true, hideOnPhone: true, sort: (n: any) => n.dividends, cell: (n: any) => frac(n.dividends) },
-					{ key: "emission", label: <Tip label={`Emission (${unit})`} text="What this neuron earned in the subnet's last tempo." />, num: true, sort: (n: any) => Number(n.emission), cell: (n: any) => (n.emission ? amount(n.emission, { dp: 2 }) : "0") },
+					{ key: "emission", label: <Tip label={`Emission (${unit})`} text="What this neuron earned in the subnet's last tempo." />, num: true, sort: (n: any) => Number(n.emission), cell: (n: any) => compact(n.emission ?? 0n) },
 					{ key: "last", label: <Tip label="Last active" text="When it last set weights." />, num: true, hideOnPhone: true, sort: (n: any) => -n.lastUpdate, cell: (n: any) => (n.lastUpdate ? <When ms={now - (d.block - n.lastUpdate) * blockMs} /> : "—") },
 				]}
 			/>

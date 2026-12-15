@@ -55,7 +55,7 @@ export const ActivityPage = () => {
 							{ key: "when", label: "When", hideOnPhone: true, cell: (r: any) => (whenMs(r) ? <WithTip text={utc(whenMs(r))}><span><When ms={whenMs(r)} /></span></WithTip> : "—") },
 							{ key: "summary", label: "Details", cell: (r: any) => <span className="text-foreground/70 whitespace-normal">{r.summary}</span> },
 							{ key: "change", label: "Change", num: true, cell: (r: any) => (r.change?.length ? <span className="inline-flex flex-col items-end">{r.change.map((c: any) => { const g = BigInt(c.amount), up = g > 0n; return <span key={c.asset} className={up ? "text-up" : "text-down"}>{up ? "+" : "−"}{amount(up ? g : -g, { dp: 4 })} {c.asset}</span> })}</span> : <span className="text-foreground/40">—</span>) },
-							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee)) },
+							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee, { dp: 4 })) },
 							{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? <BlockLink n={r.block} /> : "—") },
 							{ key: "status", label: "Status", cell: (r: any) => <Chip tone={r.status === "final" ? "ok" : /failed|dropped|rejected/.test(r.status) ? "warn" : "neutral"}>{LABEL[r.status] ?? r.status}</Chip> },
 							{ key: "hash", label: "Transaction", hideOnPhone: true, cell: (r: any) => (r.hash ? <span className="font-mono text-xs">{r.hash.slice(0, 8)}…{r.hash.slice(-6)}</span> : "") },

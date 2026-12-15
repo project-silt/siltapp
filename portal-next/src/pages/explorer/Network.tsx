@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { ExplorerTabs } from "@/components/silt/ExplorerTabs"
 import { PageHead, Panel, Skeleton, Stat, Tabs, Tip } from "@/components/silt/ui"
-import { amount } from "@/lib/format"
+import { amount, axisNumber, compact } from "@/lib/format"
 import { cv } from "@/palette"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -11,7 +11,7 @@ const G = 1_000_000_000
 type Pt = { x: string; y: number; tip: string }
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 const day = (d: number) => { const t = new Date(d * 86_400_000); return `${MON[t.getUTCMonth()]} ${t.getUTCDate()}` }
-const short = (v: number) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(v >= 1e5 ? 0 : 1) + "k" : String(Math.round(v * 100) / 100))
+const short = axisNumber
 
 /** A line or bar chart; hover a point for its value. */
 const Chart = ({ points, bars, fmt = short }: { points: Pt[]; bars?: boolean; fmt?: (v: number) => string }) => {
@@ -73,8 +73,8 @@ export const NetworkPage = () => {
 			<PageHead title="Network" sub="How Silt is growing: supply, staking, and how busy it is." />
 			<ExplorerTabs current="/network" />
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === undefined ? undefined : issuance === null ? "—" : <>{amount(issuance, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
-				<Stat label="Total staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? <>{amount(staking.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : staking === null ? "—" : undefined} note={issuance && staking ? ((Number(staking.totalStaked) / Number(issuance)) * 100).toFixed(1) + "% of supply" : null} />
+				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === undefined ? undefined : issuance === null ? "—" : <>{compact(issuance)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
+				<Stat label="Total staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking ? <>{compact(staking.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : staking === null ? "—" : undefined} note={issuance && staking ? ((Number(staking.totalStaked) / Number(issuance)) * 100).toFixed(1) + "% of supply" : null} />
 				<Stat label="Staking return" tip="A year's rewards if the current daily reward stayed the same, divided by everything staked, before a validator's commission." value={staking === undefined ? undefined : nowApr === null || nowApr > 10 ? "—" : (nowApr * 100).toLocaleString("en-US", { maximumFractionDigits: 0 }) + "%"}  note={nowApr !== null && nowApr > 10 ? "Not meaningful while little SILT is staked." : null} />
 				<Stat label="Validators" tip="Validators making blocks right now." value={staking ? String(staking.validators.filter((v: any) => v.active).length) : staking === null ? "—" : undefined} note="active" />
 			</dl>

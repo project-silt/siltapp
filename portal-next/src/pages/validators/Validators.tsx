@@ -44,7 +44,7 @@ export const ValidatorsPage = () => {
 				<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 					<Stat label="Active validators" value={`${active.length} of ${info.validatorCount}`} />
 					<Stat label="Waiting" value={String(info.validators.length - active.length)} />
-					<Stat label="Total staked" value={amount(info.totalStaked, { dp: 2, min: 2 }) + " SILT"} />
+					<Stat label="Total staked" value={compact(info.totalStaked) + " SILT"} />
 					<Stat label="Round" value={String(info.era.index)} note={left !== null ? "Next reward round in " + duration(left) : null} />
 				</dl>
 			) : null}
@@ -71,7 +71,7 @@ export const ValidatorsPage = () => {
 							{ key: "backing", label: "Total backing (SILT)", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
 							{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure). Its page lists everyone backing it now."><span>—</span></WithTip>) },
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
-							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
+							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed(2) + "%" },
 							{ key: "points", label: "Reward points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
 							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatDaily(rate(v))}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
 						]}

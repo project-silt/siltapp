@@ -99,7 +99,7 @@ export const PortfolioPage = () => {
 						{ key: "pair", label: "Pair", cell: (o: any) => subnetName(marketOf(o.netuid) ?? { netuid: o.netuid }) },
 						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
 						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
-						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
+						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount, { dp: 4 }) },
 						{ key: "x", label: "", cell: (o: any) => <ActionButton small variant="outline" disabled={cancelling.has(String(o.id))} onClick={() => cancel(o)}>{cancelling.has(String(o.id)) ? "Cancelling…" : "Cancel"}</ActionButton> },
 					]} />
 					<TxResult state={txState} />
