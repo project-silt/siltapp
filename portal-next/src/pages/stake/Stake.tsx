@@ -18,7 +18,7 @@ const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to
 // (Staking.bond / bond_extra / nominate / unbond / chill / set_payee / withdraw_unbonded / payout_stakers).
 export const StakePage = () => {
 	const { source, account: a, walletState: w, wallet, error: netError } = useSilt()
-	const { send, state, busy, clear } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
+	const { send, state, busy, clear, say } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
 	const [info, setInfo] = useState<any | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("active")
@@ -100,6 +100,7 @@ export const StakePage = () => {
 			return
 		}
 		const r = await send({ pallet: "Staking", method: "bond", args: { value: String(v), payee: payeeChoice ?? "Staked" } }, { what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block" })
+		if (r.status === "busy") { say("Your SILT is staked, but another request is still open. When it ends, press “Finish: stake behind the chosen validators”."); return }
 		if (r.status !== "final" && r.status !== "in-block") return
 		setText("")
 		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)

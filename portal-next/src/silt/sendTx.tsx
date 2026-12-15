@@ -42,12 +42,17 @@ export function useSendTx() {
 			const mine = ++seq.current
 			let lastHash: string | undefined
 			// If finality stalls or the wallet connection drops, don't lock the page for ever: say so and unlock.
-			const timer = setTimeout(() => {
-				if (seq.current !== mine || !inflight.current) return
-				inflight.current = false
-				setOpen(false)
-				setState({ kind: "slow", what: o.what, text: <><b>Still waiting. </b>The page hasn’t heard that this was confirmed. Check the transaction before you try again.{lastHash ? <>{" · "}<Link to="/tx/$hash" params={{ hash: lastHash }} className="underline">View transaction</Link></> : null}</> })
-			}, slowMs())
+			// The clock starts once the transaction is sent, not while the wallet window waits for the person to approve.
+			let timer: ReturnType<typeof setTimeout> | undefined
+			const arm = () => {
+				if (timer) return
+				timer = setTimeout(() => {
+					if (seq.current !== mine || !inflight.current) return
+					inflight.current = false
+					setOpen(false)
+					setState({ kind: "slow", what: o.what, text: <><b>Still waiting. </b>The page hasn’t heard that this was confirmed. Check the transaction before you try again.{lastHash ? <>{" · "}<Link to="/tx/$hash" params={{ hash: lastHash }} className="underline">View transaction</Link></> : null}</> })
+				}, slowMs())
+			}
 			const ctx = { marketOf: (n: number) => markets.find((m: any) => m.netuid === n) ?? null }
 			let early: (s: any) => void = () => {}
 			const inBlock = new Promise<any>((r) => (early = r))
@@ -63,6 +68,7 @@ export function useSendTx() {
 				memo: o.memo ?? o.what,
 				onStatus: (s: any) => {
 					if (s.txHash) lastHash = s.txHash
+					if (s.status === "submitted" || s.status === "in-block") arm()
 					if (s.status === "in-block" && o.until === "in-block") early(s)
 					if (seq.current !== mine) return
 					if (s.status === "awaiting-approval") setState({ kind: "wait", step: 0, what: o.what })
@@ -74,11 +80,11 @@ export function useSendTx() {
 					else setState({ kind: "err", what: o.what, text: <><b>{s.status === "dropped" ? "Dropped. " : "Failed. "}</b>{explain(s.error)}{link(s)}</> })
 				},
 			})
-			return (Promise.race([done, inBlock]) as Promise<{ status: string }>).finally(() => { clearTimeout(timer); if (seq.current === mine) { inflight.current = false; setOpen(false) } })
+			return (Promise.race([done, inBlock]) as Promise<{ status: string }>).finally(() => { if (timer) clearTimeout(timer); if (seq.current === mine) { inflight.current = false; setOpen(false) } })
 		},
 		[wallet, markets],
 	)
-	return { send, state, busy: open, clear: () => setState({ kind: "idle" }) }
+	return { send, state, busy: open, clear: () => setState({ kind: "idle" }), say: (text: ReactNode) => setState({ kind: "err", text }) }
 }
 
 /** How long a confirmed-or-not wait may last before the page stops locking its buttons. */

@@ -98,11 +98,13 @@ if (want("sa6")) {
 }
 // W7 review of cee6a1c: (b) a stalled confirmation unlocks the page and says so; (c) the first-stake bond's late "Done." must not overwrite step 2.
 if (want("sa8b")) {
-	const p = await open(1280, () => { globalThis.__SILT_SLOW_MS = 3800 })
+	const p = await open(1280, () => { globalThis.__SILT_SLOW_MS = 3000 })
 	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
 	await connect(p)
 	await p.goto(base + "#/stake"); await p.waitForTimeout(3500)
-	await p.getByRole("button", { name: "Pay out now" }).click(); await p.waitForTimeout(600)
+	await p.getByRole("button", { name: "Pay out now" }).click(); await p.waitForTimeout(3600)
+	// the wallet window has been open longer than the stall timer: waiting for the person is not a stall, the page stays locked
+	ok(await p.getByText(/Still waiting\./).count() === 0 && await p.locator("main button:visible", { hasText: /Stop backing/ }).first().isDisabled(), "SA-8b an open wallet window does not start the stall clock: still locked, no 'Still waiting'")
 	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(4300)
 	ok(await p.getByText(/Still waiting\./).count() === 1, "SA-8b a stalled confirmation says 'Still waiting' and points to the transaction")
 	const stakeBtn = p.locator("main button:visible", { hasText: /^Stake/ }).first()

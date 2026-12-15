@@ -19,7 +19,8 @@
 #   - EVERY page on the origin (the portal, /portal-old/ and each page under /v1/) carries a Content-Security-Policy
 #     that lists only the mainnet origins (the v1 explorer also its own two nodes), and no `wss: https:` wildcard.
 # --rehearsal builds the same layout with every network allowed in the CSP and no genesis check, for trying
-# the assembly on a scratch host. It writes a REHEARSAL file at the root: never upload such a folder to siltapp.io.
+# the assembly on a scratch host. It writes a REHEARSAL file at the root (listed in SHA256SUMS): the upload
+# step refuses any folder that contains it when the target is siltapp.io. A launch build never has one.
 # Needs: node, pnpm, git. The portal build runs `pnpm install --frozen-lockfile` (set ASSEMBLE_OFFLINE=1 to use
 # only pnpm's local store).
 set -eu
@@ -35,12 +36,14 @@ case "$mode" in launch|--rehearsal) ;; *) fail "unknown option $mode";; esac
 case "$out_arg" in /*) out=$out_arg;; *) out=$(pwd -P)/$out_arg;; esac
 v1repo=$(cd "$v1_arg" 2>/dev/null && pwd -P) || fail "V1_REPO $v1_arg is not a folder"
 [ ! -e "$out" ] || fail "$out already exists"
+final=$out
 git -C "$v1repo" rev-parse --git-dir >/dev/null 2>&1 || fail "$v1repo is not a git checkout (give the siltapp-site repository, not a build folder)"
 [ -z "$(git -C "$src" status --porcelain -- portal portal-next chain vendor ops silt.svg)" ] || fail "uncommitted changes in $src; commit them first"
 [ -z "$(git -C "$v1repo" status --porcelain)" ] || fail "uncommitted changes in $v1repo; commit them first"
 v1commit=$(git -C "$v1repo" rev-parse --short HEAD)
 
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+out=$work/out # built here and moved to the target only when every check has passed: a failed run leaves nothing behind
 git clone -q --no-hardlinks "$src" "$work/src"
 git clone -q --no-hardlinks "$v1repo" "$work/v1src"
 [ "$(git -C "$work/src" rev-parse HEAD)" = "$(git -C "$src" rev-parse HEAD)" ] || fail "the clone is not at the working copy's HEAD"
@@ -73,7 +76,7 @@ fi
 sh ops/build-portal.sh "$work/old" >/dev/null
 # 2. the portal-next release build (release-guard, tsc, vite build, version stamp), from the lockfile
 ( cd portal-next
-  if [ "${ASSEMBLE_OFFLINE:-}" = 1 ]; then pnpm install --frozen-lockfile --offline; else pnpm install --frozen-lockfile; fi
+  if [ "${ASSEMBLE_OFFLINE:-}" = 1 ]; then pnpm install --frozen-lockfile --ignore-scripts --offline; else pnpm install --frozen-lockfile --ignore-scripts; fi
   if [ "$mode" = launch ]; then SILT_RELEASE_NETWORKS=mainnet pnpm build; else pnpm build; fi ) >/dev/null
 # 3. the first chain's explorer, built by its own script from its own clone
 ( cd "$work/v1src" && sh ops/build-static.sh "$work/v1out" ) >/dev/null
@@ -91,7 +94,8 @@ cp -R "$work/v1out/." "$out/v1/"
 printf '%s\n' "$v1commit" > "$out/v1/version.txt"
 
 # 4. the Content-Security-Policy of every page on this origin
-V1_CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org https://v1-rpc.siltnetwork.org wss://v1-rpc.siltnetwork.org; object-src 'none'; base-uri 'none'"
+rpc_host=$(node --input-type=module -e 'import {NETWORKS as N} from "./portal/config.mjs"; console.log(new URL(N.mainnet.endpoint ?? "https://none.invalid/").host)')
+V1_CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://$rpc_host wss://$rpc_host https://v1-rpc.siltnetwork.org wss://v1-rpc.siltnetwork.org; object-src 'none'; base-uri 'none'"
 if [ "$mode" = launch ]; then
   # The earlier portal ships the wildcard policy that is right for the testnet host; on siltapp.io it gets the mainnet list.
   python3 - "$out/portal-old/index.html" "$want_connect" <<'PY'
@@ -124,7 +128,10 @@ odd=$(find "$out" -mindepth 1 \( -type l -o ! \( -type f -o -type d \) -o -name 
 [ -z "$odd" ] || fail "the folder holds a link, a special file or a dotfile: $odd"
 # grep exits 1 for "no match" (fine) and 2 for an error (not fine)
 grep_none() { rc=0; grep "$@" >/dev/null 2>&1 || rc=$?; [ "$rc" = 1 ] || fail "unexpected match or grep error ($rc) for: $*"; }
-grep_none -rlE 'installMockWallet' "$out/index.html" "$out/assets" "$out/v1"
+# the mock wallet may appear only in the earlier portal's app.mjs (it is gated there to local hosts)
+rc=0; hits=$(grep -rlE 'installMockWallet' "$out" 2>/dev/null) || rc=$?
+[ "$rc" -le 1 ] || fail "grep error while scanning for the mock wallet"
+[ -z "$(printf '%s\n' "$hits" | grep -v "^$out/portal-old/app.mjs$" | grep -v '^$' || true)" ] || fail "mock wallet code in the build: $hits"
 if [ "$mode" = launch ]; then
   grep_none -rlE "connect-src 'self' wss: https:" "$out/index.html" "$out/portal-old/index.html" "$out/v1"
   for f in index.html portal-old/index.html; do
@@ -135,7 +142,6 @@ if [ "$mode" = launch ]; then
   for f in $(cd "$out/v1" && find . -name '*.html' | sort); do
     grep -q "Content-Security-Policy" "$out/v1/$f" || fail "v1/$f has no Content-Security-Policy"
   done
-  [ ! -e "$out/REHEARSAL" ] || fail "REHEARSAL marker in a launch build"
 else
   printf 'This folder was built with --rehearsal (all networks allowed, no genesis check). Do not upload it to siltapp.io.\n' > "$out/REHEARSAL"
 fi
@@ -144,4 +150,5 @@ fi
 n=$(wc -l < "$work/files" | tr -d ' ')
 ( cd "$out" && while IFS= read -r f; do shasum -a 256 -- "$f"; done < "$work/files" > SHA256SUMS )
 [ "$(wc -l < "$out/SHA256SUMS" | tr -d ' ')" = "$n" ] || fail "SHA256SUMS does not list every file"
-echo "launch assembly ($mode): $((n + 1)) files in $out (portal $here, v1 $v1commit)"
+mv "$out" "$final"
+echo "launch assembly ($mode): $((n + 1)) files in $final (portal $here, v1 $v1commit)"
