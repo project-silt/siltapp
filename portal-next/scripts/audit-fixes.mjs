@@ -86,7 +86,7 @@ if (want("sa6")) {
 	await connect(p)
 	await p.goto(base + "#/stake?validator=" + V); await p.waitForTimeout(3500)
 	let t = await p.locator("main").innerText()
-	ok(/This validator came from a link, not from you/.test(t) && /quarry/.test(t) && t.includes(V) && /commission 3%/.test(t), "SA-6 a ?validator= link shows the name, address and commission and says it came from a link")
+	ok(/This validator came from a link, not from you/.test(t) && /quarry/.test(t) && t.includes(V) && /commission 3\.00%/.test(t), "SA-6 a ?validator= link shows the name, address and commission and says it came from a link")
 	ok(/replaces the validators your stake is behind now/.test(t), "SA-6 it says backing it replaces the current validators")
 	// no current validators: the same notice, no “replaces” sentence, and not called “chosen by you”
 	await p.goto(base + "#/stake"); await p.waitForTimeout(1500)
