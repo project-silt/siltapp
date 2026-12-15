@@ -39,5 +39,8 @@ export function useSiltForm(address: string | null | undefined): string | null {
 	return (address && found.get(address)) || null
 }
 
+/** What is known right now (no lookup): the silt_… form of an address, if it has been read already. */
+export const siltNow = (address: string | null | undefined) => (address && found.get(address)) || null
+
 /** silt_AgQH…7Q4q (the 5… form stays 5EPaW…kA3Yo). */
 export const shortSilt = (a: string) => (a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a)

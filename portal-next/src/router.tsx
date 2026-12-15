@@ -22,6 +22,7 @@ const layout = createRoute({ getParentRoute: () => root, id: "app", component: L
 // Each page is its own file, fetched when first opened, so the first load carries only the shell.
 const pages = {
 	MarketsPage: () => import("@/pages/markets/Markets"),
+	TradePage: () => import("@/pages/trade/Trade"),
 	Placeholder: () => import("@/pages/Placeholder"),
 	AccountPage: () => import("@/pages/explorer/Account"),
 	BlockPage: () => import("@/pages/explorer/Block"),
@@ -51,8 +52,8 @@ const routes = [
 	page("/block/$id", "BlockPage"),
 	page("/tx/$hash", "TxPage"),
 	page("/account/$address", "AccountPage"),
-	createRoute({ getParentRoute: () => layout, path: "/markets", component: () => <Navigate to="/subnets" replace /> }),
-	page("/trade", "SwapRoute"),
+	createRoute({ getParentRoute: () => layout, path: "/markets", component: () => <Navigate to="/trade" replace /> }),
+	page("/trade", "TradePage"),
 	page("/trade/$netuid", "SwapRoute"),
 	page("/trade/$netuid/advanced", "AdvancedRoute"),
 	stakeRoute,

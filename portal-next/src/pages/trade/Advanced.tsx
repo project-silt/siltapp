@@ -52,7 +52,7 @@ export const AdvancedRoute = () => {
 	if (!netuid) return null
 	if (!/^\d+$/.test(netuid)) throw notFound() // #/trade/advanced is not a subnet
 	if (!markets.some((m: any) => m.netuid === Number(netuid)))
-		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/subnets" className="underline">All subnets</Link></section>
+		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/trade" className="underline">All markets</Link></section>
 	return <Advanced key={netuid} netuid={Number(netuid)} />
 }
 
@@ -248,7 +248,7 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 	}
 	return (
 		<Panel title="Order book" right={<OptionPill label="Group prices" value={String(cur)} onChange={(v) => setStep(Number(v))} options={steps.map((s) => [String(s), s === 0 ? "Exact prices" : "Group " + s.toPrecision(1)] as [string, string])} />}>
-			<table className="w-full text-[1.4rem]">
+			<div className="overflow-x-auto"><table className="w-full text-[1.4rem]">
 				<thead><tr className="text-foreground/60 text-[1.3rem]"><th className="pl-1 text-left font-normal">Price (SILT)</th><th className="text-right font-normal">{unit}</th><th className="pr-1 text-right font-normal">SILT</th></tr></thead>
 				<tbody>
 					<tr><td colSpan={3} className="text-down pt-1 text-[1.3rem]">Sell orders (asks)</td></tr>
@@ -259,7 +259,7 @@ const BookPanel = ({ book, unit, netuid, onFill }: { book: any; unit: string; ne
 					<tr><td colSpan={3} className="text-up pt-1 text-[1.3rem]">Buy orders (bids)</td></tr>
 					{bids.map((g) => row(g, "bid"))}
 				</tbody>
-			</table>
+			</table></div>
 			<p className="text-foreground/60 mt-2 text-[1.3rem]">Click a level to fill the order form. • marks your own orders.</p>
 		</Panel>
 	)
@@ -394,12 +394,12 @@ const OrderForm = ({ netuid, book, unit, market, form, setForm }: { netuid: numb
 const TradesPanel = ({ trades, unit }: { trades: any[] | null | undefined; unit: string }) => { const px = usePx(); return (
 	<Panel title="Recent trades">
 		{trades === undefined ? <Skeleton rows={6} rowClass="h-[2.6rem]" /> : trades === null ? <Empty>Recent trades appear when the indexer is running.</Empty> : !trades.length ? <Empty>No trades yet.</Empty> : (
-			<table className="w-full text-[1.4rem]">
+			<div className="overflow-x-auto"><table className="w-full text-[1.4rem]">
 				<thead><tr className="text-foreground/60 text-[1.3rem]"><th className="text-left font-normal">Price (SILT)</th><th className="text-left font-normal">Side</th><th className="text-right font-normal">{unit}</th><th className="text-right font-normal">Age</th></tr></thead>
 				<tbody>{trades.slice(0, 14).map((t, i) => (
 					<tr key={i}><td className={cn("py-0.5", num, t.side === "Buy" ? "text-up" : "text-down")}>{px(t.price)}</td><td className={t.side === "Buy" ? "text-up" : "text-down"}>{t.side}</td><td className={cn("text-right", num)}>{amount4(t.alpha)}</td><td className={cn("text-foreground/60 text-right", num)} title={"Block " + t.block?.toLocaleString("en-US")}>{t.time ? ago(t.time) : t.block?.toLocaleString("en-US")}</td></tr>
 				))}</tbody>
-			</table>
+			</table></div>
 		)}
 	</Panel>
 )

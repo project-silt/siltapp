@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router"
 import { type ReactElement, useEffect, useState } from "react"
 import { ConnectButton } from "@/components/molecules/ConnectButton"
 import { NetworkPill } from "@/components/molecules/NetworkPill"
-import { BarChart, Check, Menu, PieChart, Search, Zap } from "@/icons"
+import { BarChart, Check, Menu, PieChart, Repeat, Search, Zap } from "@/icons"
 import { cn } from "@/util/cn"
 import { useSilt } from "@/silt/SiltProvider"
 import { WALLET_INSTALL_URL } from "@silt/config.mjs"
@@ -16,6 +16,7 @@ import { NAV } from "./nav"
 
 const ICONS: Record<string, ReactElement<{ className?: string }>> = {
 	Explorer: <Search />,
+	Trade: <Repeat />,
 	Subnets: <BarChart />,
 	Stake: <Zap />,
 	Validators: <Check />,

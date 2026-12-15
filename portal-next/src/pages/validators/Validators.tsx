@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatDaily, shortAddress, yearlyRate } from "@/lib/format"
+import { amount, compact, duration, formatDaily, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
+import { shortSilt, siltNow } from "@/silt/siltForm"
 
-export const validatorName = (v: any) => v?.name || shortAddress(v?.stash ?? "")
+/** The on-chain name, or the Silt address (silt_… once known) when the validator has set none. */
+export const validatorName = (v: any) => v?.name || shortSilt(siltNow(v?.stash) ?? v?.stash ?? "")
 
 export const ValidatorsPage = () => {
 	const { source } = useSilt()
@@ -60,7 +62,7 @@ export const ValidatorsPage = () => {
 							{ key: "rank", label: "#", hideOnPhone: true, sort: (v: any) => v.rank, cell: (v: any) => <span className="text-foreground/60">{v.rank}</span> },
 							{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 								<Link to="/validator/$stash" params={{ stash: v.stash }} className="hover:underline">
-									<b className={"block truncate " + (v.name ? "" : "text-foreground/80 font-normal")}>{validatorName(v)}</b>
+									<b className={"block truncate " + (v.name ? "" : "text-foreground/80 font-normal")}>{v.name || <AddressText address={v.stash} />}</b>
 									{v.name ? <div className="text-foreground/60 truncate font-mono text-xs"><AddressText address={v.stash} /></div> : null}
 								</Link>
 							) },

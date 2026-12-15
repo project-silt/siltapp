@@ -1,7 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useRead } from "@/hooks/useSilt"
 import { useState } from "react"
-import { AccountLink, BlockLink, Chip, AddressLine, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
+import { AccountLink, AddressText, BlockLink, Chip, AddressLine, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
 import { amount, compact, formatDaily, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { useSilt } from "@/silt/SiltProvider"
@@ -29,7 +29,7 @@ export const ValidatorPage = () => {
 		<section className="py-4">
 			<p className="mb-3 text-sm"><Link to="/validators" className="text-foreground/60 hover:underline">← All validators</Link></p>
 			<PageHead
-				title={validatorName(v)}
+				title={v.name || <AddressText address={v.stash} />}
 				sub={<span><AddressLine address={v.stash} /> <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> <Link to="/account/$address" params={{ address: v.stash }} className="font-sans text-sm underline">Account</Link></span>}
 			/>
 			<p className="mb-4"><Link to="/stake" search={{ validator: v.stash }} className={"rounded-full px-6 py-3 text-base font-bold " + (v.blocked ? "border-foreground/20 text-foreground/50 pointer-events-none border" : "bg-primary text-primary-foreground")} aria-disabled={v.blocked}>Stake with this validator</Link>{v.blocked ? <span className="text-foreground/60 ml-3 text-sm">It isn’t taking new stake right now.</span> : null}</p>

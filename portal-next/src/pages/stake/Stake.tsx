@@ -1,6 +1,6 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ActionButton, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, formatDaily, formatRate, rateTooHigh, shortAddress, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
@@ -170,7 +170,7 @@ export const StakePage = () => {
 										) },
 										{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 											<span className="flex items-center gap-2">
-												<Link to="/validator/$stash" params={{ stash: v.stash }} className="max-w-[9.5rem] truncate md:max-w-[18rem] underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"><b className={v.name ? "" : "font-mono"}>{validatorName(v)}</b></Link>
+												<Link to="/validator/$stash" params={{ stash: v.stash }} className="max-w-[9.5rem] truncate md:max-w-[18rem] underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"><b className={v.name ? "" : "font-mono"}>{v.name || <AddressText address={v.stash} />}</b></Link>
 												{mine.has(v.stash) ? <Chip tone="neutral">yours</Chip> : null}
 											</span>
 										) },
