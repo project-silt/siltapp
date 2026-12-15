@@ -156,7 +156,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   function acct(address) {
     if (!accounts.has(address)) {
       const a = {free: 412_600_000_000n, reserved: 0n, alpha: new Map(), offers: [], activity: [],
-        staking: {bonded: 300n * G, nominations: [VALIDATORS[0].stash], payee: globalThis.__SILT_MOCK_PAYEE ?? "Staked" /* tests can start with another payee */, rewards: [
+        staking: {bonded: globalThis.__SILT_MOCK_BONDED !== undefined ? BigInt(globalThis.__SILT_MOCK_BONDED) * G : 300n * G, nominations: globalThis.__SILT_MOCK_BONDED !== undefined ? [] : [VALIDATORS[0].stash], payee: globalThis.__SILT_MOCK_PAYEE ?? "Staked" /* tests can start with another payee */, rewards: [
           {era: 11, stake: 300n * G, reward: 34_860_000_000n, claimed: true, validator: VALIDATORS[0].stash},
           {era: 10, stake: 300n * G, reward: 36_100_000_000n, claimed: false, validator: VALIDATORS[0].stash},
           {era: 9, stake: 200n * G, reward: 22_410_000_000n, claimed: true, validator: VALIDATORS[0].stash},

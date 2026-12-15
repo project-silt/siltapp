@@ -96,6 +96,34 @@ if (want("sa6")) {
 	t = await p.locator("main").innerText()
 	ok(/came from a link/.test(t) && !/replaces the validators/.test(t) && /Validators: 1 from a link/.test(t) && !/chosen by you/.test(t), "SA-6 with no current validators it says “from a link”, not “chosen by you”")
 }
+// W7 review of cee6a1c: (b) a stalled confirmation unlocks the page and says so; (c) the first-stake bond's late "Done." must not overwrite step 2.
+if (want("sa8b")) {
+	const p = await open(1280, () => { globalThis.__SILT_SLOW_MS = 3000 })
+	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
+	await connect(p)
+	await p.goto(base + "#/stake"); await p.waitForTimeout(3500)
+	await p.getByRole("button", { name: "Pay out now" }).click(); await p.waitForTimeout(3600)
+	// the wallet window has been open longer than the stall timer: waiting for the person is not a stall, the page stays locked
+	ok(await p.getByText(/Still waiting\./).count() === 0 && await p.locator("main button:visible", { hasText: /Stop backing/ }).first().isDisabled(), "SA-8b an open wallet window does not start the stall clock: still locked, no 'Still waiting'")
+	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(4300)
+	ok(await p.getByText(/Still waiting\./).count() === 1, "SA-8b a stalled confirmation says 'Still waiting' and points to the transaction")
+	const stakeBtn = p.locator("main button:visible", { hasText: /^Stake/ }).first()
+	ok(await p.locator("main button:visible", { hasText: /Stop backing/ }).first().isDisabled() === false, "SA-8b the page is unlocked again after the wait")
+	await p.waitForTimeout(4500)
+	ok(await p.getByText(/Done\./).count() === 1, "SA-8b the real confirmation still shows when it arrives")
+	// (c) first stake: bond, then nominate. Step 2's status stays after the bond's own Done.
+	const q = await open(1280, () => { globalThis.__SILT_MOCK_BONDED = 0 })
+	await q.goto(base + "#/stake"); await q.waitForTimeout(2500); await connect(q)
+	await q.goto(base + "#/stake"); await q.waitForTimeout(3500)
+	await q.locator("main input[inputmode], main input[type=text], main input:not([type=checkbox])").first().fill("100"); await q.waitForTimeout(400)
+	await q.getByRole("button", { name: /^Stake 100/ }).click(); await q.waitForTimeout(600)
+	await q.getByRole("button", { name: /Approve/ }).first().click(); await q.waitForTimeout(2500)
+	const prompt2 = q.getByRole("button", { name: /Approve/ }).first()
+	ok(await prompt2.count() === 1 && /Step 2 of 2/.test(await q.locator("main [role=status]").innerText()), "SA-8c step 2 is waiting for approval")
+	await q.waitForTimeout(4500) // the bond's own final arrives meanwhile
+	ok(/Step 2 of 2/.test(await q.locator("main [role=status]").innerText()), "SA-8c the bond's late Done does not overwrite step 2: " + (await q.locator("main [role=status]").innerText()).replace(/\s+/g, " ").slice(0, 90))
+}
+
 if (want("sa8")) {
 	const p = await open()
 	await p.goto(base + "#/stake"); await p.waitForTimeout(2500)
@@ -106,7 +134,13 @@ if (want("sa8")) {
 	ok(await p.getByRole("button", { name: "Pay out now" }).isDisabled(), "SA-8 Stake: Pay out now is locked while a request is open in the wallet")
 	const locked = await p.locator("main button:visible").evaluateAll((bs) => bs.filter((b) => !b.closest("[role=tablist]") && /^(Stake|Unstake|Stake behind|Save this choice|Finish)/.test(b.textContent.trim())).map((b) => [b.textContent.trim().slice(0, 24), b.disabled]))
 	ok(locked.length > 0 && locked.every(([, d]) => d), "SA-8 Stake: every send button is locked: " + JSON.stringify(locked))
-	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(2500)
+	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(2000)
+	// W3's finding: while the page says "In a block: waiting for confirmation" the wallet request is still open, so the buttons must still be locked
+	ok(await p.getByText(/In a block: waiting for confirmation/).count() === 1, "SA-8 Stake: the page is at 'In a block: waiting for confirmation'")
+	const mid = await p.locator("main button:visible").evaluateAll((bs) => bs.filter((b) => !b.closest("[role=tablist]") && /^(Stake|Unstake|Stake behind|Save this choice|Finish|Stop backing)/.test(b.textContent.trim())).map((b) => [b.textContent.trim().slice(0, 30), b.disabled || b.getAttribute("aria-disabled") === "true"]))
+	ok(mid.length > 0 && mid.every(([, d]) => d), "SA-8 Stake: send buttons stay locked until Done: " + JSON.stringify(mid))
+	await p.waitForTimeout(4500)
+	ok(await p.getByText(/Done\./).count() === 1, "SA-8 Stake: then the page says Done.")
 	ok(await p.getByRole("button", { name: "Pay out now" }).count() === 0, "SA-8 Stake: after the request ends the page works again")
 	const q = await open()
 	await q.goto(base + "#/trade/1/advanced"); await q.waitForTimeout(2500); await connect(q); await q.goto(base + "#/trade/1/advanced"); await q.waitForTimeout(3500)

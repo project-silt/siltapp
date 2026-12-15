@@ -18,7 +18,7 @@ const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to
 // (Staking.bond / bond_extra / nominate / unbond / chill / set_payee / withdraw_unbonded / payout_stakers).
 export const StakePage = () => {
 	const { source, account: a, walletState: w, wallet, error: netError } = useSilt()
-	const { send, state, busy, clear } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
+	const { send, state, busy, clear, say } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
 	const [info, setInfo] = useState<any | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("active")
@@ -100,6 +100,7 @@ export const StakePage = () => {
 			return
 		}
 		const r = await send({ pallet: "Staking", method: "bond", args: { value: String(v), payee: payeeChoice ?? "Staked" } }, { what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block" })
+		if (r.status === "busy") { say("Your SILT is staked, but another request is still open. When it ends, press “Finish: stake behind the chosen validators”."); return }
 		if (r.status !== "final" && r.status !== "in-block") return
 		setText("")
 		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)
@@ -228,7 +229,7 @@ export const StakePage = () => {
 										<Row label="Free SILT">{a4(a.free)} SILT</Row>
 									</dl>
 									{me.unlocking?.length ? (
-										<p className="mt-2 text-base">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline" onClick={withdraw}>Withdraw unlocked</button></p>
+										<p className="mt-2 text-base">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={withdraw}>Withdraw unlocked</button></p>
 									) : null}
 									<div className="my-3"><Tabs label="Stake or unstake" value={mode} onChange={(m) => { setMode(m); clear() }} options={[["stake", "Stake"], ["unstake", "Unstake"]]} /></div>
 								</>
@@ -309,7 +310,7 @@ export const StakePage = () => {
 								<>
 									<ActionButton className="mt-3 w-full" disabled={disabled || busy} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
 									{disabled ? <p className={cn("mt-1 text-center text-sm", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
-									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline" onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
+									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
 									<TxResult state={state} />
 								</>
 							) : (
