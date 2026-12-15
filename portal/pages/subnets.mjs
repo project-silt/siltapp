@@ -84,7 +84,7 @@ async function detail(ctx, view, netuid) {
       h("section.panel", h("div.panel-head", h("h2", "Order book"), h("a.inline.small", {href: "#trade/" + netuid + "/advanced"}, "Trade →")), bookBox),
       h("section.panel", h("h2", "Recent trades"), tradesBox))),
     neuronsBox, emissionBox, settingsBox, holdersBox,
-    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Subnets are permanent: none can be dissolved or pruned. The subnet token price is for display only; no protocol rule reads it."));
+    h("p.small.sub", {style: {marginTop: ".6rem"}}, "Subnets are permanent: none can be dissolved or pruned."));
 
   function drawStats() {
     const m = ctx.marketOf(netuid);

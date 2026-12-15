@@ -50,10 +50,10 @@ export function rowsForBlock(block, errorName = () => "failed") {
       : interrupted ? {failed: 1, total: Number(interrupted.data.index) + 1} : null;
     if (x.signer) {
       const d = describe(x.call, evs);
-      const mine = [];
+      const mine = [], sentTo = new Set();
       for (const e of evs) {
         const v = e.data;
-        if (e.pallet === "Balances" && e.name === "Transfer" && v.from === x.signer && v.to !== x.signer) mine.push(["SILT", -BigInt(v.amount)]);
+        if (e.pallet === "Balances" && e.name === "Transfer" && v.from === x.signer && v.to !== x.signer) { mine.push(["SILT", -BigInt(v.amount)]); sentTo.add(v.to); }
         else if (e.pallet === "Staking" && e.name === "Bonded" && v.stash === x.signer) mine.push(["SILT", -BigInt(v.amount)]);
         else if (e.pallet === "Staking" && e.name === "Withdrawn" && v.stash === x.signer) mine.push(["SILT", BigInt(v.amount)]);
         else if (e.pallet === "OrderBook" && e.name === "Trade" && v.taker === x.signer) {
@@ -62,7 +62,9 @@ export function rowsForBlock(block, errorName = () => "failed") {
         }
       }
       activity.push({account: x.signer, idx: i, seq: 0, hash: x.hash, kind: d.kind,
-        summary: failed ? `${d.kind} failed: ${errorName(failed.data.dispatch_error)}` : d.summary, fee: fee?.data.actual_fee ?? null, failed: !!failed, partial, change: failed ? null : changeOf(mine)});
+        summary: failed ? `${d.kind} failed: ${errorName(failed.data.dispatch_error)}` : d.summary, fee: fee?.data.actual_fee ?? null, failed: !!failed, partial, change: failed ? null : changeOf(mine),
+        // The other side of a plain transfer, in full: set only when the transaction paid exactly one account.
+        from: !failed && sentTo.size === 1 ? x.signer : null, to: !failed && sentTo.size === 1 ? [...sentTo][0] : null});
     }
     // Resting orders filled by someone else's transaction.
     evs.filter(e => e.pallet === "OrderBook" && e.name === "Trade" && e.data.maker !== x.signer).forEach((e, k) => {
@@ -84,7 +86,7 @@ export function rowsForBlock(block, errorName = () => "failed") {
         else if (e.pallet === "SubtensorModule" && e.name === "StakeAndHotkeyTransferred") got.push([d.destination_coldkey, d.origin_coldkey, `${silt(d.amount)} of stake (SN${d.origin_netuid})`]);
         else if (e.pallet === "SubtensorModule" && e.name === "AllBalanceUnstakedAndTransferredToNewColdkey") got.push([d.new_coldkey, d.current_coldkey, silt(d.total_balance)]);
       }
-      got.forEach(([to, from, what, chg], k) => { if (to && from && to !== from) activity.push({account: to, idx: i, seq: RECEIVED_SEQ * 1000 + k, hash: x.hash, kind: "Received", summary: `Received ${what} from ${shortAddress(from)}`, fee: null, failed: false, change: chg ? changeOf([chg]) : null}); });
+      got.forEach(([to, from, what, chg], k) => { if (to && from && to !== from) activity.push({account: to, idx: i, seq: RECEIVED_SEQ * 1000 + k, hash: x.hash, kind: "Received", summary: `Received ${what} from ${shortAddress(from)}`, fee: null, failed: false, from, to, change: chg ? changeOf([chg]) : null}); });
     }
     // Payouts: one Rewarded event per stash paid; the era comes from PayoutStarted.
     let era = null, validator = null;

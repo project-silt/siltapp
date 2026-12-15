@@ -276,6 +276,13 @@ test("the recipient of a transfer gets a Received row, including inside a batch,
   assert.deepEqual(got, [[BOB, `Received 5 SILT from ${shortAddress(ALICE)}`], [BOB, `Received 1 SILT from ${shortAddress(ALICE)}`], ["5CAROL", `Received 2 SILT from ${shortAddress(ALICE)}`], [BOB, `Received 30 SN2 from ${shortAddress(ALICE)}`]]);
   const store = openStore(); store.writeBlock({height: 20, hash: "0x20", time: T0, trades: [], rewards: [], ...rowsForBlock(b, () => "x")});
   assert.equal(store.activity(BOB, 50).filter(r => r.kind === "Received").length, 3);
+  // The other side in full (for apps that show it in their own address form): from/to on Received rows, and on the sender's row for a single plain transfer.
+  const bobRx = store.activity(BOB, 50).filter(r => r.kind === "Received");
+  assert.ok(bobRx.every(r => r.from === ALICE && r.to === BOB));
+  const sent = store.activity(ALICE, 50).find(r => r.hash === "0x1a");
+  assert.deepEqual([sent.from, sent.to], [ALICE, BOB]);
+  const multi = store.activity(ALICE, 50).find(r => r.hash === "0x1b"); // paid two accounts: no single counterparty
+  assert.deepEqual([multi.from, multi.to], [null, null]);
 });
 
 // Direction for the portal's Activity page: signed amounts from the events, never parsed from the summary text.
