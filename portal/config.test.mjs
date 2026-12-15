@@ -24,10 +24,10 @@ test("a public host with endpoint and pinned genesis runs", () => {
   const pick = pickNetwork(at("siltapp.io"), {mainnet: {label: "Silt", endpoint: "wss://rpc.example/", genesis: G}});
   assert.equal(pick.mode, "v2");
 });
-test("mainnet today has no endpoint, so it is not live; testnet is live", () => {
-  assert.equal(pickNetwork(at("siltapp.io")).mode, NETWORKS.mainnet.endpoint ? "v2" : "not-live");
+test("mainnet with the placeholder genesis is not live; testnet is live", () => {
+  assert.equal(pickNetwork(at("siltapp.io")).mode, hasPinnedGenesis(NETWORKS.mainnet) ? "v2" : "not-live");
   assert.equal(pickNetwork(at("testnet.siltapp.io")).mode, "v2");
 });
 test("unknown public host falls to mainnet rules, never to mock or a dev node", () => {
-  assert.equal(pickNetwork({hostname: "evil.example", search: "?data=mock&node=ws://x"}).mode, NETWORKS.mainnet.endpoint ? "v2" : "not-live");
+  assert.equal(pickNetwork({hostname: "evil.example", search: "?data=mock&node=ws://x"}).mode, hasPinnedGenesis(NETWORKS.mainnet) ? "v2" : "not-live");
 });
