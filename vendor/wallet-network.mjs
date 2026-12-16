@@ -10,8 +10,11 @@ function check(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+// Newest runtime this reader has been checked against (silt-pq spec 47, in force from block 300,000).
+// A later runtime shows as unsupported until it has been checked the same way.
+export const MAX_SPEC = 47;
 export function supportsRuntime(version, minimum = 11) {
-  return Number.isInteger(version) && version >= minimum && version <= 34;
+  return Number.isInteger(version) && version >= minimum && version <= MAX_SPEC;
 }
 
 export function supportsSpec(version, minimum = 11) {

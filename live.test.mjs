@@ -77,3 +77,14 @@ test("funded ranks include later storage pages, skip zeroes and preserve u64 pre
   failLast = true;
   await assert.rejects(explorer.readRankedAccounts(view), /Last storage page unavailable/);
 });
+
+import {supportsSpec, supportsRuntime, MAX_SPEC} from "./vendor/wallet-network.mjs";
+test("runtime check: silt-pq through spec 47 (in force from block 300,000) is read; anything newer waits until it is checked", () => {
+  assert.equal(MAX_SPEC, 47);
+  assert.equal(supportsSpec({specVersion: 33, specName: "silt-pq"}, 10), true);   // block 299,999
+  assert.equal(supportsSpec({specVersion: 47, specName: "silt-pq"}, 10), true);   // block 300,000 on
+  assert.equal(supportsSpec({specVersion: 30, specName: "silt-sdk"}, 10), true);  // older history
+  assert.equal(supportsSpec({specVersion: 48, specName: "silt-pq"}, 10), false);
+  assert.equal(supportsSpec({specVersion: 47, specName: "silt-sdk"}, 10), false);
+  assert.equal(supportsRuntime(9, 10), false);
+});
