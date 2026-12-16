@@ -73,3 +73,12 @@ describe("ago and spanWords", () => {
 		expect(spanWords(3 * 86400e3)).toBe("3 days")
 	})
 })
+
+import { price as _price, amount as _amount } from "./format"
+describe("rounding edges", () => {
+	it("price carry below 0.0001", () => expect(_price({ n: 0.000099999, d: 1 })).toBe("0.0₃1000"))
+	it("big token amounts are cut off", () => {
+		expect(_amount(1_999_999_999_999n * 1_000_000n)).toBe("1.99B")
+		expect(_amount(1_200_000_000n * 10n ** 9n)).toBe("1.20B")
+	})
+})

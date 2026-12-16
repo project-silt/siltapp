@@ -7,7 +7,13 @@ const BILLION = 1_000_000_000n * 1_000_000_000n // 1e9 tokens, in grains
 export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group?: boolean; min?: number }): string => {
 	if (g === null || g === undefined) return "—"
 	const abs = g < 0n ? -g : g
-	if (abs >= BILLION) return (g < 0n ? "−" : "") + abbrev(Number(abs / 1_000_000n) / 1000)
+	if (abs >= BILLION) {
+		// token amounts are cut off, never rounded up: 1,999,999,999.999 is 1.99B
+		const tokens = abs / GRAIN
+		const unit = tokens >= 10n ** 12n ? 10n ** 12n : 10n ** 9n
+		const c = (tokens * 100n) / unit
+		return (g < 0n ? "−" : "") + `${c / 100n}.${String(c % 100n).padStart(2, "0")}` + (unit === 10n ** 12n ? "T" : "B")
+	}
 	return formatAmount(g, opts?.dp !== undefined && opts.min === undefined ? { ...opts, min: opts.dp } : opts)
 }
 /** 1.23B, 45.60M, 12.30K: the one way big numbers are shortened, always 2 decimals, upper-case units. */
@@ -73,8 +79,9 @@ export function price(p: { n: number | bigint; d: number | bigint } | null | und
 	const v = Number(p.n) / Number(p.d)
 	if (v === 0) return "0"
 	if (v > 0 && v < 1e-4) {
-		const zeros = -Math.floor(Math.log10(v)) - 1
-		const digits = Math.round(v * 10 ** (zeros + sig)).toString().padStart(sig, "0").slice(0, sig)
+		let zeros = -Math.floor(Math.log10(v)) - 1
+		let digits = Math.round(v * 10 ** (zeros + sig)).toString().padStart(sig, "0")
+		if (digits.length > sig) { zeros -= 1; digits = "1" + "0".repeat(sig - 1) } // rounded up to 10000: one zero fewer
 		return "0.0" + String(zeros).split("").map((c) => SUB[Number(c)]).join("") + digits
 	}
 	const decimals = Math.max(0, Math.min(9, sig - 1 - Math.floor(Math.log10(Math.abs(v)))))
