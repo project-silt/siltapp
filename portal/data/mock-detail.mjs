@@ -43,6 +43,8 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
       {kind: "split", block: b - 22000, time: t - 22000 * blockMs, split: {burn: 0, recycle: 0, owner: 10, validators: 45, miners: 45}},
       {kind: "enabled", block: b - 9000, time: t - 9000 * blockMs, enabled: false}, {kind: "enabled", block: b - 8800, time: t - 8800 * blockMs, enabled: true}] : []; },
     subnetDetail: async netuid => markets.has(netuid) ? detail(netuid) : null,
+    // A few validators per subnet: one high, one ordinary, one tiny, so every display form shows.
+    validatorYields: async () => new Map([...markets.keys()].map(n => [n, [{hotkey: addr("hk" + n + "u", 0), rate: n % 2 ? 0.0231 : 0.0042}, {hotkey: addr("hk" + n + "u", 1), rate: 0.0009 * (1 + n % 3)}, {hotkey: addr("hk" + n + "u", 2), rate: 0.00004}]])),
     alphaHolders: async () => { for (const n of markets.keys()) if (!holders.has(n)) holders.set(n, holdersFor(n)); return holders; },
   };
 }

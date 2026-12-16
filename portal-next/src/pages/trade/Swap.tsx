@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { MarketChart } from "@/components/silt/MarketChart"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, amount4, compact, price, round4, subnetName } from "@/lib/format"
+import { ValidatorYields } from "@/pages/trade/ValidatorYields"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -93,6 +94,7 @@ const Swap = ({ netuid }: { netuid: number }) => {
 					<p className="mt-3 text-[1.4rem]"><Link to="/subnets/$netuid" params={{ netuid: String(netuid) }} className="text-link underline underline-offset-4">Subnet details ↗</Link></p>
 				</Panel>
 			</div>
+			<ValidatorYields netuid={netuid} unit={unit} />
 		</section>
 	)
 }

@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { Avatar, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip } from "@/components/silt/ui"
+import { Avatar, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip, DailyYield } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, compact, price, priceValue, siltFor, subnetName } from "@/lib/format"
+import { useValidatorYields, YIELD_TIP } from "@/pages/trade/ValidatorYields"
+import { amount, compact, price, priceValue, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
 
@@ -62,6 +63,7 @@ export const TradePage = () => {
 	const { markets: marketList, source, error } = useSilt()
 	const nav = useNavigate()
 	// Markets and subnets are one list: every subnet, with its market's numbers.
+	const yields = useValidatorYields()
 	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
 	const markets = useMemo(() => {
 		const by = new Map<number, any>((subnets.data ?? []).map((x: any) => [x.netuid, x]))
@@ -129,6 +131,7 @@ export const TradePage = () => {
 								{ key: "depth", label: <Tip label="Depth ±2% bid / ask (SILT)" text="How much SILT is waiting to buy (bid) and to sell (ask) within 2% of the middle price, and the gap between the best buy and sell prices (spread). More depth and a smaller spread mean bigger orders move the price less." />, num: true, sort: (m: any) => m.spread ?? null, cell: (m: any) => (m.depth && (m.depth.bid || m.depth.ask) ? <span className="flex flex-col items-end"><span>{compact(m.depth.bid)} / {compact(m.depth.ask)}</span>{m.spread === null || m.spread === undefined ? null : <span className="text-foreground/60 text-sm">spread {(m.spread * 100).toFixed(2)}%</span>}</span> : <span className="text-foreground/60 text-sm">none within 2%</span>) },
 								{ key: "volume", label: "24 h volume (SILT)", num: true, sort: (m: any) => (m.volume24h === null ? null : Number(m.volume24h)), cell: (m: any) => (m.volume24h === null ? "—" : compact(m.volume24h)) },
 								{ key: "issued", label: "Issued per day", num: true, sort: (m: any) => (m.emissionPerDay === null || m.emissionPerDay === undefined ? null : Number(m.emissionPerDay)), cell: (m: any) => (m.emissionPerDay === null || m.emissionPerDay === undefined ? "—" : compact(m.emissionPerDay)) },
+								{ key: "yield", label: <Tip label="Daily yield" text={YIELD_TIP + " The figure is the best validator’s; open the market to see every validator."} />, num: true, sort: (m: any) => yields.data?.get(m.netuid)?.[0]?.rate ?? null, cell: (m: any) => { const b = yields.data?.get(m.netuid)?.[0]; return b ? <WithTip text={"Best validator: " + shortAddress(b.hotkey)}><DailyYield yearly={b.rate * 365} /></WithTip> : "—" } },
 								{ key: "supply", label: "Circulating supply", num: true, sort: (m: any) => (m.supply === null || m.supply === undefined ? null : Number(m.supply)), cell: (m: any) => (m.supply === null || m.supply === undefined ? "—" : compact(m.supply)) },
 							]}
 						/>

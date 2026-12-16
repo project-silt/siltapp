@@ -160,8 +160,41 @@ export function createReader({rpc, registry, call}) {
     for (const [netuid, m] of by) result.set(netuid, [...m].map(([address, e]) => ({address, staked: e.staked, free: e.free, total: e.staked + e.free})).sort((a, b) => (b.total > a.total) - (b.total < a.total)));
     return result;
   }
-  return {readMany, read, registrationSchedule, neuronCosts, subnetDetail, alphaHolders};
+  // ---- Daily yield per validator, per subnet ----------------------------------------------------
+  /** For each subnet, the validators the subnet's last payout paid, with the daily return on the subnet token staked with them
+   *  (see dailyYield). Chain storage only: no indexer. Map netuid → [{hotkey, rate}] best first. */
+  async function validatorYields(netuids) {
+    const per = await readMany(netuids.flatMap(n => [[ST, "Tempo", enc.u16(n)], [ST, "SubnetworkN", enc.u16(n)], [ST, "ValidatorPermit", enc.u16(n)]]));
+    const reqs = [], meta = [];
+    netuids.forEach((n, i) => { const tempo = Number(per[3 * i] ?? 0), permit = per[3 * i + 2] ?? [], count = Number(per[3 * i + 1] ?? 0);
+      for (let uid = 0; uid < count; uid++) if (permit[uid]) { meta.push({netuid: n, tempo}); reqs.push([ST, "Keys", enc.u16(n), enc.u16(uid)]); } });
+    const hot = await readMany(reqs), items = [], r2 = [];
+    meta.forEach((m, i) => { if (!hot[i]) return; const b = enc.account(hot[i]), n = enc.u16(m.netuid); items.push({...m, hotkey: hot[i]});
+      r2.push([ST, "AlphaDividendsPerSubnet", n, b], [ST, "TotalHotkeyAlphaLastEpoch", b, n], [ST, "TotalHotkeyAlpha", b, n]); });
+    const v = await readMany(r2), out = new Map();
+    items.forEach((it, i) => {
+      const rate = dailyYield(BigInt(v[3 * i] ?? 0), v[3 * i + 1] == null ? null : BigInt(v[3 * i + 1]), BigInt(v[3 * i + 2] ?? 0), it.tempo);
+      if (rate === null) return;
+      (out.get(it.netuid) ?? out.set(it.netuid, []).get(it.netuid)).push({hotkey: it.hotkey, rate});
+    });
+    for (const list of out.values()) list.sort((a, b) => b.rate - a.rate);
+    return out;
+  }
+  return {readMany, read, registrationSchedule, neuronCosts, subnetDetail, alphaHolders, validatorYields};
 }
 
 /** The first block at which a new subnet may be registered (0 = any time). */
 export function nextAllowedBlock(schedule) { return schedule.nextAllowed ?? (schedule.lastBlock && schedule.spacing ? schedule.lastBlock + schedule.spacing : 0); }
+
+/**
+ * The daily return on a subnet token staked with one validator, as a fraction (0.012 = 1.2%), no compounding: what its stakers got at the
+ * subnet's LAST payout, after the validator's take, divided by their stake just before it, scaled to a day (28,800 blocks ÷ tempo).
+ * stakeBefore = stakeAfter − dividends when the stake just after the payout is known and larger, else the stake now.
+ * null when there is nothing to show: no dividends, no tempo, or no stake.
+ */
+export function dailyYield(dividends, stakeAfter, stakeNow, tempo) {
+  if (!(dividends > 0n) || !(tempo > 0)) return null;
+  const before = stakeAfter != null && stakeAfter > dividends ? stakeAfter - dividends : stakeNow;
+  if (!(before > 0n)) return null;
+  return Number(dividends * 1_000_000_000n / before) / 1e9 * 28800 / tempo;
+}

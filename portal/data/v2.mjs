@@ -479,6 +479,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     neuronCosts: memo(60e3, async () => reader.neuronCosts(await netuids())),
     subnetDetail: memo(15e3, netuid => reader.subnetDetail(netuid, head.best)),
     alphaHolders: memo(300e3, () => reader.alphaHolders()),
+    validatorYields: memo(60e3, async () => reader.validatorYields(await netuids())),
     // Changes to a subnet's emission split and on/off switch, from the indexer (null without one).
     // Daily transactions / active accounts and hourly supply + staked samples, from the indexer (null without one).
     networkSeries: async (days = 90) => { const r = await fromIndexer("/v1/network?days=" + days); return r ? {days: r.days, snapshots: r.snapshots.map(x => ({...x, issuance: BigInt(x.issuance), staked: BigInt(x.staked)}))} : null; },
