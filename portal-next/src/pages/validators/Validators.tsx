@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatDaily, yearlyRate } from "@/lib/format"
+import { DailyYield, AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
+import { amount, compact, duration, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { shortSilt, siltNow } from "@/silt/siltForm"
 
@@ -73,7 +73,7 @@ export const ValidatorsPage = () => {
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed(2) + "%" },
 							{ key: "points", label: "Reward points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
-							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatDaily(rate(v))}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
+							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{<DailyYield yearly={rate(v)} />}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
 						]}
 					/>
 				)}

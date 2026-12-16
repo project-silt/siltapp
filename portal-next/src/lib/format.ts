@@ -14,7 +14,15 @@ export const amount = (g: bigint | null | undefined, opts?: { dp?: number; group
 		const c = (tokens * 100n) / unit
 		return (g < 0n ? "−" : "") + `${c / 100n}.${String(c % 100n).padStart(2, "0")}` + (unit === 10n ** 12n ? "T" : "B")
 	}
-	return formatAmount(g, opts?.dp !== undefined && opts.min === undefined ? { ...opts, min: opts.dp } : opts)
+	const o = opts?.dp !== undefined && opts.min === undefined ? { ...opts, min: opts.dp } : opts
+	return nonZero(g, formatAmount(g, o), o)
+}
+/** A small non-zero amount never reads 0.00: decimals go on up to the first significant digit, cut off (0.0049 → 0.004, 0.0000123 → 0.00001). */
+const nonZero = (g: bigint, shown: string, o?: { dp?: number; group?: boolean; min?: number }): string => {
+	if (g === 0n || /[1-9]/.test(shown)) return shown
+	const abs = g < 0n ? -g : g
+	const lead = 9 - abs.toString().length + 1 // decimals up to and including the first non-zero digit
+	return formatAmount(g, { ...o, dp: lead, min: lead })
 }
 /** 1.23B, 45.60M, 12.30K: the one way big numbers are shortened, always 2 decimals, upper-case units. */
 export const abbrev = (t: number): string => {
@@ -70,6 +78,7 @@ export function compact(grains: bigint | number | string | null | undefined): st
 	if (grains === null || grains === undefined) return "—"
 	const t = Number(BigInt(grains) / (GRAIN / 1000n)) / 1000
 	if (Math.abs(t) >= 1e4) return abbrev(t)
+	if (t !== 0 && Math.abs(t) < 0.01) return amount(BigInt(grains), { dp: 2 })
 	return t.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 const SUB = "₀₁₂₃₄₅₆₇₈₉"
@@ -94,7 +103,11 @@ export { yearlyRate, formatRate, rateTooHigh, RATE_TOO_HIGH } from "@silt/lib/un
 export const formatDaily = (yearly: number | null | undefined, suffix = " a day") => {
 	if (yearly === null || yearly === undefined || !isFinite(yearly)) return "—"
 	const p = (yearly / 365) * 100
-	return "≈ " + p.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + "%" + suffix
+	// 2 decimals; below 0.01% decimals go on up to the first significant digit, cut off (0.0049 → 0.004)
+	let dp = 2
+	if (p > 0 && p < 0.01) dp = Math.min(9, -Math.floor(Math.log10(p)))
+	const cut = Math.floor(p * 10 ** dp + 1e-9) / 10 ** dp
+	return "≈ " + (p > 0 && p < 0.01 ? cut : p).toLocaleString("en-US", { maximumFractionDigits: dp, minimumFractionDigits: dp }) + "%" + suffix
 }
 export function duration(ms: number) {
 	if (!isFinite(ms) || ms < 0) return "—"
@@ -160,17 +173,8 @@ export const amount4 = (g: bigint | null | undefined): string => (g === null || 
 /** A plain number on a chart axis: 1,234 · 12.30K · 4.50M (same units as compact). */
 export const axisNumber = (v: number): string => (Math.abs(v) >= 1e4 ? abbrev(v) : v.toLocaleString("en-US", { maximumFractionDigits: 2 }))
 
-/** Prices for one column: every row with the same number of decimals (enough for 4 significant digits on the smallest normal price); tiny prices keep the 0.0₇1234 form. */
-export function priceColumn(ps: ({ n: number | bigint; d: number | bigint } | null | undefined)[], sig = 4): (p: { n: number | bigint; d: number | bigint } | null | undefined) => string {
-	let dp = 2
-	for (const p of ps) {
-		if (!p) continue
-		const v = Number(p.n) / Number(p.d)
-		if (v >= 1e-4) dp = Math.max(dp, Math.min(9, sig - 1 - Math.floor(Math.log10(v))))
-	}
-	return (p) => {
-		if (!p) return "—"
-		const v = Number(p.n) / Number(p.d)
-		return v > 0 && v < 1e-4 ? price(p, sig) : v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })
-	}
-}
+
+/** Above this daily yield (in %) a note explains why it is high. */
+export const HIGH_DAILY = 1
+export const HIGH_DAILY_TIP = "High because little is staked with this validator. It falls as more people stake."
+export const isHighDaily = (yearly: number | null | undefined) => yearly !== null && yearly !== undefined && isFinite(yearly) && (yearly / 365) * 100 > HIGH_DAILY

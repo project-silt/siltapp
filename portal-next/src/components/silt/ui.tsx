@@ -2,7 +2,7 @@
 import { useSubnetLogo } from "@/lib/logo"
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { ago, amount, amountFull, utc } from "@/lib/format"
+import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc } from "@/lib/format"
 import { shortSilt, useSiltForm } from "@/silt/siltForm"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
@@ -454,3 +454,15 @@ export const OptionPill = ({ value, options, onChange, label }: { value: string;
 		</div>
 	)
 }
+
+/** A daily yield, uncapped. Above 1% a day a small ⓘ explains why it is high (that figure only). */
+export const DailyYield = ({ yearly, suffix }: { yearly: number | null | undefined; suffix?: string }) => (
+	<>
+		{formatDaily(yearly, suffix)}
+		{isHighDaily(yearly) && (
+			<Tooltip content={HIGH_DAILY_TIP}>
+				<span tabIndex={0} role="img" aria-label={HIGH_DAILY_TIP} className="text-muted-foreground hover:text-foreground focus:text-foreground ml-1 cursor-help text-xs">ⓘ</span>
+			</Tooltip>
+		)}
+	</>
+)
