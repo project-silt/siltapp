@@ -88,3 +88,21 @@ test("runtime check: silt-pq through spec 47 (in force from block 300,000) is re
   assert.equal(supportsSpec({specVersion: 47, specName: "silt-sdk"}, 10), false);
   assert.equal(supportsRuntime(9, 10), false);
 });
+
+import {GENESIS_MESSAGE_KEY} from "./chain/config.mjs";
+test("the genesis message is read at the genesis block as plain text only", async () => {
+  const text = "Fortune favors the Brave. — only the strength";
+  const hex = "0x" + Buffer.from(text, "utf8").toString("hex");
+  const mk = value => createExplorer({endpoint: "https://x/", genesis: "0x" + "ab".repeat(32)}, async (_e, method, ...args) => {
+    assert.equal(method, "state_getStorage");
+    assert.equal(args[0], GENESIS_MESSAGE_KEY);          // ASCII "silt:genesis:message"
+    assert.equal(args[1], "0x" + "ab".repeat(32));       // read at the genesis block
+    return value;
+  });
+  assert.equal(GENESIS_MESSAGE_KEY, "0x" + Buffer.from("silt:genesis:message").toString("hex"));
+  assert.equal(await mk(hex).readGenesisMessage(), text);
+  assert.equal(await mk(null).readGenesisMessage(), null);                                  // not stored
+  assert.equal(await mk("0xff80").readGenesisMessage(), null);                              // not UTF-8
+  assert.equal(await mk("0x" + Buffer.from("a\u0000b").toString("hex")).readGenesisMessage(), null); // control characters
+  assert.equal(await mk("0x" + "61".repeat(2049)).readGenesisMessage(), null);              // too long
+});

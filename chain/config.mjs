@@ -27,7 +27,10 @@ export const LEGACY = Object.freeze({
   endpoint: LEGACY_RPC_BASE + "/",
   history: LEGACY_RPC_BASE + "/history/v1",
   genesis: "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+  genesisTimeMs: Date.UTC(2026, 11, 4, 19, 50), // Dec 4, 2026, 19:50 UTC: block 0 has no mining clock of its own
 });
+// The first chain's genesis message: plain UTF-8 text stored at this raw key (ASCII "silt:genesis:message").
+export const GENESIS_MESSAGE_KEY = "0x73696c743a67656e657369733a6d657373616765";
 
 // Silt v2 starts from a new genesis built from the state at block 400,000.
 // Leave endpoint and genesis null until the signed v2 genesis hash is published.

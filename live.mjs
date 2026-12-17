@@ -3,7 +3,7 @@ import {resolveSubnet,subnetDetail,subnetPosition} from "./subnet-read.mjs";
 import {accountId} from "./vendor/address.mjs";
 import {formatGrains, validateSnapshot} from "./data.mjs";
 import {miningTimestamp} from "./block-clock.mjs";
-import {LEGACY} from "./chain/config.mjs";
+import {LEGACY, GENESIS_MESSAGE_KEY} from "./chain/config.mjs";
 
 const MAINNET = {
   endpoint: LEGACY.endpoint,
@@ -157,6 +157,16 @@ export function createExplorer(network, request = rpc) {
   async function readSubnetPosition(symbol,holder,validator,view) {
     return subnetPosition(context(view),symbol,holder,validator);
   }
-  return {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition};
+  /** The genesis message, read at the genesis block: text only, or null when it is missing or not plain text. */
+  async function readGenesisMessage() {
+    const wire = await call("state_getStorage", GENESIS_MESSAGE_KEY, network.genesis);
+    if (typeof wire !== "string" || !/^0x(?:[0-9a-f]{2}){1,2048}$/i.test(wire)) return null;
+    const bytes = Uint8Array.from(wire.slice(2).match(/../g), byte => parseInt(byte, 16));
+    try {
+      const text = new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+      return /[\u0000-\u0008\u000b-\u001f\u007f]/.test(text) ? null : text;
+    } catch { return null; }
+  }
+  return {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition, readGenesisMessage};
 }
-export const {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition} = createExplorer(MAINNET);
+export const {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition, readGenesisMessage} = createExplorer(MAINNET);

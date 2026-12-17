@@ -52,6 +52,8 @@ export function createChain({legacy = createLegacy(LEGACY), v2 = createV2(V2)} =
     readNetworkStats: delegate("readNetworkStats"),
     readRecentBlocks: delegate("readRecentBlocks"),
     readBlock,
+    // Always the first chain's: its genesis message.
+    readGenesisMessage: async () => (await legacy.readGenesisMessage?.()) ?? null,
     readAccount: delegate("readAccount"),
     readFundedAccounts: delegate("readFundedAccounts"),
     readRankedAccounts: delegate("readRankedAccounts"),
@@ -63,5 +65,5 @@ export function createChain({legacy = createLegacy(LEGACY), v2 = createV2(V2)} =
 
 export const MAINNET_GENESIS = LEGACY.genesis;
 export const chain = createChain();
-export const {loadNetwork, era, readNetworkStats, readRecentBlocks, readBlock, readAccount, readFundedAccounts,
+export const {loadNetwork, era, readNetworkStats, readRecentBlocks, readBlock, readGenesisMessage, readAccount, readFundedAccounts,
   readRankedAccounts, readMarket, readSubnet, readSubnetPosition} = chain;

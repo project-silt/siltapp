@@ -1,8 +1,9 @@
 import {validateSnapshot, grains, formatGrains, midPrice, availableToTrade, quote, executionLimit, passiveOrder} from "./data.mjs";
 
-import {loadNetwork, readRecentBlocks, readBlock, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS,
+import {loadNetwork, readRecentBlocks, readBlock, readGenesisMessage, readAccount, readRankedAccounts, readSubnet, readSubnetPosition, readMarket, MAINNET_GENESIS,
   readNetworkStats, milestoneEstimates, countdownParts, minedShareBps, MINED_SUPPLY_GRAINS} from "./chain/index.mjs";
 import {createSubnetView} from "./subnet-ui.mjs";
+import {LEGACY} from "./chain/config.mjs";
 import {CONFIRM_DEPTH, createHistoryView, searchMatches, searchTarget} from "./history-ui.mjs";
 import {accountId, receivingAddress} from "./vendor/address.mjs";
 import {reviewTrade} from "./wallet-bridge.mjs";
@@ -787,6 +788,13 @@ async function lookup(page, value) {
         result = snapshot;
       }
       rows = [["Block number", result.genesis ? "Genesis (Silt v2)" : String(result.height)], ["Block hash", result.hash], ["Parent hash", result.parentHash], ["State root", result.stateRoot], ["Extrinsics root", result.extrinsicsRoot], ["Extrinsics", result.extrinsicsCount]];
+      if (state.source === "live" && result.height === 0 && result.hash === LEGACY.genesis) {
+        // Block 0 has no mining clock: its time is the chain's recorded start, and it carries the founders' message.
+        rows.splice(1, 0, ["Block time", new Date(LEGACY.genesisTimeMs).toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC"}) + " UTC"]);
+        const message = await readGenesisMessage().catch(() => null);
+        if (id !== lookupId) return;
+        if (message) rows.push(["Genesis message", message, "wide"]);
+      }
     } else {
       if (state.source !== "live") throw new Error("Account balances require the mainnet observer. This snapshot contains order books only.");
       const result = await readAccount(value, snapshot);
@@ -794,8 +802,9 @@ async function lookup(page, value) {
       rows = [["Public address", receivingAddress(result.address)], ["Free balance", amount("freeGrains")], ["Bonded", amount("bondedGrains")], ["Staked behind a validator", amount("nominatedGrains")], ["Mining rewards awaiting maturity", amount("immatureGrains")]];
     }
     if (lookupId !== id) return;
-    fields.replaceChildren(...rows.filter(([, val]) => val != null).map(([label, val]) => {
+    fields.replaceChildren(...rows.filter(([, val]) => val != null).map(([label, val, wide]) => {
       const item = identityItem(label, String(val));
+      if (wide) item.style.gridColumn = "span 2";
       if (block && label === "Parent hash" && state.source === "live" && blockHash.test(val) && !/^0x0{64}$/.test(val)) {
         const parent = element("a", val);
         parent.href = "#explorer/" + val;
