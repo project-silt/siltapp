@@ -36,11 +36,10 @@ describe("valueText", () => {
 	})
 })
 
-describe("shortSilt and price", () => {
-	it("shortens silt_ and 5… addresses the way ADDRESS-WORDING.md shows them", async () => {
-		const { shortSilt } = await import("@/silt/siltForm")
-		expect(shortSilt("silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M")).toBe("silt_AgQH…eF2M")
-		expect(shortSilt("5EPaWxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzkA3Yo")).toBe("5EPaW…kA3Yo")
+describe("shortAddr and price", () => {
+	it("shortens 5… addresses the way ADDRESS-RULE-DEC17.md shows them", async () => {
+		const { shortAddr } = await import("@/silt/siltForm")
+		expect(shortAddr("5EPaWxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzxyzkA3Yo")).toBe("5EPaW…kA3Yo")
 	})
 	it("writes prices with 4 significant digits and big numbers in one compact form", async () => {
 		const { price, compact } = await import("@/lib/format")

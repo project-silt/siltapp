@@ -132,15 +132,14 @@ export function decodeSilt(text) {
 
 /** The exact texts (ADDRESS-WORDING.md "Sending"). */
 export const TEXT = Object.freeze({
-  known: "✓ Silt account",
-  unknownTitle: "This address has never been used on Silt",
-  unknownBody: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with silt_.",
+  unknownTitle: "Silt hasn't seen this address before",
+  unknownBody: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good.",
   unknownTick: "I've checked this address comes from a Silt wallet",
   bittensor: "That's a Bittensor address. Ask for their Silt address instead.",
   other: "That's an address on another network. Ask for their Silt address instead.",
   typo: "This address has a typo: its check digits don't match. Copy it again.",
   empty: "Enter a Silt address.",
-  invalid: "That isn't a Silt address. Silt addresses start with silt_ or 5.",
+  invalid: "That isn't a Silt address. Silt addresses start with 5.",
 });
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
@@ -171,7 +170,10 @@ export function readAddress(input) {
   return no("invalid");
 }
 
-/** A shortened address for lists: silt_AgQH…7Q4q / 5EPaW…kA3Yo. */
+/** What a pasted silt_ address becomes (ADDRESS-RULE-DEC17.md): only the converted Silt address is shown, nothing more. */
+export const pastedAs = account => "This is the Silt address " + shortAddress(account) + ".";
+
+/** A shortened address for lists: 5EPaW…kA3Yo (a silt_ is only ever shortened if someone passes one in). */
 export const shortAddress = a => !a ? "" : a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a;
 
 export {fromHex, toHex};

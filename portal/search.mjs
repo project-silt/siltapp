@@ -9,7 +9,7 @@ export function classify(input, {markets = [], validators = []} = {}) {
   if (!q) return {kind: "none"};
   if (/^#?\d{1,10}$/.test(q)) return {kind: "block", value: Number(q.replace("#", ""))};
   if (/^0x[0-9a-fA-F]{64}$/.test(q)) return {kind: "hash", value: q.toLowerCase()};
-  // Addresses: silt_… or 5… (ADDRESS-WORDING.md). Other networks' formats get their own reason:
+  // Addresses: 5…, or a pasted silt_… that is converted (ADDRESS-RULE-DEC17.md). Other networks' formats get their own reason:
   // an EVM 0x… address or raw hex account (a 0x + 64 hex digits value above is a block or tx hash).
   if (/^0x[0-9a-fA-F]{40}$/.test(q) || /^[0-9a-fA-F]{64}$/.test(q)) return {kind: "bad-address", reason: readAddress(q).message};
   if (/^(silt_|tao_|bth[12]_)/i.test(q) || /^[1-9A-HJ-NP-Za-km-z]{46,50}$/.test(q)) {

@@ -31,7 +31,7 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
       return {address: i === 0 ? MOCK_MAIN : addr("hold" + netuid + "n", i), staked, free, total: staked + free}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
   };
   return {
-    registrationSchedule: () => ({paid: 8n * G, lastBlock: head().best - 5000, interval: 201_600, floor: G, spacing: 28_800, block: head().best, blockMs}),
+    registrationSchedule: () => ({paid: 8n * G, lastBlock: head().best - (globalThis.__SILT_MOCK_REG_OPEN ? 60_000 : 5000) /* tests can open registration */, interval: 201_600, floor: G, spacing: 28_800, block: head().best, blockMs}),
     neuronCosts: async () => new Map([...markets.keys()].map(n => [n, {burn: BigInt(250_000 + (n % 5) * 125_000), min: 250_000n, max: 100n * G, open: n !== 6}])),
     networkSeries: async (n = 90) => {
       const DAY = 86_400_000, today = Math.floor(Date.now() / DAY), days = [], snapshots = [];

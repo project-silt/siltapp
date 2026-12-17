@@ -77,7 +77,8 @@ declare module "@silt/lib/units.mjs" {
 }
 declare module "@silt/lib/address.mjs" {
 	export const readAddress: (input: string) => { ok: true; account: string; silt?: string } | { ok: false; code: string; message: string }
-	export const TEXT: { known: string; unknownTitle: string; unknownBody: string; unknownTick: string }
+	export const TEXT: { unknownTitle: string; unknownBody: string; unknownTick: string }
+	export const pastedAs: (account: string) => string
 }
 declare module "@silt/pages/cost.mjs" {
 	export const costFacts: (sch: any, block: number) => { allowedAt: number; waitBlocks: number; waitMs: number; now: bigint; perBlock: bigint; perHour: bigint; toFloorMs: number; atFloor: boolean; nextAfterRegistration: bigint }

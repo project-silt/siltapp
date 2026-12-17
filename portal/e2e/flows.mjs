@@ -107,9 +107,8 @@ await step("address rules: tao_ blocked, silt_ typo, unknown 5… stop screen wi
   await page.fill(f, "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2A");
   if (!/has a typo/.test(await note())) throw new Error("typo not caught: " + await note());
   await page.fill(f, "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M");
-  if (!/Pays 5CSfB/.test(await note())) throw new Error("silt_ not read: " + await note());
-  await page.fill(f, "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"); await page.waitForSelector(".addr-note:has-text(\"✓ Silt account\")");
-  await page.fill(f, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForSelector(".addr-note:has-text(\"Not seen on Silt\")");
+  if (!/This is the Silt address 5CSfB/.test(await note())) throw new Error("silt_ not read: " + await note());
+    await page.fill(f, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForTimeout(600);
   await page.click("button.wide.primary");
   await page.waitForSelector("dialog.addr-stop[open]");
   if (!(await page.isDisabled("dialog.addr-stop button.primary"))) throw new Error("Continue enabled before the tick");

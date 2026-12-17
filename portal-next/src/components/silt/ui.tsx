@@ -3,7 +3,7 @@ import { useSubnetLogo } from "@/lib/logo"
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc } from "@/lib/format"
-import { shortSilt, useSiltForm } from "@/silt/siltForm"
+import { shortAddr } from "@/silt/siltForm"
 import { isGenesis, shownHeight, useHeightOffset } from "@/lib/heights"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
@@ -145,8 +145,8 @@ export const CopyButton = ({ text, label = "Copy to clipboard" }: { text: string
 	)
 }
 
-/** The address as the person should copy it: silt_… when the chain knows the account's key, else the 5… form. */
-export const AddressCopy = ({ address }: { address: string }) => <CopyButton text={useSiltForm(address) ?? address} label="Copy address" />
+/** The address as the person should copy it: the 5… form. */
+export const AddressCopy = ({ address }: { address: string }) => <CopyButton text={address} label="Copy address" />
 
 /** A round coloured avatar with the market's letter (or its number when it has no letter): the same colour for the same subnet everywhere. */
 export const Avatar = ({ glyph, name, netuid, size = 3.2 }: { glyph?: string | null; name?: string | null; netuid: number; size?: number }) => {
@@ -165,17 +165,13 @@ export const Avatar = ({ glyph, name, netuid, size = 3.2 }: { glyph?: string | n
 	)
 }
 
-/** The Silt address under the title: silt_… when the chain knows it, with the 5… form beneath ("Also works"). */
-export const AddressLine = ({ address }: { address: string }) => {
-	const silt = useSiltForm(address)
-	return (
-		<span className="block font-mono text-sm break-all">
-			<span className="hidden md:inline">{silt ?? address}</span>
-			<span className="md:hidden">{(silt ?? address).slice(0, 12)}…{(silt ?? address).slice(-8)}</span> <CopyButton text={silt ?? address} />
-			{silt ? <span className="text-muted-foreground mt-1 block text-sm"><span className="hidden md:inline">Also works: {address}</span><span className="md:hidden">Also works: {address.slice(0, 5)}…{address.slice(-5)}</span></span> : null}
-		</span>
-	)
-}
+/** The Silt address under the title: the 5… address, whole on wide screens, with copy. */
+export const AddressLine = ({ address }: { address: string }) => (
+	<span className="block font-mono text-sm break-all">
+		<span className="hidden md:inline">{address}</span>
+		<span className="md:hidden">{address.slice(0, 12)}…{address.slice(-8)}</span> <CopyButton text={address} />
+	</span>
+)
 
 const linkCls = "text-foreground underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground tabular-nums"
 /** A link to a block, given the number the chain reports (its own count, from 0). The page shows the network height: with an offset (400,000 on
@@ -195,22 +191,15 @@ export const TxLink = ({ hash }: { hash: string }) => (
 		{hash.slice(0, 10)}…{hash.slice(-6)}
 	</Link>
 )
-export const AccountLink = ({ address, label }: { address: string; label?: string }) => {
-	const silt = useSiltForm(address)
-	const shown = label ?? shortSilt(silt ?? address)
-	return (
-		<WithTip text={label && label === address ? null : silt ? `${silt}\nAlso works: ${address}` : address} focusable>
-			<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.95em]")}>
-				{shown}
-			</Link>
-		</WithTip>
-	)
-}
-/** An address as plain text (no link): silt_… when the chain knows it. */
-export const AddressText = ({ address }: { address: string }) => {
-	const silt = useSiltForm(address)
-	return <span title={silt ? `${silt}\nAlso works: ${address}` : address}>{shortSilt(silt ?? address)}</span>
-}
+export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
+	<WithTip text={label && label === address ? null : address} focusable>
+		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.95em]")}>
+			{label ?? shortAddr(address)}
+		</Link>
+	</WithTip>
+)
+/** An address as plain text (no link): shortened, the full value on hover. */
+export const AddressText = ({ address }: { address: string }) => <span title={address}>{shortAddr(address)}</span>
 /** A long id: whole on wide screens, shortened on a phone, with a copy button either way. */
 export const HashText = ({ value }: { value: string }) => (
 	<span className="font-mono text-xs">

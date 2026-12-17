@@ -2,7 +2,7 @@
 // (design/WALLET-DAPP-API.md). It applies calls to the mock chain, so the portal's whole flow
 // (connect → approve → submitted → in block → final) can be rehearsed before the real wallet
 // build. It is never offered on siltapp.io mainnet (see config.mjs).
-import {MOCK_MAIN, MOCK_MAIN_SILT} from "./mock-accounts.mjs";
+import {MOCK_MAIN} from "./mock-accounts.mjs";
 
 export const ALLOWED = new Map([
   ["OrderBook.place_offer", ["netuid", "side", "amount", "price", "stake_to", "from_hotkey", "on_limit"]],
@@ -24,7 +24,7 @@ export const ALLOWED = new Map([
 ]);
 
 export const MOCK_ACCOUNTS = [
-  {address: MOCK_MAIN, name: "Main (mock)", kind: "v2", siltAddress: MOCK_MAIN_SILT},
+  {address: MOCK_MAIN, name: "Main (mock)", kind: "v2"},
   {address: "5Cq81aMockOldMinerAccountxxxxxxxxxxxxxxxxx7DkPe".slice(0, 48), name: "Old miner (mock)", kind: "legacy"},
 ];
 

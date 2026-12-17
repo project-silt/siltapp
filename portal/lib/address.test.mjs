@@ -63,3 +63,14 @@ test("dalek edge cases for the stateless check", () => {
   assert.equal(rejectsLegacyKeys(signed), false);              // y = 1, x = 0, sign bit set
   assert.equal(rejectsLegacyKeys(le(0n)), false);              // zero: Ristretto identity
 });
+
+test("a pasted silt_ shows only what it became (ADDRESS-RULE-DEC17.md)", async () => {
+  const {pastedAs, readAddress} = await import("./address.mjs");
+  const {MOCK_MAIN, MOCK_MAIN_SILT} = await import("../data/mock-accounts.mjs");
+  const r = readAddress(MOCK_MAIN_SILT);
+  assert.ok(r.ok);
+  assert.equal(r.account, MOCK_MAIN);
+  assert.equal(pastedAs(r.account), "This is the Silt address " + MOCK_MAIN.slice(0, 5) + "…" + MOCK_MAIN.slice(-5) + ".");
+  assert.equal(readAddress(" " + MOCK_MAIN_SILT + " ").account, MOCK_MAIN); // outer whitespace only
+  for (const bad of [MOCK_MAIN_SILT.slice(0, -1), MOCK_MAIN_SILT.slice(0, 20) + " " + MOCK_MAIN_SILT.slice(20), "SILT_" + MOCK_MAIN_SILT.slice(5), ""]) assert.equal(readAddress(bad).ok, false, bad);
+});

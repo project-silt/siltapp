@@ -3,10 +3,10 @@ import { useEffect, useState } from "react"
 import { DailyYield, AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
-import { shortSilt, siltNow } from "@/silt/siltForm"
+import { shortAddr } from "@/silt/siltForm"
 
-/** The on-chain name, or the Silt address (silt_… once known) when the validator has set none. */
-export const validatorName = (v: any) => v?.name || shortSilt(siltNow(v?.stash) ?? v?.stash ?? "")
+/** The on-chain name, or the Silt address when the validator has set none. */
+export const validatorName = (v: any) => v?.name || shortAddr(v?.stash)
 
 export const ValidatorsPage = () => {
 	const { source } = useSilt()

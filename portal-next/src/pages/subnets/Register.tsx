@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
-import { AddressInput, AddressNote, useAddress } from "@/components/silt/AddressField"
+import { AddressInput, AddressNote, StopScreen, useAddress } from "@/components/silt/AddressField"
 import { ActionButton, ErrorBox, PageHead, Panel, Skeleton, Tip } from "@/components/silt/ui"
 import { amount } from "@/lib/format"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
-import { shortSilt, siltNow, useSiltForm } from "@/silt/siltForm"
+import { shortAddr } from "@/silt/siltForm"
 import { costFacts } from "@silt/pages/cost.mjs"
 import { blockDate } from "@silt/ui.mjs"
 
@@ -50,6 +50,8 @@ export const RegisterPage = () => {
 	const [owner, setOwner] = useState("")
 	const [touched, setTouched] = useState(false)
 	const [busy, setBusy] = useState(false)
+	const [stop, setStop] = useState(false)
+	const stopDone = useRef<(go: boolean) => void>(() => {})
 	const connected = w.status === "connected"
 	useEffect(() => {
 		if (!source?.registration) return
@@ -58,14 +60,10 @@ export const RegisterPage = () => {
 		return () => { dead = true }
 	}, [source])
 	// The owner defaults to the connected account until the person types their own.
-	const mySilt = useSiltForm(w.address)
-	useEffect(() => { if (!touched && w.address) setOwner(mySilt ?? w.address) }, [w.address, mySilt, touched])
+	useEffect(() => { if (!touched && w.address) setOwner(w.address) }, [w.address, touched])
 	const addr = useAddress(owner)
-	// A 5… address works as a hotkey only if a post-quantum key is known for it: one of the wallet's own accounts, or one the chain has a key
-	// record or a transaction for. An unknown 5… could be a Bittensor, Polkadot or exchange address: it could never sign, so it is refused.
+	// One of the wallet's own accounts needs no warning; any other address Silt hasn't seen goes through the stop screen (ADDRESS-RULE-DEC17.md).
 	const mine = addr.ok ? w.accounts.find((a) => a.address === addr.account) : undefined
-	const typedSilt = /^silt_/.test(owner.trim())
-	const noKey = addr.ok && !typedSilt && !mine && addr.known === false
 
 	const cost = useCost(reg?.schedule)
 	const burn: bigint | null = cost ? cost.f.now : reg ? reg.burn : null
@@ -76,15 +74,15 @@ export const RegisterPage = () => {
 	else if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = () => wallet?.connect() }
 	else if (!reg) reason = "Reading the burn…"
 	else if (!addr.ok) reason = addr.message ? "Check the hotkey address" : "Enter the hotkey address"
-	else if (!typedSilt && !mine && addr.known === null) reason = "Checking the address…"
-	else if (noKey) reason = "This 5… address has no known post-quantum key"
+	else if (!mine && addr.known === null) reason = "Checking the address…"
 	else if (account && account.free < (burn ?? reg.burn) + 5_000_000n) reason = "Not enough SILT for the burn and fee"
 	else if (busy) reason = null
 	else { label = `Burn ${burnText} SILT and register`; disabled = false; action = submit }
 
+	const askStop = () => new Promise<boolean>((done) => { stopDone.current = (go) => { setStop(false); done(go) }; setStop(true) })
 	async function submit() {
 		if (!addr.ok) return
-		if (noKey) return // belt and braces: the button is already off
+		if (!mine && !addr.known && !(await askStop())) return // not seen on Silt: warn, and the tick comes before Continue
 		setBusy(true)
 		const res: any = await send({ pallet: "SubtensorModule", method: "register_network", args: { hotkey: addr.account } }, { what: `Register a subnet · burn ${burnText} SILT` })
 		setBusy(false)
@@ -122,9 +120,9 @@ export const RegisterPage = () => {
 						<label htmlFor="owner" className="text-[1.5rem] font-bold">Subnet’s hotkey (Silt address)</label>
 						<span className="flex flex-wrap gap-2">
 							{connected && w.accounts.length > 0 ? (
-								<select aria-label="Use one of my wallet’s accounts" value="" onChange={(e) => { const a = e.target.value; if (!a) return; setTouched(true); setOwner(siltNow(a) ?? a) }} className="border-control bg-card rounded-full border px-3 py-1 text-[1.3rem] font-bold">
+								<select aria-label="Use one of my wallet’s accounts" value="" onChange={(e) => { const a = e.target.value; if (!a) return; setTouched(true); setOwner(a) }} className="border-control bg-card rounded-full border px-3 py-1 text-[1.3rem] font-bold">
 									<option value="">Use one of my accounts…</option>
-									{w.accounts.map((a) => <option key={a.address} value={a.address}>{(a.name ? a.name + " · " : "") + shortSilt(siltNow(a.address) ?? a.address)}</option>)}
+									{w.accounts.map((a) => <option key={a.address} value={a.address}>{(a.name ? a.name + " · " : "") + shortAddr(a.address)}</option>)}
 								</select>
 							) : null}
 							<button type="button" onClick={paste} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Paste</button>
@@ -132,7 +130,7 @@ export const RegisterPage = () => {
 					</div>
 					<p className="text-foreground/60 mb-2 text-[1.4rem]">Your account (the coldkey) owns the subnet and pays the burn; the hotkey is just the key the subnet is registered under, so leave it as your own account unless you know you need another.</p>
 					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Subnet’s hotkey (Silt address)" />
-					{noKey ? <p className="text-down mt-1 text-sm" role="alert">This 5… address has never been used on Silt, so no post-quantum key is known for it. If it came from Bittensor, Polkadot or an exchange it could never sign. Use a silt_ address, or one of your own accounts.</p> : mine ? <p className="text-up mt-1 text-sm" role="status">✓ One of your wallet’s accounts</p> : <AddressNote state={addr} />}
+					<AddressNote state={addr} />
 
 					<p className="text-foreground/60 mt-3 text-[1.4rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–10 letters (no digits), unique, that explorers show beside the subnet number. SILT and well-known coins are reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
 					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.5rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
@@ -141,6 +139,7 @@ export const RegisterPage = () => {
 					<TxResult state={state} />
 				</Panel>
 			</div>
-				</section>
+			<StopScreen address={addr.ok ? addr.account : ""} open={stop} onDone={(go) => stopDone.current(go)} />
+		</section>
 	)
 }
