@@ -6,12 +6,13 @@ import { mockWalletAllowed, pickNetwork } from "@silt/config.mjs"
 import { createMock } from "@silt/data/mock.mjs"
 import { createV2 } from "@silt/data/v2.mjs"
 import { createWallet } from "@silt/wallet.mjs"
+import { registerSilt } from "@/silt/siltForm"
 
 export type Head = { best?: number; finalized?: number } | null
 export type WalletState = {
 	status: "idle" | "connecting" | "connected" | "missing" | "error" | string
 	address?: string
-	accounts: { address: string; name?: string; kind?: string }[]
+	accounts: { address: string; name?: string; kind?: string; siltAddress?: string }[]
 	network?: { name?: string }
 }
 
@@ -78,6 +79,7 @@ export function SiltProvider({ children }: { children: ReactNode }) {
 				let watching: string | null = null // answers for any other account (a read that finishes after a switch) are dropped
 				off.push(
 					w.onChange((st: WalletState) => {
+						for (const a of st.accounts ?? []) registerSilt(a.address, a.siltAddress) // the wallet's own silt_ form for each shared account
 						setWalletState({ ...st })
 						unAccount?.()
 						unAccount = undefined

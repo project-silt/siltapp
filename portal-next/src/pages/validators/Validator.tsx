@@ -17,7 +17,7 @@ export const ValidatorPage = () => {
 	if (!v)
 		return (
 			<section className="py-4">
-				<PageHead title="Validator" sub={<span className="font-mono text-sm break-all">{stash}</span>} />
+				<PageHead title="Validator" sub={<AddressLine address={stash} />} />
 				<p>This address isn’t a validator on this chain.</p>
 				<p className="mt-2"><Link to="/account/$address" params={{ address: stash }} className="underline">Open it as an account</Link> · <Link to="/validators" className="underline">All validators</Link></p>
 			</section>

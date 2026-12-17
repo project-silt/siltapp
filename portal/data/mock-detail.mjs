@@ -1,5 +1,6 @@
 // Mock-chain data for the taostats-style pages: neurons, settings, emission, registration costs,
 // and holders. Deterministic per subnet, so the walkthrough and screenshots are stable.
+import {MOCK_MAIN} from "./mock-accounts.mjs";
 const addr = (tag, i) => ("5Mock" + tag + String(i).padStart(2, "0") + "x".repeat(48)).slice(0, 48);
 
 export function mockDetail({G, head, markets, validators, burn, blockMs}) {
@@ -27,7 +28,7 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
   const holdersFor = netuid => {
     const r = rnd(netuid * 104729 + 7);
     return Array.from({length: 15}, (_, i) => { const staked = BigInt(Math.round((60000 / (i + 1) ** 1.3) * (0.6 + r() * 0.8))) * G, free = BigInt(Math.round(r() * 3000)) * G;
-      return {address: i === 0 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : addr("hold" + netuid + "n", i), staked, free, total: staked + free}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
+      return {address: i === 0 ? MOCK_MAIN : addr("hold" + netuid + "n", i), staked, free, total: staked + free}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
   };
   return {
     registrationSchedule: () => ({paid: 8n * G, lastBlock: head().best - 5000, interval: 201_600, floor: G, spacing: 28_800, block: head().best, blockMs}),

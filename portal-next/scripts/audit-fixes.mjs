@@ -25,7 +25,7 @@ if (want("sa2")) {
 	const p = await open()
 	await p.goto(base + "#/subnets/register"); await p.waitForTimeout(2500)
 	const t = await p.locator("main").innerText()
-	ok(/The account you connect becomes the subnet’s owner/.test(t), "SA-2 Register says the connected account becomes the owner")
+	ok(/Your account \(the coldkey\) owns the subnet/.test(t), "SA-2 Register says the connected account (coldkey) owns the subnet")
 	ok(/hotkey/i.test(t) && !/Owner’s Silt address/.test(t) && !/Who owns the subnet/.test(t), "SA-2 the field is called the subnet’s hotkey, not “Owner’s Silt address”")
 }
 if (want("sa3")) {

@@ -6,6 +6,7 @@ import {GRAIN, price, fitPrice, priceValue, siltFor, alphaFor, comparePrice, sam
 import {midPrice, spread, depthWithin} from "../lib/book.mjs";
 
 import {mockDetail} from "./mock-detail.mjs";
+import {MOCK_MAIN} from "./mock-accounts.mjs";
 const G = GRAIN;
 const BLOCK_MS = 3000;
 const ERA_MS = 24 * 3600 * 1000;
@@ -51,7 +52,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   // ---- Markets -----------------------------------------------------------------------------
   const markets = new Map();
   for (const s of SUBNETS) {
-    const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: s.netuid === 8 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : fakeAddress(s.netuid), // the mock wallet owns SN8, so the owner's identity form can be tried
+    const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: s.netuid === 8 ? MOCK_MAIN : fakeAddress(s.netuid), // the mock wallet owns SN8, so the owner's identity form can be tried
       registeredAt: 400_000 + s.netuid * 1300, last: s.price ? toPrice(s.price) : null};
     if (s.price) {
       seedBook(m, s.price);

@@ -2,6 +2,7 @@
 // the account's key. Lookups are batched into one chain read, cached, and fall back to the 5… form when unknown.
 import { useEffect, useSyncExternalStore } from "react"
 import { useSilt } from "@/silt/SiltProvider"
+import { readAddress } from "@silt/lib/address.mjs"
 
 const found = new Map<string, string | null>() // address → silt_… (null: checked, none)
 const asked = new Set<string>()
@@ -37,6 +38,18 @@ export function useSiltForm(address: string | null | undefined): string | null {
 		schedule(source)
 	}, [address, source])
 	return (address && found.get(address)) || null
+}
+
+/** The wallet hands over each shared account's silt_… form when it connects. It is used only if its check digits are right and it
+ *  names exactly that account; anything else is ignored and the chain lookup decides. Returns true if it was accepted. */
+export function registerSilt(address: string, silt: unknown): boolean {
+	if (typeof silt !== "string" || !silt.startsWith("silt_")) return false
+	const r = readAddress(silt)
+	if (!r.ok || r.account !== address) return false
+	found.set(address, silt)
+	asked.add(address)
+	emit()
+	return true
 }
 
 /** What is known right now (no lookup): the silt_… form of an address, if it has been read already. */
