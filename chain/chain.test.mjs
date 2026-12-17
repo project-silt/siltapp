@@ -160,3 +160,12 @@ test("v2 with a height offset: block 1 is #400,001 and the genesis block has no 
   assert.equal(genesis.height, null);                // never a second #400,000
   await assert.rejects(v2.readBlock("400000", view), /proof-of-work chain/); // #400,000 is the first chain's last block
 });
+
+test("the boundary between the chains is v2's own offset when it has one (a rehearsal starts from an earlier v1 block)", async () => {
+  const legacy = {era: "pow", loadNetwork: async () => ({height: 9, hash: "0x" + "9".repeat(64)}), readBlock: async q => ({from: "pow", q})};
+  const v2 = {era: "v2", configured: true, network: {heightOffset: 339_000}, loadNetwork: async () => ({height: 3}), readBlock: async q => ({from: "v2", q})};
+  const chain = createChain({legacy, v2});
+  await chain.loadNetwork();
+  assert.equal((await chain.readBlock("339000", {})).from, "pow");
+  assert.equal((await chain.readBlock("339001", {})).from, "v2");
+});

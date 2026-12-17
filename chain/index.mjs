@@ -23,7 +23,9 @@ export function createChain({legacy = createLegacy(LEGACY), v2 = createV2(V2)} =
     if (active === legacy) return legacy.readBlock(input, view);
     const q = String(input).trim().toLowerCase();
     // Heights up to the last mined block are always the first chain's, so #400,000 is its last block and Silt v2's first block is #400,001.
-    if (HEIGHT.test(q) && Number(q) <= MILESTONES.lastMined) return legacy.readBlock(q, await firstView());
+    // The boundary is the offset v2 was started with (its chain's own SiltHeightOffset, set at its release); the mined chain's end if none is set.
+    const boundary = v2.network?.heightOffset ?? MILESTONES.lastMined;
+    if (HEIGHT.test(q) && Number(q) <= boundary) return legacy.readBlock(q, await firstView());
     try { return await v2.readBlock(input, view); }
     catch (error) {
       if (!BLOCK_HASH.test(q)) throw error;
