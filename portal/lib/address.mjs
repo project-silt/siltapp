@@ -153,7 +153,7 @@ const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
 export function readAddress(input) {
   const text = String(input ?? "").trim();
   const no = code => ({ok: false, code, message: TEXT[code]});
-  if (!text) return no("empty");
+  if (!text) return no("other"); // the shared vectors give empty input the other-network text; the fields show nothing for an empty box
   if (/^(tao_|bth1_|bth2_)/i.test(text)) return no("bittensor");
   if (/^0x/i.test(text) || /^[0-9a-f]{40,}$/i.test(text)) return no("other");
   if (/^silt_/i.test(text)) {
@@ -161,10 +161,10 @@ export function readAddress(input) {
     try { const {account} = decodeSilt(text); return {ok: true, account: ss58(account), silt: text}; }
     catch (e) { return no(e.code === "typo" || e.code === "other" ? e.code : "invalid"); }
   }
-  if (/\s/.test(text)) return no("invalid");
+  if (/\s/.test(text)) return no("other"); // inner whitespace in anything but a silt_ (which reads as a typo above)
   if (BASE58.test(text) && text.length >= 46 && text.length <= 50) {
     try { const hex = accountId(text); return {ok: true, account: ss58(hex)}; }
-    catch (e) { return no(/prefix 42/.test(e.message) ? "other" : text.startsWith("5") ? "typo" : "invalid"); }
+    catch (e) { return no(!/prefix 42/.test(e.message) && text.startsWith("5") && text.length === 48 ? "typo" : "other"); } // a 5… of the right length with bad check digits is a typo; anything else is another network's
   }
   if (BASE58.test(text) && text.length > 40) return no("other"); // another network's SS58
   return no("invalid");

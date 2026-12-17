@@ -1,0 +1,220 @@
+{
+  "about": "Shared Silt address test vectors (ADDRESS-RULE-DEC17.md, Lee, Dec 17 2026). Every app (siltcli, Silt Wallet, siltapp) must give exactly these results. silt_to_5: a pasted silt_ string is checked (check digits) and converted to the 5… address in 'expected'; the app then shows only \"This is the Silt address <expected>.\". accept_5: a 5… address with valid check digits, prefix 42 and a 32-byte account is used as is. refuse: never converted, never accepted; 'message' is the exact text to show. Only outer whitespace is trimmed; nothing else is forgiven.",
+  "converted_message": "This is the Silt address {address}.",
+  "silt_to_5": [
+    {
+      "name": "ML-DSA-65 fixed, seed 07",
+      "input": "silt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA",
+      "expected": "5HUPCphR9v9TNkfXFNnBvv3joa66Y9hdqZ4qtYxGESfZk35i"
+    },
+    {
+      "name": "ML-DSA-65 rotating, seed 07",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "expected": "5CKzPgSYzyax2x4UGmV2Q3u8qqKJeTAiVFUkBcCXATKqNeN1"
+    },
+    {
+      "name": "Falcon-512 fixed, seed 07",
+      "input": "silt_AgfRgaAShIPrlQeRZ-EePxDDbrtX4LQ9RVL-bAvK9pcHZruXbvda55rZY016jLG1uMeSsKKCI-t18I-GGNFVK9OUTcxXKiCdjk8",
+      "expected": "5FQnM3Qo5FeEhF8qwpHTRn4V8GSvesxDY3431SeJnFWjjEKM"
+    },
+    {
+      "name": "Falcon-512 rotating, seed 07",
+      "input": "silt_AgaYCALl07vJzMsN8O677ARx62cxpB23OaXyMdnQAzAaMGrcqR7OVT4xypNGeb8M732RbVQWsRbfMyOd1LQ0N8B0VjxgAElUzcI",
+      "expected": "5C8mm2MSpz4tidy4qEK72oJPHEfuLrREooGNcWx4wJJhibQq"
+    },
+    {
+      "name": "Falcon-1024 fixed, seed 07",
+      "input": "silt_Agn_KEx1FMsEMZos-VVMnwP8trhQIILGPaZCwP72NTqczLKyHGqLFQFgpq7a84AJCtki5Yr0KJN8h2hC_cVYe95dQZyc97ezaks",
+      "expected": "5EsraSKayBiJMpmgAe7R1HmjdYHiS3WgoUpoFZNgf59WKYpM"
+    },
+    {
+      "name": "Falcon-1024 rotating, seed 07",
+      "input": "silt_AgjXEJcumGgfolVIyVDolYzKvdA_f8BJwwzPphg5vlEzcby09TGQqyfvbkOhHN03s9kNrUXWwhdN2f_eLT33xBnIkLDvTNDmvdY",
+      "expected": "5DW6hPbjdDgjpaxf5gNjmuvhmidkEEM7bpSX2DXGyNiZArVD"
+    },
+    {
+      "name": "ML-DSA-65 fixed, seed 43",
+      "input": "silt_AgXzCjKuyPS4ptTRxsJBfMYjdoSKH5hh9a34h80lNd0zkZoCC8Yxx_I70UKz9hPwagMrYE3QO0KQgakbSC1qCZ-Kk-hN-OiWKss",
+      "expected": "5F3e35WTk1CUTDAaQFkEVYVPqE5WnmmyizS647x6eZe9u9MQ"
+    },
+    {
+      "name": "ML-DSA-65 fixed, 24 test words",
+      "input": "silt_AgXV3lGfwtQl8f9Yx6rsxS96oloh4S9E4DlhoFUZD0MdHQ-XPxqdLSh9enxaSwW-zFqOCtETv2SSfjrlV4L4Hmcf7TiqFYGWvLI",
+      "expected": "5GrhfCiyBryETpbV7A1uAevUW6LEjtsEbUSf62ZFwoGkt2zh"
+    },
+    {
+      "name": "outer whitespace is trimmed (spaces)",
+      "input": "  silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs  ",
+      "expected": "5CKzPgSYzyax2x4UGmV2Q3u8qqKJeTAiVFUkBcCXATKqNeN1"
+    },
+    {
+      "name": "outer whitespace is trimmed (tab, newline)",
+      "input": "\tsilt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs\n",
+      "expected": "5CKzPgSYzyax2x4UGmV2Q3u8qqKJeTAiVFUkBcCXATKqNeN1"
+    }
+  ],
+  "accept_5": [
+    {
+      "name": "5… address (prefix 42)",
+      "input": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "expected": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+    },
+    {
+      "name": "5… address, outer whitespace trimmed",
+      "input": " 5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY\n",
+      "expected": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+    }
+  ],
+  "refuse": [
+    {
+      "name": "one character changed (middle)",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_QAagYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "one character changed (first after silt_)",
+      "input": "silt_BgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "one character changed (last)",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWA",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "two characters swapped",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcsJqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "wrong case: one letter",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8TpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "wrong case: SILT_ prefix",
+      "input": "SILT_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "wrong case: Silt_ prefix",
+      "input": "Silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "wrong case: all upper",
+      "input": "SILT_AGRHQPGVKLQ-DTCQCV2SF_7_8TPVFXJZCXCJSQVFTPQZB_Q2AGYIK3UXKC92IS0R_LT58CRMTAWN45-77RVXDNUMN-UXFKJCNWS",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "inner space",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB _Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "inner tab",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB\t_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "inner newline",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB\n_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "truncated by one",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnW",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "truncated to half",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "one extra character",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWsA",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "prefix only",
+      "input": "silt_",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "two addresses glued",
+      "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWssilt_AgWXyEoatcagv3Zm_AqlFxw2xml8WJ17qEB3Sf-qIaSuovBKlYwvvHv6pwaXYDpS9tr4zzoMWTM-cHbFqI99YGUiOyzSpqaYdUA",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "whitespace only",
+      "input": "   ",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "Bittensor tao_ form",
+      "input": "tao_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "That's a Bittensor address. Ask for their Silt address instead."
+    },
+    {
+      "name": "Bittensor bth1_ form",
+      "input": "bth1_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "That's a Bittensor address. Ask for their Silt address instead."
+    },
+    {
+      "name": "Bittensor bth2_ form",
+      "input": "bth2_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
+      "message": "That's a Bittensor address. Ask for their Silt address instead."
+    },
+    {
+      "name": "classical 61-character silt_ form",
+      "input": "silt_AQFkCC-Kvog2OyQPCKiyOpxjnXePQNTLfXdHQ1DsQfmFvGE9K1qFUqdN",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "0x hex account (32 bytes)",
+      "input": "0xd43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "0x EVM address (20 bytes)",
+      "input": "0xabababababababababababababababababababab",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "raw hex without 0x",
+      "input": "d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "Polkadot address (prefix 0)",
+      "input": "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "Kusama address (prefix 2)",
+      "input": "HNZata7iMYWmk5RvZRTiAsSDhV8366zq2YGb3tLH5Upf74F",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "5… with one character changed",
+      "input": "5GrwvaEF5zbb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "message": "This address has a typo: its check digits don't match. Copy it again."
+    },
+    {
+      "name": "5… truncated",
+      "input": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQ",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    },
+    {
+      "name": "5… with inner space",
+      "input": "5GrwvaEF5zXb26Fz9rcQ pDWS57CtERHpNehXCPcNoHGKutQY",
+      "message": "That's an address on another network. Ask for their Silt address instead."
+    }
+  ]
+}

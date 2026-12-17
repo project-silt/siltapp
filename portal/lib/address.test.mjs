@@ -30,7 +30,7 @@ test("typos, other networks and junk get the exact texts", () => {
   for (const t of ["15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5", "d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d",
     "0xd43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d", "0x52908400098527886E0F7030069857D2E4169EE7"])
     assert.equal(readAddress(t).code, "other", t);
-  assert.equal(readAddress("").message, TEXT.empty);
+  assert.equal(readAddress("").message, TEXT.other);
   assert.equal(readAddress("hello").ok, false);
 });
 test("short forms", () => {
@@ -73,4 +73,14 @@ test("a pasted silt_ shows only what it became (ADDRESS-RULE-DEC17.md)", async (
   assert.equal(pastedAs(r.account), "This is the Silt address " + MOCK_MAIN + ".");
   assert.equal(readAddress(" " + MOCK_MAIN_SILT + " ").account, MOCK_MAIN); // outer whitespace only
   for (const bad of [MOCK_MAIN_SILT.slice(0, -1), MOCK_MAIN_SILT.slice(0, 20) + " " + MOCK_MAIN_SILT.slice(20), "SILT_" + MOCK_MAIN_SILT.slice(5), ""]) assert.equal(readAddress(bad).ok, false, bad);
+});
+
+test("the shared address vectors (siltcli, wallet and siltapp give exactly these results)", async () => {
+  const {readFileSync} = await import("node:fs");
+  const {pastedAs} = await import("./address.mjs");
+  const v = JSON.parse(readFileSync(new URL("./address-vectors.json", import.meta.url), "utf8"));
+  assert.equal(pastedAs("{address}"), v.converted_message.replace("{address}", "{address}"));
+  for (const c of v.silt_to_5) { const r = readAddress(c.input); assert.ok(r.ok, c.name); assert.equal(r.account, c.expected, c.name); assert.equal(pastedAs(r.account), v.converted_message.replace("{address}", c.expected), c.name); }
+  for (const c of v.accept_5) { const r = readAddress(c.input); assert.ok(r.ok, c.name); assert.equal(r.account, c.expected, c.name); }
+  for (const c of v.refuse) { const r = readAddress(c.input); assert.equal(r.ok, false, c.name); assert.equal(r.message, c.message, c.name); }
 });
