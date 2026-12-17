@@ -40,7 +40,7 @@ const VALIDATORS = [
   {stash: "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y", name: "", commission: .01, self: 1000n * G, active: false},
 ];
 
-export function createMock({seed = 7, now = Date.now(), autoTick = true, startBlock = 412_880} = {}) {
+export function createMock({seed = 7, now = Date.now(), autoTick = true, startBlock = 412_880, heightOffset = 0} = {}) {
   const r = rng(seed);
   const genesis = "0x" + "5e".repeat(32);
   const t0 = now;
@@ -446,7 +446,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
 
   const extra = mockDetail({G, head: () => head, markets, validators: VALIDATORS, get burn() { return burn; }, blockMs: BLOCK_MS});
   return {
-    kind: "mock", label: "Mock chain", genesis, indexer: true, feeCeiling: async () => FEE,
+    kind: "mock", label: "Mock chain", genesis, heightOffset, indexer: true, feeCeiling: async () => FEE,
     blockMs: BLOCK_MS,
     head: () => ({...head}),
     onHead: cb => { listeners.head.add(cb); queueMicrotask(() => cb({...head})); return () => listeners.head.delete(cb); },

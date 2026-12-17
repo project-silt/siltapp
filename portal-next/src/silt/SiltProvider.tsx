@@ -35,7 +35,9 @@ export const useSilt = () => {
 
 async function openSource(pick: any) {
 	if (pick.mode === "mock") {
-		const source = createMock()
+		// Local only: `?offset=400000` makes the mock chain continue the first Silt chain, as mainnet does (its block 0 is the genesis, block 1 is #400,001).
+		const offset = Number(new URLSearchParams(location.search).get("offset")) || 0
+		const source = offset > 0 ? createMock({ heightOffset: offset, startBlock: 5_880 }) : createMock()
 		// The test wallet is built in only when VITE_MOCK_WALLET is set (dev and tests); a release build has no such file.
 		if (import.meta.env.VITE_MOCK_WALLET && mockWalletAllowed(pick)) {
 			const { installMockWallet } = await import("@silt/data/mock-wallet.mjs")

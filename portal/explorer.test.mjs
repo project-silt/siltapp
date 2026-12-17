@@ -59,3 +59,19 @@ test("explainBlock: results, fees and events per transaction", () => {
   assert.equal(x.extrinsics[2].kind, "Unreadable");
   assert.equal(x.events.filter(e => e.extrinsic === null).length, 1);
 });
+
+// A chain that continues the first one (mainnet: block 0 is at network height 400,000): heights 0 to 400,000 and hashes it doesn't know go to the first chain's explorer.
+test("search with a height offset: v1 heights and unknown hashes go to the first chain; the genesis is never #400,000", async () => {
+  const V1 = "../v1/#explorer", H = "0x" + "ab".repeat(32), G = "0x" + "cd".repeat(32);
+  const source = {heightOffset: 400_000, tx: async () => null, block: async id => id === G ? {height: 0} : id === H ? {height: 7} : null};
+  const ctx = {source, markets: [], v1Url: V1};
+  for (const n of [0, 1, 399_999, 400_000]) assert.deepEqual(await resolve(String(n), ctx), {to: null, external: V1 + "/" + n});
+  assert.deepEqual(await resolve("400001", ctx), {to: "#block/400001"});                   // this chain's first produced block
+  assert.deepEqual(await resolve(G, ctx), {to: "#block/genesis"});                          // its genesis: never a second #400,000
+  assert.deepEqual(await resolve(H, ctx), {to: "#block/400007"});                           // raw block 7
+  const v1hash = "0x" + "11".repeat(32);
+  assert.deepEqual(await resolve(v1hash, ctx), {to: null, external: V1 + "/" + v1hash});    // not on this chain: the first chain's explorer
+  // no offset (the testnet) or no v1Url (the old portal): unchanged
+  assert.deepEqual(await resolve("12", {source: {heightOffset: 0}, markets: [], v1Url: V1}), {to: "#block/12"});
+  assert.deepEqual(await resolve("12", {source, markets: []}), {to: "#block/12"});
+});

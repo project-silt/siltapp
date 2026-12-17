@@ -5,6 +5,7 @@ import { AddressLine, Amt, Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tab
 import { ago, amount, compact, int, siltFor } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
+import { shownHeight, useHeightOffset } from "@/lib/heights"
 import { cn } from "@/util/cn"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { readAddress } from "@silt/lib/address.mjs"
@@ -35,6 +36,7 @@ export const AccountPage = () => {
 
 const AccountView = ({ address }: { address: string }) => {
 	const { source, head, markets } = useSilt()
+	const off = useHeightOffset()
 	const [acct, setAcct] = useState<any | null>(null)
 	const [picked, setPicked] = useState<"alpha" | "activity" | "orders" | null>(null)
 	useEffect(() => setPicked(null), [address])
@@ -107,7 +109,7 @@ const AccountView = ({ address }: { address: string }) => {
 								{ key: "summary", label: "Details", hideOnPhone: true, cell: (r: any) => <span className="text-foreground/70">{r.summary}</span> },
 								{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee, { dp: 4 })) },
 								{ key: "when", label: "When", cell: (r: any) => <span className="text-foreground/70 whitespace-nowrap">{r.block && head?.best ? ago(Date.now() - Math.max(0, head.best - r.block) * 3000) : "—"}</span> },
-								{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? r.block.toLocaleString("en-US") : "—") },
+								{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? shownHeight(r.block, off).toLocaleString("en-US") : "—") },
 								{ key: "st", label: "Status", cell: (r: any) => r.status === "failed" ? <Chip tone="bad">failed</Chip> : r.partial ? <Chip tone="warn" title={`${r.partial.failed} of ${r.partial.total} steps failed`}>partly failed</Chip> : <Chip tone={r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "ok" : "neutral"}>{r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "confirmed" : "not yet confirmed"}</Chip> },
 								{ key: "hash", label: "", hideOnPhone: true, cell: (r: any) => (r.hash ? <TxLink hash={r.hash} /> : "") },
 							]}

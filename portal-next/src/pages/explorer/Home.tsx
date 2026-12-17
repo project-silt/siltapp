@@ -43,7 +43,7 @@ export const ExplorerHome = () => {
 				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking === undefined ? undefined : staking ? <>{compact(staking.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : "—"} />
 			</dl>
 			<div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-xs">{head?.finalized ? `confirmed up to #${head.finalized.toLocaleString("en-US")}` : ""}</span>}>
+				<Panel title="Latest blocks" right={<span className="text-foreground/60 text-xs">{head?.finalized ? `confirmed up to #${(head.finalized + (source?.heightOffset ?? 0)).toLocaleString("en-US")}` : ""}</span>}>
 					{blocks === null ? (
 						<Skeleton rows={10} />
 					) : (

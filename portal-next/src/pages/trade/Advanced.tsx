@@ -1,3 +1,4 @@
+import { shownHeight, useHeightOffset } from "@/lib/heights"
 import { Link, notFound, useNavigate, useParams } from "@tanstack/react-router"
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { Change } from "@/components/silt/Spark"
@@ -425,6 +426,7 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 	const dp = useContext(PriceDp)
 	const px = usePx()
 	const { source, markets, account: a, walletState: w, wallet } = useSilt()
+	const off = useHeightOffset()
 	const { send, state, busy } = useSendTx()
 	const [tab, setTab] = useState("open")
 	const [history, setHistory] = useState<any[] | false | null>(null)
@@ -461,13 +463,13 @@ const OrdersPanel = ({ netuid }: { netuid: number }) => {
 					<DataTable rowKey={(r: any) => r.hash ?? r.block + r.summary} rows={history.filter((r: any) => /buy|sell|swap|order/i.test(r.kind))} empty="No orders yet." columns={[
 						{ key: "kind", label: "Order", cell: (r: any) => <b>{r.kind}</b> },
 						{ key: "s", label: "Details", cell: (r: any) => r.summary },
-						{ key: "b", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => r.block?.toLocaleString("en-US") ?? "—" },
+						{ key: "b", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? shownHeight(r.block, off).toLocaleString("en-US") : "—") },
 						{ key: "st", label: "Status", cell: (r: any) => (r.status === "final" ? "confirmed" : r.status) },
 					]} />
 				)
 			) : (
 				<DataTable rowKey={(o: any) => String(o.id)} rows={offers} empty="No open orders." columns={[
-					{ key: "pair", label: "Pair", cell: (o: any) => <WithTip text={o.block ? "Placed at block " + o.block.toLocaleString("en-US") : undefined}><Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="whitespace-nowrap underline">{nameOf(o.netuid)}</Link></WithTip> },
+					{ key: "pair", label: "Pair", cell: (o: any) => <WithTip text={o.block ? "Placed at block " + shownHeight(o.block, off).toLocaleString("en-US") : undefined}><Link to="/trade/$netuid/advanced" params={{ netuid: String(o.netuid) }} className="whitespace-nowrap underline">{nameOf(o.netuid)}</Link></WithTip> },
 					{ key: "side", label: "Side", cell: (o: any) => <span className={o.side === "Buy" ? "text-up" : "text-down"}>{o.side}</span> },
 					{ key: "price", label: "Price", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Price" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : px(o.price) },
 					{ key: "left", label: "Left", num: true, cell: (o: any) => editing === String(o.id) ? <input aria-label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} className="bg-card border-control w-24 rounded border px-2 py-1" /> : orderLeft(ctx, o) },

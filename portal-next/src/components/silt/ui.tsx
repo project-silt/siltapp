@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc } from "@/lib/format"
 import { shortSilt, useSiltForm } from "@/silt/siltForm"
+import { isGenesis, shownHeight, useHeightOffset } from "@/lib/heights"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
 
@@ -177,11 +178,18 @@ export const AddressLine = ({ address }: { address: string }) => {
 }
 
 const linkCls = "text-foreground underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground tabular-nums"
-export const BlockLink = ({ n }: { n: number }) => (
-	<Link to="/block/$id" params={{ id: String(n) }} className={linkCls}>
-		#{n.toLocaleString("en-US")}
-	</Link>
-)
+/** A link to a block, given the number the chain reports (its own count, from 0). The page shows the network height: with an offset (400,000 on
+ *  mainnet) block 1 is #400,001 and the genesis block reads "Genesis", never "#400,000". */
+export const BlockLink = ({ n }: { n: number }) => {
+	const off = useHeightOffset()
+	if (isGenesis(n, off)) return <Link to="/block/$id" params={{ id: "genesis" }} className={linkCls}>Genesis</Link>
+	const shown = shownHeight(n, off)
+	return (
+		<Link to="/block/$id" params={{ id: String(shown) }} className={linkCls}>
+			#{shown.toLocaleString("en-US")}
+		</Link>
+	)
+}
 export const TxLink = ({ hash }: { hash: string }) => (
 	<Link to="/tx/$hash" params={{ hash }} className={cn(linkCls, "whitespace-nowrap font-mono text-xs")}>
 		{hash.slice(0, 10)}…{hash.slice(-6)}

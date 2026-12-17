@@ -27,11 +27,15 @@ export function classify(input, {markets = [], validators = []} = {}) {
   return {kind: "none"};
 }
 
-/** → a page hash ("#block/12") or null, with a reason when nothing matched. */
+/** → {to: "#block/12"} (a page hash), {external: url} (the first Silt chain's explorer) or {to: null, reason}.
+ *  With `ctx.v1Url` (the new portal, on a chain that continues the first one: `ctx.source.heightOffset` > 0) numbers are network heights:
+ *  heights 0 to the offset and hashes this chain doesn't know belong to the first chain and go to its explorer, which reads them read-only
+ *  from v1's own RPC and history index; this chain's genesis block is "genesis", never the height 400,000. */
 export async function resolve(input, ctx) {
   const c = classify(input, {markets: ctx.markets, validators: ctx.validators ?? []});
+  const off = ctx.v1Url ? ctx.source?.heightOffset ?? 0 : 0, v1 = ref => ctx.v1Url + "/" + ref;
   switch (c.kind) {
-    case "block": return {to: "#block/" + c.value};
+    case "block": return off > 0 && c.value <= off ? {to: null, external: v1(c.value)} : {to: "#block/" + c.value};
     case "account": return {to: "#account/" + c.value};
     case "bad-address": return {to: null, reason: c.reason};
     case "subnet": return {to: "#subnet/" + c.value};
@@ -41,7 +45,8 @@ export async function resolve(input, ctx) {
       const tx = await ctx.source.tx?.(c.value).catch(() => null);
       if (tx) return {to: "#tx/" + c.value};
       const b = await ctx.source.block?.(c.value).catch(() => null);
-      if (b) return {to: "#block/" + b.height};
+      if (b) return {to: "#block/" + (off > 0 ? (b.height === 0 ? "genesis" : b.height + off) : b.height)};
+      if (off > 0) return {to: null, external: v1(c.value)}; // not on this chain: a block of the first one, or nothing
       return {to: "#tx/" + c.value}; // the transaction page searches recent blocks and explains
     }
     default: { const q = String(input ?? "").trim(); return {to: null, reason: q ? `Nothing matches “${q.length > 40 ? q.slice(0, 40) + "…" : q}”. Try a block number, address, transaction, subnet or validator name.` : "Type a block number, address, transaction, subnet or validator name."}; }

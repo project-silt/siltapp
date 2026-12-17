@@ -4,6 +4,7 @@ import { AccountLink, BlockLink, Chip, AddressCopy, CopyButton, ErrorBox, HashTe
 import { amount, ago, errorWords, humanName, plainParts, rawJson, tidy, utc } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
+import { shownHeight, useHeightOffset, v1BlockUrl } from "@/lib/heights"
 
 async function findTx(source: any, hash: string) {
 	// The indexer knows every signed transaction; recent blocks are checked too, so a transaction
@@ -26,6 +27,7 @@ export const TxPage = () => {
 	const hash = raw.toLowerCase()
 	const valid = /^0x[0-9a-f]{64}$/.test(hash)
 	const { source, head, markets } = useSilt()
+	const off = useHeightOffset()
 	const tickers = new Map<number, string>((markets ?? []).filter((m: any) => m.ticker).map((m: any) => [m.netuid, m.ticker]))
 	const [all, setAll] = useState(false)
 	const { data, error, loading } = useRead<any>(source && valid ? () => findTx(source, hash) : null, [source, hash])
@@ -42,6 +44,7 @@ export const TxPage = () => {
 						? "Not found. A transaction shows here once it’s in a block; if it was just sent, wait a few seconds and reload."
 						: "Not found in the latest blocks."}
 				</p>
+				{off > 0 ? <p className="mt-2">Not on this chain? A block or transaction from the first Silt chain is in <a className="text-link underline" href={v1BlockUrl(hash)}>the first chain’s explorer</a>.</p> : null}
 			</Panel>
 		)
 	const { b, x } = data
@@ -70,7 +73,7 @@ export const TxPage = () => {
 						["Result", !x.ok ? <Chip tone="bad">failed: {errorWords(x.error)}</Chip> : x.partial ? <span key="r"><Chip tone="warn">partly failed</Chip> <span className="text-foreground/70 ml-1">{x.partial.failed} of {x.partial.total} steps failed: {errorWords(x.partial.error)}</span></span> : <Chip tone="ok">succeeded</Chip>],
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>In a block, not yet confirmed</Chip>],
 						["Hash", <HashText key="h" value={x.hash} />],
-						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {x.id} · {utc(b.time)} ({ago(b.time)})</span></span>],
+						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {`${shownHeight(b.height, off)}-${x.idx}`} · {utc(b.time)} ({ago(b.time)})</span></span>],
 						["From", x.signer ? <span key="f"><span className="hidden md:inline"><AccountLink address={x.signer} label={x.signer} /></span><span className="md:hidden"><AccountLink address={x.signer} /></span> <AddressCopy address={x.signer} /></span> : "the chain itself"],
 						["Fee", x.fee === null ? "—" : `${amount(x.fee)} SILT`],
 					]}

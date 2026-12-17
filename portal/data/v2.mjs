@@ -455,8 +455,13 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   };
   const totalIssuance = async () => { const w = await rpc.call("state_getStorage", [storageKey("Balances", "TotalIssuance")]); if (!w) return null; const s = new Scale(w); return s.rest >= 16 ? s.u128() : s.u64(); };
 
+  // The mainnet height of this chain's block 0 (SubtensorModule.SiltHeightOffset): 400,000 on Silt mainnet, so the chain's
+  // first produced block (its block 1) is #400,001 and its genesis (block 0) is never shown as a second #400,000.
+  // 0 where the chain keeps its own numbering (the testnet). Read once; an item the runtime lacks counts as 0.
+  const heightOffset = await reader.readMany([["SubtensorModule", "SiltHeightOffset"]]).then(v => { const n = Number(v?.[0] ?? 0); return Number.isSafeInteger(n) && n > 0 ? n : 0; }).catch(() => 0);
+
   return {
-    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling,
+    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling, heightOffset,
     // Where the indexer serves a subnet's logo from (its own checked cache); null without an indexer. The page never loads a subnet owner's address itself.
     logoUrl: netuid => (indexer ? indexer.replace(/\/$/, "") + "/v1/subnet-logo/" + netuid : null),
     head: () => ({...head}),

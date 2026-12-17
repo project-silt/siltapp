@@ -4,6 +4,7 @@ import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHea
 import { amount, ago, errorWords, tidy, utc, valueText } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
+import { isGenesis, isV1Height, shownHeight, useHeightOffset, v1BlockUrl } from "@/lib/heights"
 
 const navBtn = "border-foreground/20 hover:border-foreground/50 rounded-full border px-4 py-2 text-sm font-bold"
 
@@ -12,19 +13,30 @@ export const BlockPage = () => {
 	const { source, head } = useSilt()
 	const [tab, setTab] = useState<"tx" | "ev">("tx")
 	const [chainRows, setChainRows] = useState(false)
-	const ref = /^\d+$/.test(id) ? Number(id) : /^0x[0-9a-f]{64}$/i.test(id) ? id.toLowerCase() : null
+	const off = useHeightOffset()
+	const shown = /^\d+$/.test(id) ? Number(id) : null
+	// The page's numbers are network heights (the chain's own count + the offset). Up to the offset they belong to the first Silt chain,
+	// whose blocks are read, read-only, by its own explorer; "genesis" is this chain's block 0.
+	const v1Height = shown !== null && isV1Height(shown, off)
+	const ref = v1Height ? null : shown !== null ? shown - off : id === "genesis" && off > 0 ? 0 : /^0x[0-9a-f]{64}$/i.test(id) ? id.toLowerCase() : null
 	const { data: b, error, loading } = useRead<any>(source && ref !== null ? () => source.block(ref) : null, [source, ref])
 	useEffect(() => { setTab("tx"); setChainRows(false) }, [id])
+	useEffect(() => { if (v1Height) location.replace(v1BlockUrl(shown!)) }, [v1Height, shown])
+	// A hash this chain doesn't know may be a block of the first chain.
+	const hashRef = typeof ref === "string"
+	useEffect(() => { if (hashRef && !loading && !error && !b && off > 0) location.replace(v1BlockUrl(ref as string)) }, [hashRef, loading, error, b, off, ref])
 
+	if (v1Height) return <Panel title={`Block #${shown!.toLocaleString("en-US")}`}><p>This block is on the first Silt chain. <a className="text-link underline" href={v1BlockUrl(shown!)}>Open it in the first chain’s explorer</a>.</p></Panel>
 	if (ref === null) return <ErrorBox search>That isn’t a block number or block hash.</ErrorBox>
 	if (error) return <ErrorBox>Couldn’t read this block: {error}</ErrorBox>
 	if (loading || !source) return <Panel title="Block"><Skeleton rows={6} /></Panel>
 	if (!b)
 		return (
-			<Panel title={`Block ${typeof ref === "number" ? "#" + ref.toLocaleString("en-US") : ""}`}>
+			<Panel title={`Block ${typeof ref === "number" ? (ref === 0 && off > 0 ? "" : "#" + shownHeight(ref, off).toLocaleString("en-US")) : ""}`}>
 				<p>
 					{typeof ref === "number" && head?.best && ref > head.best
-						? `Not made yet: the chain is at block ${head.best.toLocaleString("en-US")}. Blocks come every ~3 s.`
+						? `Not made yet: the chain is at block ${shownHeight(head.best, off).toLocaleString("en-US")}. Blocks come every ~3 s.`
+						: hashRef && off > 0 ? <>Not a block of this chain. <a className="text-link underline" href={v1BlockUrl(ref as string)}>Look for it in the first chain’s explorer</a>.</>
 						: "No block with that number or hash on this chain."}
 				</p>
 			</Panel>
@@ -33,12 +45,12 @@ export const BlockPage = () => {
 	return (
 		<section className="py-4">
 			<PageHead
-				title={`Block #${b.height.toLocaleString("en-US")}`}
+				title={isGenesis(b.height, off) ? "Genesis block" : `Block #${shownHeight(b.height, off).toLocaleString("en-US")}`}
 				sub={`${utc(b.time)} · ${ago(b.time)}`}
 				right={
 					<div className="flex gap-2">
-						{b.height > 0 ? <Link to="/block/$id" params={{ id: String(b.height - 1) }} className={navBtn}>← Previous</Link> : <span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>← Previous</span>}
-						{head?.best && b.height < head.best ? <Link to="/block/$id" params={{ id: String(b.height + 1) }} className={navBtn}>Next →</Link> : <WithTip text="This is the latest block"><span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>Next →</span></WithTip>}
+						{b.height > 0 ? <Link to="/block/$id" params={{ id: b.height - 1 === 0 && off > 0 ? "genesis" : String(shownHeight(b.height - 1, off)) }} className={navBtn}>← Previous</Link> : <span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>← Previous</span>}
+						{head?.best && b.height < head.best ? <Link to="/block/$id" params={{ id: String(shownHeight(b.height + 1, off)) }} className={navBtn}>Next →</Link> : <WithTip text="This is the latest block"><span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>Next →</span></WithTip>}
 					</div>
 				}
 			/>
@@ -81,7 +93,7 @@ export const BlockPage = () => {
 						empty="No events."
 						columns={[
 							{ key: "i", label: "#", cell: (e: any) => String(e.i) },
-							{ key: "x", label: "Transaction", hideOnPhone: true, cell: (e: any) => (e.extrinsic === null ? <span className="text-foreground/60 text-xs">block</span> : <Link to="/tx/$hash" params={{ hash: b.extrinsics[e.extrinsic]?.hash }} className="text-link font-mono text-xs hover:underline">{b.height}-{e.extrinsic}</Link>) },
+							{ key: "x", label: "Transaction", hideOnPhone: true, cell: (e: any) => (e.extrinsic === null ? <span className="text-foreground/60 text-xs">block</span> : <Link to="/tx/$hash" params={{ hash: b.extrinsics[e.extrinsic]?.hash }} className="text-link font-mono text-xs hover:underline">{shownHeight(b.height, off)}-{e.extrinsic}</Link>) },
 							{ key: "name", label: "Event", cell: (e: any) => <b>{e.pallet}.{e.name}</b> },
 							{ key: "data", label: "Details", cell: (e: any) => <span className="text-foreground/60 font-mono text-xs break-all">{valueText(e.data)}</span> },
 						]}
