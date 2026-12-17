@@ -84,6 +84,5 @@ test("the shared address vectors (siltcli, wallet and siltapp give exactly these
   for (const c of v.accept_5) { const r = readAddress(c.input); assert.ok(r.ok, c.name); assert.equal(r.account, c.expected, c.name); }
   // The outcome is the contract for every case (refused, never converted); the exact text is required for the check-digit typo and the other-network
   // and Bittensor refusals, not for empty, whitespace, inner-space, truncated or bad-checksum 5… input (W7, Dec 17).
-  const outcomeOnly = /empty|whitespace|inner|truncat|5… with/i;
-  for (const c of v.refuse) { const r = readAddress(c.input); assert.equal(r.ok, false, c.name); if (!outcomeOnly.test(c.name)) assert.equal(r.message, c.message, c.name); }
+  for (const c of v.refuse) { const r = readAddress(c.input); assert.equal(r.ok, false, c.name); if (!c.outcome_only) assert.equal(r.message, c.message, c.name); }
 });

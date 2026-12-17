@@ -1,5 +1,5 @@
 {
-  "about": "Shared Silt address test vectors (ADDRESS-RULE-DEC17.md, Lee, Dec 17 2026). Every app (siltcli, Silt Wallet, siltapp) must give exactly these results. silt_to_5: a pasted silt_ string is checked (check digits) and converted to the 5… address in 'expected'; the app then shows only \"This is the Silt address <expected>.\". accept_5: a 5… address with valid check digits, prefix 42 and a 32-byte account is used as is. refuse: never converted, never accepted; 'message' is the exact text to show. Only outer whitespace is trimmed; nothing else is forgiven.",
+  "about": "Shared Silt address test vectors (ADDRESS-RULE-DEC17.md, Lee, Dec 17 2026). Every app (siltcli, Silt Wallet, siltapp) must give exactly these results. silt_to_5: a pasted silt_ string is checked (check digits) and converted to the 5… address in 'expected'; the app then shows only \"This is the Silt address <expected>.\". accept_5: a 5… address with valid check digits, prefix 42 and a 32-byte account is used as is. refuse: never converted, never accepted; 'message' is the exact text to show, except where 'outcome_only' is true: there any plain refusal is right and 'message' is siltcli's wording (W7, Dec 17). Only outer whitespace is trimmed; nothing else is forgiven.",
   "converted_message": "This is the Silt address {address}.",
   "silt_to_5": [
     {
@@ -109,17 +109,20 @@
     {
       "name": "inner space",
       "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB _Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
-      "message": "This address has a typo: its check digits don't match. Copy it again."
+      "message": "This address has a typo: its check digits don't match. Copy it again.",
+      "outcome_only": true
     },
     {
       "name": "inner tab",
       "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB\t_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
-      "message": "This address has a typo: its check digits don't match. Copy it again."
+      "message": "This address has a typo: its check digits don't match. Copy it again.",
+      "outcome_only": true
     },
     {
       "name": "inner newline",
       "input": "silt_AgRhQpgVKlQ-dtCQCv2sf_7_8tpvFXjZcxcJsqvftPQZB\n_Q2agYIk3uxkC92is0r_lt58cRMTaWn45-77RVXDnUMN-uXFkjcnWs",
-      "message": "This address has a typo: its check digits don't match. Copy it again."
+      "message": "This address has a typo: its check digits don't match. Copy it again.",
+      "outcome_only": true
     },
     {
       "name": "truncated by one",
@@ -149,12 +152,14 @@
     {
       "name": "empty",
       "input": "",
-      "message": "That's an address on another network. Ask for their Silt address instead."
+      "message": "Enter a Silt address.",
+      "outcome_only": true
     },
     {
       "name": "whitespace only",
       "input": "   ",
-      "message": "That's an address on another network. Ask for their Silt address instead."
+      "message": "Enter a Silt address.",
+      "outcome_only": true
     },
     {
       "name": "Bittensor tao_ form",
@@ -204,17 +209,20 @@
     {
       "name": "5… with one character changed",
       "input": "5GrwvaEF5zbb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
-      "message": "This address has a typo: its check digits don't match. Copy it again."
+      "message": "This address has a typo: its check digits don't match. Copy it again.",
+      "outcome_only": true
     },
     {
       "name": "5… truncated",
       "input": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQ",
-      "message": "That's an address on another network. Ask for their Silt address instead."
+      "message": "That is not a Silt address.",
+      "outcome_only": true
     },
     {
       "name": "5… with inner space",
       "input": "5GrwvaEF5zXb26Fz9rcQ pDWS57CtERHpNehXCPcNoHGKutQY",
-      "message": "That's an address on another network. Ask for their Silt address instead."
+      "message": "That is not a Silt address.",
+      "outcome_only": true
     }
   ]
 }
