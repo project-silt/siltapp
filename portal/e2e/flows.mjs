@@ -97,7 +97,7 @@ await step("register subnet", async () => {
   await page.click("button.wide.primary"); await approve(); await page.waitForURL(/#subnets\/9/, {timeout: 10000});
   await page.screenshot({path: S + "subnet-new.png"}); await clearToasts();
 });
-await step("address rules: tao_ blocked, silt_ typo, unknown 5… stop screen with Go back", async () => {
+await step("address rules: tao_ blocked, silt_ typo, silt_ converted, unseen 5… hotkey accepted (no stop screen)", async () => {
   await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
   const f = 'input[aria-label="Subnet’s hotkey (Silt address)"]', note = () => page.locator(".addr-note").innerText();
   await page.fill(f, "tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l");
@@ -108,14 +108,9 @@ await step("address rules: tao_ blocked, silt_ typo, unknown 5… stop screen wi
   if (!/has a typo/.test(await note())) throw new Error("typo not caught: " + await note());
   await page.fill(f, "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M");
   if (!/This is the Silt address 5CSfB/.test(await note())) throw new Error("silt_ not read: " + await note());
-    await page.fill(f, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForTimeout(600);
-  await page.click("button.wide.primary");
-  await page.waitForSelector("dialog.addr-stop[open]");
-  if (!(await page.isDisabled("dialog.addr-stop button.primary"))) throw new Error("Continue enabled before the tick");
-  if (await page.evaluate(() => document.activeElement?.textContent) !== "Go back") throw new Error("Go back is not the default");
-  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "address-stop.png"});
-  await page.keyboard.press("Enter"); await page.waitForTimeout(200);
-  if (await page.isVisible("dialog.addr-stop")) throw new Error("Go back didn't close the stop screen");
+  await page.fill(f, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForTimeout(600);
+  // A hotkey is new by nature (Lee, Dec 17): an address Silt hasn't seen is accepted with no stop screen.
+  if (await page.isVisible("dialog.addr-stop")) throw new Error("the hotkey field showed a stop screen");
 });
 await step("portfolio + alpha stake", async () => {
   await page.goto(B + "#portfolio"); await page.waitForSelector("text=Balances");

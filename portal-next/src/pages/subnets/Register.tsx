@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
-import { AddressInput, AddressNote, StopScreen, useAddress } from "@/components/silt/AddressField"
+import { AddressInput, AddressNote, useAddress } from "@/components/silt/AddressField"
 import { ActionButton, ErrorBox, PageHead, Panel, Skeleton, Tip } from "@/components/silt/ui"
 import { amount } from "@/lib/format"
 import { TxResult, useSendTx } from "@/silt/sendTx"
@@ -50,8 +50,6 @@ export const RegisterPage = () => {
 	const [owner, setOwner] = useState("")
 	const [touched, setTouched] = useState(false)
 	const [busy, setBusy] = useState(false)
-	const [stop, setStop] = useState(false)
-	const stopDone = useRef<(go: boolean) => void>(() => {})
 	const connected = w.status === "connected"
 	useEffect(() => {
 		if (!source?.registration) return
@@ -62,8 +60,7 @@ export const RegisterPage = () => {
 	// The owner defaults to the connected account until the person types their own.
 	useEffect(() => { if (!touched && w.address) setOwner(w.address) }, [w.address, touched])
 	const addr = useAddress(owner)
-	// One of the wallet's own accounts needs no warning; any other address Silt hasn't seen goes through the stop screen (ADDRESS-RULE-DEC17.md).
-	const mine = addr.ok ? w.accounts.find((a) => a.address === addr.account) : undefined
+	// A hotkey is new by nature: any valid address is accepted, with no "never seen" warning and no tick (Lee, Dec 17).
 
 	const cost = useCost(reg?.schedule)
 	const burn: bigint | null = cost ? cost.f.now : reg ? reg.burn : null
@@ -74,15 +71,12 @@ export const RegisterPage = () => {
 	else if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = () => wallet?.connect() }
 	else if (!reg) reason = "Reading the burn…"
 	else if (!addr.ok) reason = addr.message ? "Check the hotkey address" : "Enter the hotkey address"
-	else if (!mine && addr.known === null) reason = "Checking the address…"
 	else if (account && account.free < (burn ?? reg.burn) + 5_000_000n) reason = "Not enough SILT for the burn and fee"
 	else if (busy) reason = null
 	else { label = `Burn ${burnText} SILT and register`; disabled = false; action = submit }
 
-	const askStop = () => new Promise<boolean>((done) => { stopDone.current = (go) => { setStop(false); done(go) }; setStop(true) })
 	async function submit() {
 		if (!addr.ok) return
-		if (!mine && !addr.known && !(await askStop())) return // not seen on Silt: warn, and the tick comes before Continue
 		setBusy(true)
 		const res: any = await send({ pallet: "SubtensorModule", method: "register_network", args: { hotkey: addr.account } }, { what: `Register a subnet · burn ${burnText} SILT` })
 		setBusy(false)
@@ -139,7 +133,6 @@ export const RegisterPage = () => {
 					<TxResult state={state} />
 				</Panel>
 			</div>
-			<StopScreen address={addr.ok ? addr.account : ""} open={stop} onDone={(go) => stopDone.current(go)} />
 		</section>
 	)
 }

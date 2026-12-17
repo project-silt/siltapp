@@ -347,6 +347,8 @@ export function addressField({label, placeholder = "Silt address (starts with 5)
     if (!r.ok) { state = {ok: false, message: r.message}; clear(note, h("span.bad", r.message)); onChange(state); return; }
     // A pasted silt_… shows only what it became; it goes through the same "seen on Silt?" check as a 5… address.
     const pasted = r.silt ? pastedAs(r.account) : null;
+    // A field without the stop screen (a hotkey is new by nature, Lee Dec 17) accepts any valid address and looks nothing up.
+    if (!stopScreen) { state = {ok: true, account: r.account, known: true}; clear(note, pasted ? h("span.sub", pasted) : null); onChange(state); return; }
     state = {ok: true, account: r.account, known: null}; clear(note, h("span.sub", pasted ?? "Checking…")); onChange(state);
     let known = false;
     try { known = !!(await addressSource?.([r.account]))?.get(r.account)?.known; } catch { known = false; } // a failed lookup is unknown

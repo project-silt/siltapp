@@ -154,7 +154,7 @@ async function register(ctx, view) {
   const panel = h("section.panel", {style: {maxWidth: "34rem"}});
   view.append(h("p", h("a.inline.small", {href: "#subnets"}, "← All subnets")), h("div.page-head", {style: {marginTop: ".6rem"}}, h("div", h("h1", "Register a subnet"),
     h("p.sub", "Registration burns SILT. Nothing is locked and nothing is refunded. The subnet is permanent."))), panel);
-  const owner = addressField({label: "Subnet’s hotkey (Silt address)", mock: ctx.source.kind === "mock", onChange: st => { hotkey = st.ok ? st.account : ""; ownerState = st; drawAction(); }});
+  const owner = addressField({label: "Subnet’s hotkey (Silt address)", stopScreen: false, mock: ctx.source.kind === "mock", onChange: st => { hotkey = st.ok ? st.account : ""; ownerState = st; drawAction(); }});
   const hotkeyInput = owner.input;
   let ownerState = {ok: false};
   const action = h("div"), facts = h("dl.quote");
@@ -180,8 +180,7 @@ async function register(ctx, view) {
     clear(action, h("button.wide.primary", {type: "button", disabled, style: {marginTop: ".8rem"}, on: {click: () => act?.()}}, label));
   }
   async function submit() {
-    // The owner's own address is theirs; any other unknown 5… goes through the stop screen first.
-    if (hotkey !== ctx.wallet.state.address && !(await owner.confirm())) return;
+    // A hotkey is new by nature: any valid address is accepted, no warning (Lee, Dec 17).
     busy = true; drawAction();
     const res = await sendTx(ctx, {pallet: "SubtensorModule", method: "register_network", args: {hotkey}}, {what: `Register a subnet · burn ${amount(reg.burn)} SILT`});
     busy = false;
