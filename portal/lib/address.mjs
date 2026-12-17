@@ -153,7 +153,7 @@ const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
 export function readAddress(input) {
   const text = String(input ?? "").trim();
   const no = code => ({ok: false, code, message: TEXT[code]});
-  if (!text) return no("other"); // the shared vectors give empty input the other-network text; the fields show nothing for an empty box
+  if (!text) return no("empty");
   if (/^(tao_|bth1_|bth2_)/i.test(text)) return no("bittensor");
   if (/^0x/i.test(text) || /^[0-9a-f]{40,}$/i.test(text)) return no("other");
   if (/^silt_/i.test(text)) {
