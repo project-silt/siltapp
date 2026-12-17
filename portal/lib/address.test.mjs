@@ -70,7 +70,7 @@ test("a pasted silt_ shows only what it became (ADDRESS-RULE-DEC17.md)", async (
   const r = readAddress(MOCK_MAIN_SILT);
   assert.ok(r.ok);
   assert.equal(r.account, MOCK_MAIN);
-  assert.equal(pastedAs(r.account), "This is the Silt address " + MOCK_MAIN.slice(0, 5) + "…" + MOCK_MAIN.slice(-5) + ".");
+  assert.equal(pastedAs(r.account), "This is the Silt address " + MOCK_MAIN + ".");
   assert.equal(readAddress(" " + MOCK_MAIN_SILT + " ").account, MOCK_MAIN); // outer whitespace only
   for (const bad of [MOCK_MAIN_SILT.slice(0, -1), MOCK_MAIN_SILT.slice(0, 20) + " " + MOCK_MAIN_SILT.slice(20), "SILT_" + MOCK_MAIN_SILT.slice(5), ""]) assert.equal(readAddress(bad).ok, false, bad);
 });

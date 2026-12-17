@@ -170,8 +170,9 @@ export function readAddress(input) {
   return no("invalid");
 }
 
-/** What a pasted silt_ address becomes (ADDRESS-RULE-DEC17.md): only the converted Silt address is shown, nothing more. */
-export const pastedAs = account => "This is the Silt address " + shortAddress(account) + ".";
+/** What a pasted silt_ address becomes (ADDRESS-RULE-DEC17.md): only the converted Silt address is shown, nothing more. The whole 5… address (W7):
+ *  this is the one moment the person compares the result. */
+export const pastedAs = account => "This is the Silt address " + account + ".";
 
 /** A shortened address for lists: 5EPaW…kA3Yo (a silt_ is only ever shortened if someone passes one in). */
 export const shortAddress = a => !a ? "" : a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a;
