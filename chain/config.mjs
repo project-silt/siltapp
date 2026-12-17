@@ -27,7 +27,9 @@ export const LEGACY = Object.freeze({
   endpoint: LEGACY_RPC_BASE + "/",
   history: LEGACY_RPC_BASE + "/history/v1",
   genesis: "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
-  genesisTimeMs: Date.UTC(2026, 11, 4, 19, 50), // Dec 4, 2026, 19:50 UTC: block 0 has no mining clock of its own
+  // Dec 4, 2026, 19:50 UTC, the genesis time as given by Lee (the launch record). Block 0 has no mining clock of its own; block 1's clock
+  // reads 2026-12-04 19:52:12 UTC (checked against the chain), which fits.
+  genesisTimeMs: Date.UTC(2026, 11, 4, 19, 50),
 });
 // The first chain's genesis message: plain UTF-8 text stored at this raw key (ASCII "silt:genesis:message").
 export const GENESIS_MESSAGE_KEY = "0x73696c743a67656e657369733a6d657373616765";

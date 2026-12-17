@@ -105,4 +105,7 @@ test("the genesis message is read at the genesis block as plain text only", asyn
   assert.equal(await mk("0xff80").readGenesisMessage(), null);                              // not UTF-8
   assert.equal(await mk("0x" + Buffer.from("a\u0000b").toString("hex")).readGenesisMessage(), null); // control characters
   assert.equal(await mk("0x" + "61".repeat(2049)).readGenesisMessage(), null);              // too long
+  for (const bad of ["\u200b", "\u202e", "\u2067", "\ufeff", "\u0085", "\u009f"])        // invisible or reordering characters, C1 controls
+    assert.equal(await mk("0x" + Buffer.from("a" + bad + "b").toString("hex")).readGenesisMessage(), null);
+  assert.equal(await mk("0x" + Buffer.from("a\nb — c").toString("hex")).readGenesisMessage(), "a\nb — c"); // newline and a dash are fine
 });

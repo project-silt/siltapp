@@ -164,7 +164,8 @@ export function createExplorer(network, request = rpc) {
     const bytes = Uint8Array.from(wire.slice(2).match(/../g), byte => parseInt(byte, 16));
     try {
       const text = new TextDecoder("utf-8", {fatal: true}).decode(bytes);
-      return /[\u0000-\u0008\u000b-\u001f\u007f]/.test(text) ? null : text;
+      // No control characters (C0, DEL, C1) and no invisible or direction-changing formatting that could reorder what is read.
+      return /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(text) ? null : text;
     } catch { return null; }
   }
   return {loadNetwork, readRecentBlocks, readBlock, readAccount, readFundedAccounts, readRankedAccounts, readMarket, readSubnet, readSubnetPosition, readGenesisMessage};
