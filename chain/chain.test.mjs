@@ -103,7 +103,7 @@ test("the chain stays on proof of work until v2 serves its genesis, then switche
   live = true;
   assert.equal((await chain.loadNetwork()).height, 3);
   assert.equal(chain.era(), "v2");
-  assert.equal(await chain.readBlock(1), "v2 block");
+  assert.equal(await chain.readBlock(400_001), "v2 block");
   const unset = createChain({legacy, v2: {configured: false}});
   assert.equal((await unset.loadNetwork()).era, "pow");
 });
@@ -130,4 +130,33 @@ test("legacy stats fall back to per-block history reads when /overview is missin
   assert.equal(stats.producers.window, 60);
   assert.equal(stats.producers.active, 2);
   assert.equal(stats.avgBlockMs, 3000);
+});
+
+test("after the switch heights 0 to 400,000 and first-chain hashes still read the first chain; v2's genesis is not a second #400,000", async () => {
+  const H = n => "0x" + n.toString(16).padStart(64, "0");
+  const seen = [];
+  const legacy = {era: "pow", loadNetwork: async () => ({height: 405, hash: H(9), era: "pow"}),
+    readBlock: async (q, view) => { seen.push(["pow", String(q), view.hash]); if (String(q) === H(7) || /^\d+$/.test(String(q))) return {height: Number(q) || 7, hash: H(7)}; throw new Error("Block unavailable."); }};
+  const v2 = {era: "v2", configured: true, loadNetwork: async () => ({height: 3}),
+    readBlock: async q => { seen.push(["v2", String(q)]); if (String(q) === "400001" || String(q) === H(1)) return {height: 400_001}; if (String(q) === H(0)) return {height: null, genesis: true}; throw new Error("Block unavailable."); }};
+  const chain = createChain({legacy, v2});
+  await chain.loadNetwork();
+  assert.equal(chain.era(), "v2");
+  for (const n of ["0", "1", "399999", "400000"]) assert.equal((await chain.readBlock(n, {hash: H(2)})).height, Number(n) || 7);  // the first chain, whatever the page's view is
+  assert.deepEqual(seen.at(-1), ["pow", "400000", H(9)]);                  // read through a view of the first chain, not the page's v2 view
+  assert.equal((await chain.readBlock("400001", {})).height, 400_001);      // v2's first produced block
+  assert.equal((await chain.readBlock(H(0), {})).genesis, true);            // v2's genesis: no height of its own
+  assert.equal((await chain.readBlock(H(7), {})).hash, H(7));               // a hash v2 doesn't know: the first chain
+  await assert.rejects(chain.readBlock(H(99), {}), /Block unavailable/);    // unknown to both
+});
+
+test("v2 with a height offset: block 1 is #400,001 and the genesis block has no height of its own", async () => {
+  const v2 = createV2({name: "Silt v2", endpoint: "https://v2.example/", genesis: H(0), slotMs: 3000, heightOffset: 400_000}, {request: fakeV2()});
+  const view = await v2.loadNetwork();
+  assert.equal(view.height, 400_020);
+  assert.equal((await v2.readBlock("400001", view)).height, 400_001);
+  const genesis = await v2.readBlock(H(0), view);
+  assert.equal(genesis.genesis, true);
+  assert.equal(genesis.height, null);                // never a second #400,000
+  await assert.rejects(v2.readBlock("400000", view), /proof-of-work chain/); // #400,000 is the first chain's last block
 });

@@ -786,7 +786,7 @@ async function lookup(page, value) {
         if (value !== String(snapshot.height) && value.toLowerCase() !== snapshot.hash) throw new Error("This snapshot contains only block " + snapshot.height + ".");
         result = snapshot;
       }
-      rows = [["Block number", String(result.height)], ["Block hash", result.hash], ["Parent hash", result.parentHash], ["State root", result.stateRoot], ["Extrinsics root", result.extrinsicsRoot], ["Extrinsics", result.extrinsicsCount]];
+      rows = [["Block number", result.genesis ? "Genesis (Silt v2)" : String(result.height)], ["Block hash", result.hash], ["Parent hash", result.parentHash], ["State root", result.stateRoot], ["Extrinsics root", result.extrinsicsRoot], ["Extrinsics", result.extrinsicsCount]];
     } else {
       if (state.source !== "live") throw new Error("Account balances require the mainnet observer. This snapshot contains order books only.");
       const result = await readAccount(value, snapshot);

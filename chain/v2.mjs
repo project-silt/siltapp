@@ -155,11 +155,13 @@ export function createV2(config = V2, {request = rpc} = {}) {
     const q = String(input).toLowerCase();
     const numeric = /^(0|[1-9][0-9]{0,9})$/.test(q);
     const n = numeric ? Number(q) - (config.heightOffset ?? 0) : null;
-    if (numeric && n < 0) throw new Error("That height belongs to the proof-of-work chain.");
+    if (numeric && (n < 0 || (n === 0 && config.heightOffset))) throw new Error("That height belongs to the proof-of-work chain."); // #400,000 is its last block; v2's genesis is reached by hash
     const id = numeric ? await call("chain_getBlockHash", n) : q;
     if (!HASH.test(id ?? "")) throw new Error("Block unavailable. Enter a block number or a known block hash.");
     const {block} = await call("chain_getBlock", id);
-    return {height: show(number(block.header)), hash: id, parentHash: block.header.parentHash, stateRoot: block.header.stateRoot,
+    // Silt v2's genesis block is not a second #400,000: that height is the first chain's last mined block. It has no height (the page says "Genesis").
+    const own = number(block.header);
+    return {height: own === 0 && config.heightOffset ? null : show(own), genesis: own === 0 && !!config.heightOffset, hash: id, parentHash: block.header.parentHash, stateRoot: block.header.stateRoot,
       extrinsicsRoot: block.header.extrinsicsRoot, extrinsicsCount: block.extrinsics.length};
   }
 
