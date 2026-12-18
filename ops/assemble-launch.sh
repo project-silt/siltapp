@@ -13,7 +13,7 @@
 #          /SHA256SUMS    every file, sorted; compare it with what the server holds after upload
 # Without --rehearsal this is the launch build and refuses to run unless:
 #   - both trees are clean,
-#   - the mainnet network in portal/config.mjs is complete: endpoint, indexer and a pinned genesis hash that
+#   - the mainnet network in portal/config.mjs is complete: endpoint and a pinned genesis hash (the indexer is optional: none at launch) that
 #     differs from the testnet's, on origins that differ from the testnet's,
 #   - SILT_GENESIS_FILE names the signed mainnet-genesis.json (its .sig beside it): it must verify against the pinned release
 #     key (ops/set-mainnet-genesis.mjs) and its genesis_hash must be exactly the one in portal/config.mjs,
@@ -60,17 +60,17 @@ here=$(git rev-parse --short HEAD)
 want_connect=$(node --input-type=module -e '
   import {NETWORKS as N} from "./portal/config.mjs";
   const m = N.mainnet;
-  if (!m.endpoint || !m.indexer) { console.log("INCOMPLETE"); process.exit(0); }
-  console.log("connect-src \x27self\x27 " + [new URL(m.endpoint).origin.replace(/^https:/, "wss:"), new URL(m.indexer).origin].join(" ") + ";");')
+  if (!m.endpoint) { console.log("INCOMPLETE"); process.exit(0); }
+  console.log("connect-src \x27self\x27 " + [new URL(m.endpoint).origin.replace(/^https:/, "wss:"), ...(m.indexer ? [new URL(m.indexer).origin] : [])].join(" ") + ";");')
 if [ "$mode" = launch ]; then
   node --input-type=module -e '
     import {NETWORKS as N, hasPinnedGenesis, V1_EXPLORER_URL} from "./portal/config.mjs";
     const m = N.mainnet, t = N.testnet, bad = [];
-    if (!hasPinnedGenesis(m) || !m.endpoint || !m.indexer) bad.push("the mainnet network in portal/config.mjs is not complete (endpoint, indexer, pinned genesis)");
+    if (!hasPinnedGenesis(m) || !m.endpoint) bad.push("the mainnet network in portal/config.mjs is not complete (endpoint, pinned genesis)");
     else {
       if (m.genesis === t.genesis) bad.push("the mainnet genesis is the testnet genesis");
       const o = u => u ? new URL(u).origin : null;
-      for (const k of ["endpoint", "indexer"]) if (o(m[k]) === o(t[k]) || o(m[k]) === o(t.faucet?.claim)) bad.push("mainnet " + k + " equals a testnet origin");
+      for (const k of ["endpoint", "indexer"]) if (o(m[k]) && (o(m[k]) === o(t[k]) || o(m[k]) === o(t.faucet?.claim))) bad.push("mainnet " + k + " equals a testnet origin");
     }
     if (!/^\.\.\/v1\//.test(V1_EXPLORER_URL)) bad.push("V1_EXPLORER_URL does not point at /v1/");
     if (bad.length) { console.error("assemble-launch: Not a launch build: " + bad.join("; ")); process.exit(1); }' || exit 1

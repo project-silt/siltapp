@@ -10,7 +10,7 @@
 // Where the mining-era (v1) explorer lives. Today it is the site root, one level above the portal;
 // at launch siltapp.io opens the portal and the v1 explorer moves to /v1/, so the launch change is
 // "../v1/#explorer" (this line only).
-export const V1_EXPLORER_URL = "../v1/#explorer"; // DRAFT: valid only once the site serves the v1 explorer at /v1/
+export const V1_EXPLORER_URL = "../v1/#explorer"; // launch layout: siltapp.io opens the portal and the first chain's explorer is under /v1/
 export const WALLET_IN_STORE = true; // on Dec 11: store listing verified at 4.0.3
 export const WALLET_STORE_URL = "https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib";
 export const WALLET_RELEASES_URL = "https://github.com/project-silt/wallet/releases";
@@ -19,9 +19,9 @@ export const WALLET_INSTALL_URL = WALLET_IN_STORE ? WALLET_STORE_URL : WALLET_RE
 export const NETWORKS = Object.freeze({
   mainnet: Object.freeze({
     label: "Silt",
-    endpoint: "wss://rpc.siltnetwork.org/",   // DRAFT, confirm with W6 before launch: the v2 node (the v1 node moves to v1-rpc.siltnetwork.org)
-    genesis: "0xREPLACE_WITH_THE_64_HEX_MAINNET_GENESIS_HASH", // PLACEHOLDER: hasPinnedGenesis() refuses it, so the page shows "not live" until the real hash is here
-    indexer: "https://siltapp.io/market",     // DRAFT, confirm: served on the portal's own host like testnet (/market)
+    endpoint: "wss://rpc.siltnetwork.org",   // the v2 node, the same address siltcli and the docs use (the first chain's node moves to v1-rpc.siltnetwork.org)
+    genesis: null,           // the signed v2 genesis hash: ops/set-mainnet-genesis.mjs writes it on launch day; until then the page shows "not live"
+    indexer: null,           // no mainnet indexer at launch: price history, account history and candles show "appears when the indexer is running"
     eraMs: 24 * 3600e3,
   }),
   testnet: Object.freeze({
