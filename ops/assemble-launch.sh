@@ -15,11 +15,16 @@
 #   - both trees are clean,
 #   - the mainnet network in portal/config.mjs is complete: endpoint, indexer and a pinned genesis hash that
 #     differs from the testnet's, on origins that differ from the testnet's,
+#   - SILT_GENESIS_FILE names the signed mainnet-genesis.json (its .sig beside it): it must verify against the pinned release
+#     key (ops/set-mainnet-genesis.mjs) and its genesis_hash must be exactly the one in portal/config.mjs,
 #   - V1_EXPLORER_URL points at /v1/ and the v1 site reads the first chain from v1-rpc.siltnetwork.org,
 #   - EVERY page on the origin (the portal, /portal-old/ and each page under /v1/) carries a Content-Security-Policy
 #     that lists only the mainnet origins (the v1 explorer also its own two nodes), and no `wss: https:` wildcard.
-# --rehearsal builds the same layout with every network allowed in the CSP and no genesis check, for trying
-# the assembly on a scratch host. It writes a REHEARSAL file at the root (listed in SHA256SUMS): the upload
+# --rehearsal builds the same layout without the launch checks, for trying the assembly on a scratch host. What it
+# allows: the earlier portal keeps its wildcard policy (`connect-src 'self' wss: https:`), /v1/ gets no policy of its
+# own here, and portal-next lists the origins of every network in portal/config.mjs (the testnet today; the mainnet
+# once its endpoint and indexer are set), so it cannot reach a scratch chain unless the page runs on 127.0.0.1 with ?node=.
+# There is no genesis check. It writes a REHEARSAL file at the root (listed in SHA256SUMS): the upload
 # step refuses any folder that contains it when the target is siltapp.io. A launch build never has one.
 # Needs: node, pnpm, git. The portal build runs `pnpm install --frozen-lockfile` (set ASSEMBLE_OFFLINE=1 to use
 # only pnpm's local store).
@@ -69,6 +74,18 @@ if [ "$mode" = launch ]; then
     }
     if (!/^\.\.\/v1\//.test(V1_EXPLORER_URL)) bad.push("V1_EXPLORER_URL does not point at /v1/");
     if (bad.length) { console.error("assemble-launch: Not a launch build: " + bad.join("; ")); process.exit(1); }' || exit 1
+  [ -n "${SILT_GENESIS_FILE:-}" ] || fail "SILT_GENESIS_FILE is not set: give the signed mainnet-genesis.json (its .sig beside it). Not a launch build."
+  SILT_GENESIS_FILE=$SILT_GENESIS_FILE node --input-type=module -e '
+    import {readFileSync} from "node:fs";
+    import {resolve} from "node:path";
+    import {readSignedGenesis} from "./ops/set-mainnet-genesis.mjs";
+    import {NETWORKS as N} from "./portal/config.mjs";
+    const f = resolve(process.env.SILT_GENESIS_FILE);
+    try {
+      const g = readSignedGenesis({json: readFileSync(f), sig: readFileSync(f.replace(/\.json$/, "") + ".sig")});
+      if (g.genesis !== N.mainnet.genesis) throw new Error("portal/config.mjs mainnet genesis " + N.mainnet.genesis + " is not the signed manifest\x27s " + g.genesis);
+      console.log("genesis ok: signed manifest (sequence " + g.sequence + ") and portal/config.mjs agree on " + g.genesis);
+    } catch (e) { console.error("assemble-launch: Not a launch build: " + e.message); process.exit(1); }' || exit 1
   grep -q 'LEGACY_RPC_BASE = "https://v1-rpc.siltnetwork.org"' "$work/v1src/chain/config.mjs" || fail "the v1 site (commit $v1commit) does not read the first chain from https://v1-rpc.siltnetwork.org yet. Not a launch build."
 fi
 

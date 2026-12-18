@@ -1,5 +1,6 @@
 // Mock-chain data for the taostats-style pages: neurons, settings, emission, registration costs,
 // and holders. Deterministic per subnet, so the walkthrough and screenshots are stable.
+import {MOCK_MAIN} from "./mock-accounts.mjs";
 const addr = (tag, i) => ("5Mock" + tag + String(i).padStart(2, "0") + "x".repeat(48)).slice(0, 48);
 
 export function mockDetail({G, head, markets, validators, burn, blockMs}) {
@@ -27,10 +28,10 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
   const holdersFor = netuid => {
     const r = rnd(netuid * 104729 + 7);
     return Array.from({length: 15}, (_, i) => { const staked = BigInt(Math.round((60000 / (i + 1) ** 1.3) * (0.6 + r() * 0.8))) * G, free = BigInt(Math.round(r() * 3000)) * G;
-      return {address: i === 0 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : addr("hold" + netuid + "n", i), staked, free, total: staked + free}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
+      return {address: i === 0 ? MOCK_MAIN : addr("hold" + netuid + "n", i), staked, free, total: staked + free}; }).sort((a, b) => (b.total > a.total) - (b.total < a.total));
   };
   return {
-    registrationSchedule: () => ({paid: 8n * G, lastBlock: head().best - 5000, interval: 201_600, floor: G, spacing: 28_800, block: head().best, blockMs}),
+    registrationSchedule: () => ({paid: 8n * G, lastBlock: head().best - (globalThis.__SILT_MOCK_REG_OPEN ? 60_000 : 5000) /* tests can open registration */, interval: 201_600, floor: G, spacing: 28_800, block: head().best, blockMs}),
     neuronCosts: async () => new Map([...markets.keys()].map(n => [n, {burn: BigInt(250_000 + (n % 5) * 125_000), min: 250_000n, max: 100n * G, open: n !== 6}])),
     networkSeries: async (n = 90) => {
       const DAY = 86_400_000, today = Math.floor(Date.now() / DAY), days = [], snapshots = [];
@@ -43,6 +44,8 @@ export function mockDetail({G, head, markets, validators, burn, blockMs}) {
       {kind: "split", block: b - 22000, time: t - 22000 * blockMs, split: {burn: 0, recycle: 0, owner: 10, validators: 45, miners: 45}},
       {kind: "enabled", block: b - 9000, time: t - 9000 * blockMs, enabled: false}, {kind: "enabled", block: b - 8800, time: t - 8800 * blockMs, enabled: true}] : []; },
     subnetDetail: async netuid => markets.has(netuid) ? detail(netuid) : null,
+    // A few validators per subnet: one high, one ordinary, one tiny, so every display form shows.
+    validatorYields: async () => new Map([...markets.keys()].map(n => [n, [{hotkey: addr("hk" + n + "u", 0), rate: n % 2 ? 0.0231 : 0.0042}, {hotkey: addr("hk" + n + "u", 1), rate: 0.0009 * (1 + n % 3)}, {hotkey: addr("hk" + n + "u", 2), rate: 0.00004}]])),
     alphaHolders: async () => { for (const n of markets.keys()) if (!holders.has(n)) holders.set(n, holdersFor(n)); return holders; },
   };
 }

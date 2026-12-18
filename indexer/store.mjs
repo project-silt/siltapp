@@ -43,11 +43,13 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
   if (!db.prepare("PRAGMA table_info(activity)").all().some(c => c.name === "change")) db.exec("ALTER TABLE activity ADD COLUMN change TEXT");
   // A database from before `partial` (a batch where some steps failed): add the column; old rows stay null until a reindex.
   if (!db.prepare("PRAGMA table_info(activity)").all().some(c => c.name === "partial")) db.exec("ALTER TABLE activity ADD COLUMN partial TEXT");
+  // A database from before `from`/`to` (the other side of a transfer, in full): add the columns; old rows stay null until a reindex.
+  for (const c of ["from_addr", "to_addr"]) if (!db.prepare("PRAGMA table_info(activity)").all().some(r => r.name === c)) db.exec(`ALTER TABLE activity ADD COLUMN ${c} TEXT`);
   const q = sql => { const s = db.prepare(sql); s.setReadBigInts(true); return s; };
   const getMeta = q("SELECT value FROM meta WHERE key = ?"), setMeta = q("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
   const addTrade = q(`INSERT OR REPLACE INTO trades (block, idx, time, netuid, pn, pd, price, alpha, silt, side, maker, taker, maker_offer, taker_offer)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed, change, partial) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const addActivity = q(`INSERT OR REPLACE INTO activity (account, block, idx, seq, time, hash, kind, summary, fee, failed, change, partial, from_addr, to_addr) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const addReward = q("INSERT OR REPLACE INTO rewards (account, block, idx, era, validator, amount) VALUES (?, ?, ?, ?, ?, ?)");
   // A database from before last_trade: fill it once, using the index.
   if (!db.prepare("SELECT 1 FROM last_trade LIMIT 1").get() && db.prepare("SELECT 1 FROM trades LIMIT 1").get()) {
@@ -98,7 +100,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
           addTrade.run(height, t.idx, time, t.netuid, t.price.n, t.price.d, t.price.n / t.price.d, BigInt(t.alpha), BigInt(t.silt), t.side, t.maker, t.taker, t.makerOffer ?? null, t.takerOffer ?? null);
           setLast.run(t.netuid, height, t.idx, t.price.n / t.price.d);
         }
-        for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0, a.change ? JSON.stringify(a.change) : null, a.partial ? JSON.stringify(a.partial) : null);
+        for (const a of activity) addActivity.run(a.account, height, a.idx, a.seq ?? 0, time, a.hash ?? null, a.kind, a.summary, a.fee === null || a.fee === undefined ? null : BigInt(a.fee), a.failed ? 1 : 0, a.change ? JSON.stringify(a.change) : null, a.partial ? JSON.stringify(a.partial) : null, a.from ?? null, a.to ?? null);
         for (const r of rewards) addReward.run(r.account, height, r.idx, r.era, r.validator ?? null, BigInt(r.amount));
         for (const c of changes) addChange.run(c.netuid, height, c.idx, time, c.kind, JSON.stringify(c.data));
         const signed = activity.filter(a => a.seq === 0 && a.hash);
@@ -135,7 +137,7 @@ export function openStore(path = ":memory:", {log = () => {}} = {}) {
     },
     activity: (account, limit) => activityOf.all(account, limit).map(r => ({
       hash: r.hash, block: Number(r.block), time: Number(r.time), kind: r.kind, summary: r.summary,
-      fee: r.fee === null ? null : String(r.fee), failed: !!r.failed, partial: r.partial ? JSON.parse(r.partial) : null, change: r.change ? JSON.parse(r.change) : null})),
+      fee: r.fee === null ? null : String(r.fee), failed: !!r.failed, partial: r.partial ? JSON.parse(r.partial) : null, from: r.from_addr ?? null, to: r.to_addr ?? null, change: r.change ? JSON.parse(r.change) : null})),
     rewards: (account, limit) => rewardsOf.all(account, limit).map(r => ({
       era: Number(r.era), validator: r.validator, reward: String(r.amount), stake: null, claimed: true /* the indexer only records payouts that happened; rounds still waiting are found from chain state in portal/data/unpaid.mjs */, block: Number(r.block)})),
     // A signed transaction's place in the chain, from its hash (signed transactions only).

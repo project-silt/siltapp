@@ -41,3 +41,14 @@ import {explain} from "../wallet.mjs";
 test("an early subnet registration is explained in plain words", () => {
   assert.match(explain({code: "ChainError", message: "SubtensorModule.SubnetRegistrationCooldown"}), /only one new subnet can be registered a day/);
 });
+
+import {dailyYield} from "./chain-read.mjs";
+test("daily yield: last payout over the stake before it, scaled to a day", () => {
+  // paid 10 on 1010 after → before 1000 → 1% a payout; tempo 360 → 80 payouts a day → 0.8
+  assert.equal(dailyYield(10n, 1010n, 1010n, 360), 0.8);
+  assert.equal(dailyYield(10n, null, 1000n, 360), 0.8);          // no stake-after: the stake now
+  assert.equal(dailyYield(10n, 5n, 1000n, 360), 0.8);            // stake-after not larger than the payout: the stake now
+  assert.equal(dailyYield(0n, 1000n, 1000n, 360), null);         // nothing paid
+  assert.equal(dailyYield(10n, 1010n, 1010n, 0), null);          // no tempo
+  assert.equal(dailyYield(10n, null, 0n, 360), null);            // no stake
+});

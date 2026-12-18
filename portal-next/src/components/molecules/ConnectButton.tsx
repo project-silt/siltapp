@@ -3,9 +3,9 @@ import { WithTip } from "@/components/silt/ui"
 import { Dialog } from "@/ui/atoms/Dialog"
 import { Button } from "@/ui/atoms/Button"
 import { useSilt } from "@/silt/SiltProvider"
+import { shortAddr } from "@/silt/siltForm"
 import { WALLET_INSTALL_URL } from "@silt/config.mjs"
 
-const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4)
 
 // The wallet button. The Silt Wallet connection is the current portal's own code (wallet.mjs).
 export const ConnectButton = () => {
@@ -18,10 +18,10 @@ export const ConnectButton = () => {
 	useEffect(() => { if (tried && w.status === "missing") { setInstalling(true); setTried(false) } }, [tried, w.status])
 	if (w.status === "connected" && w.address)
 		return (
-			<WithTip text="Disconnect your wallet" focusable>
+			<WithTip text={`${w.address}\nClick to disconnect`} focusable>
 			<button type="button" onClick={() => wallet.disconnect()} aria-label="Disconnect" className="border-foreground/30 hover:border-foreground/60 flex items-center whitespace-nowrap rounded-full border px-4 py-2 text-sm font-bold">
-				<span className="font-mono">{short(w.address)}</span>
-				{account ? <span className="text-foreground/60 ml-2 hidden min-[1500px]:inline">{(Number(account.free) / 1e9).toFixed(2)} SILT</span> : null}
+				<span className="font-mono">{shortAddr(w.address)}</span>
+				{account ? <span className="text-foreground/60 ml-2 hidden min-[1500px]:inline">{(Number(account.free) / 1e9).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SILT</span> : null}
 			</button>
 			</WithTip>
 		)

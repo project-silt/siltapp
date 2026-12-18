@@ -7,7 +7,12 @@ import {readAddress} from "../lib/address.mjs";
 export const title = () => location.hash.startsWith("#account") ? "Account" : "Portfolio";
 
 export async function render(ctx, view, [address]) {
-  if (address?.startsWith("silt_")) { const r = readAddress(address); address = r.ok ? r.account : address; }
+  if (address?.startsWith("silt_")) {
+    // A pasted silt_ is converted; one that doesn't read is refused with the reason and never shown or queried (W7).
+    const r = readAddress(address);
+    if (!r.ok) { view.append(h("section.panel", h("p.bad", r.message))); return; }
+    address = r.account;
+  }
   let viewed = address ?? null, acct = null, unsub = null, staking = null, alphaAction = null;
   const head = h("div.page-head"), stats = h("div.stats"), balances = h("section.panel"), lower = h("div.grid.cols-2", {style: {marginTop: "1rem"}});
   const history = h("section.panel", {style: {marginTop: "1rem"}});

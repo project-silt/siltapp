@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { ActionButton, Amt, Avatar, HashText, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
+import { ActionButton, Amt, Avatar, AddressLine, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, amount4, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useState } from "react"
@@ -67,7 +67,7 @@ export const PortfolioPage = () => {
 	const s = acct.staking
 	return (
 		<section className="py-4">
-			<PageHead title="Portfolio" sub={<HashText value={address} />} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
+			<PageHead title="Portfolio" sub={<AddressLine address={address} />} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
 			{acct.stakeUnread ? <div className="mb-4"><ErrorBox>Your staked subnet tokens couldn’t be read just now, so stakes and the total value are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox></div> : null}
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1">
 				<Stat label="Total value" tip="Free + Staked + SILT in open orders + Subnet token value." value={<Amt g={c.total} unit="SILT" />} />
@@ -99,7 +99,7 @@ export const PortfolioPage = () => {
 						{ key: "pair", label: "Pair", cell: (o: any) => subnetName(marketOf(o.netuid) ?? { netuid: o.netuid }) },
 						{ key: "side", label: "Side", cell: (o: any) => <span className={cn(o.side === "Buy" ? "text-up" : "text-down")}>{o.side}</span> },
 						{ key: "price", label: "Price", num: true, cell: (o: any) => price(o.price) },
-						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount) },
+						{ key: "left", label: "Left", num: true, cell: (o: any) => amount(o.amount, { dp: 4 }) },
 						{ key: "x", label: "", cell: (o: any) => <ActionButton small variant="outline" disabled={cancelling.has(String(o.id))} onClick={() => cancel(o)}>{cancelling.has(String(o.id)) ? "Cancelling…" : "Cancel"}</ActionButton> },
 					]} />
 					<TxResult state={txState} />

@@ -132,15 +132,14 @@ export function decodeSilt(text) {
 
 /** The exact texts (ADDRESS-WORDING.md "Sending"). */
 export const TEXT = Object.freeze({
-  known: "✓ Silt account",
-  unknownTitle: "This address has never been used on Silt",
-  unknownBody: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good and can't be recovered. Silt addresses from Silt Wallet 4 start with silt_.",
+  unknownTitle: "Silt hasn't seen this address before",
+  unknownBody: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good.",
   unknownTick: "I've checked this address comes from a Silt wallet",
   bittensor: "That's a Bittensor address. Ask for their Silt address instead.",
   other: "That's an address on another network. Ask for their Silt address instead.",
   typo: "This address has a typo: its check digits don't match. Copy it again.",
   empty: "Enter a Silt address.",
-  invalid: "That isn't a Silt address. Silt addresses start with silt_ or 5.",
+  invalid: "That isn't a Silt address. Silt addresses start with 5.",
 });
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/;
@@ -162,16 +161,20 @@ export function readAddress(input) {
     try { const {account} = decodeSilt(text); return {ok: true, account: ss58(account), silt: text}; }
     catch (e) { return no(e.code === "typo" || e.code === "other" ? e.code : "invalid"); }
   }
-  if (/\s/.test(text)) return no("invalid");
+  if (/\s/.test(text)) return no("other"); // inner whitespace in anything but a silt_ (which reads as a typo above)
   if (BASE58.test(text) && text.length >= 46 && text.length <= 50) {
     try { const hex = accountId(text); return {ok: true, account: ss58(hex)}; }
-    catch (e) { return no(/prefix 42/.test(e.message) ? "other" : text.startsWith("5") ? "typo" : "invalid"); }
+    catch (e) { return no(!/prefix 42/.test(e.message) && text.startsWith("5") && text.length === 48 ? "typo" : "other"); } // a 5… of the right length with bad check digits is a typo; anything else is another network's
   }
   if (BASE58.test(text) && text.length > 40) return no("other"); // another network's SS58
   return no("invalid");
 }
 
-/** A shortened address for lists: silt_AgQH…7Q4q / 5EPaW…kA3Yo. */
+/** What a pasted silt_ address becomes (ADDRESS-RULE-DEC17.md): only the converted Silt address is shown, nothing more. The whole 5… address (W7):
+ *  this is the one moment the person compares the result. */
+export const pastedAs = account => "This is the Silt address " + account + ".";
+
+/** A shortened address for lists: 5EPaW…kA3Yo (a silt_ is only ever shortened if someone passes one in). */
 export const shortAddress = a => !a ? "" : a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.length > 14 ? a.slice(0, 5) + "…" + a.slice(-5) : a;
 
 export {fromHex, toHex};

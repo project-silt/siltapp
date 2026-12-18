@@ -4,6 +4,8 @@ import { inputCls } from "@/components/silt/ui"
 import { Button } from "@/ui/atoms/Button"
 import { useSilt } from "@/silt/SiltProvider"
 import { resolve } from "@silt/search.mjs"
+import { pastedAs } from "@silt/lib/address.mjs"
+import { V1_EXPLORER_URL } from "@silt/config.mjs"
 
 // One box for a block, transaction, Silt address, subnet or validator (the current portal's resolver).
 export const SearchBox = () => {
@@ -16,9 +18,11 @@ export const SearchBox = () => {
 	async function go(e: FormEvent) {
 		e.preventDefault()
 		setMsg("Looking…")
-		const r = await resolve(q, { ...silt, markets: silt.markets, validators: [] })
+		const r = await resolve(q, { ...silt, markets: silt.markets, validators: [], v1Url: V1_EXPLORER_URL })
+		if ((r as any).external) { setMsg(""); setQ(""); location.assign((r as any).external); return }
 		if (!r.to) return setMsg(r.reason ?? "")
-		setMsg("")
+		const acct = r.to.match(/^#account\/(.+)$/)?.[1]
+		setMsg(acct && /^silt_/.test(q.trim()) ? pastedAs(acct) : "") // a pasted silt_… is shown only as what it became (ADDRESS-RULE-DEC17.md)
 		setQ("")
 		nav({ to: r.to.replace(/^#/, "/").replace("/subnet/", "/subnets/") as never })
 	}

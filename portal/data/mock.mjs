@@ -6,6 +6,7 @@ import {GRAIN, price, fitPrice, priceValue, siltFor, alphaFor, comparePrice, sam
 import {midPrice, spread, depthWithin} from "../lib/book.mjs";
 
 import {mockDetail} from "./mock-detail.mjs";
+import {MOCK_MAIN} from "./mock-accounts.mjs";
 const G = GRAIN;
 const BLOCK_MS = 3000;
 const ERA_MS = 24 * 3600 * 1000;
@@ -40,7 +41,7 @@ const VALIDATORS = [
   {stash: "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y", name: "", commission: .01, self: 1000n * G, active: false},
 ];
 
-export function createMock({seed = 7, now = Date.now(), autoTick = true, startBlock = 412_880} = {}) {
+export function createMock({seed = 7, now = Date.now(), autoTick = true, startBlock = 412_880, heightOffset = 0} = {}) {
   const r = rng(seed);
   const genesis = "0x" + "5e".repeat(32);
   const t0 = now;
@@ -51,7 +52,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   // ---- Markets -----------------------------------------------------------------------------
   const markets = new Map();
   for (const s of SUBNETS) {
-    const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: s.netuid === 8 ? "5Fh3pXq9LmMockMainAccountxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 48) : fakeAddress(s.netuid), // the mock wallet owns SN8, so the owner's identity form can be tried
+    const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: s.netuid === 8 ? MOCK_MAIN : fakeAddress(s.netuid), // the mock wallet owns SN8, so the owner's identity form can be tried
       registeredAt: 400_000 + s.netuid * 1300, last: s.price ? toPrice(s.price) : null};
     if (s.price) {
       seedBook(m, s.price);
@@ -446,7 +447,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
 
   const extra = mockDetail({G, head: () => head, markets, validators: VALIDATORS, get burn() { return burn; }, blockMs: BLOCK_MS});
   return {
-    kind: "mock", label: "Mock chain", genesis, indexer: true, feeCeiling: async () => FEE,
+    kind: "mock", label: "Mock chain", genesis, heightOffset, indexer: true, feeCeiling: async () => FEE,
     blockMs: BLOCK_MS,
     head: () => ({...head}),
     onHead: cb => { listeners.head.add(cb); queueMicrotask(() => cb({...head})); return () => listeners.head.delete(cb); },
@@ -462,7 +463,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
       last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []})),
     registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
-    ...Object.fromEntries(["neuronCosts", "subnetDetail", "alphaHolders", "emissionHistory", "networkSeries"].map(k => [k, extra[k]])),
+    ...Object.fromEntries(["neuronCosts", "subnetDetail", "validatorYields", "alphaHolders", "emissionHistory", "networkSeries"].map(k => [k, extra[k]])),
     staking: async () => {
       const e = era();
       const vals = VALIDATORS.map(v => ({stash: v.stash, name: v.name, commission: v.commission, selfStake: v.self, backing: backing.get(v.stash),

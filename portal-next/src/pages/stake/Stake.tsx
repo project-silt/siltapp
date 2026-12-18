@@ -1,7 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ActionButton, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatDaily, formatRate, rateTooHigh, shortAddress, yearlyRate } from "@/lib/format"
+import { DailyYield, ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { amount, compact, duration, formatRate, rateTooHigh, shortAddress, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
 import { TxResult, useSendTx } from "@/silt/sendTx"
@@ -148,7 +148,7 @@ export const StakePage = () => {
 						<Stat label="Next payout" tip={`Rewards are worked out and paid once every 24 hours. This is daily reward round ${info.era.index}.`} value={left !== null ? "in " + duration(left) : "—"} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{amount(info.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 						<Stat label="Paid a day" tip="SILT the chain pays to people who stake every day, shared by stake." value={<>≈ {amount(info.rewardPerDay, { dp: 0 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
-						<Stat label="Return now" tip={"A simple daily rate from today’s numbers: SILT paid to stakers per day ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={formatDaily(networkRate)} note="Falls as more SILT is staked." />
+						<Stat label="Return now" tip={"A simple daily rate from today’s numbers: SILT paid to stakers per day ÷ SILT staked, after average commission. It changes as stake changes; it isn’t a promise. " + RATE_NOTE} value={<DailyYield yearly={networkRate} />} note="Falls as more SILT is staked." />
 					</dl>
 				</>
 			) : (
@@ -170,15 +170,15 @@ export const StakePage = () => {
 										) },
 										{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 											<span className="flex items-center gap-2">
-												<Link to="/validator/$stash" params={{ stash: v.stash }} className="max-w-[9.5rem] truncate md:max-w-[18rem] underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"><b className={v.name ? "" : "font-mono"}>{validatorName(v)}</b></Link>
+												<Link to="/validator/$stash" params={{ stash: v.stash }} className="max-w-[9.5rem] truncate md:max-w-[18rem] underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"><b className={v.name ? "" : "font-mono"}>{v.name || <AddressText address={v.stash} />}</b></Link>
 												{mine.has(v.stash) ? <Chip tone="neutral">yours</Chip> : null}
 											</span>
 										) },
-										{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
+										{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed(2) + "%" },
 										{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure)."><span>—</span></WithTip>) },
 										{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
 										{ key: "backing", label: "Total backing", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
-										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatDaily(rate(v))}</span> : <span className="text-foreground/50">—</span>) },
+										{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{<DailyYield yearly={rate(v)} />}</span> : <span className="text-foreground/50">—</span>) },
 										{ key: "status", label: "Status", cell: (v: any) => <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "not taking nominations" : v.active ? "active" : "waiting"}</Chip> },
 									]}
 								/>
@@ -255,7 +255,7 @@ export const StakePage = () => {
 							{calc ? (
 								<div className="bg-foreground/5 mt-3 rounded-lg p-4">
 									<p className="text-xl font-bold tabular-nums">≈ {amount(calc.perDay, { dp: calc.perDay < 1_000_000_000n ? 4 : 2, min: 2 })} SILT a day now</p>
-									<p className="mt-0.5 text-base">{formatDaily(calc.yearly, " a day")}, after validator commission · falls as more SILT is staked</p>
+									<p className="mt-0.5 text-base">{<DailyYield yearly={calc.yearly} suffix=" a day" />}, after validator commission · falls as more SILT is staked</p>
 									{rateTooHigh(calc.yearly) ? null : <p className="text-foreground/60 mt-1 text-base">About {formatRate(calc.yearly)} a year if nothing changes.</p>}
 								</div>
 							) : mode === "stake" ? <p className="text-foreground/70 mt-3 text-[1.7rem] leading-snug">Enter an amount to see what it could earn each day.</p> : null}
@@ -277,7 +277,7 @@ export const StakePage = () => {
 									{linkedV ? (
 										<div className="border-warn/40 bg-warn/10 mb-2 rounded-lg border px-3 py-2 text-base">
 											<p><b>This validator came from a link, not from you:</b> {validatorName(linkedV)}</p>
-											<p className="text-foreground/80 mt-0.5">Address <span className="break-all font-mono">{linkedV.stash}</span> · commission {(linkedV.commission * 100).toFixed((linkedV.commission * 100) % 1 ? 1 : 0)}%</p>
+											<p className="text-foreground/80 mt-0.5">Address <span className="break-all font-mono">{linkedV.stash}</span> · commission {(linkedV.commission * 100).toFixed(2)}%</p>
 											<p className="text-foreground/80 mt-0.5">Check that this is the validator you want before you approve.{me?.nominations.length ? ` Backing it replaces the validators your stake is behind now (${me.nominations.map(nameOf).join(", ")}).` : ""}</p>
 										</div>
 									) : null}

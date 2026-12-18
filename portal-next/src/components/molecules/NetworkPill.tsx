@@ -12,7 +12,7 @@ export const NetworkPill = ({ className }: { className?: string }) => {
 		error ??
 		(demo
 			? "Made-up markets for trying the portal. Nothing here is on chain."
-			: `${source?.label ?? "Silt"}${head?.best ? ` · latest block #${head.best.toLocaleString("en-US")}` : ""}`)
+			: `${source?.label ?? "Silt"}${head?.best ? ` · latest block #${(head.best + (source?.heightOffset ?? 0)).toLocaleString("en-US")}` : ""}`)
 	return (
 		<WithTip text={text}>
 			<div

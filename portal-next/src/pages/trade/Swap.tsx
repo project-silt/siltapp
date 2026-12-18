@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { MarketChart } from "@/components/silt/MarketChart"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, amount4, compact, price, round4, subnetName } from "@/lib/format"
+import { ValidatorYields } from "@/pages/trade/ValidatorYields"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
@@ -53,7 +54,7 @@ export const SwapRoute = () => {
 	if (!/^\d+$/.test(netuid)) throw notFound() // #/trade/advanced is not a subnet
 	const n = Number(netuid)
 	if (!markets.some((m: any) => m.netuid === n))
-		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/subnets" className="underline">All subnets</Link></section>
+		return <section className="py-4"><PageHead title={"SN" + netuid} sub="There is no subnet with this number yet." /><Link to="/trade" className="underline">All markets</Link></section>
 	return <Swap netuid={n} />
 }
 
@@ -90,9 +91,10 @@ const Swap = ({ netuid }: { netuid: number }) => {
 				<SwapBox netuid={netuid} />
 				<Panel title={`${unit} price`} className="min-w-0">
 					<MarketChart netuid={netuid} last={market.last} height={260} />
-					<p className="mt-3 text-[1.4rem]"><Link to="/subnets/$netuid" params={{ netuid: String(netuid) }} className="text-link underline underline-offset-4">Order book, trades, holders and details for {unit}</Link></p>
+					<p className="mt-3 text-[1.4rem]"><Link to="/subnets/$netuid" params={{ netuid: String(netuid) }} className="text-link underline underline-offset-4">Subnet details ↗</Link></p>
 				</Panel>
 			</div>
+			<ValidatorYields netuid={netuid} unit={unit} />
 		</section>
 	)
 }

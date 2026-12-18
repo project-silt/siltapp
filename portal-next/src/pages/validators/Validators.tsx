@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatDaily, shortAddress, yearlyRate } from "@/lib/format"
+import { DailyYield, AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
+import { amount, compact, duration, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
+import { shortAddr } from "@/silt/siltForm"
 
-export const validatorName = (v: any) => v?.name || shortAddress(v?.stash ?? "")
+/** The on-chain name, or the Silt address when the validator has set none. */
+export const validatorName = (v: any) => v?.name || shortAddr(v?.stash)
 
 export const ValidatorsPage = () => {
 	const { source } = useSilt()
@@ -42,7 +44,7 @@ export const ValidatorsPage = () => {
 				<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 					<Stat label="Active validators" value={`${active.length} of ${info.validatorCount}`} />
 					<Stat label="Waiting" value={String(info.validators.length - active.length)} />
-					<Stat label="Total staked" value={amount(info.totalStaked, { dp: 2, min: 2 }) + " SILT"} />
+					<Stat label="Total staked" value={compact(info.totalStaked) + " SILT"} />
 					<Stat label="Round" value={String(info.era.index)} note={left !== null ? "Next reward round in " + duration(left) : null} />
 				</dl>
 			) : null}
@@ -60,7 +62,7 @@ export const ValidatorsPage = () => {
 							{ key: "rank", label: "#", hideOnPhone: true, sort: (v: any) => v.rank, cell: (v: any) => <span className="text-foreground/60">{v.rank}</span> },
 							{ key: "name", label: "Validator", sort: (v: any) => validatorName(v).toLowerCase(), cell: (v: any) => (
 								<Link to="/validator/$stash" params={{ stash: v.stash }} className="hover:underline">
-									<b className={"block truncate " + (v.name ? "" : "text-foreground/80 font-normal")}>{validatorName(v)}</b>
+									<b className={"block truncate " + (v.name ? "" : "text-foreground/80 font-normal")}>{v.name || <AddressText address={v.stash} />}</b>
 									{v.name ? <div className="text-foreground/60 truncate font-mono text-xs"><AddressText address={v.stash} /></div> : null}
 								</Link>
 							) },
@@ -69,9 +71,9 @@ export const ValidatorsPage = () => {
 							{ key: "backing", label: "Total backing (SILT)", num: true, sort: (v: any) => Number(v.backing), cell: (v: any) => compact(v.backing) },
 							{ key: "noms", label: "Stakers", num: true, hideOnPhone: true, sort: (v: any) => (v.active ? v.nominators ?? 0 : null), cell: (v: any) => (v.active ? (v.nominators ?? 0).toLocaleString("en-US") : <WithTip text="Counted once the validator is active (from the round’s exposure). Its page lists everyone backing it now."><span>—</span></WithTip>) },
 							{ key: "self", label: "Self-stake", num: true, hideOnPhone: true, sort: (v: any) => Number(v.selfStake), cell: (v: any) => compact(v.selfStake) },
-							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%" },
+							{ key: "commission", label: "Commission", num: true, sort: (v: any) => v.commission, cell: (v: any) => (v.commission * 100).toFixed(2) + "%" },
 							{ key: "points", label: "Reward points", num: true, hideOnPhone: true, sort: (v: any) => v.points, cell: (v: any) => (v.points ? v.points.toLocaleString("en-US") : "—") },
-							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{formatDaily(rate(v))}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
+							{ key: "rate", label: "Network avg. return", num: true, sort: (v: any) => (v.active ? rate(v) : null), cell: (v: any) => (v.active ? <span className="text-up">{<DailyYield yearly={rate(v)} />}</span> : <WithTip text="Shown once the validator is active."><span className="text-foreground/50">—</span></WithTip>) },
 						]}
 					/>
 				)}

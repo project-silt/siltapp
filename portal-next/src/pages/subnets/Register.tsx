@@ -1,10 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
-import { AddressInput, AddressNote, StopScreen, useAddress } from "@/components/silt/AddressField"
+import { AddressInput, AddressNote, useAddress } from "@/components/silt/AddressField"
 import { ActionButton, ErrorBox, PageHead, Panel, Skeleton, Tip } from "@/components/silt/ui"
 import { amount } from "@/lib/format"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
+import { shortAddr } from "@/silt/siltForm"
 import { costFacts } from "@silt/pages/cost.mjs"
 import { blockDate } from "@silt/ui.mjs"
 
@@ -49,8 +50,6 @@ export const RegisterPage = () => {
 	const [owner, setOwner] = useState("")
 	const [touched, setTouched] = useState(false)
 	const [busy, setBusy] = useState(false)
-	const [stop, setStop] = useState(false)
-	const stopDone = useRef<(go: boolean) => void>(() => {})
 	const connected = w.status === "connected"
 	useEffect(() => {
 		if (!source?.registration) return
@@ -61,6 +60,7 @@ export const RegisterPage = () => {
 	// The owner defaults to the connected account until the person types their own.
 	useEffect(() => { if (!touched && w.address) setOwner(w.address) }, [w.address, touched])
 	const addr = useAddress(owner)
+	// A hotkey is new by nature: any valid address is accepted, with no "never seen" warning and no tick (Lee, Dec 17).
 
 	const cost = useCost(reg?.schedule)
 	const burn: bigint | null = cost ? cost.f.now : reg ? reg.burn : null
@@ -71,16 +71,12 @@ export const RegisterPage = () => {
 	else if (!connected) { label = "Connect Silt Wallet"; disabled = false; action = () => wallet?.connect() }
 	else if (!reg) reason = "Reading the burn…"
 	else if (!addr.ok) reason = addr.message ? "Check the hotkey address" : "Enter the hotkey address"
-	else if (addr.known === null) reason = "Checking the address…"
 	else if (account && account.free < (burn ?? reg.burn) + 5_000_000n) reason = "Not enough SILT for the burn and fee"
 	else if (busy) reason = null
 	else { label = `Burn ${burnText} SILT and register`; disabled = false; action = submit }
 
-	const askStop = () => new Promise<boolean>((done) => { stopDone.current = (go) => { setStop(false); done(go) }; setStop(true) })
 	async function submit() {
 		if (!addr.ok) return
-		// The owner's own address is theirs; any other address the chain has never seen goes through the stop screen first.
-		if (addr.account !== w.address && !addr.known && !(await askStop())) return
 		setBusy(true)
 		const res: any = await send({ pallet: "SubtensorModule", method: "register_network", args: { hotkey: addr.account } }, { what: `Register a subnet · burn ${burnText} SILT` })
 		setBusy(false)
@@ -114,16 +110,22 @@ export const RegisterPage = () => {
 					)}
 				</Panel>
 				<Panel>
-					<div className="mb-1 flex items-center justify-between gap-2">
+					<div className="mb-1 flex flex-wrap items-center justify-between gap-2">
 						<label htmlFor="owner" className="text-[1.5rem] font-bold">Subnet’s hotkey (Silt address)</label>
-						<span className="flex gap-2">
-							{connected && w.address && owner !== w.address ? <button type="button" onClick={() => { setTouched(false); setOwner(w.address ?? "") }} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Use my wallet address</button> : null}
+						<span className="flex flex-wrap gap-2">
+							{connected && w.accounts.length > 0 ? (
+								<select aria-label="Use one of my wallet’s accounts" value="" onChange={(e) => { const a = e.target.value; if (!a) return; setTouched(true); setOwner(a) }} className="border-control bg-card rounded-full border px-3 py-1 text-[1.3rem] font-bold">
+									<option value="">Use one of my accounts…</option>
+									{w.accounts.map((a) => <option key={a.address} value={a.address}>{(a.name ? a.name + " · " : "") + shortAddr(a.address)}</option>)}
+								</select>
+							) : null}
 							<button type="button" onClick={paste} className="border-control rounded-full border px-3 py-1 text-[1.3rem] font-bold">Paste</button>
 						</span>
 					</div>
-					<p className="text-foreground/60 mb-2 text-[1.4rem]"><b className="text-foreground">The account you connect becomes the subnet’s owner</b> and pays the burn. This hotkey is only the key the subnet is registered under; it does not own anything. Leave it as your own address unless you know you need another.</p>
+					<p className="text-foreground/60 mb-2 text-[1.4rem]">Your account (the coldkey) owns the subnet and pays the burn; the hotkey is just the key the subnet is registered under, so leave it as your own account unless you know you need another.</p>
 					<AddressInput id="owner" value={owner} onChange={(v) => { setTouched(true); setOwner(v) }} label="Subnet’s hotkey (Silt address)" />
 					<AddressNote state={addr} />
+
 					<p className="text-foreground/60 mt-3 text-[1.4rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–10 letters (no digits), unique, that explorers show beside the subnet number. SILT and well-known coins are reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
 					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.5rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
 					<ActionButton className="mt-4 w-full !py-3 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
@@ -131,7 +133,6 @@ export const RegisterPage = () => {
 					<TxResult state={state} />
 				</Panel>
 			</div>
-			<StopScreen address={addr.ok ? addr.account : ""} open={stop} onDone={(go) => stopDone.current(go)} />
 		</section>
 	)
 }

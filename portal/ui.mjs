@@ -1,7 +1,7 @@
 // Small DOM helpers for the portal. Text from the chain is always set as text, never as HTML.
 import {formatAmount, formatPrice, formatPercent, shortAddress, formatCompact, alphaFor} from "./lib/units.mjs";
 import {explain} from "./wallet.mjs";
-import {readAddress, TEXT as ADDRESS_TEXT} from "./lib/address.mjs";
+import {readAddress, pastedAs, TEXT as ADDRESS_TEXT} from "./lib/address.mjs";
 
 /** h("div.panel#id", {attrs, on: {click}}, ...children) */
 export function h(spec, attrs, ...children) {
@@ -262,38 +262,16 @@ export function blockDate(n, head, blockMs = 3000, now = Date.now()) {
 export const blockLink = (n, text) => h("a.inline", {href: "#block/" + n}, text ?? "#" + Number(n).toLocaleString("en-US"));
 // Ids: shortened, the full value on hover, and a copy button beside them (taostats' convention).
 export const txLink = (hash, text) => h("span.id", h("a.inline.mono", {href: "#tx/" + hash, title: hash}, text ?? hash.slice(0, 8) + "…" + hash.slice(-6)), copyIcon(hash));
-// Addresses (ADDRESS-WORDING.md): other people's addresses show silt_… when the chain knows the
-// account's key, otherwise 5…; shortened, with copy and the full value on hover.
-// Lookups are batched; app.mjs sets the source.
+// Addresses (ADDRESS-RULE-DEC17.md): always the 5… address; shortened, with copy and the full value on hover.
+// The chain lookup is only used by the address field below (is this address new to Silt?); app.mjs sets the source.
 let addressSource = null;
-const addrQueue = new Map(); // address → [updaters]
-let addrTimer = null;
 export function setAddressSource(fn) { addressSource = fn; }
-function lookupAddress(address, update) {
-  if (!addressSource || !/^5/.test(address)) return;
-  (addrQueue.get(address) ?? addrQueue.set(address, []).get(address)).push(update);
-  if (addrTimer) return;
-  addrTimer = setTimeout(async () => {
-    const batch = new Map(addrQueue); addrQueue.clear(); addrTimer = null;
-    let info = new Map();
-    try { info = await addressSource([...batch.keys()]); } catch { /* unknown: keep the 5… form */ }
-    for (const [a, fns] of batch) { const v = info.get(a); if (v) for (const f of fns) f(v); }
-  }, 40);
-}
-const shortAny = a => a.startsWith("silt_") ? a.slice(0, 9) + "…" + a.slice(-4) : a.slice(0, 5) + "…" + a.slice(-5);
-/** An address for people: link (unless link: false), copy, full value on hover; upgrades to silt_. */
+const shortAny = a => a.slice(0, 5) + "…" + a.slice(-5);
+/** An address for people: link (unless link: false), copy, full value on hover. */
 export function addressView(address, {full = false, link = true} = {}) {
   if (!address) return "—";
   const text = h(link ? "a.inline.mono" : "span.mono", link ? {href: "#account/" + address, title: address} : {title: address}, full ? address : shortAny(address));
-  const box = h("span.id", text, copyIcon(address));
-  lookupAddress(address, v => {
-    if (v.silt) {
-      text.textContent = full ? v.silt : shortAny(v.silt);
-      text.title = v.silt + "\nAlso works: " + address;
-      box.querySelector(".copy-icon")?.replaceWith(copyIcon(v.silt));
-    }
-  });
-  return box;
+  return h("span.id", text, copyIcon(address));
 }
 export const accountLink = (address, text) => addressView(address, {full: text === address});
 /** Relative time with the exact UTC time on hover. */
@@ -352,12 +330,12 @@ export const sparkCell = points => {
 };
 
 /**
- * An address field for sends and payees (ADDRESS-WORDING.md "Sending"). silt_… passes; a 5… the chain
- * knows shows "✓ Silt account"; an unknown 5… must pass the stop screen (confirmUnknown) before the
- * review; tao_ and other networks' formats are blocked; a silt_ typo gets its own message.
+ * An address field for sends and payees (ADDRESS-RULE-DEC17.md). A pasted silt_… is converted and shown as
+ * "This is the Silt address 5Abc…xyz."; any address Silt hasn't seen must pass the stop screen (confirmUnknown)
+ * before the review; tao_ and other networks' formats are blocked; a silt_ typo gets its own message.
  * → {el, input, value(): {ok, account?, known?, message?}, confirm(): Promise<boolean>}
  */
-export function addressField({label, placeholder = "Silt address (silt_… or 5…)", stopScreen = true, onChange = () => {}, value = "", mock = false} = {}) {
+export function addressField({label, placeholder = "Silt address (starts with 5)", stopScreen = true, onChange = () => {}, value = "", mock = false} = {}) {
   const input = h("input", {autocomplete: "off", spellcheck: "false", placeholder, "aria-label": label, style: {width: "100%"}, value});
   const note = h("p.small.addr-note", {role: "status"});
   let state = {ok: false}, seq = 0;
@@ -367,13 +345,16 @@ export function addressField({label, placeholder = "Silt address (silt_… or 5�
     // The mock chain's made-up accounts aren't real addresses: accept them as they are.
     const r = mock && /^5\w+$/.test(text) && !readAddress(text).ok ? {ok: true, account: text} : readAddress(text);
     if (!r.ok) { state = {ok: false, message: r.message}; clear(note, h("span.bad", r.message)); onChange(state); return; }
-    if (r.silt) { state = {ok: true, account: r.account, known: true}; clear(note, h("span.sub", "Pays " + r.account.slice(0, 5) + "…" + r.account.slice(-5))); onChange(state); return; }
-    state = {ok: true, account: r.account, known: null}; clear(note, h("span.sub", "Checking…")); onChange(state);
+    // A pasted silt_… shows only what it became; it goes through the same "seen on Silt?" check as a 5… address.
+    const pasted = r.silt ? pastedAs(r.account) : null;
+    // A field without the stop screen (a hotkey is new by nature, Lee Dec 17) accepts any valid address and looks nothing up.
+    if (!stopScreen) { state = {ok: true, account: r.account, known: true}; clear(note, pasted ? h("span.sub", pasted) : null); onChange(state); return; }
+    state = {ok: true, account: r.account, known: null}; clear(note, h("span.sub", pasted ?? "Checking…")); onChange(state);
     let known = false;
     try { known = !!(await addressSource?.([r.account]))?.get(r.account)?.known; } catch { known = false; } // a failed lookup is unknown
     if (mine !== seq) return;
     state = {ok: true, account: r.account, known};
-    clear(note, known ? h("span.ok-mark", ADDRESS_TEXT.known) : stopScreen ? h("span.sub", "Not seen on Silt yet: you'll be asked to check it.") : h("span.sub", "Not seen on Silt yet."));
+    clear(note, pasted ? h("span.sub", pasted) : null);
     onChange(state);
   }
   input.addEventListener("input", check);

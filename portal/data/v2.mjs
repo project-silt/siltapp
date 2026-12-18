@@ -260,7 +260,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     return value;
   }
   // Addresses (ADDRESS-WORDING.md): does the chain know an account, is it a v1 account, and its
-  // silt_ form. Known = a post-quantum key record (HashedAccounts.MlDsaAccounts) or any transaction sent (nonce > 0). A failed
+  // silt_ form. Known (ADDRESS-RULE-DEC17.md) = a post-quantum key record (HashedAccounts.MlDsaAccounts), or any transaction sent (nonce > 0), or any balance (free + reserved > 0). A failed
   // lookup counts as unknown, never known. Batched: one state_queryStorageAt for many accounts.
   const addrCache = new Map(); // address → {at, value}
   async function addressInfo(list) {
@@ -279,10 +279,11 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
         let value = {known: false, v1: false, silt: null};
         if (values) {
           const ml = values.get(ks[2 * j]), sys = values.get(ks[2 * j + 1]);
-          const nonce = sys ? (() => { try { return decodeAccountInfo(sys).nonce; } catch { return 0; } })() : 0;
+          const acctInfo = sys ? (() => { try { return decodeAccountInfo(sys); } catch { return null; } })() : null;
+          const used = !!acctInfo && (acctInfo.nonce > 0 || acctInfo.free + acctInfo.reserved > 0n); // seen = has sent, holds a balance, or has a key record
           if (ml) { const d = unhex(ml).subarray(0, 66); value = {known: true, v1: d[1] === 11, silt: d[1] === 11 ? null : siltFromDescriptor(d)}; }
           // A classical hashed record can't spend on Silt: it doesn't make the account known (W7 SA-H1).
-          else if (nonce > 0) value = {known: true, v1: false, silt: null};
+          else if (used) value = {known: true, v1: false, silt: null};
           addrCache.set(a, {at: Date.now(), value});
         }
         out.set(a, value);
@@ -455,8 +456,13 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
   };
   const totalIssuance = async () => { const w = await rpc.call("state_getStorage", [storageKey("Balances", "TotalIssuance")]); if (!w) return null; const s = new Scale(w); return s.rest >= 16 ? s.u128() : s.u64(); };
 
+  // The mainnet height of this chain's block 0 (SubtensorModule.SiltHeightOffset): 400,000 on Silt mainnet, so the chain's
+  // first produced block (its block 1) is #400,001 and its genesis (block 0) is never shown as a second #400,000.
+  // 0 where the chain keeps its own numbering (the testnet). Read once; an item the runtime lacks counts as 0.
+  const heightOffset = await reader.readMany([["SubtensorModule", "SiltHeightOffset"]]).then(v => { const n = Number(v?.[0] ?? 0); return Number.isSafeInteger(n) && n > 0 ? n : 0; }).catch(() => 0);
+
   return {
-    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling,
+    kind: "v2", label, genesis: chainGenesis, indexer: !!indexer, blockMs, feeCeiling, heightOffset,
     // Where the indexer serves a subnet's logo from (its own checked cache); null without an indexer. The page never loads a subnet owner's address itself.
     logoUrl: netuid => (indexer ? indexer.replace(/\/$/, "") + "/v1/subnet-logo/" + netuid : null),
     head: () => ({...head}),
@@ -479,6 +485,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     neuronCosts: memo(60e3, async () => reader.neuronCosts(await netuids())),
     subnetDetail: memo(15e3, netuid => reader.subnetDetail(netuid, head.best)),
     alphaHolders: memo(300e3, () => reader.alphaHolders()),
+    validatorYields: memo(60e3, async () => reader.validatorYields(await netuids())),
     // Changes to a subnet's emission split and on/off switch, from the indexer (null without one).
     // Daily transactions / active accounts and hourly supply + staked samples, from the indexer (null without one).
     networkSeries: async (days = 90) => { const r = await fromIndexer("/v1/network?days=" + days); return r ? {days: r.days, snapshots: r.snapshots.map(x => ({...x, issuance: BigInt(x.issuance), staked: BigInt(x.staked)}))} : null; },

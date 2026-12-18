@@ -1,8 +1,8 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useRead } from "@/hooks/useSilt"
 import { useState } from "react"
-import { AccountLink, BlockLink, Chip, AddressLine, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
-import { amount, compact, formatDaily, yearlyRate } from "@/lib/format"
+import { DailyYield, AccountLink, AddressText, BlockLink, Chip, AddressLine, Skeleton, DataTable, Empty, ErrorBox, PageHead, Panel, Stat } from "@/components/silt/ui"
+import { amount, compact, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { useSilt } from "@/silt/SiltProvider"
 
@@ -17,7 +17,7 @@ export const ValidatorPage = () => {
 	if (!v)
 		return (
 			<section className="py-4">
-				<PageHead title="Validator" sub={<span className="font-mono text-sm break-all">{stash}</span>} />
+				<PageHead title="Validator" sub={<AddressLine address={stash} />} />
 				<p>This address isn’t a validator on this chain.</p>
 				<p className="mt-2"><Link to="/account/$address" params={{ address: stash }} className="underline">Open it as an account</Link> · <Link to="/validators" className="underline">All validators</Link></p>
 			</section>
@@ -29,7 +29,7 @@ export const ValidatorPage = () => {
 		<section className="py-4">
 			<p className="mb-3 text-sm"><Link to="/validators" className="text-foreground/60 hover:underline">← All validators</Link></p>
 			<PageHead
-				title={validatorName(v)}
+				title={v.name || <AddressText address={v.stash} />}
 				sub={<span><AddressLine address={v.stash} /> <Chip tone={v.blocked ? "warn" : v.active ? "ok" : "neutral"}>{v.blocked ? "closed to nominations" : v.active ? "active" : "waiting"}</Chip> <Link to="/account/$address" params={{ address: v.stash }} className="font-sans text-sm underline">Account</Link></span>}
 			/>
 			<p className="mb-4"><Link to="/stake" search={{ validator: v.stash }} className={"rounded-full px-6 py-3 text-base font-bold " + (v.blocked ? "border-foreground/20 text-foreground/50 pointer-events-none border" : "bg-primary text-primary-foreground")} aria-disabled={v.blocked}>Stake with this validator</Link>{v.blocked ? <span className="text-foreground/60 ml-3 text-sm">It isn’t taking new stake right now.</span> : null}</p>
@@ -39,8 +39,8 @@ export const ValidatorPage = () => {
 			<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 				<Stat label="Total backing" value={compact(v.backing) + " SILT"} />
 				<Stat label="Self-stake" value={compact(v.selfStake) + " SILT"} />
-				<Stat label="Commission" value={(v.commission * 100).toFixed((v.commission * 100) % 1 ? 1 : 0) + "%"} />
-				<Stat label="Network avg. return" tip="The network’s average daily return after this validator’s commission, at today’s numbers. It is not what this validator pays: rewards follow the blocks a validator makes, not its stake, so a validator with more backing pays less per staked SILT. A waiting validator earns nothing this daily reward round. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? formatDaily(rate) : "—"} note={v.active ? "falls as more SILT is staked" : "shown once active"} />
+				<Stat label="Commission" value={(v.commission * 100).toFixed(2) + "%"} />
+				<Stat label="Network avg. return" tip="The network’s average daily return after this validator’s commission, at today’s numbers. It is not what this validator pays: rewards follow the blocks a validator makes, not its stake, so a validator with more backing pays less per staked SILT. A waiting validator earns nothing this daily reward round. On the testnet the stakes are tiny, so this is not a forecast." value={v.active ? <DailyYield yearly={rate} /> : "—"} note={v.active ? "falls as more SILT is staked" : "shown once active"} />
 			</dl>
 			<div className="grid items-start gap-4 lg:grid-cols-2">
 				<Panel title={`Stakers (${v.nominatorStakes.length})`} right={<span className="text-foreground/60 text-sm">{compact(nominated)} SILT</span>}>
@@ -56,7 +56,7 @@ export const ValidatorPage = () => {
 					<DataTable rows={v.history} rowKey={(x: any) => String(x.era)} empty="No daily reward rounds yet." columns={[
 						{ key: "e", label: "Round", cell: (x: any) => String(x.era) + (x.era === v.era.index ? " (now)" : "") },
 						{ key: "p", label: "Points", num: true, cell: (x: any) => (x.points ? x.points.toLocaleString("en-US") : "—") },
-						{ key: "s", label: "Share of round", num: true, cell: (x: any) => (x.total ? ((x.points / x.total) * 100).toFixed(1) + "%" : "—") },
+						{ key: "s", label: "Share of round", num: true, cell: (x: any) => (x.total ? ((x.points / x.total) * 100).toFixed(2) + "%" : "—") },
 					]} />
 				</Panel>
 			</div>
@@ -64,7 +64,7 @@ export const ValidatorPage = () => {
 				{v.rewards === null ? <Empty>Reward history appears when the indexer is running.</Empty> : (
 					<DataTable rows={v.rewards} rowKey={(x: any) => String(x.era)} empty="No rewards paid yet: rewards are paid per daily reward round (24 hours), after the round ends." columns={[
 						{ key: "e", label: "Round", cell: (x: any) => String(x.era) },
-						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-up">+{amount(x.reward)}</span> },
+						{ key: "r", label: "Reward (SILT)", num: true, cell: (x: any) => <span className="text-up">+{amount(x.reward, { dp: 4 })}</span> },
 						{ key: "b", label: "Paid in", num: true, cell: (x: any) => (x.block ? <BlockLink n={x.block} /> : "—") },
 					]} />
 				)}

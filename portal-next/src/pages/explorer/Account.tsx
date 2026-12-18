@@ -1,10 +1,10 @@
-import { useSiltForm } from "@/silt/siltForm"
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { AddressLine, Amt, Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
 import { ago, amount, compact, int, siltFor } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
+import { shownHeight, useHeightOffset } from "@/lib/heights"
 import { cn } from "@/util/cn"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { readAddress } from "@silt/lib/address.mjs"
@@ -35,6 +35,7 @@ export const AccountPage = () => {
 
 const AccountView = ({ address }: { address: string }) => {
 	const { source, head, markets } = useSilt()
+	const off = useHeightOffset()
 	const [acct, setAcct] = useState<any | null>(null)
 	const [picked, setPicked] = useState<"alpha" | "activity" | "orders" | null>(null)
 	useEffect(() => setPicked(null), [address])
@@ -43,7 +44,6 @@ const AccountView = ({ address }: { address: string }) => {
 		if (!source) return
 		return source.onAccount(address, setAcct)
 	}, [source, address])
-	const info = useRead<any>(source?.addressInfo && /^5/.test(address) ? () => source.addressInfo([address]) : null, [source, address])
 	const act = useRead<any[]>(source?.activity ? () => source.activity(address) : null, [source, address])
 
 	if (!acct && source) return <p className="text-foreground/60 py-8">Loading account…</p>
@@ -62,7 +62,6 @@ const AccountView = ({ address }: { address: string }) => {
 	return (
 		<section className="py-4">
 			<PageHead title="Account" sub={<AddressLine address={address} />} />
-			{info.data?.get?.(address)?.v1 ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.5rem]">This is an older account type; it works normally.</p> : null}
 			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.5rem]">This address has never been used on Silt.</p> : null}
 			{acct.stakeUnread ? <ErrorBox>This account’s staked subnet tokens couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
@@ -105,9 +104,9 @@ const AccountView = ({ address }: { address: string }) => {
 									r.hash ? <Link to="/tx/$hash" params={{ hash: r.hash }} className="block min-w-[11rem] whitespace-normal"><b>{r.kind}</b><span className="text-foreground/70 mt-0.5 block text-xs md:hidden">{r.summary}</span></Link> : <span className="block min-w-[11rem] whitespace-normal"><b>{r.kind}</b><span className="text-foreground/70 mt-0.5 block text-xs md:hidden">{r.summary}</span></span>
 								) },
 								{ key: "summary", label: "Details", hideOnPhone: true, cell: (r: any) => <span className="text-foreground/70">{r.summary}</span> },
-								{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee)) },
+								{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee, { dp: 4 })) },
 								{ key: "when", label: "When", cell: (r: any) => <span className="text-foreground/70 whitespace-nowrap">{r.block && head?.best ? ago(Date.now() - Math.max(0, head.best - r.block) * 3000) : "—"}</span> },
-								{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? r.block.toLocaleString("en-US") : "—") },
+								{ key: "block", label: "Block", num: true, hideOnPhone: true, cell: (r: any) => (r.block ? shownHeight(r.block, off).toLocaleString("en-US") : "—") },
 								{ key: "st", label: "Status", cell: (r: any) => r.status === "failed" ? <Chip tone="bad">failed</Chip> : r.partial ? <Chip tone="warn" title={`${r.partial.failed} of ${r.partial.total} steps failed`}>partly failed</Chip> : <Chip tone={r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "ok" : "neutral"}>{r.status === "final" || (r.block && head?.finalized && r.block <= head.finalized) ? "confirmed" : "not yet confirmed"}</Chip> },
 								{ key: "hash", label: "", hideOnPhone: true, cell: (r: any) => (r.hash ? <TxLink hash={r.hash} /> : "") },
 							]}

@@ -46,6 +46,16 @@
 	}
 }
 
+/* Thin, quiet scrollbars wherever something can scroll sideways or down (tables, tab rows, panels). */
+.overflow-x-auto, .overflow-y-auto, .overflow-auto, .thin-scroll {
+	scrollbar-width: thin;
+	scrollbar-color: rgb(var(--c-foreground) / 0.3) transparent;
+}
+.overflow-x-auto::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar, .overflow-auto::-webkit-scrollbar, .thin-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+.overflow-x-auto::-webkit-scrollbar-track, .overflow-y-auto::-webkit-scrollbar-track, .overflow-auto::-webkit-scrollbar-track, .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+.overflow-x-auto::-webkit-scrollbar-thumb, .overflow-y-auto::-webkit-scrollbar-thumb, .overflow-auto::-webkit-scrollbar-thumb, .thin-scroll::-webkit-scrollbar-thumb { background: rgb(var(--c-foreground) / 0.3); border-radius: 999px; }
+.overflow-x-auto::-webkit-scrollbar-thumb:hover, .overflow-y-auto::-webkit-scrollbar-thumb:hover, .overflow-auto::-webkit-scrollbar-thumb:hover, .thin-scroll::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-foreground) / 0.55); }
+
 /* Light only: secondary text (foreground at 50-60%) measures just under 4.5:1, so it uses the muted colour instead. */
 html[data-mode="light"] .text-foreground\/60,
 html[data-mode="light"] .text-foreground\/50 {

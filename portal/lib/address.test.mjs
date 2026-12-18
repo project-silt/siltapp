@@ -63,3 +63,26 @@ test("dalek edge cases for the stateless check", () => {
   assert.equal(rejectsLegacyKeys(signed), false);              // y = 1, x = 0, sign bit set
   assert.equal(rejectsLegacyKeys(le(0n)), false);              // zero: Ristretto identity
 });
+
+test("a pasted silt_ shows only what it became (ADDRESS-RULE-DEC17.md)", async () => {
+  const {pastedAs, readAddress} = await import("./address.mjs");
+  const {MOCK_MAIN, MOCK_MAIN_SILT} = await import("../data/mock-accounts.mjs");
+  const r = readAddress(MOCK_MAIN_SILT);
+  assert.ok(r.ok);
+  assert.equal(r.account, MOCK_MAIN);
+  assert.equal(pastedAs(r.account), "This is the Silt address " + MOCK_MAIN + ".");
+  assert.equal(readAddress(" " + MOCK_MAIN_SILT + " ").account, MOCK_MAIN); // outer whitespace only
+  for (const bad of [MOCK_MAIN_SILT.slice(0, -1), MOCK_MAIN_SILT.slice(0, 20) + " " + MOCK_MAIN_SILT.slice(20), "SILT_" + MOCK_MAIN_SILT.slice(5), ""]) assert.equal(readAddress(bad).ok, false, bad);
+});
+
+test("the shared address vectors (siltcli, wallet and siltapp give exactly these results)", async () => {
+  const {readFileSync} = await import("node:fs");
+  const {pastedAs} = await import("./address.mjs");
+  const v = JSON.parse(readFileSync(new URL("./address-vectors.json", import.meta.url), "utf8"));
+  assert.equal(pastedAs("{address}"), v.converted_message.replace("{address}", "{address}"));
+  for (const c of v.silt_to_5) { const r = readAddress(c.input); assert.ok(r.ok, c.name); assert.equal(r.account, c.expected, c.name); assert.equal(pastedAs(r.account), v.converted_message.replace("{address}", c.expected), c.name); }
+  for (const c of v.accept_5) { const r = readAddress(c.input); assert.ok(r.ok, c.name); assert.equal(r.account, c.expected, c.name); }
+  // The outcome is the contract for every case (refused, never converted); the exact text is required for the check-digit typo and the other-network
+  // and Bittensor refusals, not for empty, whitespace, inner-space, truncated or bad-checksum 5… input (W7, Dec 17).
+  for (const c of v.refuse) { const r = readAddress(c.input); assert.equal(r.ok, false, c.name); if (!c.outcome_only) assert.equal(r.message, c.message, c.name); }
+});
