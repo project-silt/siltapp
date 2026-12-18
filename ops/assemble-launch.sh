@@ -18,8 +18,11 @@
 #   - V1_EXPLORER_URL points at /v1/ and the v1 site reads the first chain from v1-rpc.siltnetwork.org,
 #   - EVERY page on the origin (the portal, /portal-old/ and each page under /v1/) carries a Content-Security-Policy
 #     that lists only the mainnet origins (the v1 explorer also its own two nodes), and no `wss: https:` wildcard.
-# --rehearsal builds the same layout with every network allowed in the CSP and no genesis check, for trying
-# the assembly on a scratch host. It writes a REHEARSAL file at the root (listed in SHA256SUMS): the upload
+# --rehearsal builds the same layout without the launch checks, for trying the assembly on a scratch host. What it
+# allows: the earlier portal keeps its wildcard policy (`connect-src 'self' wss: https:`), /v1/ gets no policy of its
+# own here, and portal-next lists the origins of every network in portal/config.mjs (the testnet today; the mainnet
+# once its endpoint and indexer are set), so it cannot reach a scratch chain unless the page runs on 127.0.0.1 with ?node=.
+# There is no genesis check. It writes a REHEARSAL file at the root (listed in SHA256SUMS): the upload
 # step refuses any folder that contains it when the target is siltapp.io. A launch build never has one.
 # Needs: node, pnpm, git. The portal build runs `pnpm install --frozen-lockfile` (set ASSEMBLE_OFFLINE=1 to use
 # only pnpm's local store).
