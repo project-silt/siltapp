@@ -22,7 +22,7 @@ export const NETWORKS = Object.freeze({
   mainnet: Object.freeze({
     label: "Silt",
     endpoint: "wss://rpc.siltnetwork.org",   // the v2 node, the same address siltcli and the docs use (the first chain's node moves to v1-rpc.siltnetwork.org)
-    genesis: null,           // the signed v2 genesis hash: ops/set-mainnet-genesis.mjs writes it on launch day; until then the page shows "not live"
+    genesis: "0xfc468354dc4680cb4ecac348c5dadda3c8c133d4972b614541efe25a02127ff2",           // the signed v2 genesis hash: ops/set-mainnet-genesis.mjs writes it on launch day; until then the page shows "not live"
     indexer: null,           // no mainnet indexer at launch: price history, account history and candles show "appears when the indexer is running"
     eraMs: 24 * 3600e3,
   }),
