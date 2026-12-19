@@ -8,6 +8,7 @@
 //
 // E12 runs the same steps by hand against the testnet with the real Silt Wallet.
 import {chromium} from "playwright-core";
+import {MOCK_MAIN} from "../data/mock-accounts.mjs";
 const S = (process.env.SHOTS ?? ".") + "/";
 const browser = await chromium.launch({executablePath: process.env.HS});
 const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
@@ -93,12 +94,18 @@ await step("explorer: network charts, staking calculator", async () => {
   if (process.env.SHOT) await page.screenshot({path: process.env.SHOT + "network.png", fullPage: true});
 });
 await step("register subnet", async () => {
-  await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
+  await page.goto(B + "#subnets/register"); await page.waitForSelector("button.wide.primary");
+  const hk = 'input[aria-label="Subnet’s hotkey (Silt address)"]';
+  if ((await page.inputValue(hk)) !== "") throw new Error("the hotkey field is not empty by default");
+  await page.fill(hk, MOCK_MAIN); await page.waitForTimeout(600);
+  if (!/Use a separate hotkey\. Your main account should never be the hotkey/.test(await page.locator("main").innerText())) throw new Error("the connected account was not refused");
+  if (await page.locator("button.wide.primary:has-text('Burn')").count()) throw new Error("the register button is offered for the connected account");
+  await page.fill(hk, "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"); await page.waitForSelector("button.wide.primary:has-text('Burn')");
   await page.click("button.wide.primary"); await approve(); await page.waitForURL(/#subnets\/9/, {timeout: 10000});
   await page.screenshot({path: S + "subnet-new.png"}); await clearToasts();
 });
 await step("address rules: tao_ blocked, silt_ typo, silt_ converted, unseen 5… hotkey accepted (no stop screen)", async () => {
-  await page.goto(B + "#subnets/register"); await page.waitForSelector("button:has-text('Burn')");
+  await page.goto(B + "#subnets/register"); await page.waitForSelector("button.wide.primary");
   const f = 'input[aria-label="Subnet’s hotkey (Silt address)"]', note = () => page.locator(".addr-note").innerText();
   await page.fill(f, "tao_AQEHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHB2_GKIFP7N0l");
   if (!/Bittensor address/.test(await note())) throw new Error("tao_ not blocked: " + await note());
