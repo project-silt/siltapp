@@ -11,6 +11,8 @@
 // at launch siltapp.io opens the portal and the v1 explorer moves to /v1/, so the launch change is
 // "../v1/#explorer" (this line only).
 export const V1_EXPLORER_URL = "../#explorer";
+// The testnet faucet page (testnet only: the pages show a link to it on the testnet and never on mainnet).
+export const TESTNET_FAUCET_URL = "https://testnet.siltapp.io/faucet/"; // the same page as NETWORKS.testnet.faucet.page
 export const WALLET_IN_STORE = true; // on Dec 11: store listing verified at 4.0.3
 export const WALLET_STORE_URL = "https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib";
 export const WALLET_RELEASES_URL = "https://github.com/project-silt/wallet/releases";
@@ -35,7 +37,7 @@ export const NETWORKS = Object.freeze({
     indexer: "https://testnet.siltapp.io/market",
     // Test SILT: claimed from the page through the portal's own host (same origin, like the
     // indexer); if that isn't routed, the page links to the faucet's own page instead.
-    faucet: Object.freeze({claim: "https://testnet.siltapp.io/faucet/v1/claim", page: "https://testnet-faucet.siltnetwork.org/faucet/", amount: 10}), // only until the faucet's /status answers
+    faucet: Object.freeze({claim: "https://testnet.siltapp.io/faucet/v1/claim", page: "https://testnet.siltapp.io/faucet/", amount: 10}), // only until the faucet's /status answers
     eraMs: 24 * 3600e3,
   }),
 });

@@ -1,6 +1,6 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { DailyYield, ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { DailyYield, ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, FaucetLink, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, formatRate, rateTooHigh, shortAddress, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
@@ -100,6 +100,8 @@ export const StakePage = () => {
 	const unchanged = sameNow && !typed // nothing to change: the same validators and no new amount
 	const replaces = !!me?.nominations.length && selected.size > 0 && !sameNow // nominate swaps the whole list
 	const twoSteps = typed && !!action && (first || !me?.nominations.length || !sameNow)
+	// Too little SILT to stake anything (or the amount asked for is more than there is): on the testnet, point to the faucet.
+	const tooLittle = !!a && (a.free <= FEE_HINT * 4n || label === "Not enough free SILT" || (first && !!info?.minNominatorBond && a.free < info.minNominatorBond + FEE_HINT * 2n))
 	const over = label === "Not enough free SILT" || label === "More than you have staked"
 	// Staking is up to two approvals: the bond (or the extra bond), then the choice of validators. Silt Wallet takes no batch from a page, so they
 	// are separate requests. The second is needed whenever the account would end up behind nobody: a first stake, or more stake with no validators.
@@ -338,6 +340,7 @@ export const StakePage = () => {
 							{connected ? (
 								<>
 									<ActionButton className="mt-3 w-full" disabled={disabled || busy} onClick={() => action?.()}>{disabled ? (mode === "stake" ? "Stake" : "Unstake") : label}</ActionButton>
+									{mode === "stake" && connected && tooLittle ? <p className="mt-2 text-center text-base"><FaucetLink /></p> : null}
 									{disabled ? <p className={cn("mt-1 text-center text-sm", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
 									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
 									<TxResult state={state} />
