@@ -65,7 +65,7 @@ test("history requires expected genesis and preserves a branch-change response",
   const data = await readHistory("/status", hex, undefined, async (url,opts) => {
     request = {url,opts}; return Response.json({genesis:hex,indexedHeight:42});
   });
-  assert.equal(request.url,"https://rpc.siltnetwork.org/history/v1/status");
+  assert.equal(request.url,"https://v1-rpc.siltnetwork.org/history/v1/status");
   assert.equal(request.opts.credentials,"omit"); assert.equal(data.indexedHeight,42);
   await assert.rejects(readHistory("/accounts/" + hex, hex, undefined, async () => Response.json({error:"Chain history changed."},{status:409})),
     error => error.status === 409 && error.message === "Chain history changed.");

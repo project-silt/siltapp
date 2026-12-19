@@ -20,7 +20,7 @@ export const TARGET_BLOCK_MS = 3000;
 
 // Where the mining-era (v1) explorer reads the old chain and its history. One setting. At the launch
 // switch rpc.siltnetwork.org serves v2 only, so the launch change is this line: "https://v1-rpc.siltnetwork.org".
-export const LEGACY_RPC_BASE = "https://rpc.siltnetwork.org";
+export const LEGACY_RPC_BASE = "https://v1-rpc.siltnetwork.org";
 
 export const LEGACY = Object.freeze({
   name: "Silt mainnet",
