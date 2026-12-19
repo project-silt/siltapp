@@ -165,7 +165,7 @@ async function register(ctx, view) {
   const same = h("p.result.err", {role: "alert", hidden: true}, SEPARATE_HOTKEY); // shown while the hotkey typed is the connected account
   const cost = h("div"); let stopCost = () => {};
   panel.append(cost, facts, h("label.field", h("span", "Subnet’s hotkey (Silt address)"), h("span.small.sub", {style: {display: "block"}}, "Your account (the coldkey) owns the subnet and pays the burn. The hotkey is a separate key that runs on your servers. To make one, run siltcli wallet new-hotkey -w <wallet> -H <name>, or add a new account in Silt Wallet and use it only as a hotkey."), owner.el, same), h("p.small.sub", {style: {marginTop: ".5rem"}},
-    "You can set a ticker (1–8 capital letters or digits, starting with a letter, unique; SILT is reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
+    "The chain gives each subnet a symbol from its fixed list, and the owner can switch to another unused one with siltcli. Choosing your own ticker (1–8 capital letters or digits, starting with a letter; SILT reserved) is being built. Explorers always show the netuid next to it."), action, notice());
   function drawFacts() {
     clear(facts,
       h("div", h("dt", "Next subnet"), h("dd", reg ? "SN" + reg.nextNetuid : "…")),
