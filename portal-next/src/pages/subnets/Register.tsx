@@ -130,7 +130,7 @@ export const RegisterPage = () => {
 					<AddressInput id="owner" value={owner} onChange={(v) => setOwner(v)} label="Subnet’s hotkey (Silt address)" />
 					{isMain ? <p role="alert" className="text-down mt-1 text-[1.4rem]">{SEPARATE_HOTKEY}</p> : <AddressNote state={addr} />}
 
-					<p className="text-foreground/60 mt-3 text-[1.4rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 2–10 letters (no digits), unique, that explorers show beside the subnet number. SILT and well-known coins are reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
+					<p className="text-foreground/60 mt-3 text-[1.4rem]">After registering you can give the subnet a <Tip label="ticker" text="A short name of 1–8 capital letters or digits, starting with a letter, unique, that explorers show beside the subnet number. SILT is reserved. Set it with the Silt command-line tool (siltcli)." />. Explorers always show its <Tip label="subnet number" text="The number the chain gives the subnet when it is registered (also called its netuid)." /> too.</p>
 					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.5rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
 					<ActionButton className="mt-4 w-full !py-3 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
 					{reason ? <p className="text-foreground/70 mt-2 text-center text-[1.4rem]">{reason}</p> : null}

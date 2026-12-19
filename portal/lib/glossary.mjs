@@ -60,7 +60,7 @@ export const GLOSSARY = {
   "subnet": "A separate market with its own token, miners and validators. Every subnet is permanent.",
   "owner": "The account that registered the subnet and receives its owner share.",
   "netuid": "The subnet's number on the chain. It never changes.",
-  "ticker": "A short name the owner chose, 2 to 8 letters or digits. The subnet number always stays beside it.",
+  "ticker": "A short name the owner chose: 1–8 capital letters or digits, starting with a letter. SILT is reserved. The subnet number always stays beside it.",
   "registered": "The block at which the subnet was registered.",
   "subnet tokens in circulation": "All the subnet tokens that exist on this subnet.",
   "subnet token emission": "New subnet tokens this subnet mints every day. They are subnet tokens, not SILT.",
