@@ -1,5 +1,6 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
 import {costBox} from "./cost.mjs";
+import {readAddress} from "../lib/address.mjs";
 import {drawNeurons, drawEmission, drawSettings, drawHolders} from "./subnet-tabs.mjs";
 import {hashQuery, setHashQuery, accountLink, addressField, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
@@ -149,6 +150,7 @@ async function detail(ctx, view, netuid) {
   return () => { window.removeEventListener("portal:markets", drawStats); unsubBook(); unsubTrades(); clearInterval(refresh); };
 }
 
+const canonical = a => { const r = a ? readAddress(a) : null; return r?.ok ? r.account : a; }; // the wallet's address in the same form as the typed one
 const SEPARATE_HOTKEY = "Use a separate hotkey. Your main account should never be the hotkey, because hotkeys run on servers.";
 
 async function register(ctx, view) {
@@ -172,7 +174,7 @@ async function register(ctx, view) {
   function drawAction() {
     const w = ctx.wallet.state;
     // The connected account (the coldkey) must never be the hotkey: hotkeys run on servers.
-    const isMain = !!w.address && ownerState.ok && ownerState.account === w.address;
+    const isMain = !!w.address && ownerState.ok && ownerState.account === canonical(w.address);
     same.hidden = !isMain;
     let label = "Burn and register", disabled = true, act = null;
     if (w.status !== "connected") { label = "Connect Silt Wallet"; disabled = false; act = ctx.openConnect; }
@@ -187,7 +189,7 @@ async function register(ctx, view) {
   }
   async function submit() {
     // A hotkey is new by nature: any valid address is accepted, no warning (Lee, Dec 17), but never the connected account.
-    if (!hotkey || hotkey === ctx.wallet.state.address) return;
+    if (!hotkey || hotkey === canonical(ctx.wallet.state.address)) return;
     busy = true; drawAction();
     const res = await sendTx(ctx, {pallet: "SubtensorModule", method: "register_network", args: {hotkey}}, {what: `Register a subnet · burn ${amount(reg.burn)} SILT`});
     busy = false;

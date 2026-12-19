@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router"
+import { readAddress } from "@silt/lib/address.mjs"
 import { useEffect, useRef, useState } from "react"
 import { AddressInput, AddressNote, useAddress } from "@/components/silt/AddressField"
 import { ActionButton, ErrorBox, PageHead, Panel, Skeleton, Tip } from "@/components/silt/ui"
@@ -60,7 +61,8 @@ export const RegisterPage = () => {
 	}, [source])
 	const addr = useAddress(owner)
 	// The connected account (the coldkey) must never be the hotkey: hotkeys run on servers.
-	const isMain = !!w.address && addr.ok && addr.account === w.address
+	const main = w.address ? (() => { const r = readAddress(w.address) as any; return r.ok ? r.account : w.address })() : null // the wallet's address in the same canonical form as the typed one
+	const isMain = !!main && addr.ok && addr.account === main
 	// A hotkey is new by nature: any valid address is accepted, with no "never seen" warning and no tick (Lee, Dec 17).
 
 	const cost = useCost(reg?.schedule)
