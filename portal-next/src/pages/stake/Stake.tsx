@@ -1,11 +1,13 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { DailyYield, ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, FaucetLink, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, compact, duration, formatRate, rateTooHigh, shortAddress, yearlyRate } from "@/lib/format"
+import { DailyYield, ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, FaucetLink, inputCls, PageHead, Panel, ReadNote, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { amount, compact, duration, shortAddress, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
+import { amountReturn, avgCommission as avgCommissionOf } from "@silt/lib/return-now.mjs"
+import { useRead } from "@/hooks/useSilt"
 import { cn } from "@/util/cn"
 import { GRAIN, parseAmount } from "@silt/lib/units.mjs"
 import { formatAmount } from "@silt/lib/units.mjs"
@@ -21,8 +23,6 @@ const sameSet = (a: string[], b: Set<string>) => a.length === b.size && a.every(
 export const StakePage = () => {
 	const { source, account: a, walletState: w, wallet, error: netError } = useSilt()
 	const { send, state, busy, clear, say } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
-	const [info, setInfo] = useState<any | null>(null)
-	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("active")
 	const [selected, setSelected] = useState<Set<string>>(new Set())
 	const [mode, setMode] = useState("stake")
@@ -36,14 +36,10 @@ export const StakePage = () => {
 	const connected = w.status === "connected"
 	const me = a?.staking
 
-	useEffect(() => {
-		if (!source?.staking) return
-		let dead = false
-		const load = () => source.staking().then((x: any) => !dead && (setInfo(x), setFailed(false)), () => !dead && setFailed(true))
-		load()
-		const t = setInterval(load, 30_000)
-		return () => { dead = true; clearInterval(t) }
-	}, [source])
+	// The validators and the staking numbers: read every 30 s, retried when a read fails, and kept on screen while they refresh.
+	const infoRead = useRead<any>(source?.staking ? () => source.staking() : null, [source], { every: 30_000 })
+	const info = infoRead.data
+	const failed = !!infoRead.error
 
 	useEffect(() => {
 		// Arriving from a validator's page: that validator is already chosen (and the list is open for someone who already stakes).
@@ -60,18 +56,13 @@ export const StakePage = () => {
 	const linkedV = fromLink && wanted && selected.size === 1 && selected.has(wanted) ? info?.validators.find((x: any) => x.stash === wanted) ?? null : null // a stranger's choice, shown for what it is
 	const nameOf = (stash: string) => validatorName(info?.validators.find((v: any) => v.stash === stash) ?? { stash })
 	const rate = (v: any) => yearlyRate(info.rewardPerDay, info.totalStaked, v.commission)
-	const avgCommission = useMemo(() => {
-		if (!info) return 0
-		const act = info.validators.filter((v: any) => v.active && v.backing > 0n)
-		const total = act.reduce((s: bigint, v: any) => s + v.backing, 0n)
-		return total > 0n ? act.reduce((s: number, v: any) => s + v.commission * Number(v.backing), 0) / Number(total) : 0
-	}, [info])
+	const avgCommission = useMemo(() => (info ? avgCommissionOf(info.validators) : 0), [info])
 	const networkRate = useMemo(() => (info ? yearlyRate(info.rewardPerDay, info.totalStaked, avgCommission) : null), [info, avgCommission])
 	const left = info?.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null
 	const max = info?.maxNominations ?? 16
 	const toggle = (stash: string, on: boolean) => setSelected((s) => { const n = new Set(s); on ? n.add(stash) : n.delete(stash); return n })
 
-	if (failed && !netError && !info) return <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox>
+	if (failed && !netError && !info) return <ErrorBox onRetry={infoRead.retry}>Couldn’t read the validators from the chain after several tries.</ErrorBox>
 	const rows = info ? info.validators.filter((v: any) => (list === "active" ? v.active : !v.active)) : []
 	const mine = new Set<string>(me?.nominations ?? [])
 
@@ -151,12 +142,8 @@ export const StakePage = () => {
 	const payeeDirty = staking && payeeChoice !== null && payeeChoice !== paidTo
 	// What this amount would earn each day at today's numbers: the daily reward × your share of the pool (your stake counts in it), after commission.
 	const calc = (() => {
-		if (!info || mode !== "stake" || !value || !(info.rewardPerDay > 0n)) return null
-		const picks = (selected.size ? [...selected] : me?.nominations ?? []).map((st: string) => info.validators.find((v: any) => v.stash === st)).filter(Boolean)
-		const c = picks.length ? picks.reduce((x: number, v: any) => x + v.commission, 0) / picks.length : avgCommission
-		const perDay = (Number(info.rewardPerDay) * Number(value) / (Number(info.totalStaked) + Number(value))) * (1 - c)
-		const pct = perDay / Number(value)
-		return { perDay: BigInt(Math.round(perDay)), pct, yearly: pct * 365 }
+		if (!info || mode !== "stake" || !value) return null
+		return amountReturn({ rewardPerDay: info.rewardPerDay, totalStaked: info.totalStaked, amount: BigInt(value), validators: info.validators, picks: selected.size ? [...selected] : me?.nominations ?? [] })
 	})()
 	// Rewards are paid for everyone automatically each day. Only a payout that is still waiting after more than 2 days gets a button (anyone may trigger it: payout_stakers).
 	const overdue: any[] = (me?.rewards ?? []).filter((r: any) => !r.claimed && (info?.era.index ?? r.era) - r.era > 2).sort((x: any, y: any) => x.era - y.era)
@@ -168,6 +155,7 @@ export const StakePage = () => {
 			<PageHead title="Stake" sub="Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to people who stake. Your stake is never cut, and you can unstake at once." />
 			{info ? (
 				<>
+					<ReadNote read={infoRead} className="max-lg:order-2 lg:mb-2" />
 					<dl className="grid grid-cols-2 gap-4 max-lg:order-2 lg:mb-2 lg:grid-cols-4">
 						<Stat label="Next payout" tip={`Rewards are worked out and paid once every 24 hours. This is daily reward round ${info.era.index}.`} value={left !== null ? "in " + duration(left) : "—"} />
 						<Stat label="Staked" tip="All the SILT locked behind validators." value={<>{amount(info.totalStaked, { dp: 2, min: 2 })}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
@@ -285,7 +273,6 @@ export const StakePage = () => {
 								<div className="bg-foreground/5 mt-3 rounded-lg p-4">
 									<p className="text-xl font-bold tabular-nums">≈ {amount(calc.perDay, { dp: calc.perDay < 1_000_000_000n ? 4 : 2, min: 2 })} SILT a day now</p>
 									<p className="mt-0.5 text-base">{<DailyYield yearly={calc.yearly} suffix=" a day" />}, after validator commission · falls as more SILT is staked</p>
-									{rateTooHigh(calc.yearly) ? null : <p className="text-foreground/60 mt-1 text-base">About {formatRate(calc.yearly)} a year if nothing changes.</p>}
 								</div>
 							) : mode === "stake" ? <p className="text-foreground/70 mt-3 text-[1.7rem] leading-snug">Enter an amount to see what it could earn each day.</p> : null}
 							{mode === "stake" ? (

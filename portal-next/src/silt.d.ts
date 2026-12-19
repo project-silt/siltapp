@@ -59,6 +59,11 @@ declare module "@silt/lib/units.mjs" {
 	export const rateTooHigh: (x: number | null | undefined) => boolean
 	export const RATE_TOO_HIGH: string
 }
+declare module "@silt/lib/return-now.mjs" {
+	export const avgCommission: (validators: any[]) => number
+	export const networkYearly: (x: { rewardPerDay: bigint; totalStaked: bigint; validators: any[] }) => number | null
+	export const amountReturn: (x: { rewardPerDay: bigint; totalStaked: bigint; amount: bigint; validators: any[]; picks?: string[] }) => { perDay: bigint; pct: number; yearly: number } | null
+}
 declare module "@silt/lib/glossary.mjs" {
 	export const GLOSSARY: Record<string, string>
 	export const explain: (label: unknown) => string | null
