@@ -4,6 +4,8 @@ import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc } from "@/lib/format"
 import { shortAddr } from "@/silt/siltForm"
+import { useIsTestnet } from "@/lib/testnet"
+import { TESTNET_FAUCET_URL } from "@silt/config.mjs"
 import { isGenesis, shownHeight, useHeightOffset } from "@/lib/heights"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
@@ -191,6 +193,12 @@ export const TxLink = ({ hash }: { hash: string }) => (
 		{hash.slice(0, 10)}…{hash.slice(-6)}
 	</Link>
 )
+/** "Get free test SILT": only on the testnet, for someone who has too little. Never rendered on mainnet. */
+export const FaucetLink = ({ className }: { className?: string }) => {
+	const testnet = useIsTestnet()
+	return testnet ? <a href={TESTNET_FAUCET_URL} className={cn("text-link underline underline-offset-4", className)}>Get free test SILT</a> : null
+}
+
 export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
 	<WithTip text={label && label === address ? null : address} focusable>
 		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.95em]")}>

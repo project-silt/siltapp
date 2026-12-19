@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { readAddress } from "@silt/lib/address.mjs"
 import { useEffect, useRef, useState } from "react"
 import { AddressInput, AddressNote, useAddress } from "@/components/silt/AddressField"
-import { ActionButton, ErrorBox, PageHead, Panel, Skeleton, Tip } from "@/components/silt/ui"
+import { ActionButton, ErrorBox, FaucetLink, PageHead, Panel, Skeleton, Tip } from "@/components/silt/ui"
 import { amount } from "@/lib/format"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
@@ -134,6 +134,7 @@ export const RegisterPage = () => {
 					{!wait && reg ? <p className="border-warn/40 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2 text-[1.5rem]">This burns {burnText} SILT and cannot be undone. The subnet is permanent.</p> : null}
 					<ActionButton className="mt-4 w-full !py-3 !text-[1.6rem]" disabled={disabled} onClick={() => action?.()}>{label}</ActionButton>
 					{reason ? <p className="text-foreground/70 mt-2 text-center text-[1.4rem]">{reason}</p> : null}
+					{connected && account && reg && account.free < (burn ?? reg.burn) + 5_000_000n ? <p className="mt-1 text-center text-[1.4rem]"><FaucetLink /></p> : null}
 					<TxResult state={state} />
 				</Panel>
 			</div>
