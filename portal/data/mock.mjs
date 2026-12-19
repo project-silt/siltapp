@@ -459,9 +459,10 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     onTrades: (netuid, cb) => subscribe(listeners.trades, netuid, cb, () => markets.get(netuid)?.trades.slice(0, 50) ?? []),
     candles: async (netuid, interval = 3600) => aggregate(markets.get(netuid)?.candles ?? [], interval),
     logoUrl: netuid => "https://indexer.mock/v1/subnet-logo/" + netuid,
-    subnets: async () => [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
+    // Tests can make the first N reads fail (globalThis.__SILT_MOCK_FAIL_SUBNETS) to see a page retry without blanking.
+    subnets: async () => (globalThis.__SILT_MOCK_FAIL_SUBNETS > 0 && (globalThis.__SILT_MOCK_FAIL_SUBNETS--, (() => { throw new Error("mock read failed"); })()), [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
-      last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []})),
+      last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []}))),
     registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
     ...Object.fromEntries(["neuronCosts", "subnetDetail", "validatorYields", "alphaHolders", "emissionHistory", "networkSeries"].map(k => [k, extra[k]])),
     staking: async () => {

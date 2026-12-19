@@ -19,7 +19,7 @@ export const BlockPage = () => {
 	// whose blocks are read, read-only, by its own explorer; "genesis" is this chain's block 0.
 	const v1Height = shown !== null && isV1Height(shown, off)
 	const ref = v1Height ? null : shown !== null ? shown - off : id === "genesis" && off > 0 ? 0 : /^0x[0-9a-f]{64}$/i.test(id) ? id.toLowerCase() : null
-	const { data: b, error, loading } = useRead<any>(source && ref !== null ? () => source.block(ref) : null, [source, ref])
+	const { data: b, error, loading, retry } = useRead<any>(source && ref !== null ? () => source.block(ref) : null, [source, ref])
 	useEffect(() => { setTab("tx"); setChainRows(false) }, [id])
 	useEffect(() => { if (v1Height) location.replace(v1BlockUrl(shown!)) }, [v1Height, shown])
 	// A hash this chain doesn't know may be a block of the first chain.
@@ -28,7 +28,7 @@ export const BlockPage = () => {
 
 	if (v1Height) return <Panel title={`Block #${shown!.toLocaleString("en-US")}`}><p>This block is on the first Silt chain. <a className="text-link underline" href={v1BlockUrl(shown!)}>Open it in the first chain’s explorer</a>.</p></Panel>
 	if (ref === null) return <ErrorBox search>That isn’t a block number or block hash.</ErrorBox>
-	if (error) return <ErrorBox>Couldn’t read this block: {error}</ErrorBox>
+	if (error) return <ErrorBox onRetry={retry}>Couldn’t read this block: {error}</ErrorBox>
 	if (loading || !source) return <Panel title="Block"><Skeleton rows={6} /></Panel>
 	if (!b)
 		return (

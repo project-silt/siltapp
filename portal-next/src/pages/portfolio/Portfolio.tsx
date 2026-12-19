@@ -18,7 +18,7 @@ export const PortfolioPage = () => {
 	const address = w.status === "connected" ? w.address : undefined
 	const { send, state: txState } = useSendTx()
 	const [cancelling, setCancelling] = useState<Set<string>>(new Set())
-	const staking = useRead<any>(source?.staking ? () => source.staking() : null, [source])
+	const staking = useRead<any>(source?.staking ? () => source.staking() : null, [source], { every: 30_000 })
 	const cancel = async (o: any) => {
 		const id = String(o.id)
 		if (cancelling.has(id)) return

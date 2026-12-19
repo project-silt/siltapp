@@ -8,7 +8,7 @@ import { useSilt } from "@/silt/SiltProvider"
 export const MarketChart = ({ netuid, last, height = 220, defaultRange = 24 * 7 }: { netuid: number; last?: unknown; height?: number; defaultRange?: number }) => {
 	const { source } = useSilt()
 	const [range, setRange] = useState(defaultRange)
-	const candles = useRead<any[]>(source?.candles ? () => source.candles(netuid, 3600) : null, [source, netuid])
+	const candles = useRead<any[]>(source?.candles ? () => source.candles(netuid, 3600) : null, [source, netuid], { every: 60_000 })
 	const pts = useMemo(() => (candles.data ?? []).slice(-range).map((c) => [c.time, c.close] as [number, number]), [candles.data, range])
 	return (
 		<div>

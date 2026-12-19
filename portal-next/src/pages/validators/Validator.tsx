@@ -10,7 +10,7 @@ export const ValidatorPage = () => {
 	const [allNoms, setAllNoms] = useState(false)
 	const { stash } = useParams({ from: "/app/validator/$stash" })
 	const { source } = useSilt()
-	const r = useRead<any>(source?.validator ? () => source.validator(stash) : null, [source, stash])
+	const r = useRead<any>(source?.validator ? () => source.validator(stash) : null, [source, stash], { every: 30_000 })
 	if (r.loading) return <Panel><Skeleton rows={8} /></Panel>
 	if (r.error) return <ErrorBox>Couldn’t read this validator: {r.error}</ErrorBox>
 	const v = r.data

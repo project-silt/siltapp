@@ -25,7 +25,7 @@ export const ActivityPage = () => {
 	const NAMES: Record<string, string> = { trades: "trades", orders: "order", received: "received", staking: "staking", subnets: "subnet" }
 	// A new set of rows is asked for about every 10 blocks, so a fresh transaction shows up without a reload.
 	const tick = head?.finalized ? Math.floor(head.finalized / 10) : 0
-	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address, tick])
+	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address], { refreshOn: tick })
 	if (!address)
 		return (
 			<section className="py-4">

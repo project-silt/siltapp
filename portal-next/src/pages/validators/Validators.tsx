@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { DailyYield, AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, Stat, Tabs, WithTip } from "@/components/silt/ui"
+import { DailyYield, AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, ReadNote, Stat, Tabs, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
+import { useRead } from "@/hooks/useSilt"
 import { shortAddr } from "@/silt/siltForm"
 
 /** The on-chain name, or the Silt address when the validator has set none. */
@@ -11,19 +12,12 @@ export const validatorName = (v: any) => v?.name || shortAddr(v?.stash)
 export const ValidatorsPage = () => {
 	const { source } = useSilt()
 	const nav = useNavigate()
-	const [info, setInfo] = useState<any | null>(null)
-	const [failed, setFailed] = useState(false)
 	const [list, setList] = useState("all")
 	// Waiting validators show by default while there are few of them (a handful of named testnet validators); many collapse.
 	const [waitingToggled, setWaitingToggled] = useState<boolean | null>(null)
-	useEffect(() => {
-		if (!source?.staking) return
-		let dead = false
-		const load = () => source.staking().then((x: any) => !dead && (setInfo(x), setFailed(false)), () => !dead && setFailed(true))
-		load()
-		const t = setInterval(load, 30_000)
-		return () => { dead = true; clearInterval(t) }
-	}, [source])
+	const staking = useRead<any>(source?.staking ? () => source.staking() : null, [source], { every: 30_000 })
+	const info = staking.data
+	const failed = !!staking.error
 
 	const active = info?.validators.filter((v: any) => v.active) ?? []
 	const left = info?.era.startMs ? info.era.startMs + info.era.lengthMs - Date.now() : null
@@ -39,7 +33,8 @@ export const ValidatorsPage = () => {
 				sub="The validators that make Silt’s blocks. Stake SILT behind them to share the rewards; people who stake are never slashed."
 				right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["all", `All (${info.validators.length})`], ["active", `Active (${active.length})`], ["waiting", `Waiting (${info.validators.length - active.length})`]]} /> : null}
 			/>
-			{failed && !info ? <ErrorBox>Couldn’t read the validators from the chain. Reload to try again.</ErrorBox> : null}
+			<ReadNote read={staking} className="mb-2" />
+			{failed && !info ? <ErrorBox onRetry={staking.retry}>Couldn’t read the validators from the chain after several tries.</ErrorBox> : null}
 			{info ? (
 				<dl className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
 					<Stat label="Active validators" value={`${active.length} of ${info.validatorCount}`} />

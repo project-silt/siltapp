@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
-import { AccountLink, Avatar, DataTable, ErrorBox, inputCls, PageHead, Skeleton, Stat, Panel } from "@/components/silt/ui"
+import { AccountLink, Avatar, DataTable, ErrorBox, inputCls, PageHead, ReadNote, Skeleton, Stat, Panel } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, duration, spanWords, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -10,8 +10,8 @@ import { cn } from "@/util/cn"
 export const MarketsPage = () => {
 	const { source, head } = useSilt()
 	const nav = useNavigate()
-	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
-	const reg = useRead<any>(source?.registration ? () => source.registration() : null, [source])
+	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source], { every: 30_000 })
+	const reg = useRead<any>(source?.registration ? () => source.registration() : null, [source], { every: 60_000 })
 	const next: number | null = reg.data?.schedule?.nextAllowed ?? (reg.data?.schedule?.lastBlock && reg.data?.schedule?.spacing ? reg.data.schedule.lastBlock + reg.data.schedule.spacing : null)
 	const [q, setQ] = useState("")
 	const rows = useMemo(() => {
@@ -22,7 +22,7 @@ export const MarketsPage = () => {
 	const best = head?.best ?? 0
 	return (
 		<section className="py-4">
-			<PageHead title="Subnets" action={<Link to="/subnets/register" className="bg-primary text-primary-foreground rounded-full px-6 py-3 text-base font-bold">Register a subnet</Link>} sub={loaded ? `${subnets.data!.length} subnets · every subnet is permanent. Prices and trading are on the Trade page.` : subnets.error ? "Subnets are unavailable right now." : "Loading subnets…"} />
+			<PageHead title="Subnets" action={<Link to="/subnets/register" className="bg-primary text-primary-foreground rounded-full px-6 py-3 text-base font-bold">Register a subnet</Link>} sub={loaded ? `${subnets.data!.length} subnets · every subnet is permanent. Prices and trading are on the Trade page.` : subnets.error ? "Couldn’t read the list of subnets just now." : "Loading subnets…"} />
 			<dl className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Stat label="Subnets" value={loaded ? String(subnets.data!.length) : subnets.error ? "—" : undefined} />
 				<Stat
@@ -32,11 +32,12 @@ export const MarketsPage = () => {
 					note={next && next > best ? `Next registration possible ${(next - best) * 3000 < 60_000 ? "within a minute" : "in about " + duration((next - best) * 3000)}.` : null}
 				/>
 			</dl>
+			<ReadNote read={subnets} className="mb-3" />
 			<Panel>
 				<div className="mb-3 flex justify-end">
 					<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search subnets" className={cn(inputCls, "w-64 max-w-full")} />
 				</div>
-				{!loaded && subnets.error ? <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={12} rowClass="h-[4rem]" /> : (
+				{!loaded && subnets.error ? <ErrorBox onRetry={subnets.retry}>Couldn’t read the subnets from the chain after several tries.</ErrorBox> : !loaded ? <Skeleton rows={12} rowClass="h-[4rem]" /> : (
 					<DataTable
 						rows={rows}
 						rowKey={(m: any) => String(m.netuid)}

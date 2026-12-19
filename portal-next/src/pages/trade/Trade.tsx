@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { Avatar, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, Skeleton, Stat, Tabs, Tip, WithTip, DailyYield } from "@/components/silt/ui"
+import { Avatar, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, ReadNote, Skeleton, Stat, Tabs, Tip, WithTip, DailyYield } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { useValidatorYields, YIELD_TIP } from "@/pages/trade/ValidatorYields"
 import { amount, compact, price, priceValue, shortAddress, siltFor, subnetName } from "@/lib/format"
@@ -64,7 +64,7 @@ export const TradePage = () => {
 	const nav = useNavigate()
 	// Markets and subnets are one list: every subnet, with its market's numbers.
 	const yields = useValidatorYields()
-	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source])
+	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source], { every: 30_000 })
 	const markets = useMemo(() => {
 		const by = new Map<number, any>((subnets.data ?? []).map((x: any) => [x.netuid, x]))
 		const rows = marketList.map((m: any) => ({ ...(by.get(m.netuid) ?? {}), ...m }))
@@ -107,7 +107,8 @@ export const TradePage = () => {
 						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
 					</div>
 					<p className="text-foreground/70 mb-3 text-[1.7rem] leading-snug">{filter === "new" ? "New: subnets registered in the last 7 days." : filter === "fav" ? "Starred: the pairs you marked with ☆ (kept on this device)." : "All: every subnet’s SILT pair."}</p>
-					{!loaded && error ? <ErrorBox>Couldn’t read the markets from the chain. Reload to try again.</ErrorBox> : !loaded ? <Skeleton rows={16} rowClass="h-[4rem]" /> : (
+					<ReadNote read={subnets} className="mb-2" />
+					{!loaded && error ? <ErrorBox onRetry={subnets.retry}>Couldn’t read the markets from the chain after several tries.</ErrorBox> : !loaded ? <Skeleton rows={16} rowClass="h-[4rem]" /> : (
 						<DataTable
 							rows={rows}
 							rowKey={(m: any) => String(m.netuid)}

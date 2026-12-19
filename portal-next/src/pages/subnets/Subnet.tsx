@@ -29,11 +29,11 @@ export const SubnetPage = () => {
 	const { source, walletState } = useSilt()
 	const [editSignal, setEditSignal] = useState(0)
 	const [fresh, setFresh] = useState(0) // bumped after the owner saves the identity, to read it again
-	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source, fresh])
+	const subnets = useRead<any[]>(source ? () => source.subnets() : null, [source], { every: 30_000, refreshOn: fresh })
 	const [tab, setTab] = useState("details")
 	const s = subnets.data?.find((x) => x.netuid === netuid)
 	if (subnets.loading && !subnets.data) return <Panel><Skeleton rows={8} /></Panel>
-	if (subnets.error) return <ErrorBox>Couldn’t read the subnets from the chain. Reload to try again.</ErrorBox>
+	if (subnets.error) return <ErrorBox onRetry={subnets.retry}>Couldn’t read the subnets from the chain after several tries.</ErrorBox>
 	if (!s)
 		return (
 			<section className="py-4">
@@ -80,10 +80,10 @@ function DetailsPanel({ s, netuid }: { s: any; netuid: number }) {
 
 function ChainTabs({ s, netuid, tab }: { s: any; netuid: number; tab: string }) {
 	const { source } = useSilt()
-	const info = useRead<any>(source?.subnetDetail ? () => source.subnetDetail(netuid) : null, [source, netuid])
+	const info = useRead<any>(source?.subnetDetail ? () => source.subnetDetail(netuid) : null, [source, netuid], { every: 30_000 })
 	const hist = useRead<any[] | null>(tab === "emission" && source?.emissionHistory ? () => source.emissionHistory(netuid) : null, [source, netuid, tab])
 	if (info.loading) return <Panel><Empty>Reading the subnet from the chain…</Empty></Panel>
-	if (info.error || !info.data) return <Panel><Empty>Couldn’t read this subnet from the chain. Reload to try again.</Empty></Panel>
+	if (info.error || !info.data) return <Panel><Empty>Couldn’t read this subnet from the chain after several tries. <button type="button" className="underline underline-offset-4" onClick={info.retry}>Try again</button></Empty></Panel>
 	if (tab === "neurons") return <Neurons s={s} d={info.data} />
 	if (tab === "emission") return <Emission s={s} d={info.data} history={hist} blockMs={source?.blockMs ?? 3000} />
 	return <Settings s={s} d={info.data} blockMs={source?.blockMs ?? 3000} />

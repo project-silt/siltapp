@@ -30,10 +30,10 @@ export const TxPage = () => {
 	const off = useHeightOffset()
 	const tickers = new Map<number, string>((markets ?? []).filter((m: any) => m.ticker).map((m: any) => [m.netuid, m.ticker]))
 	const [all, setAll] = useState(false)
-	const { data, error, loading } = useRead<any>(source && valid ? () => findTx(source, hash) : null, [source, hash])
+	const { data, error, loading, retry } = useRead<any>(source && valid ? () => findTx(source, hash) : null, [source, hash])
 
 	if (!valid) return <ErrorBox search>A transaction hash is 0x followed by 64 hex digits.</ErrorBox>
-	if (error) return <ErrorBox>Couldn’t look this up: {error}</ErrorBox>
+	if (error) return <ErrorBox onRetry={retry}>Couldn’t look this up: {error}</ErrorBox>
 	if (loading || !source) return <Panel title="Transaction"><Skeleton rows={7} /></Panel>
 	if (!data)
 		return (

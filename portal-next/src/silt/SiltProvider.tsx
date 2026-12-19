@@ -6,6 +6,7 @@ import { mockWalletAllowed, pickNetwork } from "@silt/config.mjs"
 import { createMock } from "@silt/data/mock.mjs"
 import { createV2 } from "@silt/data/v2.mjs"
 import { createWallet } from "@silt/wallet.mjs"
+import { same } from "@/lib/reader"
 
 export type Head = { best?: number; finalized?: number } | null
 export type WalletState = {
@@ -45,7 +46,8 @@ async function openSource(pick: any) {
 		}
 		return source
 	}
-	if (pick.mode === "v2") return createV2(pick.network)
+	// Prices and market numbers are read again every 10 blocks (about 30 s), not every 2: calmer to read, lighter for the node.
+	if (pick.mode === "v2") return createV2({ ...pick.network, marketEveryBlocks: 10 })
 	return null
 }
 
@@ -73,7 +75,7 @@ export function SiltProvider({ children }: { children: ReactNode }) {
 				setSource(s)
 				setWallet(w)
 				off.push(s.onHead(setHead))
-				off.push(s.onMarkets(setMarkets))
+				off.push(s.onMarkets((m: any[]) => setMarkets((old) => (same(old, m) ? old : m))))
 				let unAccount: (() => void) | undefined
 				let watching: string | null = null // answers for any other account (a read that finishes after a switch) are dropped
 				off.push(

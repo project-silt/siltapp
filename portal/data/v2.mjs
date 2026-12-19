@@ -153,7 +153,7 @@ export function decodeStakeInfo(wire) {
 // ---- The source ----------------------------------------------------------------------------
 export const tickerFrom = tickerOf; // the shared rules (lib/subnet-names.mjs)
 
-export async function createV2({endpoint, genesis = null, indexer = null, indexerTimeoutMs = 8000, eraMs = 24 * 3600e3, blockMs = 3000, label = "Silt", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
+export async function createV2({endpoint, genesis = null, indexer = null, indexerTimeoutMs = 8000, eraMs = 24 * 3600e3, blockMs = 3000, marketEveryBlocks = 2, label = "Silt", WebSocketImpl, fetchImpl = globalThis.fetch} = {}) {
   const rpc = new Rpc(endpoint, {WebSocketImpl});
   await rpc.ready;
   const chainGenesis = await rpc.call("chain_getBlockHash", [0]);
@@ -468,7 +468,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     head: () => ({...head}),
     onHead: cb => { headListeners.add(cb); if (head.best) queueMicrotask(() => cb({...head})); return () => headListeners.delete(cb); },
     markets: marketList,
-    onMarkets: cb => { const run = latest(marketList, cb); run(); let n = 0; return everyBlock(() => { if (++n % 2 === 0) run(); }); },
+    onMarkets: cb => { const run = latest(marketList, cb); run(); let n = 0; return everyBlock(() => { if (++n % marketEveryBlocks === 0) run(); }); },
     book,
     onBook: (netuid, cb) => { const run = latest(() => book(netuid), cb); run(); return everyBlock(run); },
     trades: async (netuid, limit = 50) => (await fromIndexer(`/v1/trades/${netuid}?limit=${limit}`))?.map(t => ({...t, alpha: BigInt(t.alpha), silt: BigInt(t.silt)})) ?? null,

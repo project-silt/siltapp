@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc } from "@/lib/format"
 import { shortAddr } from "@/silt/siltForm"
 import { useIsTestnet } from "@/lib/testnet"
+import { Live } from "@/components/silt/Live"
 import { TESTNET_FAUCET_URL } from "@silt/config.mjs"
 import { isGenesis, shownHeight, useHeightOffset } from "@/lib/heights"
 import bannerDark from "@/assets/banner.svg"
@@ -82,7 +83,7 @@ export const Termed = ({ label, tip, icon }: { label: ReactNode; tip?: string | 
 export const Stat = ({ label, tip, value, note, muted }: { label: string; tip?: string; value: ReactNode | undefined; note?: ReactNode; muted?: boolean }) => (
 	<div className="bg-card border-foreground/10 min-h-[7.2rem] min-w-0 rounded-lg border p-4">
 		<dt className="text-foreground/60 text-sm"><Termed label={label} tip={tip} /></dt>
-		<dd className={cn("mt-1 break-words tabular-nums sm:whitespace-nowrap", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value === undefined ? <span className="bg-foreground/10 inline-block h-[1.1em] w-24 animate-pulse rounded align-middle" role="status" aria-label="Loading" /> : value}</dd>
+		<dd className={cn("mt-1 break-words tabular-nums sm:whitespace-nowrap", muted ? "text-foreground/60 text-sm" : "text-xl font-bold sm:text-2xl")}>{value === undefined ? <span className="bg-foreground/10 inline-block h-[1.1em] w-24 animate-pulse rounded align-middle" role="status" aria-label="Loading" /> : typeof value === "string" ? <Live>{value}</Live> : value}</dd>
 		{note ? <p className="text-foreground/60 mt-1 text-sm">{note}</p> : null}
 	</div>
 )
@@ -199,6 +200,22 @@ export const FaucetLink = ({ className }: { className?: string }) => {
 	return testnet ? <a href={TESTNET_FAUCET_URL} className={cn("text-link underline underline-offset-4", className)}>Get free test SILT</a> : null
 }
 
+/**
+ * A small line under a page's numbers for a read that is slow or failing. The numbers stay on screen the whole time:
+ * "Updating…" shows only if a refresh takes more than 1.5 s, and a refresh that failed says so, with a "Try again" button.
+ */
+export const ReadNote = ({ read, className }: { read: { refreshing: boolean; stale: boolean; retry: () => void }; className?: string }) => {
+	const [slow, setSlow] = useState(false)
+	useEffect(() => {
+		if (!read.refreshing) { setSlow(false); return }
+		const t = setTimeout(() => setSlow(true), 1500)
+		return () => clearTimeout(t)
+	}, [read.refreshing])
+	if (read.stale) return <p role="status" className={cn("text-foreground/60 text-sm", className)}>Couldn’t update just now. These are the last numbers we read. <button type="button" className="underline underline-offset-4" onClick={read.retry}>Try again</button></p>
+	if (slow) return <p role="status" className={cn("text-foreground/60 text-sm", className)}>Updating…</p>
+	return null
+}
+
 export const AccountLink = ({ address, label }: { address: string; label?: string }) => (
 	<WithTip text={label && label === address ? null : address} focusable>
 		<Link to="/account/$address" params={{ address }} className={cn(linkCls, "whitespace-nowrap font-mono text-[0.95em]")}>
@@ -249,7 +266,7 @@ export const Skeleton = ({ rows = 6, className, rowClass = "h-[3.6rem]" }: { row
 export const Amt = ({ g, dp = 2, min = 2, unit }: { g: bigint | null | undefined; dp?: number; min?: number; unit?: string }) => {
 	const short = amount(g, { dp, min }), full = amountFull(g, { dp, min })
 	const text = short + (unit ? " " + unit : "")
-	return short === full ? <>{text}</> : <WithTip text={full + (unit ? " " + unit : "")}>{text}</WithTip>
+	return short === full ? <Live>{text}</Live> : <WithTip text={full + (unit ? " " + unit : "")}><Live>{text}</Live></WithTip>
 }
 
 /** Collapsed raw chain data, for those who want it. */
@@ -261,9 +278,12 @@ export const Raw = ({ label = "Raw data", text }: { label?: string; text: string
 )
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-foreground/60 py-6 text-center">{children}</p>
-export const ErrorBox = ({ children, search }: { children: ReactNode; search?: boolean }) => (
+export const ErrorBox = ({ children, search, onRetry }: { children: ReactNode; search?: boolean; onRetry?: () => void }) => (
 	<>
-		<ErrorBoxInner>{children}</ErrorBoxInner>
+		<ErrorBoxInner>
+			{children}
+			{onRetry ? <> <button type="button" className="underline underline-offset-4" onClick={onRetry}>Try again</button></> : null}
+		</ErrorBoxInner>
 		{search ? <div className="mt-4"><SearchBox /></div> : null}
 	</>
 )
@@ -388,7 +408,7 @@ export function DataTable<R>({
 						>
 							{columns.map((c) => (
 								<td key={c.key} className={cn("h-[3.6rem] py-1 pr-4 align-middle", c.num && "whitespace-nowrap text-right tabular-nums", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && STICKY + " z-[1]", c.sticky && "w-[13rem] min-w-[13rem] max-w-[13rem] md:w-[18rem] md:min-w-[18rem] md:max-w-[18rem]", c.sticky === undefined && c === columns[0] && "max-w-[9.5rem] md:max-w-none")}>
-									{c.cell(r)}
+									{(() => { const out = c.cell(r); return c.num && typeof out === "string" ? <Live>{out}</Live> : out })()}
 								</td>
 							))}
 						</tr>

@@ -8,7 +8,7 @@ export const YIELD_TIP = "What staking here paid in a day at the subnet’s last
 /** Every subnet's validators with their daily yield (a fraction), best first: Map netuid → [{ hotkey, rate }]. Null until read or when the source can't. */
 export const useValidatorYields = () => {
 	const { source } = useSilt()
-	return useRead<Map<number, { hotkey: string; rate: number }[]>>(source?.validatorYields ? () => source.validatorYields() : null, [source])
+	return useRead<Map<number, { hotkey: string; rate: number }[]>>(source?.validatorYields ? () => source.validatorYields() : null, [source], { every: 60_000 })
 }
 
 /** The validators of one subnet and what staking with each paid per day at the subnet's last payout. */
