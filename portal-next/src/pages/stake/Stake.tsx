@@ -16,6 +16,8 @@ const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to
 
 // Stake SILT behind validators: pick validators, stake, unstake, rewards per era. Same calls as the current portal
 // (Staking.bond / bond_extra / nominate / unbond / chill / set_payee / withdraw_unbonded / payout_stakers).
+const sameSet = (a: string[], b: Set<string>) => a.length === b.size && a.every((x) => b.has(x))
+
 export const StakePage = () => {
 	const { source, account: a, walletState: w, wallet, error: netError } = useSilt()
 	const { send, state, busy, clear, say } = useSendTx() // busy: a request is open in Silt Wallet, so every button that sends is locked
@@ -90,21 +92,41 @@ export const StakePage = () => {
 		else { label = `Unstake ${amount(value)} SILT`; disabled = false; action = () => unstake(value) }
 	}
 	// Bonded but behind nobody (for example the second approval was declined): the stake earns nothing until validators are chosen.
-	const unfinished = !!me && me.bonded > 0n && !me.nominations.length
+	const unfinished = !!me && me.bonded > 0n && !me.nominations.length && !isValidator // a validator's own stake is behind itself, not behind other validators
 	const finishTargets = () => (selected.size ? [...selected] : autoPick(info?.validators ?? [], max).map((x: any) => x.stash))
 	const finish = () => send({ pallet: "Staking", method: "nominate", args: { targets: finishTargets() } }, { what: `Stake behind ${finishTargets().map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
+	const typed = mode === "stake" && !!value // an amount is typed in the form above: the table's button then stakes it too
+	const sameNow = !!me?.nominations.length && sameSet(me.nominations, selected)
+	const unchanged = sameNow && !typed // nothing to change: the same validators and no new amount
+	const replaces = !!me?.nominations.length && selected.size > 0 && !sameNow // nominate swaps the whole list
+	const twoSteps = typed && !!action && (first || !me?.nominations.length || !sameNow)
 	const over = label === "Not enough free SILT" || label === "More than you have staked"
-	async function stake(v: bigint, firstStake: boolean) {
-		if (!firstStake) {
+	// Staking is up to two approvals: the bond (or the extra bond), then the choice of validators. Silt Wallet takes no batch from a page, so they
+	// are separate requests. The second is needed whenever the account would end up behind nobody: a first stake, or more stake with no validators.
+	// Nothing here may stop quietly between the two: every way out says what is left, and "Finish" (below) sends the second step.
+	async function stake(v: bigint, firstStake: boolean, choose = false) { // choose: the validators ticked in the table are the ones to back, even if some are already chosen
+		// nominate REPLACES the list, so it is sent only when it changes something; a validator's account is never turned into a nominator.
+		const wantsChange = choose && selected.size > 0 && !sameSet(me?.nominations ?? [], selected)
+		const needValidators = !isValidator && (firstStake || !me?.nominations.length || wantsChange)
+		if (!needValidators) {
 			await send({ pallet: "Staking", method: "bond_extra", args: { max_additional: String(v) } }, { what: `Stake ${amount(v)} more SILT`, onInBlock: () => setText("") })
 			return
 		}
-		const r = await send({ pallet: "Staking", method: "bond", args: { value: String(v), payee: payeeChoice ?? "Staked" } }, { what: `Step 1 of 2 · stake ${amount(v)} SILT`, until: "in-block" })
-		if (r.status === "busy") { say("Your SILT is staked, but another request is still open. When it ends, press “Finish: stake behind the chosen validators”."); return }
-		if (r.status !== "final" && r.status !== "in-block") return
-		setText("")
 		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)
-		await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}` })
+		const call = firstStake
+			? { pallet: "Staking", method: "bond", args: { value: String(v), payee: payeeChoice ?? "Staked" } }
+			: { pallet: "Staking", method: "bond_extra", args: { max_additional: String(v) } }
+		const r = await send(call, { what: `Step 1 of 2 · stake ${amount(v)} SILT${firstStake ? "" : " more"}`, until: "in-block" })
+		if (r.status === "busy") { say("Another request is still open in Silt Wallet. Finish or close it, then try again."); return }
+		if (r.status === "rejected" || r.status === "failed" || r.status === "dropped") return // the page already says so, and nothing was staked
+		if (r.status !== "final" && r.status !== "in-block") {
+			// The wallet answered with something this page doesn't know, so it can't tell whether the SILT is staked yet.
+			say(<><b>Step 1 was sent, but the page didn’t see it confirmed ({String(r.status)}). </b>Check your stake below. If it shows staked but not behind a validator, press “Finish: stake behind the chosen validators”. If nothing changed, nothing was staked.</>)
+			return
+		}
+		setText("")
+		const r2 = await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
+		if (r2.status === "rejected" || r2.status === "failed" || r2.status === "dropped" || r2.status === "busy") say(<><b>Your SILT is staked, but not behind a validator yet, so it earns nothing. </b>Press “Finish: stake behind the chosen validators” to choose them.</>)
 	}
 	const nominate = () => send({ pallet: "Staking", method: "nominate", args: { targets: [...selected] } }, { what: `Stake behind ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
 	const unstake = (v: bigint) => send({ pallet: "Staking", method: "unbond", args: { value: String(v) } }, { what: `Unstake ${amount(v)} SILT`, onInBlock: () => setText("") })
@@ -183,7 +205,7 @@ export const StakePage = () => {
 									]}
 								/>
 								<p className="text-foreground/60 mt-3 text-sm">
-									Pick up to {max}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : ""}
+									Pick up to {Math.min(max, info.validators.filter((v: any) => !v.blocked).length)}. {info.validatorCount <= 1 ? "Silt starts with one validator; waiting validators can be staked behind now and become active when the count is raised." : ""}
 								</p>
 								<div className={cn("bg-card border-foreground/10 sticky bottom-3 z-10 mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3", !selected.size && "border-dashed")}>
 									<b>{selected.size ? `${selected.size} selected` : "None selected"}</b>
@@ -193,8 +215,13 @@ export const StakePage = () => {
 										<span className="text-foreground/60 text-sm">Connect to stake behind</span>
 									) : (
 										<span className="flex flex-col items-end">
-											<ActionButton disabled={busy || !selected.size || !(me?.bonded > 0n)} onClick={nominate}>{selected.size ? `Stake behind ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Stake behind"}</ActionButton>
-											{!selected.size ? <span className="text-foreground/60 mt-1 text-xs">Pick a validator first</span> : !(me?.bonded > 0n) ? <span className="text-foreground/60 mt-1 text-xs">Stake some SILT first</span> : null}
+											<ActionButton disabled={busy || !selected.size || isValidator || unchanged || (typed ? !action : !(me?.bonded > 0n))} onClick={typed && action ? () => stake(value!, first, true) : nominate}>{typed ? (action ? `Stake ${amount(value!)} SILT behind ${selected.size || "…"} validator${selected.size === 1 ? "" : "s"}` : label) : selected.size ? `Stake behind ${selected.size} validator${selected.size > 1 ? "s" : ""}` : "Stake behind"}</ActionButton>
+											{!selected.size ? <span className="text-foreground/60 mt-1 text-xs">Pick a validator first</span>
+												: isValidator ? <span className="text-foreground/60 mt-1 max-w-[22rem] text-right text-xs">This account is a validator, so it can’t also stake behind other validators.</span>
+												: unchanged ? <span className="text-foreground/60 mt-1 text-xs">Your stake is already behind these</span>
+												: !typed && !(me?.bonded > 0n) ? <span className="text-foreground/60 mt-1 text-xs">Enter an amount above to stake</span>
+												: replaces ? <span className="text-warn mt-1 max-w-[22rem] text-right text-xs">This replaces the validators your stake is behind now ({me.nominations.map(nameOf).join(", ")}). {twoSteps ? "Two approvals: the stake, then the validators." : ""}</span>
+												: twoSteps ? <span className="text-foreground/60 mt-1 text-xs">Two approvals: the stake, then the validators.</span> : null}
 										</span>
 									)}
 								</div>
