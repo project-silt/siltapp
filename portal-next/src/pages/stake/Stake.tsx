@@ -296,6 +296,8 @@ export const StakePage = () => {
 											{text}
 										</label>
 									))}
+									<p className="text-foreground/60 mt-1 px-2 text-sm">This choice covers all the SILT this account stakes. To do both, stake from two accounts and pick one choice on each.</p>
+									{payeeDirty ? <p className="text-warn mt-2 px-2 text-base">This changes where rewards go for all {a4(me!.bonded)} SILT staked from this account.</p> : null}
 									{payeeDirty ? <ActionButton small disabled={busy} className="mt-1" onClick={() => payeeChoice && setPayee(payeeChoice)}>Save this choice</ActionButton> : null}
 								</fieldset>
 							) : null}
