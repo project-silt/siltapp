@@ -1,5 +1,6 @@
 // E7 · Subnets: list, subnet page ("#subnets/<netuid>") and registration ("#subnets/register").
 import {costBox} from "./cost.mjs";
+import {readAddress} from "../lib/address.mjs";
 import {drawNeurons, drawEmission, drawSettings, drawHolders} from "./subnet-tabs.mjs";
 import {hashQuery, setHashQuery, accountLink, addressField, sparkChange, change, h, clear, tip, sparkFor, sparkCell, table, tabs, subnetTag, subnetName, price, percent, changeClass, compact, short, amount, stat, sparkline, sendTx, notice, blockLink} from "../ui.mjs";
 import {priceValue, siltFor} from "../lib/units.mjs";
@@ -149,6 +150,9 @@ async function detail(ctx, view, netuid) {
   return () => { window.removeEventListener("portal:markets", drawStats); unsubBook(); unsubTrades(); clearInterval(refresh); };
 }
 
+const canonical = a => { const r = a ? readAddress(a) : null; return r?.ok ? r.account : a; }; // the wallet's address in the same form as the typed one
+const SEPARATE_HOTKEY = "Use a separate hotkey. Your main account should never be the hotkey, because hotkeys run on servers.";
+
 async function register(ctx, view) {
   let reg = null, hotkey = "", busy = false;
   const panel = h("section.panel", {style: {maxWidth: "34rem"}});
@@ -158,8 +162,9 @@ async function register(ctx, view) {
   const hotkeyInput = owner.input;
   let ownerState = {ok: false};
   const action = h("div"), facts = h("dl.quote");
+  const same = h("p.result.err", {role: "alert", hidden: true}, SEPARATE_HOTKEY); // shown while the hotkey typed is the connected account
   const cost = h("div"); let stopCost = () => {};
-  panel.append(cost, facts, h("label.field", h("span", "Subnet’s hotkey (Silt address)"), h("span.small.sub", {style: {display: "block"}}, "The account you connect becomes the subnet’s owner and pays the burn. This hotkey is only the key the subnet is registered under; it does not own anything. Leave it as your own address unless you know you need another."), owner.el), h("p.small.sub", {style: {marginTop: ".5rem"}},
+  panel.append(cost, facts, h("label.field", h("span", "Subnet’s hotkey (Silt address)"), h("span.small.sub", {style: {display: "block"}}, "Your account (the coldkey) owns the subnet and pays the burn. The hotkey is a separate key that runs on your servers. To make one, run siltcli wallet new-hotkey -w <wallet> -H <name>, or add a new account in Silt Wallet and use it only as a hotkey."), owner.el, same), h("p.small.sub", {style: {marginTop: ".5rem"}},
     "You can set a ticker (2–10 letters, no digits, unique, SILT reserved) after registering, with siltcli. Explorers always show the netuid next to it."), action, notice());
   function drawFacts() {
     clear(facts,
@@ -168,11 +173,14 @@ async function register(ctx, view) {
   }
   function drawAction() {
     const w = ctx.wallet.state;
-    if (!hotkeyInput.value && w.address && document.activeElement !== hotkeyInput) { hotkeyInput.value = w.address; owner.check(); }
+    // The connected account (the coldkey) must never be the hotkey: hotkeys run on servers.
+    const isMain = !!w.address && ownerState.ok && ownerState.account === canonical(w.address);
+    same.hidden = !isMain;
     let label = "Burn and register", disabled = true, act = null;
     if (w.status !== "connected") { label = "Connect Silt Wallet"; disabled = false; act = ctx.openConnect; }
     else if (!reg) label = "Reading the burn…";
     else if (!ownerState.ok) label = ownerState.message ? "Check the hotkey address" : "Enter the hotkey address";
+    else if (isMain) label = "Use a separate hotkey";
     else if (ownerState.known === null) label = "Checking the address…";
     else if (ctx.account && ctx.account.free < reg.burn + 5_000_000n) label = "Not enough SILT for the burn and fee";
     else if (busy) label = "Waiting for Silt Wallet…";
@@ -180,7 +188,8 @@ async function register(ctx, view) {
     clear(action, h("button.wide.primary", {type: "button", disabled, style: {marginTop: ".8rem"}, on: {click: () => act?.()}}, label));
   }
   async function submit() {
-    // A hotkey is new by nature: any valid address is accepted, no warning (Lee, Dec 17).
+    // A hotkey is new by nature: any valid address is accepted, no warning (Lee, Dec 17), but never the connected account.
+    if (!hotkey || hotkey === canonical(ctx.wallet.state.address)) return;
     busy = true; drawAction();
     const res = await sendTx(ctx, {pallet: "SubtensorModule", method: "register_network", args: {hotkey}}, {what: `Register a subnet · burn ${amount(reg.burn)} SILT`});
     busy = false;
