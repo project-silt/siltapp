@@ -27,7 +27,7 @@ export const useAddress = (text: string): AddrState => {
 		return () => { dead = true }
 	}, [target, mockAccount, source])
 	if (!text.trim()) return { ok: false, empty: true }
-	if (mockAccount) return { ok: true, account: mockAccount, known: true }
+	if (mockAccount) return { ok: true, account: mockAccount, known: !(globalThis as any).__SILT_MOCK_UNSEEN } // tests can mark every typed address as never seen
 	if (!r || !r.ok) return { ok: false, message: r && !r.ok ? r.message : TEXT.unknownTitle }
 	return { ok: true, account: r.account, known: known?.account === r.account ? known.known : null, pasted }
 }
@@ -45,11 +45,12 @@ export const AddressInput = ({ value, onChange, label, id }: { value: string; on
 /** The stop screen for a 5… address the chain has never seen. Go back is the default. */
 export const StopScreen = ({ open, address, onDone }: { open: boolean; address: string; onDone: (go: boolean) => void }) => {
 	const ref = useRef<HTMLDialogElement>(null)
+	const back = useRef<HTMLButtonElement>(null)
 	const [tick, setTick] = useState(false)
 	useEffect(() => {
 		const d = ref.current
 		if (!d) return
-		if (open && !d.open) { setTick(false); d.showModal() }
+		if (open && !d.open) { setTick(false); d.showModal(); back.current?.focus() } // Go back is the default: Enter goes back
 		if (!open && d.open) d.close()
 	}, [open, address])
 	return (
@@ -57,9 +58,9 @@ export const StopScreen = ({ open, address, onDone }: { open: boolean; address: 
 			<h2 id="addr-stop-title" className="mb-2 text-lg font-bold">{TEXT.unknownTitle}</h2>
 			<p className="bg-background mb-3 break-all rounded-lg px-3 py-2 font-mono text-[1.4rem] leading-relaxed" aria-label="The address you entered">{(address.match(/.{1,6}/g) ?? []).join(" ")}</p>
 			<p className="mb-3 text-[1.5rem]">{TEXT.unknownBody}</p>
-			<div className="mb-4 flex items-start gap-3 text-[1.5rem]"><Check checked={tick} onChange={setTick} label={TEXT.unknownTick} /><span>{TEXT.unknownTick}</span></div>
+			<label className="mb-4 flex cursor-pointer items-start gap-3 text-[1.5rem]"><Check checked={tick} onChange={setTick} label={TEXT.unknownTick} /><span>{TEXT.unknownTick}</span></label>
 			<div className="flex justify-end gap-2">
-				<button type="button" autoFocus onClick={() => onDone(false)} className="border-control rounded-full border px-5 py-2 text-[1.5rem] font-bold">Go back</button>
+				<button ref={back} type="button" autoFocus onClick={() => onDone(false)} className="border-control rounded-full border px-5 py-2 text-[1.5rem] font-bold">Go back</button>
 				<ActionButton disabled={!tick} onClick={() => tick && onDone(true)}>Continue</ActionButton>
 			</div>
 		</dialog>

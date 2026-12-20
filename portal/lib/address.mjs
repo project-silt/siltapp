@@ -134,7 +134,7 @@ export function decodeSilt(text) {
 export const TEXT = Object.freeze({
   unknownTitle: "Silt hasn't seen this address before",
   unknownBody: "If it came from Bittensor, Polkadot or an exchange, SILT sent to it is lost for good.",
-  unknownTick: "I've checked this address comes from a Silt wallet",
+  unknownTick: "I've checked this address comes from a Silt wallet.",
   bittensor: "That's a Bittensor address. Ask for their Silt address instead.",
   other: "That's an address on another network. Ask for their Silt address instead.",
   typo: "This address has a typo: its check digits don't match. Copy it again.",

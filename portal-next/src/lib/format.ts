@@ -164,7 +164,8 @@ export const rawJson = (v: unknown) => valueText(v, 200_000, true)
 
 /** Amounts shown to people in trading: 4 decimals, rounded (not cut), so a field, a button and a receipt agree. */
 export const round4 = (g: bigint) => ((g + 50_000n) / 100_000n) * 100_000n
-export const amount4 = (g: bigint | null | undefined): string => (g === null || g === undefined ? "—" : amount(round4(g), { dp: 4, min: 4 }))
+/** 4 decimals, cut off and never rounded up (as Silt Wallet): 0.099999999 is 0.0999, so an amount read off the page or copied is never more than is held. */
+export const amount4 = (g: bigint | null | undefined): string => (g === null || g === undefined ? "—" : amount(g, { dp: 4, min: 4 }))
 
 /** A plain number on a chart axis: 1,234 · 12.30K · 4.50M (same units as compact). */
 export const axisNumber = (v: number): string => (Math.abs(v) >= 1e4 ? abbrev(v) : v.toLocaleString("en-US", { maximumFractionDigits: 2 }))

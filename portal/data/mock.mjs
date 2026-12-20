@@ -509,7 +509,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     identity: async () => null,
     // Mock: accounts the mock chain holds or validators are known; the "old miner" wallet account is a v1 account.
     addressInfo: async list => new Map([...new Set(list)].map(a => [a, /OldMiner/.test(a) ? {known: true, v1: true, silt: null}
-      : {known: accounts.has(a) || VALIDATORS.some(v => v.stash === a), v1: false, silt: null}])),
+      : {known: !globalThis.__SILT_MOCK_UNSEEN && (accounts.has(a) || VALIDATORS.some(v => v.stash === a)), v1: false, silt: null}])), // __SILT_MOCK_UNSEEN: tests mark every address as never seen
     account: async address => accountView(address),
     onAccount: (address, cb) => subscribe(listeners.account, address, cb, () => accountView(address)),
     offersOf: async address => ownOffers(address),

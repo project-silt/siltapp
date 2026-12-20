@@ -39,7 +39,7 @@ export const SendStaked = ({ netuid, unit, stakes, vName, onClose }: { netuid: n
 	const amountStr = qty ? formatAmount(qty, { dp: 9, group: false }) : ""
 	const li = "mb-2 ml-5 list-decimal pl-1"
 	return (
-		<dialog ref={ref} aria-labelledby="send-staked-title" onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose() }} className="bg-card text-foreground border-foreground/20 w-[min(92vw,34rem)] rounded-xl border p-5 backdrop:bg-black/60" data-send-staked>
+		<dialog ref={ref} aria-labelledby="send-staked-title" onClose={(e) => { if (e.target === e.currentTarget) onClose() }} onCancel={(e) => { e.preventDefault(); if (e.target === e.currentTarget) onClose() }} className="bg-card text-foreground border-foreground/20 w-[min(92vw,34rem)] rounded-xl border p-5 backdrop:bg-black/60" data-send-staked>
 			<h2 id="send-staked-title" className="mb-3 text-lg font-bold">Send staked {unit}</h2>
 			{on === false ? (
 				<p data-transfers-off className="mb-4 text-[1.5rem]">This subnet’s owner has turned off sending staked {unit}.</p>
