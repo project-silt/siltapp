@@ -492,6 +492,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     validator: validatorView,
     identity: identityOf, addressInfo,
     // Every account that holds SILT, largest first, from the indexer's own list (null if the indexer isn't answering). Amounts come back as bigint grains.
+    // The role icons for one account (what the chain says it is), or null. From the indexer's accounts snapshot.
+    accountRoles: async address => { const j = await fromIndexer("/v1/accounts?address=" + encodeURIComponent(address)); return j && j.row ? j.row.roles : null; },
     accounts: async (page = 1) => {
       const j = await fromIndexer("/v1/accounts?page=" + page);
       if (!j || !Array.isArray(j.rows)) return null;

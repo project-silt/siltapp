@@ -28,7 +28,24 @@ const text = async (p) => (await p.locator("main").innerText()).replace(/\s+/g, 
 	ok(/Updated 4 min ago · as of block #412,600/.test(t), "'Updated 4 min ago · as of block #412,600'")
 	const first = await p.locator("table tbody tr:first-child a[href*='/account/']").getAttribute("href")
 	ok(/#\/account\/5/.test(first ?? ""), "the address links to its account page (" + first + ")")
-	ok(/Validator/.test(t) && /Stewards \(2-of-3\)/.test(t) && /Subnet 4 owner/.test(t), "labels: Validator, Steward, Subnet N owner")
+	// roles are icons now, with the words in labels and tooltips
+	const labels = await p.locator("table tbody [role=img]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))
+	ok(["Chain validator", "Waiting to become a chain validator", "Owner of subnet 4", "Stewards (2-of-3)", "Validator on subnet 1", "Miner on subnet 2"].every((x) => labels.includes(x)), "icons carry their words as accessible labels (" + [...new Set(labels)].join(" | ") + ")")
+	ok(!/Subnet 4 owner|\bSteward\b/.test(t), "the old text labels are gone")
+	const legend = (await p.locator('[aria-label="What the icons mean"]').innerText()).replace(/\s+/g, " ")
+	ok(/chain validator.*subnet owner.*subnet validator.*subnet miner.*stewards/.test(legend), "the legend names the five roles in one line: " + legend)
+	const shapes = await p.locator('[aria-label="What the icons mean"] svg').evaluateAll((els) => els.map((e) => e.innerHTML))
+	ok(new Set(shapes).size === 5, "the five legend icons are five different shapes")
+	const rowThree = p.locator("table tbody tr").nth(2)
+	ok(await rowThree.locator("[role=img]").count() === 3 && /\+2/.test(await rowThree.innerText()), "an account with 5 roles shows 3 icons and '+2'")
+	await rowThree.getByRole("button", { name: /Show all 5 roles/ }).click()
+	const pop = (await rowThree.locator("ul").innerText()).replace(/\s+/g, " ")
+	ok(/Chain validator.*Owner of subnet 4.*Validator on subnet 3.*Miner on subnet 3.*Miner on subnet 5/.test(pop), "'+2' opens the full list in words: " + pop)
+	await p.keyboard.press("Escape")
+	ok(await rowThree.locator("ul").count() === 0, "Escape closes it")
+	ok(await p.locator("table tbody tr").nth(5).locator("[role=img]").count() === 2, "an account with two roles shows both (no '+N')")
+	ok(await p.locator("table tbody tr").nth(3).locator("[role=img]").count() === 0, "an account with no roles shows none")
+	const addr3 = (await rowThree.locator("a[href*='/account/']").getAttribute("href")).split("/account/")[1]
 	ok(/Page 1 of 3/.test(t), "Page 1 of 3")
 	await p.getByRole("button", { name: /Next/ }).click(); await p.waitForTimeout(2500)
 	const t2 = await text(p)
@@ -39,6 +56,9 @@ const text = async (p) => (await p.locator("main").innerText()).replace(/\s+/g, 
 	ok(await p.locator("table tbody tr").count() === 20 && await p.getByRole("button", { name: /Next/ }).isDisabled(), "the last page has 20 rows and Next is off")
 	await p.goto(base + "#/explorer"); await p.waitForTimeout(2500)
 	ok(await p.getByRole("link", { name: "Accounts" }).count() > 0, "the Explorer tabs link to Accounts, next to Network")
+	await p.goto(base + "#/account/" + addr3); await p.waitForTimeout(4000)
+	const head = await p.locator("main [role=img]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))
+	ok(head.includes("Chain validator") && head.includes("Owner of subnet 4") && head.includes("Miner on subnet 5"), "the Account page header shows the same icons (" + head.join(" | ") + ")")
 }
 { // phone: Rank, Account, Total only
 	const p = await open(390)
@@ -46,6 +66,7 @@ const text = async (p) => (await p.locator("main").innerText()).replace(/\s+/g, 
 	const vis = await p.locator("table thead th").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => e.innerText.trim()))
 	ok(vis.join("|") === "Rank|Account|Total", "on a phone only Rank, Account and Total show (" + vis.join("|") + ")")
 	ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "the phone page does not scroll sideways")
+	ok(await p.locator("table tbody tr").nth(2).locator("[role=img]").count() === 3, "phones show the icons in the Account cell")
 }
 { // the indexer is down
 	const p = await open(1280, "light", "globalThis.__SILT_MOCK_ACCOUNTS_DOWN = true")

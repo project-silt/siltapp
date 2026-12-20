@@ -1,8 +1,9 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { useRef } from "react"
 import { ExplorerTabs } from "@/components/silt/ExplorerTabs"
+import { RoleIcons, RoleLegend } from "@/components/silt/Roles"
 import { SearchBox } from "@/components/silt/SearchBox"
-import { AccountLink, AddressCopy, Chip, DataTable, Empty, ErrorBox, PageHead, Panel, ReadNote, Skeleton, Stat, Tip } from "@/components/silt/ui"
+import { AccountLink, AddressCopy, DataTable, Empty, ErrorBox, PageHead, Panel, ReadNote, Skeleton, Stat, Tip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact } from "@/lib/format"
 import { shownHeight, useHeightOffset } from "@/lib/heights"
@@ -48,6 +49,7 @@ export const AccountsPage = () => {
 			<ReadNote read={list} className="mb-2" />
 			<Panel title="Accounts by total SILT" right={d ? <span className="text-foreground/60 text-sm">{updatedAgo(d.updatedAt)}{typeof d.block === "number" ? ` · as of block #${shownHeight(d.block, offset).toLocaleString("en-US")}` : ""}</span> : undefined}>
 				<div className="mb-3 max-w-xl"><SearchBox /></div>
+				<RoleLegend className="mb-3" />
 				{!d && list.error ? (
 					<ErrorBox onRetry={list.retry}>Couldn’t read the accounts list after several tries.</ErrorBox>
 				) : !d && list.loading ? (
@@ -61,13 +63,12 @@ export const AccountsPage = () => {
 								empty={<Empty>No accounts on this page.</Empty>}
 								columns={[
 									{ key: "rank", label: "Rank", num: true, cell: (r: any) => String(r.rank) },
-									{ key: "account", label: "Account", cell: (r: any) => <span className="inline-flex items-center gap-1"><AccountLink address={r.address} /><AddressCopy address={r.address} /></span> },
+									{ key: "account", label: <Tip label="Account" text="The icons show only what the chain itself says the account is: a validator, the owner of a subnet, a validator or miner on a subnet, or the stewards. Nothing else is named." />, cell: (r: any) => <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5"><AccountLink address={r.address} /><AddressCopy address={r.address} /><RoleIcons roles={r.roles} className="ml-1" /></span> },
 									{ key: "total", label: <Tip label="Total" text="Free + staked + unlocking + reserved SILT. Unstaked SILT that is still unlocking counts here, though it has no column of its own." />, num: true, cell: (r: any) => <b>{g(r.total)}</b> },
 									{ key: "free", label: <Tip label="Free" text="SILT the account can spend right now." />, num: true, hideOnPhone: true, cell: (r: any) => g(r.free) },
 									{ key: "staked", label: <Tip label="Staked" text="SILT locked behind validators to earn rewards." />, num: true, hideOnPhone: true, cell: (r: any) => g(r.staked) },
 									{ key: "reserved", label: <Tip label="Reserved" text="SILT the chain holds while orders are open: the money set aside for buy orders plus a 0.01 SILT deposit on each order. It comes back when an order fills or is cancelled." />, num: true, hideOnPhone: true, cell: (r: any) => g(r.reserved) },
 									{ key: "share", label: <Tip label="Share" text="This account’s total as a share of all the SILT issued." />, num: true, hideOnPhone: true, cell: (r: any) => share(r.shareBp) },
-									{ key: "label", label: <Tip label="Label" text="Shown only where the chain itself says what the account is: a validator, the owner of a subnet, or the stewards’ account. Nothing else is named." />, hideOnPhone: true, cell: (r: any) => (r.label ? <Chip>{r.label}</Chip> : null) },
 								]}
 							/>
 						)}

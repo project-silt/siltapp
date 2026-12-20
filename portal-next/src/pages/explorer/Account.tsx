@@ -1,5 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { RoleIcons } from "@/components/silt/Roles"
 import { AddressLine, Amt, Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
 import { ago, amount, compact, int, siltFor } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
@@ -8,6 +9,13 @@ import { shownHeight, useHeightOffset } from "@/lib/heights"
 import { cn } from "@/util/cn"
 import { SearchBox } from "@/components/silt/SearchBox"
 import { readAddress } from "@silt/lib/address.mjs"
+
+/** The same role icons as the Accounts list, from the indexer's row for this account. Nothing shows without the indexer or for an account the list doesn't hold. */
+const AccountRoles = ({ address }: { address: string }) => {
+	const { source } = useSilt()
+	const r = useRead<any>(source?.accountRoles ? () => source.accountRoles(address) : null, [source, address], {})
+	return r.data?.length ? <div className="mt-2"><RoleIcons roles={r.data} max={5} /></div> : null
+}
 
 // Any Silt address: balances, staking and its transactions. Read-only here; Portfolio is the
 // connected account's own page.
@@ -61,7 +69,7 @@ const AccountView = ({ address }: { address: string }) => {
 	const never = acct.nonce === 0 && acct.free === 0n && staked === 0n && acct.reserved === 0n && !acct.alpha.length && !acct.offers.length
 	return (
 		<section className="py-4">
-			<PageHead title="Account" sub={<AddressLine address={address} />} />
+			<PageHead title="Account" sub={<><AddressLine address={address} /><AccountRoles address={address} /></>} />
 			{never ? <p className="text-foreground/70 -mt-3 mb-4 text-[1.5rem]">This address has never been used on Silt.</p> : null}
 			{acct.stakeUnread ? <ErrorBox>This account’s staked subnet tokens couldn’t be read just now, so stakes are incomplete. Nothing has been unstaked; reload to try again.</ErrorBox> : null}
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">

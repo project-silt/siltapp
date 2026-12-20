@@ -56,6 +56,15 @@ function world() {
   state.set(storageKey("Session", "Validators"), hex(enc.concat(compact(2), id(10), id(20))));
   put(state, "Staking", "Validators", twox64Concat, id(30), "0x00"); // a waiting candidate
   state.set(storageKey("SubtensorModule", "SubnetOwner", [identity, enc.u16(4)]), hex(id(40)));
+  // Hotkeys: account 20 owns three, registered on subnets 3 (uid 0 with a validator permit, uid 1 without) and 5 (uid 0, no permit).
+  // A hotkey with no owner on record, and one on the root network (0), are not roles.
+  const reg = (netuid, hot, uid, ownerN) => {
+    state.set(storageKey("SubtensorModule", "Uids", [identity, enc.u16(netuid)], [blake2_128Concat, id(hot)]), hex(enc.u16(uid)));
+    if (ownerN) put(state, "SubtensorModule", "Owner", blake2_128Concat, id(hot), hex(id(ownerN)));
+  };
+  reg(3, 1001, 0, 20); reg(3, 1002, 1, 20); reg(5, 1003, 0, 20); reg(3, 1004, 2, null); reg(0, 1005, 0, 20);
+  state.set(storageKey("SubtensorModule", "ValidatorPermit", [identity, enc.u16(3)]), hex(enc.concat(compact(3), Uint8Array.of(1, 0, 0))));
+  state.set(storageKey("SubtensorModule", "ValidatorPermit", [identity, enc.u16(5)]), hex(enc.concat(compact(1), Uint8Array.of(0))));
   put(state, "System", "Account", blake2_128Concat, id(500), accountInfo(0n, 0n)); // an empty account is not listed
   return {state, issued};
 }
@@ -73,13 +82,25 @@ test("reads every account with the staking split, and the totals add up to what 
   assert.equal(o.staked, 0n); assert.equal(o.reserved, G / 2n + 5n);
 });
 
-test("labels only what the chain says: validators (active and waiting), subnet owners, the sudo key; empty accounts are left out", async () => {
+test("roles come only from the chain: validators (active and waiting), subnet owners, hotkeys by permit, the sudo key; empty accounts are left out", async () => {
   const r = await readAccounts(fakeChain(world().state));
-  const label = n => r.rows.find(x => x.address === addr(n))?.label ?? null;
-  assert.equal(label(10), "Validator"); assert.equal(label(20), "Validator"); assert.equal(label(30), "Validator");
-  assert.equal(label(130), "Stewards (2-of-3)"); assert.equal(label(3), null);
-  assert.equal(label(40), "Subnet 4 owner");
+  const roles = n => r.rows.find(x => x.address === addr(n))?.roles;
+  assert.deepEqual(roles(10), [{role: "validator", waiting: false}]);
+  assert.deepEqual(roles(30), [{role: "validator", waiting: true}], "a waiting candidate is the same role, flagged");
+  assert.deepEqual(roles(130), [{role: "stewards"}]);
+  assert.deepEqual(roles(40), [{role: "subnet-owner", netuid: 4}]);
+  assert.deepEqual(roles(3), [], "an account the chain says nothing about has no roles");
   assert.equal(r.rows.some(x => x.address === addr(500)), false);
+});
+
+test("an account with several roles gets each of them, once, in display order", async () => {
+  const r = await readAccounts(fakeChain(world().state));
+  assert.deepEqual(r.rows.find(x => x.address === addr(20)).roles, [
+    {role: "validator", waiting: false},
+    {role: "subnet-validator", netuid: 3},
+    {role: "subnet-miner", netuid: 3},
+    {role: "subnet-miner", netuid: 5}]);
+  // the unowned hotkey (1004) and the root-network hotkey (1005) add nothing
 });
 
 test("every read in one refresh is pinned to the same finalized block, which the page reports", async () => {
@@ -92,7 +113,7 @@ test("every read in one refresh is pinned to the same finalized block, which the
 });
 
 test("sorted largest first, ranked from 1, ties broken by address, shares in basis points", () => {
-  const rows = [["b", 5n], ["a", 5n], ["c", 90n]].map(([address, t]) => ({address, total: t * G, free: t * G, staked: 0n, unlocking: 0n, reserved: 0n, label: null}));
+  const rows = [["b", 5n], ["a", 5n], ["c", 90n]].map(([address, t]) => ({address, total: t * G, free: t * G, staked: 0n, unlocking: 0n, reserved: 0n, roles: []}));
   const ranked = rank({rows, issuance: 100n * G});
   assert.deepEqual(ranked.map(x => [x.rank, x.address, x.shareBp]), [[1, "c", 9000], [2, "a", 500], [3, "b", 500]]);
 });
@@ -125,6 +146,10 @@ test("the API: /v1/accounts?page=N, 503 before the first read, 400 for a bad pag
   const [status, body] = api("/v1/accounts", new URLSearchParams("page=2"));
   assert.equal(status, 200); assert.equal(body.page, 2); assert.equal(body.rows[0].rank, 51); assert.equal(body.updatedAt, 42);
   assert.equal(api("/v1/accounts", new URLSearchParams("page=0"))[0], 400);
+  const one = api("/v1/accounts", new URLSearchParams("address=" + addr(20)));
+  assert.equal(one[0], 200); assert.equal(one[1].row.roles.length, 4); assert.equal(one[1].block, 12345);
+  assert.equal(api("/v1/accounts", new URLSearchParams("address=" + addr(600)))[1].row, null, "not listed: no row");
+  assert.equal(api("/v1/accounts", new URLSearchParams("address=%3Cscript%3E"))[0], 400);
   assert.equal(api("/v1/accounts", new URLSearchParams("page=abc"))[0], 400);
   fail = true; await idx.refresh();
   assert.equal(api("/v1/accounts", new URLSearchParams("page=1"))[1].accounts, 130, "the last good list stays");
