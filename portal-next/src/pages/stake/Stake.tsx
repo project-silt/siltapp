@@ -1,6 +1,6 @@
 import { Link, useSearch } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { DailyYield, ActionButton, AddressText, Check, Chip, DataTable, Empty, ErrorBox, FaucetLink, inputCls, PageHead, Panel, ReadNote, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { DailyYield, ActionButton, OneValidatorNote, AddressText, Check, Chip, DataTable, Empty, ErrorBox, FaucetLink, inputCls, PageHead, Panel, ReadNote, Skeleton, Stat, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, shortAddress, yearlyRate } from "@/lib/format"
 import { validatorName } from "@/pages/validators/Validators"
 import { AUTO_PICK_RULE, autoPick } from "./autoPick"
@@ -8,7 +8,7 @@ import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { amountReturn, avgCommission as avgCommissionOf } from "@silt/lib/return-now.mjs"
 import { useRead } from "@/hooks/useSilt"
-import { RESTAKE_NOTE, stakedNote, UNSTAKE_NOTE } from "@/lib/rounds"
+import { firstRewardNote, RESTAKE_NOTE, stakedNote, UNSTAKE_NOTE } from "@/lib/rounds"
 import { cn } from "@/util/cn"
 import { GRAIN, parseAmount } from "@silt/lib/units.mjs"
 import { formatAmount } from "@silt/lib/units.mjs"
@@ -175,6 +175,7 @@ export const StakePage = () => {
 	return (
 		<section className="flex flex-col gap-4 py-4 lg:block">
 			<PageHead title="Stake" sub="Stake your SILT behind validators and earn rewards. All new SILT, 0.25 a block (about 7,200 a day), goes to people who stake. Your stake is never cut, and you can unstake at once." />
+			<OneValidatorNote active={info ? info.validators.filter((v: any) => v.active).length : undefined} />
 			{info ? (
 				<>
 					<ReadNote read={infoRead} className="max-lg:order-2 lg:mb-2" />
@@ -267,6 +268,7 @@ export const StakePage = () => {
 										<Row label="Staked">{a4(me.bonded)} SILT</Row>
 										<Row label="Free SILT">{a4(a.free)} SILT</Row>
 									</dl>
+									{(() => { const t = info?.era ? firstRewardNote({ era: info.era, now: Date.now(), nominatedIn: me.nominatedIn ?? null, staked: me.bonded > 0n, hasRewards: Array.isArray(me.rewards) ? me.rewards.length > 0 : null }) : null; return t ? <p className="text-foreground/70 mt-2 text-sm" data-first-reward>{t}</p> : null })()}
 									{me.unlocking?.length ? (
 										<p className="mt-2 text-base">Unlocking (validator delay): {me.unlocking.map((u: any) => amount(u.value) + " SILT at daily reward round " + u.era).join(", ")} <button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={withdraw}>Withdraw unlocked</button></p>
 									) : null}

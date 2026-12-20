@@ -34,7 +34,7 @@ const SUBNETS = [
   {netuid: 8, ticker: "FERN", name: "Fern", glyph: "θ", price: 0.00288, supply: 2_100_000, about: "Plant phenotype data", activity: .3},
 ];
 
-const VALIDATORS = [
+const ALL_VALIDATORS = [
   {stash: "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY", name: "Silt-One", commission: .05, self: 1000n * G, active: true},
   {stash: "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy", name: "quarry", commission: .03, self: 1000n * G, active: false},
   {stash: "5HGjWAeFDfFCWPsjFQdVV2Msvz2XtMktvgocEZcCj68kUMaw", name: "basin", commission: .10, self: 1500n * G, active: false},
@@ -42,6 +42,9 @@ const VALIDATORS = [
 ];
 
 export function createMock({seed = 7, now = Date.now(), autoTick = true, startBlock = 412_880, heightOffset = 0} = {}) {
+  // Mainnet at launch: one validator, no subnets, no markets (globalThis.__SILT_MOCK_LAUNCH, for tests and screenshots).
+  const launch = !!globalThis.__SILT_MOCK_LAUNCH;
+  const VALIDATORS = launch ? ALL_VALIDATORS.slice(0, 1) : ALL_VALIDATORS;
   const r = rng(seed);
   const genesis = "0x" + "5e".repeat(32);
   const t0 = now;
@@ -51,7 +54,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
 
   // ---- Markets -----------------------------------------------------------------------------
   const markets = new Map();
-  for (const s of SUBNETS) {
+  for (const s of launch ? [] : SUBNETS) {
     const m = {...s, bids: [], asks: [], trades: [], candles: [], supplyG: BigInt(s.supply) * G, owner: s.netuid === 8 ? MOCK_MAIN : fakeAddress(s.netuid), // the mock wallet owns SN8, so the owner's identity form can be tried
       registeredAt: 400_000 + s.netuid * 1300, last: s.price ? toPrice(s.price) : null};
     if (s.price) {
@@ -157,7 +160,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   function acct(address) {
     if (!accounts.has(address)) {
       const a = {free: globalThis.__SILT_MOCK_FREE !== undefined ? BigInt(globalThis.__SILT_MOCK_FREE) * G : 412_600_000_000n, /* tests can start with little SILT */ reserved: 0n, alpha: new Map(), offers: [], activity: [],
-        staking: {bonded: globalThis.__SILT_MOCK_BONDED !== undefined ? BigInt(globalThis.__SILT_MOCK_BONDED) * G : 300n * G, nominations: globalThis.__SILT_MOCK_BONDED !== undefined ? [] : [VALIDATORS[0].stash], payee: globalThis.__SILT_MOCK_PAYEE ?? "Staked" /* tests can start with another payee */, nominatedIn: globalThis.__SILT_MOCK_NOMINATED_IN ?? 11 /* the round the validators were chosen in */, rewards: [
+        staking: {bonded: globalThis.__SILT_MOCK_BONDED !== undefined ? BigInt(globalThis.__SILT_MOCK_BONDED) * G : 300n * G, nominations: globalThis.__SILT_MOCK_BONDED !== undefined ? [] : [VALIDATORS[0].stash], payee: globalThis.__SILT_MOCK_PAYEE ?? "Staked" /* tests can start with another payee */, nominatedIn: globalThis.__SILT_MOCK_NOMINATED_IN ?? 11 /* the round the validators were chosen in */, rewards: globalThis.__SILT_MOCK_NO_REWARDS ? [] : [
           {era: 11, stake: 300n * G, reward: 34_860_000_000n, claimed: true, validator: VALIDATORS[0].stash},
           {era: 10, stake: 300n * G, reward: 36_100_000_000n, claimed: false, validator: VALIDATORS[0].stash},
           {era: 9, stake: 200n * G, reward: 22_410_000_000n, claimed: true, validator: VALIDATORS[0].stash},
@@ -402,7 +405,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
         case "SubtensorModule.register_network": {
           if (a.free < burn) fail("ChainError", "SubtensorModule.CannotAffordLockCost");
           a.free -= burn;
-          const netuid = Math.max(...markets.keys()) + 1;
+          const netuid = markets.size ? Math.max(...markets.keys()) + 1 : 1;
           const glyphs = "ικλμνξοπρστυφχψω";
           markets.set(netuid, {netuid, ticker: null, name: "", glyph: glyphs[(netuid - 9) % glyphs.length], about: "", activity: 0, bids: [], asks: [], trades: [], candles: [], supplyG: 0n, owner: address, registeredAt: head.best + 1, last: null});
           events.push({pallet: "SubtensorModule", name: "NetworkAdded", data: {netuid, burned: String(burn)}});
@@ -466,7 +469,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     subnets: async () => (globalThis.__SILT_MOCK_FAIL_SUBNETS > 0 && (globalThis.__SILT_MOCK_FAIL_SUBNETS--, (() => { throw new Error("mock read failed"); })()), [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
       last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []}))),
-    registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
+    registration: async () => ({burn, nextNetuid: markets.size ? Math.max(...markets.keys()) + 1 : 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
     ...Object.fromEntries(["neuronCosts", "subnetDetail", "validatorYields", "alphaHolders", "emissionHistory", "networkSeries"].map(k => [k, extra[k]])),
     // CurrentEra: one ahead of the active round during its last 4 hours (the next line-up is set). __SILT_MOCK_LOCKED forces that for tests.
     rounds: async () => { const e = era(); const late = globalThis.__SILT_MOCK_LOCKED ?? (e.startMs + e.lengthMs - (head.time ?? Date.now()) <= 4 * 3600e3); return {era: e, current: e.index + (late ? 1 : 0)}; },

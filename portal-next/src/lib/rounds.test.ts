@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { roundStart, stakedNote, stakeStatus } from "./rounds"
+import { firstRewardNote, localTime, roundStart, stakedNote, stakeStatus } from "./rounds"
 
 const H = 3600e3
 const era = { index: 12, startMs: Date.UTC(2026, 11, 19, 12), lengthMs: 24 * H }
@@ -26,5 +26,21 @@ describe("rounds", () => {
 		expect(stakeStatus({ ...base, nominatedIn: 11, anyActive: false })).toBe("Not earning this round: none of your validators is active. You can choose another.")
 		expect(stakeStatus({ ...base, nominatedIn: null })).toBeNull()
 		expect(stakeStatus({ ...base, nominatedIn: 11, hasChoice: false })).toBeNull()
+	})
+})
+
+describe("first reward note", () => {
+	const base = { era, now: at(5), nominatedIn: 12, staked: true, hasRewards: false as boolean | null }
+	it("names the round and when its reward is paid (after that round ends)", () => {
+		// staked in round 12, earning from round 13, which ends at the start of round 12 + 48 h
+		expect(firstRewardNote(base)).toMatch(/^Rewards for round 13 are paid after it ends, at about .+\.$/)
+		expect(firstRewardNote(base)).toContain(localTime(era.startMs + 48 * H))
+	})
+	it("says nothing with rewards already, an unknown history, no stake, or a round that has already ended", () => {
+		expect(firstRewardNote({ ...base, hasRewards: true })).toBeNull()
+		expect(firstRewardNote({ ...base, hasRewards: null })).toBeNull()
+		expect(firstRewardNote({ ...base, staked: false })).toBeNull()
+		expect(firstRewardNote({ ...base, nominatedIn: null })).toBeNull()
+		expect(firstRewardNote({ ...base, nominatedIn: 10 })).toBeNull()
 	})
 })

@@ -9,6 +9,8 @@ declare module "@silt/config.mjs" {
 	export const WALLET_INSTALL_URL: string
 	export const V1_EXPLORER_URL: string
 	export const TESTNET_FAUCET_URL: string
+	export const DOCS_URL: string
+	export const RUN_A_NODE_URL: string | null
 }
 declare module "@silt/wallet.mjs" {
 	export const createWallet: (opts: any) => any

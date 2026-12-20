@@ -35,5 +35,18 @@ export function stakeStatus(o: { era: Round; now: number; nominatedIn: number | 
 	return `Starts earning in round ${start} (about ${localTime(beginsMs)})`
 }
 
+/**
+ * For someone staked and waiting on a first reward: when round N's reward is paid (after that round ends). N is the round the chain counts the
+ * stake from (submitted_in + 1), the same number as everywhere else. Nothing is said once there are rewards, when they can't be known
+ * (`hasRewards` null: no reward history), or when that round has already ended.
+ */
+export function firstRewardNote(o: { era: Round; now: number; nominatedIn: number | null; staked: boolean; hasRewards: boolean | null }) {
+	if (!o.staked || o.nominatedIn === null || o.hasRewards !== false) return null
+	const round = o.nominatedIn + 1
+	const endsMs = (o.era.startMs ?? o.now) + (round - o.era.index + 1) * o.era.lengthMs
+	if (endsMs <= o.now) return null
+	return `Rewards for round ${round} are paid after it ends, at about ${localTime(endsMs)}.`
+}
+
 export const UNSTAKE_NOTE = "Unstaking is instant. This round’s reward is paid only on what stayed staked the whole round."
 export const RESTAKE_NOTE = "On: rewards are added to your stake and earn too. Off: rewards go to your free balance. You can change this any time; it only affects future payouts."

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
-import { AccountLink, Avatar, DataTable, ErrorBox, inputCls, PageHead, ReadNote, Skeleton, Stat, Panel } from "@/components/silt/ui"
+import { AccountLink, Avatar, DataTable, ErrorBox, inputCls, NoSubnets, PageHead, ReadNote, Skeleton, Stat, Panel } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, duration, spanWords, subnetName } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
@@ -34,6 +34,7 @@ export const MarketsPage = () => {
 			</dl>
 			<ReadNote read={subnets} className="mb-3" />
 			<Panel>
+				{loaded && !subnets.data!.length ? <NoSubnets /> : <>
 				<div className="mb-3 flex justify-end">
 					<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search subnets" className={cn(inputCls, "w-64 max-w-full")} />
 				</div>
@@ -55,8 +56,9 @@ export const MarketsPage = () => {
 						]}
 					/>
 				)}
+				</>}
 			</Panel>
-			<p className="text-foreground/70 mt-3 text-base">Open a subnet for its settings, registration cost, emission split, validators and miners.</p>
+			{loaded && !subnets.data!.length ? null : <p className="text-foreground/70 mt-3 text-base">Open a subnet for its settings, registration cost, emission split, validators and miners.</p>}
 		</section>
 	)
 }

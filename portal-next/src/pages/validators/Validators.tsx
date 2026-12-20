@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { DailyYield, AddressText, Chip, DataTable, Skeleton, ErrorBox, PageHead, Panel, ReadNote, Stat, Tabs, WithTip } from "@/components/silt/ui"
+import { DailyYield, AddressText, Chip, DataTable, OneValidatorNote, Skeleton, ErrorBox, PageHead, Panel, ReadNote, Stat, Tabs, WithTip } from "@/components/silt/ui"
 import { amount, compact, duration, yearlyRate } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 import { useRead } from "@/hooks/useSilt"
@@ -33,6 +33,7 @@ export const ValidatorsPage = () => {
 				sub="The validators that make Silt’s blocks. Stake SILT behind them to share the rewards; people who stake are never slashed."
 				right={info ? <Tabs label="Show" value={list} onChange={setList} options={[["all", `All (${info.validators.length})`], ["active", `Active (${active.length})`], ["waiting", `Waiting (${info.validators.length - active.length})`]]} /> : null}
 			/>
+			<OneValidatorNote active={info ? active.length : undefined} />
 			<ReadNote read={staking} className="mb-2" />
 			{failed && !info ? <ErrorBox onRetry={staking.retry}>Couldn’t read the validators from the chain after several tries.</ErrorBox> : null}
 			{info ? (
@@ -50,7 +51,7 @@ export const ValidatorsPage = () => {
 					<DataTable
 						rows={rows}
 						rowKey={(v: any) => v.stash}
-						empty="No validators here."
+						empty={list === "waiting" ? "No validators are waiting to join." : "No validators here."}
 						defaultSort={{ key: "rank", dir: 1 }}
 						onRowClick={(v: any) => nav({ to: "/validator/$stash", params: { stash: v.stash } })}
 						columns={[

@@ -13,6 +13,9 @@
 export const V1_EXPLORER_URL = "../v1/#explorer"; // launch layout: siltapp.io opens the portal and the first chain's explorer is under /v1/
 // The testnet faucet page (testnet only: the pages show a link to it on the testnet and never on mainnet).
 export const TESTNET_FAUCET_URL = "https://testnet.siltapp.io/faucet/"; // the same page as NETWORKS.testnet.faucet.page
+// The footer links (null hides a link).
+export const DOCS_URL = "https://siltnetwork.org/docs/";
+export const RUN_A_NODE_URL = "https://siltnetwork.org/docs/launch.html"; // "Run a node": observer, RPC and chain-validator nodes
 export const WALLET_IN_STORE = true; // on Dec 11: store listing verified at 4.0.3
 export const WALLET_STORE_URL = "https://chromewebstore.google.com/detail/fcmfhgmiphdbhaokkjjegclchhpkonib";
 export const WALLET_RELEASES_URL = "https://github.com/project-silt/wallet/releases";

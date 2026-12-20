@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Change, changeOver, Sparkline, useSpark } from "@/components/silt/Spark"
-import { Avatar, DataTable, Empty, ErrorBox, inputCls, PageHead, Panel, ReadNote, Skeleton, Stat, Tabs, Tip, WithTip, DailyYield } from "@/components/silt/ui"
+import { Avatar, DataTable, Empty, ErrorBox, inputCls, NoSubnets, PageHead, Panel, ReadNote, Skeleton, Stat, Tabs, Tip, WithTip, DailyYield } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { useValidatorYields, YIELD_TIP } from "@/pages/trade/ValidatorYields"
 import { amount, compact, price, priceValue, shortAddress, siltFor, subnetName } from "@/lib/format"
@@ -80,7 +80,8 @@ export const TradePage = () => {
 		return x
 	})
 	const best = source?.head?.()?.best ?? 0
-	const loaded = markets.length > 0
+	const loaded = !!subnets.data // the read finished (an empty list counts: no subnet is registered yet)
+	const none = loaded && !markets.length
 
 	const rows = useMemo(() => {
 		const t = q.trim().toLowerCase().replace(/^sn\s*/, "")
@@ -98,10 +99,11 @@ export const TradePage = () => {
 
 	return (
 		<section className="py-4">
-			<PageHead title="Trade" sub={loaded ? `${markets.length} subnets, each with its own market${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""}` : error ? "Markets are unavailable right now." : "Loading markets…"} />
+			<PageHead title="Trade" sub={none ? "Every subnet has its own market." : loaded ? `${markets.length} subnets, each with its own market${indexed ? ` · ${compact(vol)} SILT volume 24 h · ${traded.reduce((s: number, m: any) => s + (m.trades24h ?? 0), 0).toLocaleString("en-US")} trades` : ""}` : error ? "Markets are unavailable right now." : "Loading markets…"} />
 			{traded.length ? <Ticker rows={[...traded].sort((a: any, b: any) => Number(b.cap ?? 0) - Number(a.cap ?? 0))} /> : null}
 			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1600px]:grid-cols-[minmax(0,1fr)_20rem]">
 				<Panel>
+					{none ? <NoSubnets what="No markets yet. Every subnet has its own market, and no subnet is registered." /> : <>
 					<div className="mb-1 flex flex-wrap items-center justify-between gap-3">
 						<Tabs label="Filter markets" value={filter} onChange={setFilter} options={[["all", "All"], ["fav", "★ Starred"], ["new", "New"]]} />
 						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subnets" aria-label="Search markets" className={cn(inputCls, "w-64 max-w-full")} />
@@ -137,7 +139,7 @@ export const TradePage = () => {
 							]}
 						/>
 					)}
-					{loaded && !markets.length ? <Empty>No markets yet.</Empty> : null}
+					</>}
 				</Panel>
 				<div className="hidden gap-4 min-[1600px]:grid">
 					{gainers.length ? <Movers title="Top gainers" rows={gainers} /> : null}

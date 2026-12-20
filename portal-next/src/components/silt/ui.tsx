@@ -276,6 +276,15 @@ export const Raw = ({ label = "Raw data", text }: { label?: string; text: string
 	</details>
 )
 
+/** Shown while no subnet is registered: why the list is empty and what comes next. */
+export const NoSubnets = ({ what = "No subnets yet." }: { what?: string }) => (
+	<p className="text-foreground/70 py-8 text-center text-base" data-no-subnets>{what} The first one can be registered on the <Link to="/subnets/register" className="text-link underline underline-offset-4">Register page</Link>.</p>
+)
+
+/** Said on Validators and Stake while one validator makes the blocks. Drawn from the chain's own active set, so it goes away by itself when more join. */
+export const OneValidatorNote = ({ active }: { active: number | undefined }) =>
+	active === 1 ? <p className="text-foreground/70 mb-3 text-base" data-one-validator>Silt runs with one chain validator for now. More join after testing is finished.</p> : null
+
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-foreground/60 py-6 text-center">{children}</p>
 export const ErrorBox = ({ children, search, onRetry }: { children: ReactNode; search?: boolean; onRetry?: () => void }) => (
 	<>
