@@ -33,7 +33,17 @@ async function marketRow(s, symbol) {
     bidComplete: book.pages.Buy.next === null, askComplete: book.pages.Sell.next === null};
 }
 
-export function createExplorer(network, request = rpc) {
+// The explorer's reads try once more after a network error (a dropped connection, a bad handshake). HTTP and RPC errors are not retried,
+// and nothing that submits (author_*) is ever retried: a timeout can fire after the node has the request, and a resend would report a real submission as failed.
+export function retryingRpc(send = rpc) {
+  return async (endpoint, method, ...params) => {
+    if (String(method).startsWith("author_")) return send(endpoint, method, ...params);
+    try { return await send(endpoint, method, ...params); }
+    catch (error) { if (!(error instanceof TypeError) && error?.name !== "TimeoutError") throw error; return send(endpoint, method, ...params); }
+  };
+}
+
+export function createExplorer(network, request = retryingRpc()) {
   const call = (method, ...args) => request(network.endpoint, method, ...args);
   // Only state established by this observer may be used to read an account or continue its directory.
   const contexts = new Map();

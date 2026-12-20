@@ -109,3 +109,14 @@ test("the genesis message is read at the genesis block as plain text only", asyn
     assert.equal(await mk("0x" + Buffer.from("a" + bad + "b").toString("hex")).readGenesisMessage(), null);
   assert.equal(await mk("0x" + Buffer.from("a\nb — c").toString("hex")).readGenesisMessage(), "a\nb — c"); // newline and a dash are fine
 });
+
+test("retryingRpc: one more try after a network error, none for HTTP/RPC errors, and never for author_*", async () => {
+  const {retryingRpc} = await import("./live.mjs");
+  const net = () => new TypeError("Failed to fetch");
+  let n = 0;
+  assert.equal(await retryingRpc(async () => { if (n++ === 0) throw net(); return "ok"; })("e", "chain_getHeader"), "ok"); assert.equal(n, 2);
+  n = 0; await assert.rejects(retryingRpc(async () => { n++; throw net(); })("e", "chain_getHeader")); assert.equal(n, 2);
+  n = 0; await assert.rejects(retryingRpc(async () => { n++; throw new Error("RPC request failed (HTTP 500)."); })("e", "chain_getHeader")); assert.equal(n, 1);
+  n = 0; await assert.rejects(retryingRpc(async () => { n++; throw net(); })("e", "author_submitExtrinsic", "0x00")); assert.equal(n, 1);
+  n = 0; await assert.rejects(retryingRpc(async () => { n++; throw net(); })("e", "author_submitAndWatchExtrinsic", "0x00")); assert.equal(n, 1);
+});
