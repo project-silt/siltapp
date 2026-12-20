@@ -491,8 +491,15 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     networkSeries: async (days = 90) => { const r = await fromIndexer("/v1/network?days=" + days); return r ? {days: r.days, snapshots: r.snapshots.map(x => ({...x, issuance: BigInt(x.issuance), staked: BigInt(x.staked)}))} : null; },
     emissionHistory: async netuid => (await fromIndexer(`/v1/subnet/${netuid}/changes`))?.changes ?? null,
     staking: stakingInfo,
-    // The chain's CurrentEra: one ahead of the active round once the next round's line-up is set (the last 4 hours of a round).
-    currentEra: async () => { const w = await get(storageKey("Staking", "CurrentEra")); return w ? new Scale(w).u32() : null; },
+    // The active round and the chain's CurrentEra (one ahead of it once the next round's line-up is set, the last 4 hours of a round), both read
+    // at ONE block (`at`, the hash a transaction was included in; best state if none), so a round boundary can't fall between the two reads.
+    rounds: async (at) => {
+      const at_ = at ? [at] : [];
+      const [aw, cw] = await Promise.all([rpc.call("state_getStorage", [storageKey("Staking", "ActiveEra"), ...at_]), rpc.call("state_getStorage", [storageKey("Staking", "CurrentEra"), ...at_])]);
+      const active = decodeActiveEra(aw);
+      if (!active || !cw) return null;
+      return {era: {index: Number(active.index), startMs: active.start ?? null, lengthMs: eraMs}, current: new Scale(cw).u32()};
+    },
     validator: validatorView,
     identity: identityOf, addressInfo,
     // Every account that holds SILT, largest first, from the indexer's own list (null if the indexer isn't answering). Amounts come back as bigint grains.
