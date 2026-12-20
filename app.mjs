@@ -630,6 +630,8 @@ function renderStats() {
   set("avg-block-note", live && stats.avgBlockMs ? "Over the last " + plural(stats.avgWindow, "block") + " · aim: 3 s" : "");
   set("active-producers", live && stats.producers ? stats.producers.active.toLocaleString("en-US") : "—");
   set("active-producers-note", live && stats.producers ? stakingNote(stats.producers) + "last " + plural(stats.producers.window, "block") : "");
+  // The first chain stopped at block 400,000: "active miners" no longer means anything, so the tile is hidden while the chain reads as mining.
+  byId("active-producers").parentElement.hidden = s?.phase === "pow";
   renderMilestones();
   renderProducers();
   if (s) renderLedger(s);
@@ -698,7 +700,7 @@ function renderExplorer() {
   byId("head-link").href = "#explorer/" + s.hash;
   byId("head-link").hidden = false;
   set("consensus", s.phase === "pow" ? "Mining" : s.phase === "v2" || s.phase === "npos" ? "Staking" : "Unreported");
-  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Ends around December 19" : s.phase === "v2" ? "Validators chosen by the SILT staked" : "");
+  set("consensus-note", state.source !== "live" ? "" : s.phase === "pow" ? "Ended at block 400,000 on December 19" : s.phase === "v2" ? "Validators chosen by the SILT staked" : "");
   set("final-note", state.source === "live" && s.phase === "pow" ? CONFIRM_DEPTH + " blocks on top" : "");
   set("final-height", s.phase === "pow" ? Math.max(0, s.height - CONFIRM_DEPTH).toLocaleString("en-US") : (s.finalizedHeight ?? s.height).toLocaleString("en-US"));
   byId("mining-finality-note").hidden = s.phase !== "pow";
