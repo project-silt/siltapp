@@ -17,7 +17,7 @@ const padRows = (rows: any[], n: number): any[] => [...rows, ...Array.from({ len
 const ConfirmedAgo = ({ finalized, best, blocks }: { finalized: number; best?: number; blocks: any[] | null }) => {
 	const now = useNow()
 	// The confirmed block's own time; when it is older than the list, the newest block's time less 3 s a block; with no list yet, the block count.
-	const at = confirmedAt(finalized, best, blocks)
+	const at = confirmedAt(finalized, blocks)
 	if (!at) return best && best > finalized ? <>{int(best - finalized)} blocks behind</> : null
 	const s = Math.max(0, Math.round((now - at) / 1000))
 	const late = s > 120
