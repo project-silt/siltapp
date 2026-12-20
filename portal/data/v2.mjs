@@ -190,7 +190,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     for (const cb of blockListeners) cb(head.best);
   });
   rpc.subscribe("chain_subscribeFinalizedHeads", [], "chain_unsubscribeFinalizedHeads", h => {
-    head = {...head, finalized: parseInt(h.number, 16), finalizedAt: Date.now()};
+    head = {...head, finalized: parseInt(h.number, 16)};
     for (const cb of headListeners) cb({...head});
   });
   const everyBlock = fn => { blockListeners.add(fn); return () => blockListeners.delete(fn); };

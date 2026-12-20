@@ -8,7 +8,7 @@ import { createV2 } from "@silt/data/v2.mjs"
 import { createWallet } from "@silt/wallet.mjs"
 import { same } from "@/lib/reader"
 
-export type Head = { best?: number; finalized?: number; time?: number; finalizedAt?: number } | null
+export type Head = { best?: number; finalized?: number; time?: number } | null
 export type WalletState = {
 	status: "idle" | "connecting" | "connected" | "missing" | "error" | string
 	address?: string
