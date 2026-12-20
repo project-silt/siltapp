@@ -466,6 +466,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     logoUrl: netuid => "https://indexer.mock/v1/subnet-logo/" + netuid,
     // Tests can make the first N reads fail (globalThis.__SILT_MOCK_FAIL_SUBNETS) to see a page retry without blanking.
     accounts: async page => mockAccountsPage(page),
+    stakeTransfersOn: async netuid => !(globalThis.__SILT_MOCK_NO_TRANSFER ?? []).includes(netuid),
     accountRoles: async address => mockAccountRoles(address),
     subnets: async () => (globalThis.__SILT_MOCK_FAIL_SUBNETS > 0 && (globalThis.__SILT_MOCK_FAIL_SUBNETS--, (() => { throw new Error("mock read failed"); })()), [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},

@@ -493,6 +493,9 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     identity: identityOf, addressInfo,
     // Every account that holds SILT, largest first, from the indexer's own list (null if the indexer isn't answering). Amounts come back as bigint grains.
     // The role icons for one account (what the chain says it is), or null. From the indexer's accounts snapshot.
+    // Whether the subnet's owner lets stake change hands (SubtensorModule.TransferToggle, a bool that defaults to on). Only an explicit 0x00 is off;
+    // null when the read fails, so the page never says "off" for a failed read.
+    stakeTransfersOn: async netuid => { try { const w = await get(storageKey("SubtensorModule", "TransferToggle", [identity, enc.u16(netuid)])); return w !== "0x00"; } catch { return null; } },
     accountRoles: async address => { const j = await fromIndexer("/v1/accounts?address=" + encodeURIComponent(address)); return j && j.row ? j.row.roles : null; },
     accounts: async (page = 1) => {
       const j = await fromIndexer("/v1/accounts?page=" + page);

@@ -11,6 +11,7 @@ import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
 import { firstRewardNote, stakeStatus } from "@/lib/rounds"
 import { alphaReturn, HOLDING_TIP, siltReturn, type HoldingReturn } from "@/lib/holdingReturns"
+import { SendStaked } from "@/pages/portfolio/SendStaked"
 import { useValidatorYields } from "@/pages/trade/ValidatorYields"
 
 type Row = { netuid: number; unit: string; glyph: string; free: bigint; staked: bigint; inOrders: bigint; value: bigint | null; price: any }
@@ -40,6 +41,7 @@ export const PortfolioPage = () => {
 		await send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: id } }, { what: `Cancel ${o.side.toLowerCase()} order, ${unit}, ${amount(o.amount, { dp: 2 })} left` })
 		setCancelling((s) => { const n = new Set(s); n.delete(id); return n })
 	}
+	const [sending, setSending] = useState<number | null>(null)
 	const yields = useValidatorYields()
 	/** What each staked holding earns a day (the wallet's maths): SILT behind the validators you chose, a subnet token at its validator's last-payout yield. */
 	const returns = useMemo(() => {
@@ -110,7 +112,7 @@ export const PortfolioPage = () => {
 					columns={[
 						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><Avatar glyph={r.glyph} name={r.unit} netuid={r.netuid} size={3} /><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
 						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free, { dp: 2, min: 2 }) },
-						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : <>{amount(r.staked, { dp: 2, min: 2 })}<HoldingLine r={returns.get(r.netuid)} unit={r.unit} /></>) },
+						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : <>{amount(r.staked, { dp: 2, min: 2 })}<HoldingLine r={returns.get(r.netuid)} unit={r.unit} />{r.netuid !== 0 && r.staked > 0n && acct.alpha.find((x: any) => x.netuid === r.netuid)?.stakes?.length ? <button type="button" onClick={() => setSending(r.netuid)} className="text-link mt-0.5 block text-xs font-bold underline">Send staked</button> : null}</>) },
 						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders, { dp: 2, min: 2 }) },
 						{ key: "price", label: "Price (SILT)", num: true, hideOnPhone: true, cell: (r) => (r.netuid ? price(r.price) : "1") },
 						{ key: "value", label: "Value (SILT)", num: true, cell: (r) => (r.value === null ? <span className="text-foreground/60">no price</span> : amount(r.value, { dp: 2 })) },
@@ -119,6 +121,7 @@ export const PortfolioPage = () => {
 				{acct.free < 50_000_000n ? <p className="mt-3 text-warn">Keep a little SILT for fees: fees are paid in SILT only.</p> : null}
 				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. A subnet token that has never traded shows “no price” and adds nothing to the total. Staking and unstaking are on the Stake page. Cancelling an order refunds its escrow and 0.01 SILT deposit.</p>
 			</Panel>
+			{sending !== null ? (() => { const x = acct.alpha.find((a: any) => a.netuid === sending); const row = c.rows.find((r) => r.netuid === sending); return x && row ? <SendStaked netuid={sending} unit={row.unit} stakes={x.stakes.filter((t: any) => t.amount > 0n)} vName={vName} onClose={() => setSending(null)} /> : null })() : null}
 			<div className="mt-4 grid gap-4 lg:grid-cols-2">
 				<Panel title={`Open orders (${acct.offers.length})`}>
 					<DataTable rows={acct.offers} rowKey={(o: any) => String(o.id)} empty="No open orders." columns={[
