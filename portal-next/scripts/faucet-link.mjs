@@ -27,9 +27,9 @@ const visit = async (p, h) => { await p.goto(base + "#" + h); await p.waitForTim
 { // testnet, no SILT
 	const p = await open(true, 0)
 	await visit(p, "/stake")
-	ok(await menu(p).count() === 1 && (await menu(p).getAttribute("href")) === "https://testnet.siltapp.io/faucet/", "testnet: Faucet in the menu, pointing at testnet.siltapp.io/faucet")
+	ok(await menu(p).count() === 1 && (await menu(p).getAttribute("href")) === "/#/faucet", "testnet: Faucet in the menu, pointing at the in-app /faucet page")
 	ok(await link(p).count() === 1, "testnet, 0 SILT: Stake shows 'Get free test SILT'")
-	await visit(p, "/subnets/register"); ok(await link(p).count() === 1 && (await link(p).getAttribute("href")) === "https://testnet.siltapp.io/faucet/", "testnet, 0 SILT: Register shows 'Get free test SILT'")
+	await visit(p, "/subnets/register"); ok(await link(p).count() === 1 && (await link(p).getAttribute("href")) === "/#/faucet", "testnet, 0 SILT: Register shows 'Get free test SILT'")
 }
 { // testnet, plenty of SILT: the menu item stays, the help links go
 	const p = await open(true, null)

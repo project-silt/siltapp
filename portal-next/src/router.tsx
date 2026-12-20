@@ -1,6 +1,7 @@
-import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Navigate, Outlet } from "@tanstack/react-router"
+import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Navigate, notFound, Outlet } from "@tanstack/react-router"
 
 import { Layout } from "@/app-shell/Layout"
+import { isTestnetNow } from "@/lib/testnet"
 import { PageHead } from "@/components/silt/ui"
 import { SearchBox } from "@/components/silt/SearchBox"
 
@@ -38,6 +39,7 @@ const pages = {
 	RegisterPage: () => import("@/pages/subnets/Register"),
 	ActivityPage: () => import("@/pages/portfolio/Activity"),
 	StakePage: () => import("@/pages/stake/Stake"),
+	FaucetPage: () => import("@/pages/faucet/Faucet"),
 	TxPage: () => import("@/pages/explorer/Tx"),
 } as const
 const page = <P extends string>(path: P, name: keyof typeof pages) =>
@@ -45,10 +47,14 @@ const page = <P extends string>(path: P, name: keyof typeof pages) =>
 // The Stake page can open with a validator already chosen: #/stake?validator=<address>.
 const stakeRoute = createRoute({ getParentRoute: () => layout, path: "/stake", validateSearch: (s: Record<string, unknown>): { validator?: string } => (typeof s.validator === "string" ? { validator: s.validator } : {}), component: lazyRouteComponent(pages.StakePage as () => Promise<any>, "StakePage" as never) })
 
+// The Faucet page exists on the testnet only: on mainnet this address is "Page not found", like any other.
+const faucetRoute = createRoute({ getParentRoute: () => layout, path: "/faucet", beforeLoad: () => { if (!isTestnetNow()) throw notFound() }, component: lazyRouteComponent(pages.FaucetPage as () => Promise<any>, "FaucetPage" as never) })
+
 const routes = [
 	createRoute({ getParentRoute: () => layout, path: "/", component: () => <Navigate to="/explorer" /> }),
 	page("/explorer", "ExplorerHome"),
 	page("/network", "NetworkPage"),
+	faucetRoute,
 	page("/block/$id", "BlockPage"),
 	page("/tx/$hash", "TxPage"),
 	page("/account/$address", "AccountPage"),

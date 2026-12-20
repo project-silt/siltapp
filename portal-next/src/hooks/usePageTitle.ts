@@ -4,6 +4,7 @@ import { useEffect } from "react"
 const NAMES: [RegExp, (m: RegExpMatchArray) => string][] = [
 	[/^\/explorer$/, () => "Explorer"],
 	[/^\/network$/, () => "Network"],
+	[/^\/faucet$/, () => "Get test SILT"],
 	[/^\/block\/(.+)$/, (m) => (/^\d+$/.test(m[1]!) ? `Block #${Number(m[1]).toLocaleString("en-US")}` : "Block")],
 	[/^\/tx\/(.+)$/, () => "Transaction"],
 	[/^\/account\/(.+)$/, () => "Account"],
