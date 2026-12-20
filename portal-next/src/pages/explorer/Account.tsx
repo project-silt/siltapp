@@ -14,7 +14,7 @@ import { readAddress } from "@silt/lib/address.mjs"
 const AccountRoles = ({ address }: { address: string }) => {
 	const { source } = useSilt()
 	const r = useRead<any>(source?.accountRoles ? () => source.accountRoles(address) : null, [source, address], {})
-	return r.data?.length ? <div className="mt-2"><RoleIcons roles={r.data} max={5} /></div> : null
+	return r.data?.length ? <div className="mt-2"><RoleIcons roles={r.data} max={8} /></div> : null
 }
 
 // Any Silt address: balances, staking and its transactions. Read-only here; Portfolio is the

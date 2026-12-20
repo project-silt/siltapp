@@ -17,6 +17,9 @@ const mockRoles = n => {
   if (n === 3) r.push({role: "subnet-validator", netuid: 3}, {role: "subnet-miner", netuid: 3}, {role: "subnet-miner", netuid: 5});
   if (n === 6) r.push({role: "subnet-validator", netuid: 1});
   if (n === 7) r.push({role: "subnet-miner", netuid: 2});
+  // Rank 8 has more than fits on a line (so "+N" shows); rank 10 is the common case: two subnets, owner and validator on each (fits, no "+N").
+  if (n === 8) r.push({role: "subnet-owner", netuid: 12}, {role: "subnet-validator", netuid: 12}, {role: "subnet-owner", netuid: 17}, {role: "subnet-validator", netuid: 17}, {role: "subnet-owner", netuid: 20}, {role: "subnet-miner", netuid: 20}, {role: "subnet-owner", netuid: 21}, {role: "subnet-miner", netuid: 30}, {role: "subnet-miner", netuid: 31});
+  if (n === 10) r.push({role: "subnet-validator", netuid: 17}, {role: "subnet-owner", netuid: 12}, {role: "subnet-owner", netuid: 17}, {role: "subnet-validator", netuid: 12});
   return r;
 };
 const mockRows = (() => {

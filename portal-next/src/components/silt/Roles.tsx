@@ -1,5 +1,8 @@
+import { arrow, autoUpdate, FloatingArrow, FloatingFocusManager, flip, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from "@floating-ui/react"
 import { useEffect, useRef, useState } from "react"
 import { WithTip } from "@/components/silt/ui"
+import { cv } from "@/palette"
+import { FloatingPortal } from "@/ui/atoms/FloatingPortal"
 import { cn } from "@/util/cn"
 
 /** What the chain says an account is. Read by the indexer from chain records only (see indexer/accounts.mjs); nothing is guessed. */
@@ -28,41 +31,119 @@ export const RoleShape = ({ role, className }: { role: Role; className?: string 
 	<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" className={cn("inline-block shrink-0 align-middle", className)}>{SHAPES[role.role](role.waiting)}</svg>
 )
 
-const Icon = ({ role }: { role: Role }) => (
+const Icon = ({ role, bare }: { role: Role; bare?: boolean }) => (
 	<WithTip text={roleText(role)} focusable>
 		<span role="img" aria-label={roleText(role)} tabIndex={0} className="text-foreground/80 inline-flex cursor-help items-center gap-0.5 rounded">
 			<RoleShape role={role} />
-			{role.netuid ? <span className="text-xs tabular-nums">{role.netuid}</span> : null}
+			{!bare && role.netuid ? <span className="text-xs tabular-nums">{role.netuid}</span> : null}
 		</span>
 	</WithTip>
 )
 
-/** Up to `max` role icons, then "+N" that opens the whole list in words. */
-export const RoleIcons = ({ roles, max = 3, className }: { roles: Role[] | undefined | null; max?: number; className?: string }) => {
-	const [open, setOpen] = useState(false)
-	const box = useRef<HTMLSpanElement>(null)
+const WORD: Record<Role["role"], string> = { stewards: "stewards", validator: "chain validator", "subnet-owner": "owner", "subnet-validator": "validator", "subnet-miner": "miner" }
+const SUBNET_ORDER: Role["role"][] = ["subnet-owner", "subnet-validator", "subnet-miner"]
+export type RoleGroup = { netuid: number; roles: Role[] }
+
+/** Chain-level roles first (as given: chain validator, stewards), then one group per subnet, by subnet number: owner, validator, miner. */
+export const groupRoles = (roles: Role[]): { chain: Role[]; subnets: RoleGroup[] } => {
+	const chain = roles.filter((r) => r.netuid === undefined)
+	const by = new Map<number, Role[]>()
+	for (const r of roles) if (r.netuid !== undefined) by.set(r.netuid, [...(by.get(r.netuid) ?? []), r])
+	const subnets = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([netuid, rs]) => ({ netuid, roles: rs.sort((x, y) => SUBNET_ORDER.indexOf(x.role) - SUBNET_ORDER.indexOf(y.role)) }))
+	return { chain, subnets }
+}
+/** "Subnet 12: owner, validator" */
+export const groupText = (g: RoleGroup) => `Subnet ${g.netuid}: ${g.roles.map((r) => WORD[r.role]).join(", ")}`
+
+const useNarrow = () => {
+	const q = "(max-width: 639px)"
+	const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia(q).matches)
 	useEffect(() => {
-		if (!open) return
-		const off = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
-		const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
-		document.addEventListener("pointerdown", off); document.addEventListener("keydown", esc)
-		return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc) }
-	}, [open])
-	if (!roles?.length) return null
-	const shown = roles.slice(0, max), more = roles.length - shown.length
+		if (typeof matchMedia !== "function") return
+		const m = matchMedia(q), on = () => setNarrow(m.matches)
+		m.addEventListener("change", on); return () => m.removeEventListener("change", on)
+	}, [])
+	return narrow
+}
+
+/** The whole list in words, grouped by subnet. A popover with a pointer to its icons; a bottom sheet on a phone. */
+const RoleList = ({ roles, onClose, narrow }: { roles: Role[]; onClose: () => void; narrow: boolean }) => {
+	const { chain, subnets } = groupRoles(roles)
 	return (
-		<span ref={box} data-roles className={cn("relative inline-flex items-center gap-1.5", className)}>
-			{shown.map((r, i) => <Icon key={i} role={r} />)}
-			{more > 0 ? (
-				<>
-					<button type="button" aria-expanded={open} aria-label={`Show all ${roles.length} roles`} onClick={() => setOpen(!open)} className="text-foreground/80 border-foreground/20 rounded-full border px-1.5 text-xs font-bold tabular-nums">+{more}</button>
-					{open ? (
-						<ul role="list" className="bg-card border-foreground/15 absolute left-0 top-full z-30 mt-1 w-max max-w-[16rem] rounded-lg border p-2 text-sm shadow-lg">
-							{roles.map((r, i) => <li key={i} className="flex items-center gap-2 py-0.5 whitespace-nowrap"><RoleShape role={r} />{roleText(r)}</li>)}
-						</ul>
-					) : null}
-				</>
+		<div data-roles-list>
+			{narrow ? <div className="mb-2 flex items-center justify-between"><p className="font-bold">All {roles.length} roles</p><button type="button" onClick={onClose} aria-label="Close" className="border-foreground/20 min-h-[4.4rem] min-w-[4.4rem] rounded-full border text-lg">×</button></div> : null}
+			<ul className="space-y-1.5 text-sm">
+				{chain.map((r, i) => <li key={"c" + i} className="flex items-center gap-2 whitespace-nowrap"><RoleShape role={r} />{roleText(r)}</li>)}
+				{subnets.map((g) => (
+					<li key={g.netuid} className="flex items-center gap-2 whitespace-nowrap">
+						<span className="inline-flex gap-0.5">{g.roles.map((r, i) => <RoleShape key={i} role={r} />)}</span>{groupText(g)}
+					</li>
+				))}
+			</ul>
+		</div>
+	)
+}
+
+const MorePopover = ({ roles, more }: { roles: Role[]; more: number }) => {
+	const [open, setOpen] = useState(false)
+	const narrow = useNarrow()
+	const arrowRef = useRef<SVGSVGElement>(null)
+	const { refs, floatingStyles, context } = useFloating({
+		open, onOpenChange: setOpen, placement: "bottom-start", strategy: "fixed",
+		middleware: [offset(10), flip(), shift({ padding: 8 }), arrow({ element: arrowRef })],
+		whileElementsMounted: autoUpdate,
+	})
+	const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: "dialog" })])
+	const surface = { backgroundColor: cv("tooltipBackground"), color: cv("tooltipForeground"), border: `1px solid ${cv("outlineVariant")}` }
+	return (
+		<>
+			<button ref={refs.setReference} type="button" aria-label={`Show all ${roles.length} roles`} data-roles-more {...getReferenceProps()} className="text-foreground/80 border-foreground/20 min-h-[2.4rem] rounded-full border px-1.5 text-xs font-bold">+{more}</button>
+			{open ? (
+				<FloatingPortal>
+					<FloatingFocusManager context={context} modal={narrow} initialFocus={narrow ? 0 : -1} returnFocus>
+						{narrow ? (
+							<div className="fixed inset-0 z-[60] flex items-end" style={{ background: "rgba(0,0,0,.5)" }} onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
+								<div ref={refs.setFloating} {...getFloatingProps()} aria-label="All roles" aria-modal="true" data-roles-sheet className="max-h-[70vh] w-full overflow-auto rounded-t-2xl p-4 pb-8 shadow-2xl" style={surface}>
+									<RoleList roles={roles} onClose={() => setOpen(false)} narrow />
+								</div>
+							</div>
+						) : (
+							<div ref={refs.setFloating} {...getFloatingProps()} aria-label="All roles" data-roles-popover className="z-[60] w-max max-w-[min(24rem,calc(100vw-1.6rem))] rounded-lg p-3 shadow-2xl" style={{ ...floatingStyles, ...surface, zIndex: 60 }}>
+								<FloatingArrow ref={arrowRef} context={context} width={14} height={7} fill={cv("tooltipBackground")} stroke={cv("outlineVariant")} strokeWidth={1} />
+								<RoleList roles={roles} onClose={() => setOpen(false)} narrow={false} />
+							</div>
+						)}
+					</FloatingFocusManager>
+				</FloatingPortal>
 			) : null}
+		</>
+	)
+}
+
+/**
+ * Role icons grouped by subnet: chain-level roles first, then "SN12 [owner][validator]" for each subnet, up to `max` icons.
+ * Only what doesn't fit goes behind "+N", which opens the whole list in words.
+ */
+export const RoleIcons = ({ roles, max = 6, className }: { roles: Role[] | undefined | null; max?: number; className?: string }) => {
+	if (!roles?.length) return null
+	const { chain, subnets } = groupRoles(roles)
+	let used = chain.length
+	const shown: RoleGroup[] = []
+	for (const g of subnets) {
+		if (shown.length && used + g.roles.length > max) break
+		shown.push(g); used += g.roles.length
+	}
+	const more = roles.length - chain.length - shown.reduce((n, g) => n + g.roles.length, 0)
+	return (
+		<span data-roles className={cn("inline-flex flex-wrap items-center gap-x-2.5 gap-y-1", className)}>
+			{chain.map((r, i) => <Icon key={"c" + i} role={r} />)}
+			{shown.map((g) => (
+				<span key={g.netuid} data-role-group={g.netuid} role="group" aria-label={groupText(g)} className="inline-flex items-center gap-0.5">
+					<span className="text-foreground/70 mr-0.5 text-xs tabular-nums">SN{g.netuid}</span>
+					{g.roles.map((r, i) => <Icon key={i} role={r} bare />)}
+				</span>
+			))}
+			{more > 0 ? <MorePopover roles={roles} more={more} /> : null}
 		</span>
 	)
 }
