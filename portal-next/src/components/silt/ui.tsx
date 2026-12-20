@@ -6,7 +6,6 @@ import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc 
 import { shortAddr } from "@/silt/siltForm"
 import { useIsTestnet } from "@/lib/testnet"
 import { Live } from "@/components/silt/Live"
-import { TESTNET_FAUCET_URL } from "@silt/config.mjs"
 import { isGenesis, shownHeight, useHeightOffset } from "@/lib/heights"
 import bannerDark from "@/assets/banner.svg"
 import bannerLight from "@/assets/banner-light.svg"
@@ -197,7 +196,7 @@ export const TxLink = ({ hash }: { hash: string }) => (
 /** "Get free test SILT": only on the testnet, for someone who has too little. Never rendered on mainnet. */
 export const FaucetLink = ({ className }: { className?: string }) => {
 	const testnet = useIsTestnet()
-	return testnet ? <a href={TESTNET_FAUCET_URL} className={cn("text-link underline underline-offset-4", className)}>Get free test SILT</a> : null
+	return testnet ? <Link to="/faucet" className={cn("text-link underline underline-offset-4", className)}>Get free test SILT</Link> : null
 }
 
 /**

@@ -7,7 +7,7 @@ import { BarChart, Check, Menu, PieChart, Repeat, Search, Zap, ZapPlus } from "@
 import { useIsTestnet } from "@/lib/testnet"
 import { cn } from "@/util/cn"
 import { useSilt } from "@/silt/SiltProvider"
-import { TESTNET_FAUCET_URL, WALLET_INSTALL_URL } from "@silt/config.mjs"
+import { WALLET_INSTALL_URL } from "@silt/config.mjs"
 
 import { SiteFooter } from "./SiteFooter"
 import { SiteLogo } from "./SiteLogo"
@@ -64,7 +64,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 					{NAV.map((n) => (
 						<SiteNavItem key={n.to} label={n.label} icon={ICONS[n.label]!} to={n.to} />
 					))}
-					{testnet ? <SiteNavItem label="Faucet" icon={<ZapPlus />} href={TESTNET_FAUCET_URL} /> : null}
+					{testnet ? <SiteNavItem label="Faucet" icon={<ZapPlus />} to="/faucet" /> : null}
 				</nav>
 				<div className="ml-auto flex shrink-0 items-center gap-2 max-[639px]:[&_button:not([aria-label=Menu])]:!px-4 max-[359px]:[&_button:not([aria-label=Menu])]:!px-3 max-[639px]:[&_button:not([aria-label=Menu])]:!py-2 min-[640px]:gap-3">
 					<NetworkPill />
@@ -89,7 +89,7 @@ export const SiteNav = ({ className, contentClassName }: { className?: string; c
 						<SiteMobileNav.Item label={n.label} icon={ICONS[n.label]!} active={path === n.to || path.startsWith(n.to + "/")} />
 					</Link>
 				))}
-				{testnet ? <a href={TESTNET_FAUCET_URL} onClick={() => setMobileNavOpen(false)}><SiteMobileNav.Item label="Faucet" icon={<ZapPlus />} active={false} /></a> : null}
+				{testnet ? <Link to="/faucet" onClick={() => setMobileNavOpen(false)}><SiteMobileNav.Item label="Faucet" icon={<ZapPlus />} active={path === "/faucet"} /></Link> : null}
 				<div className="px-4 py-3"><ThemeSwitch className="w-fit" /></div>
 			</SiteMobileNav>
 		</header>

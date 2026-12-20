@@ -5,6 +5,7 @@ const NAMES: [RegExp, (m: RegExpMatchArray) => string][] = [
 	[/^\/explorer$/, () => "Explorer"],
 	[/^\/network$/, () => "Network"],
 	[/^\/accounts$/, () => "Accounts"],
+	[/^\/faucet$/, () => "Get test SILT"],
 	[/^\/block\/(.+)$/, (m) => (/^\d+$/.test(m[1]!) ? `Block #${Number(m[1]).toLocaleString("en-US")}` : "Block")],
 	[/^\/tx\/(.+)$/, () => "Transaction"],
 	[/^\/account\/(.+)$/, () => "Account"],

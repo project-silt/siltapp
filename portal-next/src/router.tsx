@@ -1,6 +1,7 @@
-import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Navigate, Outlet } from "@tanstack/react-router"
+import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Navigate, notFound, Outlet } from "@tanstack/react-router"
 
 import { Layout } from "@/app-shell/Layout"
+import { isTestnetNow } from "@/lib/testnet"
 import { PageHead } from "@/components/silt/ui"
 import { SearchBox } from "@/components/silt/SearchBox"
 
@@ -39,6 +40,7 @@ const pages = {
 	ActivityPage: () => import("@/pages/portfolio/Activity"),
 	StakePage: () => import("@/pages/stake/Stake"),
 	AccountsPage: () => import("@/pages/accounts/Accounts"),
+	FaucetPage: () => import("@/pages/faucet/Faucet"),
 	TxPage: () => import("@/pages/explorer/Tx"),
 } as const
 const page = <P extends string>(path: P, name: keyof typeof pages) =>
@@ -48,12 +50,15 @@ const stakeRoute = createRoute({ getParentRoute: () => layout, path: "/stake", v
 
 // The accounts list pages with #/accounts?page=2.
 const accountsRoute = createRoute({ getParentRoute: () => layout, path: "/accounts", validateSearch: (s: Record<string, unknown>): { page?: number } => (Number.isInteger(Number(s.page)) && Number(s.page) > 1 ? { page: Number(s.page) } : {}), component: lazyRouteComponent(pages.AccountsPage as () => Promise<any>, "AccountsPage" as never) })
+// The Faucet page exists on the testnet only: on mainnet this address is "Page not found", like any other.
+const faucetRoute = createRoute({ getParentRoute: () => layout, path: "/faucet", beforeLoad: () => { if (!isTestnetNow()) throw notFound() }, component: lazyRouteComponent(pages.FaucetPage as () => Promise<any>, "FaucetPage" as never) })
 
 const routes = [
 	createRoute({ getParentRoute: () => layout, path: "/", component: () => <Navigate to="/explorer" /> }),
 	page("/explorer", "ExplorerHome"),
 	page("/network", "NetworkPage"),
 	accountsRoute,
+	faucetRoute,
 	page("/block/$id", "BlockPage"),
 	page("/tx/$hash", "TxPage"),
 	page("/account/$address", "AccountPage"),
