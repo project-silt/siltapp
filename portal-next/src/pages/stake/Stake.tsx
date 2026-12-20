@@ -14,7 +14,7 @@ import { formatAmount } from "@silt/lib/units.mjs"
 
 const FEE_HINT = 3_100_000n
 const a4 = (x: bigint) => amount(x, { dp: 4, min: 4 })
-const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small, the way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked."
+const RATE_NOTE = "High right now because Silt pays a fixed ~7,200 SILT a day to stakers while little SILT is staked, the way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked."
 
 // Stake SILT behind validators: pick validators, stake, unstake, rewards per era. Same calls as the current portal
 // (Staking.bond / bond_extra / nominate / unbond / chill / set_payee / withdraw_unbonded / payout_stakers).

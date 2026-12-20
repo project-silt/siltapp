@@ -5,7 +5,7 @@ import {validatorName} from "./validators.mjs";
 
 export const title = () => "Stake";
 const FEE_HINT = 3_100_000n;
-const RATE_NOTE = "High at launch because Silt pays a fixed ~7,200 SILT a day to stakers while supply is still small — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
+const RATE_NOTE = "High right now because Silt pays a fixed ~7,200 SILT a day to stakers while little SILT is staked — the same way early Bitcoin paid 50 BTC a block. It falls as more SILT is staked.";
 
 // Where rewards go when it is not the stake or the free balance (the chain allows other accounts).
 const otherPayee = p => p === "Controller" ? "your controller account" : p === "None" ? "nowhere: rewards are not paid out" : p && p.Account ? "another account (" + p.Account.slice(0, 8) + "…" + p.Account.slice(-6) + ")" : "somewhere other than your stake or free balance";
