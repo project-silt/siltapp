@@ -60,7 +60,7 @@ export const NetworkPage = () => {
 		const daily = new Map<number, any>()
 		for (const s of snaps) daily.set(Math.floor(s.time / 86_400_000), s)
 		let a: [number, any, string?][] = [...daily.entries()].sort((x, y) => x[0] - y[0])
-		const hh = (t: number) => { const d = new Date(t); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()} ${d.toISOString().slice(11, 16)} UTC` }
+		const hh = (t: number) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })
 		if (a.length < 2 && snaps.length >= 2) a = snaps.map((s) => [s.time, s, hh(s.time)])
 		return a
 	}, [snaps])

@@ -12,7 +12,7 @@ import { blockDate } from "@silt/ui.mjs"
 
 const span = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? "under a minute" : m < 90 ? m + " min" : m < 48 * 60 ? (m / 60).toFixed(1).replace(/\.0$/, "") + " h" : Math.round(m / 1440) + " days" }
 
-const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+const dateOf = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
 
 /** The cost schedule as it stands now, recomputed from the chain's figures as blocks pass. */
 const useCost = (schedule: any) => {

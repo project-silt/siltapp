@@ -45,12 +45,10 @@ export function spanWords(ms: number) {
 	if (m < 2880) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m`
 	return `${Math.floor(m / 1440)} days`
 }
-export const utc = (ms: number | null | undefined) => {
-	if (!ms) return "—"
-	const d = new Date(ms)
-	const day = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
-	return `${day} ${d.toISOString().slice(11, 19)} UTC`
-}
+/** A time in the viewer's own time zone, with the zone named: "Dec 19, 2026, 7:30:12 PM CST". */
+export const localTime = (ms: number | null | undefined) => (!ms ? "—" : new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" }))
+/** Kept for the callers that say "the exact time on hover". Same as localTime. */
+export const utc = localTime
 
 /** One way to write shortened addresses and subnet names in text from the chain or indexer: "5EKzV…pQiAw", "STOCK (SN3)". */
 export const tidy = (s: string, tickers?: Map<number, string>) => {

@@ -252,7 +252,8 @@ export function ago(ms, now = Date.now()) {
   const s = Math.max(0, Math.round((now - ms) / 1000));
   return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} m ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
 }
-export const utc = ms => ms ? new Date(ms).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") : "—";
+/** A time in the viewer's own time zone, with the zone named ("Dec 19, 2026, 7:30:12 PM CST"). */
+export const utc = ms => ms ? new Date(ms).toLocaleString(undefined, {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short"}) : "—";
 /** "block 400,000 · about Dec 19": a block's approximate date from the newest block and the block time. */
 export function blockDate(n, head, blockMs = 3000, now = Date.now()) {
   if (!head?.best || !Number.isFinite(Number(n))) return "";
@@ -274,7 +275,7 @@ export function addressView(address, {full = false, link = true} = {}) {
   return h("span.id", text, copyIcon(address));
 }
 export const accountLink = (address, text) => addressView(address, {full: text === address});
-/** Relative time with the exact UTC time on hover. */
+/** Relative time with the exact time (viewer's zone) on hover. */
 export const when = ms => h("span.sub", {title: utc(ms)}, ago(ms));
 export function copyIcon(text) {
   const b = h("button.copy-icon", {type: "button", title: "Copy " + text, "aria-label": "Copy", on: {click: async e => {

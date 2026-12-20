@@ -106,8 +106,8 @@ export function PriceChart({ points, height = 220 }: { points: Pt[]; height?: nu
 	// a short range needs the time of day on its labels, or neighbouring labels repeat the same date
 	const date = (t: number) => {
 		const d = new Date(t * 1000)
-		const day = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
-		return span < 4 ? `${day} ${String(d.getUTCHours()).padStart(2, "0")}:00` : day
+		const day = d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+		return span < 4 ? `${day} ${d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}` : day
 	}
 	const nx = Math.max(2, Math.min(4, Math.floor((w - L - R) / 120))) // as many labels as fit without touching
 	const xTicks = Array.from({ length: nx }, (_, i) => t0 + ((t1 - t0) * i) / (nx - 1))
