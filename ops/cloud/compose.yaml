@@ -72,38 +72,6 @@ services:
         target: /data
     logging:
       options: {max-size: 4m, max-file: "2"}
-  # The siltapp market indexer (Accounts, price history, candles, activity) for siltapp.io: it follows the observer's finalized blocks over loopback
-  # and serves read-only JSON on 127.0.0.1:8798, which siltapp.io's Caddy forwards at /market (ops/MAINNET-INDEXER.md). It is a local image built from this checkout.
-  indexer:
-    image: ${SILT_INDEXER_IMAGE:?local image ID built from this Siltapp checkout with ops/indexer.Dockerfile}
-    pull_policy: never
-    depends_on: [observer]
-    restart: unless-stopped
-    init: true
-    network_mode: host
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    mem_limit: 512m
-    cpus: 0.5
-    pids_limit: 96
-    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m"]
-    environment:
-      SILTAPP_INDEX_RPC: http://127.0.0.1:9944
-      SILTAPP_INDEX_HOST: 127.0.0.1
-      SILTAPP_INDEX_PORT: "8798"
-      SILTAPP_INDEX_DB: /data/indexer.sqlite
-      SILTAPP_INDEX_PREFIX: /market
-      SILTAPP_INDEX_FROM: "1"
-      SILTAPP_INDEX_GENESIS: "0xfc468354dc4680cb4ecac348c5dadda3c8c133d4972b614541efe25a02127ff2"
-    volumes:
-      - type: volume
-        source: indexer
-        target: /data
-    logging:
-      options: {max-size: 4m, max-file: "2"}
 volumes:
   history:
     name: silt-public-observer-history
-  indexer:
-    name: silt-public-observer-indexer

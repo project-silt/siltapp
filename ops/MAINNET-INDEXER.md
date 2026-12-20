@@ -1,14 +1,15 @@
 # Mainnet market indexer on silt-observer (siltapp.io/market)
 
 What it adds to siltapp.io: the Accounts page, price history, candles, trades and each account's activity. Without it those show "appears when the indexer is running".
-It runs on the same machine as the archive observer, over loopback, exactly like the `history` service in `ops/cloud/compose.yaml`.
+It runs on the same machine as the Silt v2 mainnet node (boot1, RPC on 127.0.0.1:9945), over loopback, as its own compose project (`ops/cloud/indexer.compose.yaml`). It is not part of the observer project (silt-public-observer): that project's node on :9944 is the first chain's (v1).
 
 ## What changes on the machine
 1. A new local image `siltapp-indexer:reviewed`, built on silt-observer from a `git archive` of the release commit (`ops/indexer.Dockerfile`; the Docker build context is the archive, `--network none`).
-2. One new `indexer` service in the observer's compose project (`ops/cloud/compose.yaml`): host network, read-only, all capabilities dropped, 512 MB, listens on `127.0.0.1:8798` only, reads the observer at `http://127.0.0.1:9944`. Its data is a new volume `silt-public-observer-indexer`. The node and `history` containers are not touched.
+2. One new compose project `silt-mainnet-indexer` (`ops/cloud/indexer.compose.yaml`): host network, read-only, all capabilities dropped, 512 MB, listens on `127.0.0.1:8798` only, reads the v2 node at `http://127.0.0.1:9945`. Its data is a new volume `silt-mainnet-indexer-data`. No existing container (boot1, the v1 node, `history`) is touched.
 3. One route in the siltapp.io site block of the Caddyfile, before `file_server`: `handle /market/* { reverse_proxy 127.0.0.1:8798 }`. No CSP change: the pages' policy already says `connect-src 'self' …` and `/market` is the same origin.
 
 ## Order (nothing is public until step 6)
+0. Read-only check first: `docker inspect` of boot1 (its args). It must show `--state-pruning archive` and `--blocks-pruning archive`, because the indexer starts at block 1. If it is not archive, STOP and report: do not start the indexer from the finalized head instead without saying so. Also confirm `:9945` answers `chain_getBlockHash(0)` = `0xfc46…7ff2`.
 1. Back up: the live Caddyfile (sha256 c07e69dd…), the live package `out-20261219b` (SHA256SUMS 6c96a0db…). There is no indexer DB yet (first install), so there is nothing to back up for it.
 2. Upload the `git archive` tar and the compose file; check their sha256 against what W7 saw.
 3. `docker build --network none -f ops/indexer.Dockerfile -t siltapp-indexer:reviewed .`; record `docker image inspect -f '{{.Id}}'`.
@@ -19,4 +20,4 @@ It runs on the same machine as the archive observer, over loopback, exactly like
 ## Rollback
 - Pages: switch the `current` link back to `release-lv218445`.
 - Route: restore the saved Caddyfile and reload. `/market` then returns the site's 404 and the pages say "appears when the indexer is running" only if the old package is current.
-- Indexer: `docker compose stop indexer` (the volume stays; the node is untouched).
+- Indexer: `docker compose -p silt-mainnet-indexer stop` (the volume stays; no node is touched).
