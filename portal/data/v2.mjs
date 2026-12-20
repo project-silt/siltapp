@@ -13,6 +13,8 @@ import {createReader} from "./chain-read.mjs";
 import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {findUnpaid} from "./unpaid.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
+import {decodeAccountInfo, decodeLedger} from "../lib/account-decode.mjs";
+export {decodeAccountInfo, decodeLedger}; // they live in lib/ so the indexer image (which ships lib/ only) can read balances too
 import {spread, depthWithin} from "../lib/book.mjs";
 import {siltFor, cleanSubnetName, cleanValidatorName, subnetLetter, tickerOf, dropSharedTickers} from "../lib/units.mjs";
 
@@ -94,21 +96,8 @@ export const decodeOptionPrice = wire => { const s = new Scale(wire); const p = 
 const readOffer = s => ({id: Number(s.u64()), owner: s.account(), netuid: s.u16(), side: s.u8() === 0 ? "Buy" : "Sell", amount: s.u64(),
   price: readPrice(s), stakeTo: s.option(x => x.account()), deposit: s.u64(), seq: s.u64()});
 export const decodeOffers = wire => { const s = new Scale(wire); const v = s.vec(readOffer, 10000); s.done(); return v; };
-export function decodeAccountInfo(wire) {
-  if (!wire) return {nonce: 0, free: 0n, reserved: 0n, frozen: 0n};
-  const s = new Scale(wire);
-  const nonce = s.u32(); s.u32(); s.u32(); s.u32();
-  return {nonce, free: s.u64(), reserved: s.u64(), frozen: s.u64()};
-}
 /** The chain's reserved total minus the stake it holds: what is left is held for open orders and their deposits. Never below zero. */
 export const reservedForOrders = (reserved, stakeHeld) => (reserved > stakeHeld ? reserved - stakeHeld : 0n);
-export function decodeLedger(wire) {
-  if (!wire) return null;
-  const s = new Scale(wire);
-  const stash = s.account(), total = s.compact(), active = s.compact();
-  const unlocking = s.vec(x => ({value: x.compact(), era: Number(x.compact())}), 64);
-  return {stash, total, active, unlocking};
-}
 export function decodeNominations(wire) {
   if (!wire) return null;
   const s = new Scale(wire);

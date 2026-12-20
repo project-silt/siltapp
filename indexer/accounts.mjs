@@ -2,7 +2,7 @@
 // Browsers never page through chain storage themselves. Read-only: System.Account, Staking.Ledger, and the few records that
 // say what an account is (validators, subnet owners, the sudo key). Nothing here is a name or a guess.
 import {Scale, storageKey} from "../portal/lib/scale.mjs";
-import {decodeAccountInfo, decodeLedger} from "../portal/data/v2.mjs";
+import {decodeAccountInfo, decodeLedger} from "../portal/lib/account-decode.mjs";
 
 export const PAGE_SIZE = 50;
 const GRAIN = 1_000_000_000n;
