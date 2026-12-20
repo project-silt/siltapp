@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { MarketChart } from "@/components/silt/MarketChart"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
 import { amount, amount4, compact, price, round4, subnetName } from "@/lib/format"
+import { AtMyPrice } from "@/pages/trade/AtMyPrice"
 import { ValidatorYields } from "@/pages/trade/ValidatorYields"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
@@ -149,6 +150,7 @@ export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boole
 	const [text, setText] = useState("")
 	const [tol, setTol] = useState(() => Number(localStorage.getItem(TOL)) || 500)
 	const [details, setDetails] = useState(false)
+	const [mode, setMode] = useState<"now" | "limit">("now") // "Now, best price" or "At my price" (the same two tabs as Silt Wallet)
 	const [gear, setGear] = useState(false)
 	const [confirm, setConfirm] = useState<{ key: string; impact: number } | null>(null)
 	const [busy, setBusy] = useState(false)
@@ -243,6 +245,10 @@ export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boole
 	const bestPrice = price(side === "buy" ? book?.asks[0]?.price : book?.bids[0]?.price)
 	return (
 		<div className="w-full">
+				<div className="mb-3"><Tabs label="When to trade" value={mode} onChange={(v) => { setMode(v as "now" | "limit"); clear() }} options={[["now", "Now, best price"], ["limit", "At my price"]]} /></div>
+				{mode === "limit" ? (
+					<div className="bg-card border-foreground/10 rounded-xl border p-4 text-[1.6rem] sm:p-5"><AtMyPrice netuid={netuid} unit={unit} book={book} market={market} /></div>
+				) : (
 				<div className="bg-card border-foreground/10 rounded-xl border p-4 text-[1.6rem] sm:p-5">
 					<div className="mb-3 flex items-center justify-between gap-3">
 						<p className="text-foreground/80">{side === "buy" ? `Buying ${unit} with SILT` : `Selling ${unit} for SILT`}</p>
@@ -311,6 +317,7 @@ export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boole
 					<TxResult state={state} />
 					{state.kind === "ok" ? <p className="mt-2 text-[1.4rem]"><Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">See your open orders in Advanced</Link></p> : null}
 				</div>
+				)}
 				<details className="text-foreground/70 mt-3 px-1 text-[1.4rem]">
 					<summary className="cursor-pointer">Learn how swaps work</summary>
 					<p className="mt-2">A swap is one order on Silt’s order book that fills right away: it takes the cheapest offers up to your price limit. If the book moves before your swap is included and part can’t fill within the price limit, the rest stays on the book as an open order (with a refundable deposit). For limit orders and the full book, use <Link to="/trade/$netuid/advanced" params={{ netuid: String(netuid) }} className="underline">Advanced</Link>.</p>
