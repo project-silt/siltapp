@@ -3,7 +3,7 @@ import { Change } from "@/components/silt/Spark"
 import { useEffect, useRef, useState } from "react"
 import { MarketChart } from "@/components/silt/MarketChart"
 import { ActionButton, Empty, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { amount, amount4, compact, price, round4, subnetName } from "@/lib/format"
+import { amount, amount4, compact, price, subnetName } from "@/lib/format"
 import { AtMyPrice } from "@/pages/trade/AtMyPrice"
 import { ValidatorYields } from "@/pages/trade/ValidatorYields"
 import { TxResult, useSendTx } from "@/silt/sendTx"
@@ -224,7 +224,7 @@ export const SwapBox = ({ netuid, embedded }: { netuid: number; embedded?: boole
 		setEdited("pay")
 		setText(formatAmount(side === "buy" ? (balance > FEE * 2n + DEPOSIT ? balance - FEE * 2n - DEPOSIT : 0n) : balance, { dp: 9, group: false }))
 	}
-	const shown = (own: bigint | null, field: "pay" | "get") => (edited === field ? text : own ? formatAmount(round4(own), { dp: 4, min: 4, group: false }) : "")
+	const shown = (own: bigint | null, field: "pay" | "get") => (edited === field ? text : own ? formatAmount(own, { dp: 4, min: 4, group: false }) : "")
 	const pairSelect = <TokenPick netuid={netuid} markets={markets} onPick={(n) => nav(embedded ? { to: "/subnets/$netuid", params: { netuid: String(n) } } : { to: "/trade/$netuid", params: { netuid: String(n) } })} />
 	const siltChip = <span className="bg-foreground/10 rounded-full px-3 py-1.5 text-[1.6rem] font-bold">SILT</span>
 	const field = (name: "pay" | "get", title: string, unitSlot: React.ReactNode) => (
