@@ -48,8 +48,8 @@ export const SendStaked = ({ netuid, unit, stakes, vName, onClose }: { netuid: n
 					<p className="mb-3">Silt Wallet sends staked {unit} to another account from its own screen, so you finish there. You need Silt Wallet 4.4.3 or later.</p>
 					<ol className="mb-3">
 						<li className={li}>Open Silt Wallet and go to Portfolio, then {unit}, then Send.</li>
-						<li className={li}>Under “Send from”, choose <b>Staked behind {vName(pos.hotkey)} · {amount4(pos.amount)}</b>. They stay staked with this validator. The receiver owns them and can unstake them.</li>
 						<li className={li}>To: <span className="font-mono break-all">{(addr.account.match(/.{1,6}/g) ?? []).join(" ")}</span> <CopyButton text={addr.account} label="Copy address" /></li>
+						<li className={li}>On the next screen, under “Send from”, choose <b>Staked behind {vName(pos.hotkey)} · {amount4(pos.amount)}</b>. They stay staked with this validator. The receiver owns them and can unstake them.</li>
 						<li className={li}>Amount: <b>{amountStr} {unit}</b> <CopyButton text={amountStr} label="Copy amount" /></li>
 						<li className={li}>Review it in the wallet and approve.</li>
 					</ol>
