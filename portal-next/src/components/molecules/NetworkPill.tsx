@@ -12,7 +12,7 @@ import { cn } from "@/util/cn"
 export const NetworkPill = ({ className }: { className?: string }) => {
 	const { pick, head, source, error } = useSilt()
 	// null on a local or unknown host: no switch is offered (the mock chain can ask for one in tests)
-	const here = siteOfHost(location.hostname) ?? (pick?.mode === "mock" ? ((globalThis as any).__SILT_MOCK_SITE as SiteKey | undefined) ?? null : null)
+	const here = siteOfHost(location.hostname) ?? (pick?.mode === "mock" ? (((k) => (typeof k === "string" && Object.hasOwn(SITES, k) ? (k as SiteKey) : null))((globalThis as any).__SILT_MOCK_SITE)) : null)
 	const path = useRouterState({ select: (st) => st.location.pathname })
 	const [open, setOpen] = useState(false)
 	const listRef = useRef<Array<HTMLElement | null>>([])
