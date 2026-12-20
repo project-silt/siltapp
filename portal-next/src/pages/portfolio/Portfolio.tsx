@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { ActionButton, Amt, Avatar, AddressLine, BlockLink, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
+import { ActionButton, Amt, Avatar, AddressLine, BlockLink, DailyYield, DataTable, Empty, ErrorBox, PageHead, Panel, Stat, TxLink, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, amount4, price, shortAddress, siltFor, subnetName } from "@/lib/format"
 import { useState } from "react"
@@ -10,8 +10,20 @@ import { TxResult, useSendTx } from "@/silt/sendTx"
 import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
 import { firstRewardNote, stakeStatus } from "@/lib/rounds"
+import { alphaReturn, HOLDING_TIP, siltReturn, type HoldingReturn } from "@/lib/holdingReturns"
+import { useValidatorYields } from "@/pages/trade/ValidatorYields"
 
 type Row = { netuid: number; unit: string; glyph: string; free: bigint; staked: bigint; inOrders: bigint; value: bigint | null; price: any }
+
+/** "≈ 0.13% a day · ≈ 1.2345 SILT a day" under a staked amount, with the tip that it is today's rate and no promise. */
+const HoldingLine = ({ r, unit }: { r: HoldingReturn | undefined; unit: string }) =>
+	r ? (
+		<WithTip text={HOLDING_TIP}>
+			<span data-holding-return className="text-foreground/60 block cursor-help whitespace-nowrap text-xs">
+				<DailyYield yearly={r.pct * 365} suffix=" a day" /> · ≈ {amount(r.perDay, { dp: r.perDay < 1_000_000_000n ? 4 : 2, min: 2 })} {unit} a day
+			</span>
+		</WithTip>
+	) : null
 
 // The connected account: what it holds, what that is worth, its open orders, its staking and its history.
 export const PortfolioPage = () => {
@@ -28,6 +40,16 @@ export const PortfolioPage = () => {
 		await send({ pallet: "OrderBook", method: "cancel_offer", args: { offer_id: id } }, { what: `Cancel ${o.side.toLowerCase()} order, ${unit}, ${amount(o.amount, { dp: 2 })} left` })
 		setCancelling((s) => { const n = new Set(s); n.delete(id); return n })
 	}
+	const yields = useValidatorYields()
+	/** What each staked holding earns a day (the wallet's maths): SILT behind the validators you chose, a subnet token at its validator's last-payout yield. */
+	const returns = useMemo(() => {
+		const out = new Map<number, HoldingReturn>()
+		if (!acct || acct.stakeUnread) return out
+		const sd = staking.data
+		if (sd?.validators && acct.staking.bonded > 0n) { const r = siltReturn(sd, acct.staking.bonded, acct.staking.nominations ?? []); if (r) out.set(0, r) }
+		for (const x of acct.alpha) { const r = x.staked > 0n ? alphaReturn(x.stakes ?? [], yields.data?.get(x.netuid)) : null; if (r) out.set(x.netuid, r) }
+		return out
+	}, [acct, staking.data, yields.data])
 	const vName = (stash: string) => validatorName(staking.data?.validators?.find((v: any) => v.stash === stash) ?? { stash })
 	const act = useRead<any[]>(address && source?.activity ? () => source.activity(address) : null, [source, address])
 	const marketOf = (n: number) => markets.find((m: any) => m.netuid === n) ?? null
@@ -88,7 +110,7 @@ export const PortfolioPage = () => {
 					columns={[
 						{ key: "asset", label: "Asset", cell: (r) => <span className="flex items-center gap-2"><Avatar glyph={r.glyph} name={r.unit} netuid={r.netuid} size={3} /><b>{r.unit}</b>{r.netuid ? <span className="text-foreground/60 text-xs">SN{r.netuid}</span> : null}</span> },
 						{ key: "free", label: "Free", num: true, cell: (r) => amount(r.free, { dp: 2, min: 2 }) },
-						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : amount(r.staked, { dp: 2, min: 2 })) },
+						{ key: "staked", label: "Staked", num: true, cell: (r) => (r.netuid !== 0 && acct.stakeUnread ? <WithTip text="Your staked subnet tokens could not be read just now. It has not gone anywhere; reload to try again."><span className="text-down">couldn’t be read</span></WithTip> : <>{amount(r.staked, { dp: 2, min: 2 })}<HoldingLine r={returns.get(r.netuid)} unit={r.unit} /></>) },
 						{ key: "ord", label: "In open orders", num: true, hideOnPhone: true, cell: (r) => amount(r.inOrders, { dp: 2, min: 2 }) },
 						{ key: "price", label: "Price (SILT)", num: true, hideOnPhone: true, cell: (r) => (r.netuid ? price(r.price) : "1") },
 						{ key: "value", label: "Value (SILT)", num: true, cell: (r) => (r.value === null ? <span className="text-foreground/60">no price</span> : amount(r.value, { dp: 2 })) },

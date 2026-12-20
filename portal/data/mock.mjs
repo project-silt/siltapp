@@ -1,6 +1,7 @@
 // A deterministic mock Silt v2 chain for building and testing the portal before the dev chain
 // has markets. Same interface as data/v2.mjs (see data/index.mjs), plus `execute`, which the
 // mock wallet uses to apply a call. Every 3 s "block" the books move and a few trades happen.
+const addr = (tag, i) => ("5Mock" + tag + String(i).padStart(2, "0") + "x".repeat(48)).slice(0, 48); // same hotkeys as mock-detail.mjs
 // Never served as real data: the bar shows "Demo data" whenever this source is active.
 import {GRAIN, price, fitPrice, priceValue, siltFor, alphaFor, comparePrice, samePrice, subnetLetter} from "../lib/units.mjs";
 import {midPrice, spread, depthWithin} from "../lib/book.mjs";
@@ -273,7 +274,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   function accountView(address) {
     const a = acct(address);
     return {address, free: a.free, reserved: a.reserved, frozen: 0n,
-      alpha: [...a.alpha.entries()].filter(([, v]) => v.free || v.staked).map(([netuid, v]) => ({netuid, free: v.free, staked: v.staked,
+      alpha: [...a.alpha.entries()].filter(([, v]) => v.free || v.staked).map(([netuid, v]) => ({netuid, free: v.free, staked: v.staked, stakes: v.staked ? [{hotkey: addr("hk" + netuid + "u", 0), amount: v.staked}] : [],
         inOrders: ownOffers(address).filter(o => o.netuid === netuid && o.side === "Sell").reduce((s, o) => s + o.amount, 0n)})),
       offers: ownOffers(address),
       staking: {bonded: a.staking.bonded, nominations: [...a.staking.nominations], nominatedIn: a.staking.nominatedIn ?? null, payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))}};
