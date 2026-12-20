@@ -38,6 +38,7 @@ const pages = {
 	RegisterPage: () => import("@/pages/subnets/Register"),
 	ActivityPage: () => import("@/pages/portfolio/Activity"),
 	StakePage: () => import("@/pages/stake/Stake"),
+	AccountsPage: () => import("@/pages/accounts/Accounts"),
 	TxPage: () => import("@/pages/explorer/Tx"),
 } as const
 const page = <P extends string>(path: P, name: keyof typeof pages) =>
@@ -45,10 +46,14 @@ const page = <P extends string>(path: P, name: keyof typeof pages) =>
 // The Stake page can open with a validator already chosen: #/stake?validator=<address>.
 const stakeRoute = createRoute({ getParentRoute: () => layout, path: "/stake", validateSearch: (s: Record<string, unknown>): { validator?: string } => (typeof s.validator === "string" ? { validator: s.validator } : {}), component: lazyRouteComponent(pages.StakePage as () => Promise<any>, "StakePage" as never) })
 
+// The accounts list pages with #/accounts?page=2.
+const accountsRoute = createRoute({ getParentRoute: () => layout, path: "/accounts", validateSearch: (s: Record<string, unknown>): { page?: number } => (Number.isInteger(Number(s.page)) && Number(s.page) > 1 ? { page: Number(s.page) } : {}), component: lazyRouteComponent(pages.AccountsPage as () => Promise<any>, "AccountsPage" as never) })
+
 const routes = [
 	createRoute({ getParentRoute: () => layout, path: "/", component: () => <Navigate to="/explorer" /> }),
 	page("/explorer", "ExplorerHome"),
 	page("/network", "NetworkPage"),
+	accountsRoute,
 	page("/block/$id", "BlockPage"),
 	page("/tx/$hash", "TxPage"),
 	page("/account/$address", "AccountPage"),

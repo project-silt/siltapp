@@ -9,6 +9,7 @@ import {follow, httpRpc} from "./follow.mjs";
 import {accountId, receivingAddress} from "../vendor/address.mjs";
 import {Scale, storageKey, enc, twox64Concat} from "../portal/lib/scale.mjs";
 import {createLogoCache} from "./logo.mjs";
+import {createAccountsIndex} from "./accounts.mjs";
 
 const INTERVALS = new Set([60, 300, 900, 3600, 14_400, 86_400]);
 const MAX_CANDLES = 500;
@@ -18,7 +19,7 @@ export function normalize(address) {
   try { return receivingAddress("0x" + accountId(address)); } catch { return null; }
 }
 
-export function createApi(store, {cacheMs = 2000, now = () => Date.now()} = {}) {
+export function createApi(store, {cacheMs = 2000, now = () => Date.now(), accounts = null} = {}) {
   const cache = new Map();
   const cached = (key, f) => {
     const hit = cache.get(key);
@@ -49,6 +50,13 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now()} = {}) 
       if (!INTERVALS.has(interval)) return [400, {error: "interval is one of " + [...INTERVALS].join(", ") + " seconds."}];
       return [200, cached(`c${netuid}:${interval}`, () => store.candles(netuid, interval, chainNow() - interval * 1000 * MAX_CANDLES))];
     }
+    if (what === "accounts" && !arg) {
+      // Every account that holds SILT, largest first, 50 a page, from an in-memory list the indexer re-reads every few minutes.
+      const page = int(query.get("page"), 1, 1, 100_000);
+      if (page === null) return [400, {error: "page is a number from 1."}];
+      const body = accounts?.page(page);
+      return body ? [200, body] : [503, {error: "The accounts list is still being read. Try again in a minute."}];
+    }
     if (what === "network" && !arg) return [200, cached("network", () => store.network(chainNow(), int(query.get("days"), 90, 1, 400) ?? 90))];
     if (what === "subnet" && parts[3] === "changes") {
       const netuid = int(arg, null, 0, 65535);
@@ -76,8 +84,8 @@ async function sendLogo(req, res, headers, logos, netuid) {
   res.end(req.method === "HEAD" ? undefined : found.bytes);
 }
 
-export function serve(store, {host = "127.0.0.1", port = 8798, prefix = "", logos = null} = {}) {
-  const handle = createApi(store);
+export function serve(store, {host = "127.0.0.1", port = 8798, prefix = "", logos = null, accounts = null} = {}) {
+  const handle = createApi(store, {accounts});
   const server = createServer((req, res) => {
     const headers = {"content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=2",
       "x-content-type-options": "nosniff"};
@@ -101,9 +109,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const env = process.env;
   const store = openStore(env.SILTAPP_INDEX_DB ?? "indexer.sqlite", {log: m => console.log(new Date().toISOString(), m)});
   const rpc = httpRpc(env.SILTAPP_INDEX_RPC ?? "http://127.0.0.1:9944");
-  const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? "", logos: createLogoCache({rpc})});
+  const accounts = createAccountsIndex({rpc, everyMs: Number(env.SILTAPP_INDEX_ACCOUNTS_MS ?? 300_000), log: m => console.log(new Date().toISOString(), m)});
+  accounts.start();
+  const server = await serve(store, {host: env.SILTAPP_INDEX_HOST ?? "127.0.0.1", port: Number(env.SILTAPP_INDEX_PORT ?? 8798), prefix: env.SILTAPP_INDEX_PREFIX ?? "", logos: createLogoCache({rpc}), accounts});
   const ctl = new AbortController();
-  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { ctl.abort(); server.close(); store.close(); process.exit(0); });
+  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { ctl.abort(); accounts.stop(); server.close(); store.close(); process.exit(0); });
   let last = 0, snapping = false;
   // About once an hour of chain time: total supply and total staked (the active era's), for the network charts.
   const snapshot = async h => {

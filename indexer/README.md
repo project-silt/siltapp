@@ -21,6 +21,7 @@ account). Only finalized blocks are indexed, so nothing is ever rolled back.
 | `/v1/activity/{address}` | the last 100 rows: hash, block, time, kind, summary, fee (grains), failed. Includes your resting orders filled by others and rewards paid to you |
 | `/v1/rewards/{address}` | rewards paid, per era and validator (last 84 eras) |
 | `/v1/subnet-logo/{netuid}` | the logo the subnet's owner set on the chain, from this indexer's own checked cache: the image (PNG, JPEG, WebP or GIF, up to 256 KB), or 404. The owner's address is fetched once over https by name only (no addresses inside a network, at most 3 redirects, 5 seconds), checked by its first bytes, and kept for an hour. The portal never loads an owner's address itself |
+| `/v1/accounts?page=N` | every account that holds SILT, largest total first, 50 a page: `rank`, `address`, `total`, `free`, `staked`, `unlocking`, `reserved` (grains, as strings), `shareBp` (share of all SILT issued, in basis points), and a `label` only where the chain says what the account is (`Validator`, `Subnet N owner`, `Steward`); plus `accounts`, `holders` (at least 1 SILT), `issuance`, `pages` and `updatedAt` (ms). Read from the chain every 5 minutes and served from memory; `503` until the first read is done |
 | `/v1/tx/{hash}` | where a signed transaction is: block, index, signer (`null` if not indexed) |
 
 The 24 h window is measured back from the newest indexed block, so a stopped index shows its last
@@ -36,6 +37,7 @@ day rather than an empty one. Answers are cached for 2 seconds.
 | `SILTAPP_INDEX_PREFIX` | empty | path prefix to strip when served under one (e.g. `/market`) |
 | `SILTAPP_INDEX_FROM` | `1` | first block to index on a new database (v2 mainnet: 400001) |
 | `SILTAPP_INDEX_GENESIS` | none | refuse a node whose genesis differs |
+| `SILTAPP_INDEX_ACCOUNTS_MS` | `300000` | how often the accounts list is read again |
 
 ## Test
 

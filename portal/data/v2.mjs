@@ -493,6 +493,13 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     staking: stakingInfo,
     validator: validatorView,
     identity: identityOf, addressInfo,
+    // Every account that holds SILT, largest first, from the indexer's own list (null if the indexer isn't answering). Amounts come back as bigint grains.
+    accounts: async (page = 1) => {
+      const j = await fromIndexer("/v1/accounts?page=" + page);
+      if (!j || !Array.isArray(j.rows)) return null;
+      const big = r => ({...r, total: BigInt(r.total), free: BigInt(r.free), staked: BigInt(r.staked), unlocking: BigInt(r.unlocking), reserved: BigInt(r.reserved)});
+      return {...j, issuance: BigInt(j.issuance), rows: j.rows.map(big)};
+    },
     account: accountView,
     onAccount: (address, cb) => {
       // Balances and staking push on change; offers can fill on anyone's trade, so also re-read
