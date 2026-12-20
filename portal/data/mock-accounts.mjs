@@ -15,7 +15,7 @@ const mockRows = (() => {
     const total = BigInt(Math.round(2_000_000 / (n ** 1.15))) * G9 / 10n + BigInt(n) * 1234n;
     const staked = n % 3 === 0 ? total / 2n : 0n, unlocking = n % 11 === 0 ? total / 20n : 0n, reserved = n % 7 === 0 ? total / 50n : 0n;
     rows.push({rank: n, address: ss58(descriptorAccount(d)), total, free: total - staked - unlocking - reserved, staked, unlocking, reserved,
-      label: n % 3 === 0 ? "Validator" : n === 2 ? "Steward" : n === 5 ? "Subnet 4 owner" : null});
+      label: n % 3 === 0 ? "Validator" : n === 2 ? "Stewards (2-of-3)" : n === 5 ? "Subnet 4 owner" : null});
   }
   const issuance = rows.reduce((s, r) => s + r.total, 0n) * 3n / 2n;
   return {rows: rows.map(r => ({...r, shareBp: Number((r.total * 10_000n) / issuance)})), issuance};
@@ -23,6 +23,6 @@ const mockRows = (() => {
 export const mockAccountsPage = (page = 1) => {
   if (globalThis.__SILT_MOCK_ACCOUNTS_DOWN) return null;
   const size = 50, pages = Math.ceil(mockRows.rows.length / size);
-  return {updatedAt: Date.now() - 4 * 60_000, page, pages, pageSize: size, accounts: mockRows.rows.length + 40, holders: mockRows.rows.length, issuance: mockRows.issuance,
+  return {updatedAt: Date.now() - 4 * 60_000, block: 412_600, page, pages, pageSize: size, accounts: mockRows.rows.length + 40, holders: mockRows.rows.length, issuance: mockRows.issuance,
     rows: mockRows.rows.slice((page - 1) * size, page * size)};
 };

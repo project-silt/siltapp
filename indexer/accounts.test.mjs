@@ -22,10 +22,16 @@ const u64 = v => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUin
 const accountInfo = (free, reserved) => hex(enc.concat(enc.u32(1), enc.u32(0), enc.u32(1), enc.u32(0), u64(free), u64(reserved), u64(0), u64(0)));
 const ledger = (n, total, active, unlocking = []) => hex(enc.concat(id(n), compact(total), compact(active), compact(unlocking.length), ...unlocking.flatMap(v => [compact(v), compact(5)])));
 
+const FINAL = "0x" + "ab".repeat(32), BLOCK = 12345;
+const seenAt = new Set();
 /** A fake node: a sorted key/value store behind the three storage calls the indexer uses. */
 function fakeChain(state) {
   const sorted = () => [...state.keys()].sort();
   return async (method, params) => {
+    if (method === "chain_getFinalizedHead") return FINAL;
+    if (method === "chain_getHeader") return {number: "0x" + BLOCK.toString(16)};
+    // every storage read must name the one finalized block
+    if (method.startsWith("state_")) { const at = method === "state_getKeysPaged" ? params[3] : params[1]; seenAt.add(at); }
     if (method === "state_getKeysPaged") { const [prefix, count, start] = params; return sorted().filter(k => k.startsWith(prefix) && (!start || k > start)).slice(0, count); }
     if (method === "state_queryStorageAt") return [{block: "0x0", changes: params[0].map(k => [k, state.get(k) ?? null])}];
     if (method === "state_getStorage") return state.get(params[0]) ?? null;
@@ -71,9 +77,18 @@ test("labels only what the chain says: validators (active and waiting), subnet o
   const r = await readAccounts(fakeChain(world().state));
   const label = n => r.rows.find(x => x.address === addr(n))?.label ?? null;
   assert.equal(label(10), "Validator"); assert.equal(label(20), "Validator"); assert.equal(label(30), "Validator");
-  assert.equal(label(130), "Steward"); assert.equal(label(3), null);
+  assert.equal(label(130), "Stewards (2-of-3)"); assert.equal(label(3), null);
   assert.equal(label(40), "Subnet 4 owner");
   assert.equal(r.rows.some(x => x.address === addr(500)), false);
+});
+
+test("every read in one refresh is pinned to the same finalized block, which the page reports", async () => {
+  seenAt.clear();
+  const r = await readAccounts(fakeChain(world().state));
+  assert.deepEqual([...seenAt], [FINAL]);
+  assert.equal(r.block, 12345); assert.equal(r.hash, FINAL);
+  const snap = {ranked: rank(r), issuance: r.issuance, block: r.block, at: 1};
+  assert.equal(pageOf(snap, 1).block, 12345);
 });
 
 test("sorted largest first, ranked from 1, ties broken by address, shares in basis points", () => {

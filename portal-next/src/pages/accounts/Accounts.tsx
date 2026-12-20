@@ -5,6 +5,7 @@ import { SearchBox } from "@/components/silt/SearchBox"
 import { AccountLink, AddressCopy, Chip, DataTable, Empty, ErrorBox, PageHead, Panel, ReadNote, Skeleton, Stat, Tip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, compact } from "@/lib/format"
+import { shownHeight, useHeightOffset } from "@/lib/heights"
 import { useSilt } from "@/silt/SiltProvider"
 import { cn } from "@/util/cn"
 
@@ -22,6 +23,7 @@ const g = (v: bigint) => amount(v, { dp: 2, min: 2 })
 /** Every account that holds SILT, largest first. The list comes from the indexer (it reads the chain every few minutes), 50 a page. */
 export const AccountsPage = () => {
 	const { source } = useSilt()
+	const offset = useHeightOffset()
 	const search = useSearch({ strict: false }) as { page?: number }
 	const page = search.page ?? 1
 	const nav = useNavigate()
@@ -44,7 +46,7 @@ export const AccountsPage = () => {
 				<Stat label="SILT issued" tip="All the SILT that exists." value={d ? <>{compact(d.issuance)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : list.error || d === null ? "—" : undefined} />
 			</dl>
 			<ReadNote read={list} className="mb-2" />
-			<Panel title="Accounts by total SILT" right={d ? <span className="text-foreground/60 text-sm">{updatedAgo(d.updatedAt)}</span> : undefined}>
+			<Panel title="Accounts by total SILT" right={d ? <span className="text-foreground/60 text-sm">{updatedAgo(d.updatedAt)}{typeof d.block === "number" ? ` · as of block #${shownHeight(d.block, offset).toLocaleString("en-US")}` : ""}</span> : undefined}>
 				<div className="mb-3 max-w-xl"><SearchBox /></div>
 				{!d && list.error ? (
 					<ErrorBox onRetry={list.retry}>Couldn’t read the accounts list after several tries.</ErrorBox>
@@ -65,7 +67,7 @@ export const AccountsPage = () => {
 									{ key: "staked", label: <Tip label="Staked" text="SILT locked behind validators to earn rewards." />, num: true, hideOnPhone: true, cell: (r: any) => g(r.staked) },
 									{ key: "reserved", label: <Tip label="Reserved" text="SILT the chain holds while orders are open: the money set aside for buy orders plus a 0.01 SILT deposit on each order. It comes back when an order fills or is cancelled." />, num: true, hideOnPhone: true, cell: (r: any) => g(r.reserved) },
 									{ key: "share", label: <Tip label="Share" text="This account’s total as a share of all the SILT issued." />, num: true, hideOnPhone: true, cell: (r: any) => share(r.shareBp) },
-									{ key: "label", label: <Tip label="Label" text="Shown only where the chain itself says what the account is: a validator, the owner of a subnet, or a steward. Nothing else is named." />, hideOnPhone: true, cell: (r: any) => (r.label ? <Chip>{r.label}</Chip> : null) },
+									{ key: "label", label: <Tip label="Label" text="Shown only where the chain itself says what the account is: a validator, the owner of a subnet, or the stewards’ account. Nothing else is named." />, hideOnPhone: true, cell: (r: any) => (r.label ? <Chip>{r.label}</Chip> : null) },
 								]}
 							/>
 						)}
