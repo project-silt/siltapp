@@ -57,6 +57,13 @@ const text = async (p) => (await p.locator("main").innerText()).replace(/\s+/g, 
 	ok(/Staked\. Your stake starts earning in round 13, which begins at about [A-Z][a-z]{2} \d+, \d+:\d\d [AP]M \S+\. Each round lasts 24 hours, and its rewards are paid after it ends\./.test(t), "1 first stake: the confirmation names round 13 and a local time")
 	await shot(p, "staking-1-first-stake")
 }
+{ // 2. first stake after the next line-up was set (the chain's CurrentEra is one ahead): round 14 and the "line-up is already set" sentence
+	const p = await start(() => { globalThis.__SILT_MOCK_BONDED = 0; globalThis.__SILT_MOCK_LOCKED = true }, "100")
+	await p.getByRole("button", { name: /^Stake 100/ }).click(); await p.waitForTimeout(600)
+	await run(p, [true, true], 3500)
+	await p.waitForTimeout(3000)
+	ok(/Staked\. This round’s line-up is already set, so your stake starts earning in round 14, which begins at about [A-Z][a-z]{2} \d+, \d+:\d\d [AP]M \S+\./.test(await text(p)), "2 first stake when the line-up is set: round 14, from the chain")
+}
 { // 3. adding stake to an existing one
 	const p = await start(null, "5")
 	await p.getByRole("button", { name: /^Stake 5 SILT more/ }).click(); await p.waitForTimeout(600)
