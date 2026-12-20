@@ -37,7 +37,7 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now(), accoun
     if (parts[0] !== "v1") return [404, {error: "Not found."}];
     const [, what, arg] = parts;
     if (what === "status" && !arg) return [200, {height: Number(store.meta("height") ?? 0), finalized: Number(store.meta("finalized") ?? 0), time: chainNow(), genesis: store.meta("genesis"),
-      from: Number(store.meta("from") ?? 1), error: store.meta("error") || null}]; // `from`: the first block indexed (1 = the whole chain); `error`: why it is stalled, if it is
+      from: Number(store.meta("from") ?? 1), error: store.meta("error") || null, skipped: Number(store.meta("skipped") ?? 0)}]; // `from`: the first block indexed (1 = the whole chain); `error`: why it is stalled, if it is
     if (what === "markets" && !arg) return [200, cached("markets", () => store.markets(chainNow()))];
     if (what === "trades" || what === "candles") {
       const netuid = int(arg, null, 0, 65535);

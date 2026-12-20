@@ -54,6 +54,7 @@ export async function follow({rpc, store, from = 1, behind = 0, genesis = null, 
       const blocks = await Promise.all(heights.map(h => readBlock(rpc, h, registryAt)));
       for (const b of blocks) {
         for (const x of b.skipped) log(`block ${b.height}: skipped extrinsic ${x.index} (${x.hash}), can't decode it: ${x.error}`);
+        if (b.skipped.length) store.setMeta("skipped", Number(store.meta("skipped") ?? 0) + b.skipped.length); // a gap in the activity list must be visible: /v1/status `skipped`
         const rows = rowsForBlock(b, e => describeError(b.reg, e));
         store.writeBlock({height: b.height, hash: b.hash, time: b.time, ...rows});
         next = b.height + 1; failures = 0; store.setMeta("error", ""); onBlock(b.height);

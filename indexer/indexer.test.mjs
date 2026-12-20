@@ -344,3 +344,11 @@ test("a node that keeps only recent state: start `behind` blocks under the final
   await follow({rpc: rpc2, store, behind: 3000, signal: ctl2.signal, log: () => {}, prefetch: 1, idleMs: 1, backoffMs: [1]});
   assert.equal(store.meta("from"), "5000");
 });
+
+test("/v1/status shows from, error and how many extrinsics were skipped as undecodable", async () => {
+  const store = openStore(); store.setMeta("height", 5); store.setMeta("from", 5000); store.setMeta("skipped", 2); store.setMeta("error", "block 9: x");
+  const s = createApi(store)("/v1/status", new URLSearchParams())[1];
+  assert.equal(s.from, 5000); assert.equal(s.skipped, 2); assert.equal(s.error, "block 9: x");
+  const fresh = createApi(openStore())("/v1/status", new URLSearchParams())[1];
+  assert.deepEqual([fresh.from, fresh.skipped, fresh.error], [1, 0, null]);
+});
