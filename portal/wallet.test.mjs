@@ -3,7 +3,7 @@ import test from "node:test";
 import {createWallet, explain, findWallet} from "./wallet.mjs";
 import {installMockWallet, checkRequest, MOCK_ACCOUNTS} from "./data/mock-wallet.mjs";
 import {createMock} from "./data/mock.mjs";
-import {pickNetwork} from "./config.mjs";
+import {pickNetwork, NETWORKS} from "./config.mjs";
 
 const memory = () => { const m = new Map(); return {getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k)}; };
 const setup = () => {
@@ -82,14 +82,14 @@ test("network choice: mock only locally, never a URL-chosen node on a public hos
   const loc = (href) => new URL(href);
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/")).mode, "mock");
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?node=ws://127.0.0.1:29971")).mode, "v2");
-  { const m = pickNetwork(loc("https://siltapp.io/portal/?node=ws://evil.example")); assert.equal(m.mode, "v2"); assert.ok(!String(m.endpoint ?? m.network?.endpoint).includes("evil"), "a URL never chooses the node on a public host"); } // mainnet is live: it uses its own configured node
+  { const m = pickNetwork(loc("https://siltapp.io/portal/?node=ws://evil.example")); assert.equal(m.mode, "v2"); assert.equal(m.network.endpoint, NETWORKS.mainnet.endpoint, "a URL never chooses the node on a public host: it is the mainnet RPC"); } // mainnet is live: it uses its own configured node
   assert.notEqual(pickNetwork(loc("https://localnet.siltapp.io/portal/")).mode, "mock"); // no public name gets mock data or the mock wallet
   assert.notEqual(pickNetwork(loc("https://siltapp.io/portal/?data=mock")).mode, "mock");
   // testnet.siltapp.io and ?net=testnet locally use the configured testnet; ?net= is ignored on public hosts
   assert.equal(pickNetwork(loc("https://testnet.siltapp.io/portal/")).network.label, "Silt testnet");
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?net=testnet")).network.label, "Silt testnet");
   assert.equal(pickNetwork(loc("http://127.0.0.1:8794/portal/?net=toString")).mode, "mock");
-  assert.notEqual(pickNetwork(loc("https://siltapp.io/portal/?net=testnet")).network.label, "Silt testnet"); // ?net= is ignored on public hosts: siltapp.io stays mainnet
+  assert.equal(pickNetwork(loc("https://siltapp.io/portal/?net=testnet")).network.endpoint, NETWORKS.mainnet.endpoint); // ?net= is ignored on public hosts: siltapp.io stays mainnet
 });
 
 test("connecting doesn't wait on a wallet whose network() never answers", async () => {
