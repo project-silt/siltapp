@@ -2,8 +2,8 @@ import { shownHeight, useHeightOffset } from "@/lib/heights"
 import { Link, notFound, useNavigate, useParams } from "@tanstack/react-router"
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { Change } from "@/components/silt/Spark"
-import { ActionButton, DataTable, Empty, OptionPill, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
-import { ago, amount, amount4, compact, price, subnetName } from "@/lib/format"
+import { ActionButton, Ago, DataTable, Empty, OptionPill, PageHead, Panel, Skeleton, Tabs, Tip, WithTip } from "@/components/silt/ui"
+import { amount, amount4, compact, price, subnetName } from "@/lib/format"
 import { colorNow, cv } from "@/palette"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
@@ -398,7 +398,7 @@ const TradesPanel = ({ trades, unit }: { trades: any[] | null | undefined; unit:
 			<div className="overflow-x-auto"><table className="w-full text-[1.4rem]">
 				<thead><tr className="text-foreground/60 text-[1.3rem]"><th className="text-left font-normal">Price (SILT)</th><th className="text-left font-normal">Side</th><th className="text-right font-normal">{unit}</th><th className="text-right font-normal">Age</th></tr></thead>
 				<tbody>{trades.slice(0, 14).map((t, i) => (
-					<tr key={i}><td className={cn("py-0.5", num, t.side === "Buy" ? "text-up" : "text-down")}>{px(t.price)}</td><td className={t.side === "Buy" ? "text-up" : "text-down"}>{t.side}</td><td className={cn("text-right", num)}>{amount4(t.alpha)}</td><td className={cn("text-foreground/60 text-right", num)} title={"Block " + t.block?.toLocaleString("en-US")}>{t.time ? ago(t.time) : t.block?.toLocaleString("en-US")}</td></tr>
+					<tr key={i}><td className={cn("py-0.5", num, t.side === "Buy" ? "text-up" : "text-down")}>{px(t.price)}</td><td className={t.side === "Buy" ? "text-up" : "text-down"}>{t.side}</td><td className={cn("text-right", num)}>{amount4(t.alpha)}</td><td className={cn("text-foreground/60 text-right", num)} title={"Block " + t.block?.toLocaleString("en-US")}>{t.time ? <Ago ms={t.time} /> : t.block?.toLocaleString("en-US")}</td></tr>
 				))}</tbody>
 			</table></div>
 		)}

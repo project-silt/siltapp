@@ -2,6 +2,7 @@
 import { useSubnetLogo } from "@/lib/logo"
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import { useNow } from "@/lib/clock"
 import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, localTime } from "@/lib/format"
 import { shortAddr } from "@/silt/siltForm"
 import { useIsTestnet } from "@/lib/testnet"
@@ -231,9 +232,11 @@ export const HashText = ({ value }: { value: string }) => (
 		<span className="md:hidden">{value.slice(0, 12)}…{value.slice(-8)}</span> <CopyButton text={value} />
 	</span>
 )
+/** "N s ago", from the page's one clock (lib/clock.ts). */
+export const Ago = ({ ms }: { ms: number | null | undefined }) => <>{ago(ms, useNow())}</>
 export const When = ({ ms }: { ms: number | null | undefined }) => (
 	<WithTip text={ms ? localTime(ms) : null}>
-		<span className="text-foreground/60">{ago(ms)}</span>
+		<span className="text-foreground/60"><Ago ms={ms} /></span>
 	</WithTip>
 )
 
@@ -313,6 +316,8 @@ export type Column<R> = {
 	wide?: boolean
 	/** Makes the column sortable: a number or text to compare; null sorts last. */
 	sort?: (r: R) => number | string | null | undefined
+	/** A share of the table (e.g. "30%"), used when the table is `fixed`. */
+	width?: string
 }
 /** A table that scrolls sideways on a phone instead of squeezing; columns can be hidden on phones and sorted. */
 /** A horizontally scrolling box with a fade on the right edge while there is more to scroll to. */
@@ -356,6 +361,7 @@ export function DataTable<R>({
 	rowKey,
 	defaultSort,
 	onRowClick,
+	fixed,
 }: {
 	rows: R[]
 	columns: Column<R>[]
@@ -363,6 +369,8 @@ export function DataTable<R>({
 	rowKey: (r: R, i: number) => string
 	defaultSort?: { key: string; dir: 1 | -1 }
 	onRowClick?: (r: R) => void
+	/** Columns keep their widths (from `width`) whatever the cells hold, so a live table never moves sideways. */
+	fixed?: boolean
 }) {
 	const [sort, setSort] = useState(defaultSort ?? null)
 	const col = sort && columns.find((c) => c.key === sort.key)
@@ -379,7 +387,7 @@ export function DataTable<R>({
 	if (!rows.length) return <Empty>{empty}</Empty>
 	return (
 		<ScrollBox>
-			<table className="w-full text-left text-sm">
+			<table className={cn("w-full text-left text-sm", fixed && "table-fixed")}>
 				<thead>
 					<tr className="text-foreground/60 border-foreground/10 border-b">
 						{columns.map((c) => {
@@ -387,6 +395,7 @@ export function DataTable<R>({
 							return (
 								<th
 									key={c.key}
+									style={fixed && c.width ? { width: c.width } : undefined}
 									aria-sort={on ? (sort!.dir === 1 ? "ascending" : "descending") : undefined}
 									className={cn("whitespace-nowrap py-2 pr-4 text-xs font-normal", c.num && "text-right", c.hideOnPhone && "hidden md:table-cell", c.wide && "max-[1599px]:!hidden", (c.sticky ?? c === columns[0]) && STICKY + " z-[2]", c.sticky && "w-[13rem] min-w-[13rem] max-w-[13rem] md:w-[18rem] md:min-w-[18rem] md:max-w-[18rem]")}
 								>

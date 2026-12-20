@@ -214,7 +214,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
 
   // ---- Blocks --------------------------------------------------------------------------------
   function tick() {
-    head = {best: head.best + 1, finalized: head.best - 1, time: (head.time ?? Date.now()) + BLOCK_MS};
+    head = {best: head.best + 1, finalized: head.best - 1, time: (head.time ?? Date.now()) + BLOCK_MS, finalizedAt: Date.now()};
     for (const m of markets.values()) {
       if (!m.last || r() > m.activity) continue;
       const n = 1 + Math.floor(r() * 2);

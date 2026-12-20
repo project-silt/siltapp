@@ -1,7 +1,7 @@
 import { useParams } from "@tanstack/react-router"
 import { useState } from "react"
-import { AccountLink, BlockLink, Chip, AddressCopy, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
-import { amount, ago, errorWords, humanName, plainParts, rawJson, tidy, localTime } from "@/lib/format"
+import { AccountLink, Ago, BlockLink, Chip, AddressCopy, CopyButton, ErrorBox, HashText, Kv, PageHead, Panel, Raw, Skeleton } from "@/components/silt/ui"
+import { amount, errorWords, humanName, plainParts, rawJson, tidy, localTime } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 import { shownHeight, useHeightOffset, v1BlockUrl } from "@/lib/heights"
@@ -73,7 +73,7 @@ export const TxPage = () => {
 						["Result", !x.ok ? <Chip tone="bad">failed: {errorWords(x.error)}</Chip> : x.partial ? <span key="r"><Chip tone="warn">partly failed</Chip> <span className="text-foreground/70 ml-1">{x.partial.failed} of {x.partial.total} steps failed: {errorWords(x.partial.error)}</span></span> : <Chip tone="ok">succeeded</Chip>],
 						["Status", final ? <Chip tone="ok">Confirmed: can’t be undone</Chip> : <Chip>In a block, not yet confirmed</Chip>],
 						["Hash", <HashText key="h" value={x.hash} />],
-						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {`${shownHeight(b.height, off)}-${x.idx}`} · {localTime(b.time)} ({ago(b.time)})</span></span>],
+						["Block", <span key="b"><BlockLink n={b.height} /> <span className="text-foreground/60">· transaction {`${shownHeight(b.height, off)}-${x.idx}`} · {localTime(b.time)} (<Ago ms={b.time} />)</span></span>],
 						["From", x.signer ? <span key="f"><span className="hidden md:inline"><AccountLink address={x.signer} label={x.signer} /></span><span className="md:hidden"><AccountLink address={x.signer} /></span> <AddressCopy address={x.signer} /></span> : "the chain itself"],
 						["Fee", x.fee === null ? "—" : `${amount(x.fee)} SILT`],
 					]}

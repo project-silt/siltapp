@@ -28,7 +28,7 @@ export const NetworkPill = ({ className }: { className?: string }) => {
 	const go = (to: SiteKey) => { setOpen(false); if (to !== here) location.assign(switchUrl(to, path)) }
 	const surface = { backgroundColor: cv("tooltipBackground"), color: cv("tooltipForeground"), border: `1px solid ${cv("outlineVariant")}` }
 	const demo = source?.kind === "mock"
-	const badge = demo ? "Demo data" : pick.network?.badge
+	const badge = demo ? "Demo data" : pick.network?.badge ?? (here ? SITES[here].label : undefined) // siltapp.io says "Mainnet", like the menu
 	const live = !!head?.best && !error
 	const text =
 		error ??

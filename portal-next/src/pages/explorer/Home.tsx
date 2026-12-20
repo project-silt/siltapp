@@ -3,10 +3,24 @@ import { Button } from "@/ui/atoms/Button"
 import { AccountLink, BlockLink, Chip, DataTable, PageHead, Panel, Skeleton, Stat, Tip, TxLink, When, WithTip } from "@/components/silt/ui"
 import { ExplorerTabs } from "@/components/silt/ExplorerTabs"
 import { SearchBox } from "@/components/silt/SearchBox"
+import { useNow } from "@/lib/clock"
 import { compact, int } from "@/lib/format"
 import { useBlocks } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 import { V1_EXPLORER_URL } from "@silt/config.mjs"
+
+/** Always `n` rows, so the table keeps its height whatever the number of transactions in the latest blocks. */
+const padRows = (rows: any[], n: number): any[] => [...rows, ...Array.from({ length: Math.max(0, n - rows.length) }, (_, i) => ({ blank: true, first: !rows.length && i === 0 }))]
+
+/** "about 45 s ago", counted from the newest confirmed block's own time against the page's one clock. Only turns to a warning past two minutes. */
+const ConfirmedAgo = ({ finalized, finalizedAt, blocks }: { finalized: number; finalizedAt?: number; blocks: any[] | null }) => {
+	const now = useNow()
+	const at = blocks?.find((b) => b.height === finalized)?.time ?? finalizedAt
+	if (!at) return null
+	const s = Math.max(0, Math.round((now - at) / 1000))
+	const late = s > 120
+	return <span className={late ? "text-warn font-bold" : undefined}>{s < 60 ? `about ${s} s ago` : `about ${Math.floor(s / 60)} min ago`}{late ? " · confirmations are slow" : ""}</span>
+}
 
 // Explorer home, in Taostats' explorer layout (stats row, then latest blocks and transactions),
 // with the plain-language labels from the current portal.
@@ -37,7 +51,7 @@ export const ExplorerHome = () => {
 			<SearchBox />
 			<dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
 				<Stat label="Latest block" tip="The newest block on the network. A block is a batch of transactions, added about every 3 seconds." value={head?.best ? <BlockLink n={head.best} /> : head ? "—" : undefined} note={blocks?.[0] ? <When ms={blocks[0].time} /> : null} />
-				<Stat label="Confirmed" tip="The newest block that can never be undone. Anything up to this block is permanent." value={head?.finalized ? <BlockLink n={head.finalized} /> : head ? "—" : undefined} note={head?.best && head.finalized ? `${int(head.best - head.finalized)} blocks behind` : null} />
+				<Stat label="Confirmed" tip="The newest block that can never be undone. Anything up to this block is permanent." value={head?.finalized ? <BlockLink n={head.finalized} /> : head ? "—" : undefined} note={head?.finalized ? <ConfirmedAgo finalized={head.finalized} finalizedAt={head.finalizedAt} blocks={blocks} /> : null} />
 				<Stat label="Time per block" tip="The average gap between the latest blocks. The aim is one block every 3 seconds." value={avg === null ? (blocks ? "—" : undefined) : `${avg.toFixed(1)} s`} />
 				<Stat label="SILT issued" tip="All the SILT that exists." value={issuance === undefined ? undefined : issuance === null ? "—" : <>{compact(issuance)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></>} />
 				<Stat label="Staked" tip="SILT that people have locked behind validators to help run the network and earn rewards." value={staking === undefined ? undefined : staking ? <>{compact(staking.totalStaked)}<span className="text-foreground/60 text-sm font-normal"> SILT</span></> : "—"} />
@@ -49,13 +63,14 @@ export const ExplorerHome = () => {
 					) : (
 						<DataTable
 							rows={blocks.slice(0, shown)}
-							rowKey={(b) => String(b.height)}
+							fixed
+							rowKey={(_b, i) => String(i)} /* rows keep their place: a new block rewrites the rows in place, so nothing moves */
 							empty="No blocks yet."
 							columns={[
-								{ key: "h", label: "Block", cell: (b) => <BlockLink n={b.height} /> },
-								{ key: "age", label: "Age", cell: (b) => <When ms={b.time} /> },
-								{ key: "tx", label: "Transactions", num: true, cell: (b) => String(b.signed) },
-								{ key: "ev", label: "Events", num: true, hideOnPhone: true, cell: (b) => String(b.events.length) },
+								{ key: "h", width: "28%", label: "Block", cell: (b) => <BlockLink n={b.height} /> },
+								{ key: "age", width: "28%", label: "Age", cell: (b) => <span className="inline-block min-w-[5.5rem] tabular-nums"><When ms={b.time} /></span> },
+								{ key: "tx", width: "24%", label: "Transactions", num: true, cell: (b) => <span className="inline-block min-w-[3ch] text-right">{String(b.signed)}</span> },
+								{ key: "ev", width: "20%", label: "Events", num: true, hideOnPhone: true, cell: (b) => <span className="inline-block min-w-[3ch] text-right">{String(b.events.length)}</span> },
 							]}
 						/>
 					)}
@@ -65,14 +80,15 @@ export const ExplorerHome = () => {
 						<Skeleton rows={10} />
 					) : (
 						<DataTable
-							rows={txs.slice(0, shown)}
-							rowKey={(x) => x.hash}
+							rows={padRows(txs.slice(0, shown), shown)}
+							fixed
+							rowKey={(_x, i) => String(i)}
 							empty="No signed transactions in the latest blocks."
 							columns={[
-								{ key: "hash", label: "Transaction", cell: (x) => <TxLink hash={x.hash} /> },
-								{ key: "what", label: "What", cell: (x) => (<WithTip text={`${x.kind} ${x.summary ?? ""}`.trim()}><span className="line-clamp-2 block w-[14rem] max-w-[24rem] md:w-auto md:truncate"><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span></WithTip>) },
-								{ key: "from", label: "From", hideOnPhone: true, cell: (x) => <AccountLink address={x.signer} /> },
-								{ key: "ok", label: "", cell: (x) => (x.ok ? <WithTip text="Succeeded"><span className="text-foreground/40">✓</span></WithTip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
+								{ key: "hash", width: "30%", label: "Transaction", cell: (x) => (x.blank ? (x.first ? <span className="text-foreground/60">No signed transactions in the latest blocks.</span> : null) : <TxLink hash={x.hash} />) },
+								{ key: "what", width: "36%", label: "What", cell: (x) => x.blank ? null : (<WithTip focusable text={`${x.kind} ${x.summary ?? ""}`.trim()}><span tabIndex={0} className="line-clamp-2 block w-[14rem] max-w-[24rem] cursor-help md:w-auto md:truncate"><b>{x.kind}</b> <span className="text-foreground/60">{x.summary}</span></span></WithTip>) },
+								{ key: "from", width: "26%", label: "From", hideOnPhone: true, cell: (x) => (x.blank ? null : <AccountLink address={x.signer} />) },
+								{ key: "ok", width: "8%", label: "", cell: (x) => (x.blank ? null : x.ok ? <WithTip text="Succeeded"><span className="text-foreground/40">✓</span></WithTip> : <Chip tone="bad" title={x.error}>failed</Chip>) },
 							]}
 						/>
 					)}

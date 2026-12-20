@@ -1,7 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { AccountLink, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink, WithTip } from "@/components/silt/ui"
-import { amount, ago, errorWords, tidy, localTime, valueText } from "@/lib/format"
+import { AccountLink, Ago, Chip, HashText, Skeleton, DataTable, ErrorBox, Kv, PageHead, Panel, Tabs, TxLink, BlockLink, WithTip } from "@/components/silt/ui"
+import { amount, errorWords, tidy, localTime, valueText } from "@/lib/format"
 import { useRead } from "@/hooks/useSilt"
 import { useSilt } from "@/silt/SiltProvider"
 import { isGenesis, isV1Height, shownHeight, useHeightOffset, v1BlockUrl } from "@/lib/heights"
@@ -46,7 +46,7 @@ export const BlockPage = () => {
 		<section className="py-4">
 			<PageHead
 				title={isGenesis(b.height, off) ? "Genesis block" : `Block #${shownHeight(b.height, off).toLocaleString("en-US")}`}
-				sub={`${localTime(b.time)} · ${ago(b.time)}`}
+				sub={<>{localTime(b.time)} · <Ago ms={b.time} /></>}
 				right={
 					<div className="flex gap-2">
 						{b.height > 0 ? <Link to="/block/$id" params={{ id: b.height - 1 === 0 && off > 0 ? "genesis" : String(shownHeight(b.height - 1, off)) }} className={navBtn}>← Previous</Link> : <span aria-disabled="true" className={navBtn + " cursor-not-allowed opacity-40"}>← Previous</span>}
