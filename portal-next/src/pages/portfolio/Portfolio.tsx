@@ -11,6 +11,7 @@ import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
 import { firstRewardNote, stakeStatus } from "@/lib/rounds"
 import { alphaReturn, HOLDING_TIP, siltReturn, type HoldingReturn } from "@/lib/holdingReturns"
+import { RewardsChoice } from "@/components/silt/RewardsChoice"
 import { MyHotkeys } from "@/pages/portfolio/Hotkeys"
 import { SendStaked } from "@/pages/portfolio/SendStaked"
 import { useValidatorYields } from "@/pages/trade/ValidatorYields"
@@ -123,6 +124,7 @@ export const PortfolioPage = () => {
 				<p className="text-foreground/60 mt-3 text-sm">Values use each pair’s last traded price. A subnet token that has never traded shows “no price” and adds nothing to the total. Staking and unstaking are on the Stake page. Cancelling an order refunds its escrow and 0.01 SILT deposit.</p>
 			</Panel>
 			{sending !== null ? (() => { const x = acct.alpha.find((a: any) => a.netuid === sending); const row = c.rows.find((r) => r.netuid === sending); return x && row ? <SendStaked netuid={sending} unit={row.unit} stakes={x.stakes.filter((t: any) => t.amount > 0n)} vName={vName} onClose={() => setSending(null)} /> : null })() : null}
+			{s.bonded > 0n ? <RewardsChoice bonded={s.bonded} payee={s.payee} /> : null}
 			<MyHotkeys address={address} />
 			<div className="mt-4 grid gap-4 lg:grid-cols-2">
 				<Panel title={`Open orders (${acct.offers.length})`}>

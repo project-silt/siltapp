@@ -66,18 +66,18 @@ if (want("sa5")) {
 	await connect(p)
 	await p.goto(base + "#/stake"); await p.waitForTimeout(3500)
 	const t = await p.locator("main").innerText()
-	ok(/Your rewards currently go to another account \(5Grwv…KutQY\)/.test(t), "SA-5 another payee is shown for what it is, not as “Add rewards to my stake”")
-	ok(await p.locator('input[name="payee"]:checked').count() === 0, "SA-5 neither radio is pre-selected when the payee is another account")
+	ok(/Paid to another account \(5Grwv…KutQY\)/.test(t) && /go somewhere other than your stake or free balance/.test(t), "SA-5 another payee is shown for what it is, not as “Add rewards to my stake”")
+	ok(await p.locator('input[name="where-rewards-go"]:checked').count() === 0, "SA-5 neither radio is pre-selected when the payee is another account")
 	ok(await p.getByRole("button", { name: "Save this choice" }).count() === 0, "SA-5 no Save until a choice is made")
 	await p.getByLabel(/Pay to my free balance/).check(); await p.waitForTimeout(300)
 	ok(await p.getByRole("button", { name: "Save this choice" }).count() === 1, "SA-5 choosing one allows Save")
 	await p.getByRole("button", { name: "Save this choice" }).click(); await p.waitForTimeout(500)
 	await p.getByRole("button", { name: /Approve/ }).first().click(); await p.waitForTimeout(2500)
 	const t2 = await p.locator("main").innerText()
-	ok(!/Your rewards currently go to another account/.test(t2), "SA-5 after saving, the warning is gone")
+	ok(!/go somewhere other than your stake/.test(t2), "SA-5 after saving, the warning is gone")
 	const q = await open()
 	await q.goto(base + "#/stake"); await q.waitForTimeout(2500); await connect(q); await q.goto(base + "#/stake"); await q.waitForTimeout(3500)
-	ok(await q.locator('input[name="payee"]:checked').count() === 1 && !/currently go to/.test(await q.locator("main").innerText()), "SA-5 a normal payee (stake) shows no warning and one choice selected")
+	ok(await q.locator('input[name="where-rewards-go"]:checked').count() === 1 && !/go somewhere other than/.test(await q.locator("main").innerText()), "SA-5 a normal payee (stake) shows no warning and one choice selected")
 }
 if (want("sa6")) {
 	const V = "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy" // quarry, 3 %

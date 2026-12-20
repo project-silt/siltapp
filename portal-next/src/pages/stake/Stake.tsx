@@ -8,6 +8,7 @@ import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { amountReturn, avgCommission as avgCommissionOf } from "@silt/lib/return-now.mjs"
 import { useRead } from "@/hooks/useSilt"
+import { RewardsChoice } from "@/components/silt/RewardsChoice"
 import { firstRewardNote, RESTAKE_NOTE, stakedNote, UNSTAKE_NOTE } from "@/lib/rounds"
 import { cn } from "@/util/cn"
 import { GRAIN, parseAmount } from "@silt/lib/units.mjs"
@@ -299,7 +300,7 @@ export const StakePage = () => {
 									<p className="mt-0.5 text-base">{<DailyYield yearly={calc.yearly} suffix=" a day" />}, after validator commission · falls as more SILT is staked</p>
 								</div>
 							) : mode === "stake" ? <p className="text-foreground/70 mt-3 text-[1.7rem] leading-snug">Enter an amount to see what it could earn each day.</p> : null}
-							{mode === "stake" ? (
+							{mode === "stake" && !staking ? (
 								<fieldset className="mt-4">
 									<legend className="text-foreground/70 mb-1 text-base font-bold">Rewards</legend>
 									{otherPayee ? <p className="border-warn/40 bg-warn/10 text-warn mb-1 rounded-lg border px-3 py-2 text-base">Your rewards currently go to {otherPayee}. Choose one below and save to change it.</p> : null}
@@ -365,6 +366,7 @@ export const StakePage = () => {
 					)}
 				</Panel></div>
 			</div>
+			{connected && staking && me ? <RewardsChoice bonded={me.bonded} payee={me.payee} /> : null}
 		</section>
 	)
 }
