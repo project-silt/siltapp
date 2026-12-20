@@ -74,7 +74,7 @@ export const AtMyPrice = ({ netuid, unit, book, market }: { netuid: number; unit
 		const s = side === "buy" ? "Buy" : "Sell"
 		const amt = side === "buy" ? total : qty
 		await send({ pallet: "OrderBook", method: "place_offer", args: { netuid, side: s, amount: String(amt), price: limit, stake_to: null, from_hotkey: null, on_limit: "Rest" } },
-			{ what: `${s} ${amount4(qty)} ${unit} at ${priceTextState.trim()} SILT`, requested: amt, onInBlock: () => setAmountText("") })
+			{ what: crossing && side === "buy" ? `Spend ${amount4(total)} SILT on ${unit}, up to ${priceTextState.trim()} SILT each` : `${s} ${amount4(qty)} ${unit} at ${priceTextState.trim()} SILT`, requested: amt, onInBlock: () => setAmountText("") })
 		setBusy(false)
 	}
 	const field = "bg-card mt-1 flex items-center gap-2 rounded-xl border px-4 py-3"
