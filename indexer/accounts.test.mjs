@@ -4,6 +4,7 @@ import {PAGE_SIZE, createAccountsIndex, pageOf, rank, readAccounts} from "./acco
 import {createApi} from "./server.mjs";
 import {enc, storageKey, blake2_128Concat, twox64Concat, identity} from "../portal/lib/scale.mjs";
 import {receivingAddress} from "../vendor/address.mjs";
+import {descriptorAccount, ss58} from "../portal/lib/address.mjs";
 
 const G = 1_000_000_000n;
 const hex = b => "0x" + Buffer.from(b).toString("hex");
@@ -153,4 +154,16 @@ test("the API: /v1/accounts?page=N, 503 before the first read, 400 for a bad pag
   assert.equal(api("/v1/accounts", new URLSearchParams("page=abc"))[0], 400);
   fail = true; await idx.refresh();
   assert.equal(api("/v1/accounts", new URLSearchParams("page=1"))[1].accounts, 130, "the last good list stays");
+});
+
+test("?address= goes through the indexer's own address check (normalize): a good 5… finds its row, anything else is a 400", async () => {
+  const d = Uint8Array.from({length: 66}, (_, i) => i === 0 ? 2 : i === 1 ? 4 : (i * 37 + 11) & 255);
+  const five = ss58(descriptorAccount(d));
+  const row = {rank: 1, address: five, total: G, free: G, staked: 0n, unlocking: 0n, reserved: 0n, shareBp: 1, roles: [{role: "stewards"}]};
+  const idx = createAccountsIndex({rpc: null, everyMs: 1e9, now: () => 1, read: async () => ({rows: [row], issuance: G, block: 9, hash: "0x1"})});
+  await idx.refresh();
+  const api = createApi({meta: () => null}, {accounts: idx});
+  for (const a of [five]) { const [st, body] = api("/v1/accounts", new URLSearchParams("address=" + a)); assert.equal(st, 200); assert.deepEqual(body.row.roles, [{role: "stewards"}]); }
+  assert.equal(api("/v1/accounts", new URLSearchParams("address=notanaddress"))[0], 400);
+  assert.equal(api("/v1/accounts", new URLSearchParams("address=" + five.slice(0, -1) + "x"))[0], 400, "a bad check digit is refused, not looked up");
 });

@@ -54,8 +54,9 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now(), accoun
       // Every account that holds SILT, largest first, 50 a page, from an in-memory list the indexer re-reads every few minutes.
       const address = query.get("address");
       if (address !== null) { // one account's row (roles and balances) from the same snapshot, for the Account page's icons
-        if (!/^[1-9A-HJ-NP-Za-km-z]{40,60}$/.test(address)) return [400, {error: "address is a Silt address (5…)."}];
-        const one = accounts?.one(address);
+        const account = address.length <= 400 ? normalize(address) : null; // any valid form of the account (5… or silt_…) finds the same row
+        if (!account) return [400, {error: "address is a Silt address."}];
+        const one = accounts?.one(account);
         return one ? [200, one] : [503, {error: "The accounts list is still being read. Try again in a minute."}];
       }
       const page = int(query.get("page"), 1, 1, 100_000);
