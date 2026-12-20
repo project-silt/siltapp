@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router"
 import { useEffect } from "react"
+import { isTestnetNow } from "@/lib/testnet"
 
 const NAMES: [RegExp, (m: RegExpMatchArray) => string][] = [
 	[/^\/explorer$/, () => "Explorer"],
@@ -25,7 +26,8 @@ const NAMES: [RegExp, (m: RegExpMatchArray) => string][] = [
 ]
 
 /** The tab title for an address in the app, e.g. "Stake · Siltapp", "Block #1 · Siltapp". */
-export const pageTitle = (path: string) => {
+export const pageTitle = (path: string, testnet?: boolean) => {
+	if (path === "/faucet" && !(testnet ?? isTestnetNow())) return "Page not found · Siltapp" // the Faucet page exists on the testnet only
 	for (const [re, name] of NAMES) { const m = path.match(re); if (m) return `${name(m)} · Siltapp` }
 	return "Page not found · Siltapp"
 }

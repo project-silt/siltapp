@@ -65,6 +65,7 @@ const routes = [
 	page("/account/$address", "AccountPage"),
 	page("/hotkey/$address", "HotkeyPage"),
 	createRoute({ getParentRoute: () => layout, path: "/markets", component: () => <Navigate to="/trade" replace /> }),
+	createRoute({ getParentRoute: () => layout, path: "/swap", component: () => <Navigate to="/trade" replace /> }),
 	page("/trade", "TradePage"),
 	page("/trade/$netuid", "SwapRoute"),
 	page("/trade/$netuid/advanced", "AdvancedRoute"),
