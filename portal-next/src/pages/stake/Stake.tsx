@@ -104,10 +104,20 @@ export const StakePage = () => {
 		const wantsChange = choose && selected.size > 0 && !sameSet(me?.nominations ?? [], selected)
 		const needValidators = !isValidator && (firstStake || !me?.nominations.length || wantsChange)
 		setNote(null)
-		const done = (added: boolean) => setNote(stakedNote({ added, amountText: amount(v), era: info.era, now: Date.now() }))
+		// Which round the stake counts from is read from the chain once the transaction is in: the nomination's submitted_in + 1 for a first
+		// stake, CurrentEra + 1 for more stake. If that read fails the note is left out rather than guessed.
+		const done = async (added: boolean) => {
+			try {
+				const era = (await source.staking()).era
+				const cur = added ? await source.currentEra() : null
+				const nominatedIn = added ? null : (await source.account(w.address)).staking.nominatedIn
+				const round = added ? (cur === null ? null : cur + 1) : nominatedIn === null ? null : nominatedIn + 1
+				if (round !== null) setNote(stakedNote({ added, amountText: amount(v), era, round, now: Date.now() }))
+			} catch { /* no note: better none than a wrong round */ }
+		}
 		if (!needValidators) {
 			const r0 = await send({ pallet: "Staking", method: "bond_extra", args: { max_additional: String(v) } }, { what: `Stake ${amount(v)} more SILT`, onInBlock: () => setText("") })
-			if (r0.status === "final" || r0.status === "in-block") done(true)
+			if (r0.status === "final" || r0.status === "in-block") void done(true)
 			return
 		}
 		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)
@@ -124,7 +134,7 @@ export const StakePage = () => {
 		}
 		setText("")
 		const r2 = await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
-		if (r2.status === "final" || r2.status === "in-block") done(!firstStake)
+		if (r2.status === "final" || r2.status === "in-block") void done(!firstStake)
 		if (r2.status === "rejected" || r2.status === "failed" || r2.status === "dropped" || r2.status === "busy") say(<><b>Your SILT is staked, but not behind a validator yet, so it earns nothing. </b>Press “Finish: stake behind the chosen validators” to choose them.</>)
 	}
 	const nominate = () => send({ pallet: "Staking", method: "nominate", args: { targets: [...selected] } }, { what: `Stake behind ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })

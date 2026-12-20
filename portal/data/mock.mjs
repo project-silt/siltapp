@@ -368,6 +368,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
           if (!t.length || t.length > 16) fail("BadArgs", "targets: 1 to 16 validators");
           if (a.staking.bonded === 0n) fail("ChainError", "Staking.NotController");
           a.staking.nominations = [...t];
+          { const e = era(); a.staking.nominatedIn = e.index + ((globalThis.__SILT_MOCK_LOCKED ?? (e.startMs + e.lengthMs - (head.time ?? Date.now()) <= 4 * 3600e3)) ? 1 : 0); }
           kind = "Stake behind"; summary = `Nominated ${t.map(s => VALIDATORS.find(v => v.stash === s)?.name || s.slice(0, 6)).join(", ")}`;
           break;
         }
@@ -465,6 +466,8 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       last: m.last, tickerHistory: m.ticker ? [{ticker: m.ticker, from: m.registeredAt}] : []}))),
     registration: async () => ({burn, nextNetuid: Math.max(...markets.keys()) + 1, decaysToOneIn: "about 2 days if nobody registers", schedule: extra.registrationSchedule()}),
     ...Object.fromEntries(["neuronCosts", "subnetDetail", "validatorYields", "alphaHolders", "emissionHistory", "networkSeries"].map(k => [k, extra[k]])),
+    // CurrentEra: one ahead of the active round during its last 4 hours (the next line-up is set). __SILT_MOCK_LOCKED forces that for tests.
+    currentEra: async () => { const e = era(); const late = globalThis.__SILT_MOCK_LOCKED ?? (e.startMs + e.lengthMs - (head.time ?? Date.now()) <= 4 * 3600e3); return e.index + (late ? 1 : 0); },
     staking: async () => {
       const e = era();
       const vals = VALIDATORS.map(v => ({stash: v.stash, name: v.name, commission: v.commission, selfStake: v.self, backing: backing.get(v.stash),

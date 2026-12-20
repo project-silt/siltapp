@@ -491,6 +491,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     networkSeries: async (days = 90) => { const r = await fromIndexer("/v1/network?days=" + days); return r ? {days: r.days, snapshots: r.snapshots.map(x => ({...x, issuance: BigInt(x.issuance), staked: BigInt(x.staked)}))} : null; },
     emissionHistory: async netuid => (await fromIndexer(`/v1/subnet/${netuid}/changes`))?.changes ?? null,
     staking: stakingInfo,
+    // The chain's CurrentEra: one ahead of the active round once the next round's line-up is set (the last 4 hours of a round).
+    currentEra: async () => { const w = await get(storageKey("Staking", "CurrentEra")); return w ? new Scale(w).u32() : null; },
     validator: validatorView,
     identity: identityOf, addressInfo,
     account: accountView,

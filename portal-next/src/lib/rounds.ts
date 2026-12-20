@@ -1,26 +1,25 @@
 // When a stake starts earning, in reward rounds (the chain's "eras"; people only ever see "round"). One round lasts 24 hours.
-// The validators for the next round are set during the last 4 hours of a round, so SILT staked then waits one more round.
+// The validators for the next round are set during the last 4 hours of a round, so SILT staked then waits one more round. The chain says which
+// round that is (a nomination's submitted_in + 1, or CurrentEra + 1 for more stake), so nothing here guesses from the clock.
 // These strings are the same in Silt Wallet (Lee's wording).
-export const LINEUP_LOCK_MS = 4 * 3600e3
 export type Round = { index: number; startMs: number | null; lengthMs: number }
 
 /** The viewer's local time, "Dec 20, 6:00 PM CST". */
 export const localTime = (ms: number) => new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })
 
-/** The first round a stake made at `now` counts in, when it begins (ms), and whether it was made after the next round's line-up was set. */
-export function firstRound(era: Round, now: number) {
-	const end = (era.startMs ?? now) + era.lengthMs
-	const late = end - now <= LINEUP_LOCK_MS
-	return { round: era.index + (late ? 2 : 1), beginsMs: end + (late ? era.lengthMs : 0), late }
+/** When `round` begins (ms), counted from the active round; "late" means the next round's line-up was already set when the stake was made. */
+export function roundStart(era: Round, round: number, now: number) {
+	return { beginsMs: (era.startMs ?? now) + (round - era.index) * era.lengthMs, late: round > era.index + 1 }
 }
 
 /** Lee's confirmation after staking: a first stake, or more added to an existing one. */
-export function stakedNote(o: { added: boolean; amountText: string; era: Round; now: number }) {
-	const f = firstRound(o.era, o.now)
-	if (o.added) return `Added. The extra ${o.amountText} SILT starts earning in round ${f.round}. The rest keeps earning.`
+/** `round` is the chain's answer: submitted_in + 1 for a first stake, CurrentEra + 1 for more stake. */
+export function stakedNote(o: { added: boolean; amountText: string; era: Round; round: number; now: number }) {
+	const f = roundStart(o.era, o.round, o.now)
+	if (o.added) return `Added. The extra ${o.amountText} SILT starts earning in round ${o.round}. The rest keeps earning.`
 	return f.late
-		? `Staked. This round’s line-up is already set, so your stake starts earning in round ${f.round}, which begins at about ${localTime(f.beginsMs)}.`
-		: `Staked. Your stake starts earning in round ${f.round}, which begins at about ${localTime(f.beginsMs)}. Each round lasts 24 hours, and its rewards are paid after it ends.`
+		? `Staked. This round’s line-up is already set, so your stake starts earning in round ${o.round}, which begins at about ${localTime(f.beginsMs)}.`
+		: `Staked. Your stake starts earning in round ${o.round}, which begins at about ${localTime(f.beginsMs)}. Each round lasts 24 hours, and its rewards are paid after it ends.`
 }
 
 /** Portfolio status line for a stake. `nominatedIn` is the round the validators were chosen in; null when the chain has no choice on record. */
