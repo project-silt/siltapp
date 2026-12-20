@@ -325,7 +325,7 @@ function ScrollBox({ children }: { children: ReactNode }) {
 		<div className="relative">
 			{/* The hint is above the table, so it is seen before the sideways scroll is needed. */}
 			{more || scrolled ? <p className="text-foreground/70 mb-2 text-sm" data-scroll-hint>Scroll sideways to see more columns →</p> : null}
-			<div ref={ref} onScroll={check} data-scrolled={scrolled} className="group/sb -mx-4 overflow-x-auto px-4">
+			<div ref={ref} onScroll={check} data-scrolled={scrolled} className="group/sb relative -mx-4 overflow-x-auto px-4">
 				{children}
 			</div>
 			{more ? (

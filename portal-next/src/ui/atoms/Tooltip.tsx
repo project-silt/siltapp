@@ -82,6 +82,7 @@ export const Tooltip = ({ placement = "top", ...props }: TooltipProps) => {
 							color: cv("tooltipForeground"),
 							border: `1px solid ${cv("outlineVariant")}`,
 							maxWidth: "min(32rem, calc(100vw - 2rem))",
+							overflowWrap: "anywhere", // a long unbroken string (an address, a hash) wraps inside the box instead of running out of it
 							padding: "0.6rem 0.8rem",
 							borderRadius: theme.shape.extraSmall,
 							zIndex: 50,
