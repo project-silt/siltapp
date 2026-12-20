@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
+import { HistoryFrom } from "@/components/silt/HistoryFrom"
 import { ActionButton, BlockLink, Chip, DataTable, Empty, ErrorBox, PageHead, Panel, Skeleton, Tabs, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
 import { amount, localTime } from "@/lib/format"
@@ -42,6 +43,7 @@ export const ActivityPage = () => {
 	return (
 		<section className="py-4">
 			<PageHead title="Activity" sub="Transactions this account sent or received, newest first." right={<div className="min-w-0 max-w-full [mask-image:linear-gradient(to_right,black_90%,transparent)] md:[mask-image:none]"><Tabs label="Filter activity" value={filter} onChange={setFilter} options={[["all", "All"], ["trades", "Trades"], ["orders", "Orders"], ["received", "Received"], ["staking", "Staking"], ["subnets", "Subnets"]]} /></div>} />
+			<HistoryFrom className="text-foreground/60 mb-3 text-sm" />
 			{act.error ? <ErrorBox>Your activity couldn’t be loaded. It will try again as new blocks arrive.</ErrorBox> : null}
 			<Panel>
 				{act.loading && !act.data ? <Skeleton rows={8} /> : act.data === null && !act.error ? <Empty>{source?.indexer ? "Loading…" : "Account history appears when the indexer is running."}</Empty> : act.data ? (

@@ -36,7 +36,8 @@ export function createApi(store, {cacheMs = 2000, now = () => Date.now(), accoun
     const parts = path.split("/").filter(Boolean);
     if (parts[0] !== "v1") return [404, {error: "Not found."}];
     const [, what, arg] = parts;
-    if (what === "status" && !arg) return [200, {height: Number(store.meta("height") ?? 0), finalized: Number(store.meta("finalized") ?? 0), time: chainNow(), genesis: store.meta("genesis")}];
+    if (what === "status" && !arg) return [200, {height: Number(store.meta("height") ?? 0), finalized: Number(store.meta("finalized") ?? 0), time: chainNow(), genesis: store.meta("genesis"),
+      from: Number(store.meta("from") ?? 1), error: store.meta("error") || null}]; // `from`: the first block indexed (1 = the whole chain); `error`: why it is stalled, if it is
     if (what === "markets" && !arg) return [200, cached("markets", () => store.markets(chainNow()))];
     if (what === "trades" || what === "candles") {
       const netuid = int(arg, null, 0, 65535);
@@ -138,7 +139,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     finally { snapping = false; }
   };
   console.log(`siltapp indexer on http://${server.address().address}:${server.address().port}/v1/`);
-  await follow({rpc, store, from: Number(env.SILTAPP_INDEX_FROM ?? 1), genesis: env.SILTAPP_INDEX_GENESIS ?? null, signal: ctl.signal, prefetch: Number(env.SILTAPP_INDEX_PREFETCH ?? 8),
+  await follow({rpc, store, from: Number(env.SILTAPP_INDEX_FROM ?? 1), behind: Number(env.SILTAPP_INDEX_BEHIND ?? 0), genesis: env.SILTAPP_INDEX_GENESIS ?? null, signal: ctl.signal, prefetch: Number(env.SILTAPP_INDEX_PREFETCH ?? 8),
     log: m => console.log(new Date().toISOString(), m),
     onBlock: h => { snapshot(h); if (h - last >= 1000) { last = h; console.log(new Date().toISOString(), "indexed", h); } }});
 }

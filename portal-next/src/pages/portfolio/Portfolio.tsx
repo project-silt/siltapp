@@ -11,6 +11,7 @@ import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
 import { firstRewardNote, stakeStatus } from "@/lib/rounds"
 import { alphaReturn, HOLDING_TIP, siltReturn, type HoldingReturn } from "@/lib/holdingReturns"
+import { HistoryFrom } from "@/components/silt/HistoryFrom"
 import { RewardsChoice } from "@/components/silt/RewardsChoice"
 import { MyHotkeys } from "@/pages/portfolio/Hotkeys"
 import { SendStaked } from "@/pages/portfolio/SendStaked"
@@ -148,6 +149,7 @@ export const PortfolioPage = () => {
 				</Panel>
 			</div>
 			<Panel className="mt-4" title="History" right={<Link to="/activity" className="text-sm underline">All activity</Link>}>
+				<HistoryFrom className="text-foreground/60 mb-2 text-sm" />
 				{act.loading ? <Empty>Loading history…</Empty> : act.data === null ? <Empty>{source?.indexer ? "Couldn’t load history." : "History appears when the indexer is running."}</Empty> : (
 					<DataTable rows={act.data} rowKey={(r: any, i) => r.hash ?? String(i)} empty="No transactions yet." columns={[
 						{ key: "k", label: "What", cell: (r: any) => <b>{r.kind}</b> },

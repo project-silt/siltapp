@@ -481,6 +481,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     // Two hotkeys the demo account owns: one a miner on STOCK and a validator on VEC, one a miner on SCI. __SILT_MOCK_NO_HOTKEYS: none.
     hotkeyEarnings: async hotkey => hotkeyView(hotkey),
     myHotkeys: async () => (globalThis.__SILT_MOCK_NO_HOTKEYS ? [] : MOCK_HOTKEY_IDS.map(hotkeyView)),
+    indexerFrom: async () => globalThis.__SILT_MOCK_INDEX_FROM ?? 1,
     accountRoles: async address => mockAccountRoles(address),
     subnets: async () => (globalThis.__SILT_MOCK_FAIL_SUBNETS > 0 && (globalThis.__SILT_MOCK_FAIL_SUBNETS--, (() => { throw new Error("mock read failed"); })()), [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},

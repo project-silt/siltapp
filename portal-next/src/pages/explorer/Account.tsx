@@ -1,5 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { HistoryFrom } from "@/components/silt/HistoryFrom"
 import { RoleIcons } from "@/components/silt/Roles"
 import { AddressLine, Amt, Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
 import { ago, amount, compact, int, siltFor } from "@/lib/format"
@@ -96,6 +97,7 @@ const AccountView = ({ address }: { address: string }) => {
 						]}
 					/>
 				)}
+				{tab === "activity" && <HistoryFrom className="text-foreground/60 mb-2 text-sm" />}
 				{tab === "activity" &&
 					(act.loading ? (
 						<p className="text-foreground/60 py-6 text-center">Loading…</p>

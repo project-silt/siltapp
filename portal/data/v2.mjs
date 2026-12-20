@@ -522,6 +522,8 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
         return rows.some(r => r === null) ? null : rows;
       } catch { return null; }
     },
+    // The first block the indexer holds (1 = the whole chain). A node that keeps only recent state is indexed from a later block, and the pages say so. null if unknown.
+    indexerFrom: async () => { const j = await fromIndexer("/v1/status"); return j && Number.isFinite(Number(j.from)) ? Number(j.from) : null; },
     accountRoles: async address => { const j = await fromIndexer("/v1/accounts?address=" + encodeURIComponent(address)); return j && j.row ? j.row.roles : null; },
     accounts: async (page = 1) => {
       const j = await fromIndexer("/v1/accounts?page=" + page);

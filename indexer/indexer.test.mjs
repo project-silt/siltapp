@@ -322,3 +322,25 @@ test("the follower backs off on repeated failures and starts over after a succes
   const waits = logs.filter(l => l.startsWith("retrying")).map(l => l.split(" in ")[1]);
   assert.deepEqual(waits.slice(0, 3), ["0.003 s", "0.006 s", "0.009 s"]);
 });
+
+test("a node that keeps only recent state: start `behind` blocks under the finalized head, say where, and never skip a block whose state is gone", async () => {
+  const {follow} = await import("./follow.mjs");
+  const store = openStore(), logs = [], ctl = new AbortController();
+  const asked = [];
+  const rpc = async (m, p) => {
+    if (m === "chain_getBlockHash") return p[0] === 0 ? "0x00" : "0x" + p[0].toString(16).padStart(2, "0");
+    if (m === "chain_getFinalizedHead") return "0xfin";
+    if (m === "chain_getHeader") return {number: "0x1f40"}; // 8000
+    asked.push([m, p]);
+    ctl.abort(); throw new Error("State already discarded for block 5000"); // the first block it tries
+  };
+  await follow({rpc, store, behind: 3000, signal: ctl.signal, log: m => logs.push(m), prefetch: 1, idleMs: 1, backoffMs: [1]});
+  assert.equal(store.meta("from"), "5000");
+  assert.ok(logs.some(l => /starting at block 5000 \(finalized 8000 minus 3000\)/.test(l)), logs.join("|"));
+  assert.match(store.meta("error"), /^block 5000: State already discarded/); // stalled on it, said why
+  assert.equal(store.meta("height") ?? null, null); // nothing written, no block skipped
+  // a second start keeps the same `from`
+  const ctl2 = new AbortController(); const rpc2 = async (m, p) => { if (m === "chain_getFinalizedHead") return "0xfin"; if (m === "chain_getHeader") return {number: "0x2710"}; if (m === "chain_getBlockHash") return "0x00"; ctl2.abort(); throw new Error("stop"); };
+  await follow({rpc: rpc2, store, behind: 3000, signal: ctl2.signal, log: () => {}, prefetch: 1, idleMs: 1, backoffMs: [1]});
+  assert.equal(store.meta("from"), "5000");
+});

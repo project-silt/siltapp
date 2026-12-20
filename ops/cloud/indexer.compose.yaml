@@ -25,6 +25,7 @@ services:
       SILTAPP_INDEX_DB: /data/indexer.sqlite
       SILTAPP_INDEX_PREFIX: /market
       SILTAPP_INDEX_FROM: "1"
+      SILTAPP_INDEX_BEHIND: "3000"   # boot1 keeps only the last 4096 blocks of state (--state-pruning 4096): start 3000 blocks under the finalized head, log it, and serve it as `from` in /market/v1/status. Remove when this reads an archive node (then it starts at block 1).
       SILTAPP_INDEX_GENESIS: "0xfc468354dc4680cb4ecac348c5dadda3c8c133d4972b614541efe25a02127ff2" # the indexer refuses to start if the node's block 0 differs (the v1 genesis is 0x3ba9…)
     volumes:
       - type: volume
