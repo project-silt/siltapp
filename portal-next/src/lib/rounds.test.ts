@@ -21,6 +21,9 @@ describe("rounds", () => {
 	it("Portfolio status", () => {
 		const base = { era, now: at(5), hasChoice: true, anyActive: true }
 		expect(stakeStatus({ ...base, nominatedIn: 12 })).toMatch(/^Starts earning in round 13 \(about .+\)$/)
+		// staked early in round 12 and now in its last 4 hours: it still starts in round 13 (the clock rule would say 14)
+		expect(stakeStatus({ ...base, now: at(21), nominatedIn: 12 })).toMatch(/^Starts earning in round 13 \(about .+\)$/)
+		expect(stakeStatus({ ...base, now: at(21), nominatedIn: 13 })).toMatch(/^Starts earning in round 14 \(about .+\)$/)
 		expect(stakeStatus({ ...base, nominatedIn: 11 })).toBe("Earning since round 12")
 		expect(stakeStatus({ ...base, nominatedIn: 3 })).toBe("Earning since round 4")
 		expect(stakeStatus({ ...base, nominatedIn: 11, anyActive: false })).toBe("Not earning this round: none of your validators is active. You can choose another.")
