@@ -30,8 +30,10 @@ export function stakeStatus(o: { era: Round; now: number; nominatedIn: number | 
 	if (o.nominatedIn === null) return null
 	const start = o.nominatedIn + 1
 	if (o.era.index >= start) return `Earning since round ${start}`
-	const f = firstRound(o.era, o.now)
-	return `Starts earning in round ${f.round} (about ${localTime(f.beginsMs)})`
+	// The round the chain itself will count it from (submitted_in + 1), not a guess from the clock: someone who staked early in a round
+	// is already in the next round's line-up even when the last 4 hours have begun.
+	const beginsMs = (o.era.startMs ?? o.now) + (start - o.era.index) * o.era.lengthMs
+	return `Starts earning in round ${start} (about ${localTime(beginsMs)})`
 }
 
 export const UNSTAKE_NOTE = "Unstaking is instant. This round’s reward is paid only on what stayed staked the whole round."
