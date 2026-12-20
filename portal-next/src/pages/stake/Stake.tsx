@@ -8,6 +8,7 @@ import { TxResult, useSendTx } from "@/silt/sendTx"
 import { useSilt } from "@/silt/SiltProvider"
 import { amountReturn, avgCommission as avgCommissionOf } from "@silt/lib/return-now.mjs"
 import { useRead } from "@/hooks/useSilt"
+import { RESTAKE_NOTE, stakedNote, UNSTAKE_NOTE } from "@/lib/rounds"
 import { cn } from "@/util/cn"
 import { GRAIN, parseAmount } from "@silt/lib/units.mjs"
 import { formatAmount } from "@silt/lib/units.mjs"
@@ -32,6 +33,7 @@ export const StakePage = () => {
 	const [payeeChoice, setPayeeChoice] = useState<"Staked" | "Stash" | null>("Staked") // where rewards go for a first stake
 	const wanted = (useSearch({ strict: false }) as { validator?: string }).validator // "Stake with this validator" on a validator's page
 	const preset = useRef<string | null>(null)
+	const [note, setNote] = useState<string | null>(null) // what happens next, after a stake or an unstake went through
 	const [fromLink, setFromLink] = useState(false) // the choice came from a ?validator= link, not from the person
 	const connected = w.status === "connected"
 	const me = a?.staking
@@ -101,8 +103,11 @@ export const StakePage = () => {
 		// nominate REPLACES the list, so it is sent only when it changes something; a validator's account is never turned into a nominator.
 		const wantsChange = choose && selected.size > 0 && !sameSet(me?.nominations ?? [], selected)
 		const needValidators = !isValidator && (firstStake || !me?.nominations.length || wantsChange)
+		setNote(null)
+		const done = (added: boolean) => setNote(stakedNote({ added, amountText: amount(v), era: info.era, now: Date.now() }))
 		if (!needValidators) {
-			await send({ pallet: "Staking", method: "bond_extra", args: { max_additional: String(v) } }, { what: `Stake ${amount(v)} more SILT`, onInBlock: () => setText("") })
+			const r0 = await send({ pallet: "Staking", method: "bond_extra", args: { max_additional: String(v) } }, { what: `Stake ${amount(v)} more SILT`, onInBlock: () => setText("") })
+			if (r0.status === "final" || r0.status === "in-block") done(true)
 			return
 		}
 		const targets = selected.size ? [...selected] : autoPick(info.validators, max).map((x: any) => x.stash)
@@ -119,10 +124,15 @@ export const StakePage = () => {
 		}
 		setText("")
 		const r2 = await send({ pallet: "Staking", method: "nominate", args: { targets } }, { what: `Step 2 of 2 · stake behind ${targets.map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
+		if (r2.status === "final" || r2.status === "in-block") done(!firstStake)
 		if (r2.status === "rejected" || r2.status === "failed" || r2.status === "dropped" || r2.status === "busy") say(<><b>Your SILT is staked, but not behind a validator yet, so it earns nothing. </b>Press “Finish: stake behind the chosen validators” to choose them.</>)
 	}
 	const nominate = () => send({ pallet: "Staking", method: "nominate", args: { targets: [...selected] } }, { what: `Stake behind ${[...selected].map(nameOf).join(", ")}`, onInBlock: () => setSelected(new Set()) })
-	const unstake = (v: bigint) => send({ pallet: "Staking", method: "unbond", args: { value: String(v) } }, { what: `Unstake ${amount(v)} SILT`, onInBlock: () => setText("") })
+	const unstake = async (v: bigint) => {
+		setNote(null)
+		const r = await send({ pallet: "Staking", method: "unbond", args: { value: String(v) } }, { what: `Unstake ${amount(v)} SILT`, onInBlock: () => setText("") })
+		if (r.status === "final" || r.status === "in-block") setNote(UNSTAKE_NOTE)
+	}
 	const chill = () => send({ pallet: "Staking", method: "chill", args: {} }, { what: "Stop backing" })
 	const setPayee = (payee: string) => send({ pallet: "Staking", method: "set_payee", args: { payee } }, { what: payee === "Staked" ? "Add rewards to my stake" : "Pay rewards to my free balance" })
 	const withdraw = () => send({ pallet: "Staking", method: "withdraw_unbonded", args: { num_slashing_spans: 0 } }, { what: "Withdraw unlocked SILT" })
@@ -253,7 +263,7 @@ export const StakePage = () => {
 							) : null}
 							{mode === "unstake" ? (
 								<p className={cn("mb-3 rounded-lg border px-3 py-2 text-base", isValidator ? "border-down/40 bg-down/10 text-down" : "border-warn/40 bg-warn/10 text-warn")}>
-									{isValidator ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then." : "Unstaked SILT is free in the same block. Unstaking during a daily reward round forfeits this round’s reward on the part you unstake."}
+									{isValidator ? "You are a validator: your own stake unlocks after 28 daily reward rounds and stays slashable until then." : UNSTAKE_NOTE}
 								</p>
 							) : null}
 							{unfinished && mode === "stake" && state.kind !== "wait" ? (
@@ -285,6 +295,7 @@ export const StakePage = () => {
 											{text}
 										</label>
 									))}
+									<p className="text-foreground/70 mt-1 px-2 text-sm">{RESTAKE_NOTE}</p>
 									<p className="text-foreground/60 mt-1 px-2 text-sm">This choice covers all the SILT this account stakes. To do both, stake from two accounts and pick one choice on each.</p>
 									{payeeDirty ? <p className="text-warn mt-2 px-2 text-base">This changes where rewards go for all {a4(me!.bonded)} SILT staked from this account.</p> : null}
 									{payeeDirty ? <ActionButton small disabled={busy} className="mt-1" onClick={() => payeeChoice && setPayee(payeeChoice)}>Save this choice</ActionButton> : null}
@@ -331,6 +342,7 @@ export const StakePage = () => {
 									{disabled ? <p className={cn("mt-1 text-center text-sm", over ? "text-down" : "text-foreground/60")}>{label}</p> : null}
 									{me?.nominations.length ? <p className="mt-3 text-base"><button type="button" className="underline disabled:no-underline disabled:opacity-50" disabled={busy} onClick={chill}>Stop backing</button> <span className="text-foreground/60">(your SILT stays staked and earns nothing until you stake behind again)</span></p> : null}
 									<TxResult state={state} />
+									{note && state.kind === "ok" ? <p role="status" className="bg-up/10 mt-2 rounded-lg px-3 py-2 text-[1.4rem]">{note}</p> : null}
 								</>
 							) : (
 								<ActionButton className="mt-3 w-full" disabled={!source || w.status === "connecting"} onClick={() => wallet?.connect()}>{w.status === "connecting" ? "Connecting…" : "Connect Silt Wallet"}</ActionButton>

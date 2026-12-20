@@ -157,7 +157,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   function acct(address) {
     if (!accounts.has(address)) {
       const a = {free: globalThis.__SILT_MOCK_FREE !== undefined ? BigInt(globalThis.__SILT_MOCK_FREE) * G : 412_600_000_000n, /* tests can start with little SILT */ reserved: 0n, alpha: new Map(), offers: [], activity: [],
-        staking: {bonded: globalThis.__SILT_MOCK_BONDED !== undefined ? BigInt(globalThis.__SILT_MOCK_BONDED) * G : 300n * G, nominations: globalThis.__SILT_MOCK_BONDED !== undefined ? [] : [VALIDATORS[0].stash], payee: globalThis.__SILT_MOCK_PAYEE ?? "Staked" /* tests can start with another payee */, rewards: [
+        staking: {bonded: globalThis.__SILT_MOCK_BONDED !== undefined ? BigInt(globalThis.__SILT_MOCK_BONDED) * G : 300n * G, nominations: globalThis.__SILT_MOCK_BONDED !== undefined ? [] : [VALIDATORS[0].stash], payee: globalThis.__SILT_MOCK_PAYEE ?? "Staked" /* tests can start with another payee */, nominatedIn: globalThis.__SILT_MOCK_NOMINATED_IN ?? 11 /* the round the validators were chosen in */, rewards: [
           {era: 11, stake: 300n * G, reward: 34_860_000_000n, claimed: true, validator: VALIDATORS[0].stash},
           {era: 10, stake: 300n * G, reward: 36_100_000_000n, claimed: false, validator: VALIDATORS[0].stash},
           {era: 9, stake: 200n * G, reward: 22_410_000_000n, claimed: true, validator: VALIDATORS[0].stash},
@@ -273,7 +273,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       alpha: [...a.alpha.entries()].filter(([, v]) => v.free || v.staked).map(([netuid, v]) => ({netuid, free: v.free, staked: v.staked,
         inOrders: ownOffers(address).filter(o => o.netuid === netuid && o.side === "Sell").reduce((s, o) => s + o.amount, 0n)})),
       offers: ownOffers(address),
-      staking: {bonded: a.staking.bonded, nominations: [...a.staking.nominations], payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))}};
+      staking: {bonded: a.staking.bonded, nominations: [...a.staking.nominations], nominatedIn: a.staking.nominatedIn ?? null, payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))}};
   }
 
   // ---- Calls (used by the mock wallet) -------------------------------------------------------

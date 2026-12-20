@@ -9,6 +9,7 @@ import { useSilt } from "@/silt/SiltProvider"
 import { TxResult, useSendTx } from "@/silt/sendTx"
 import { Button } from "@/ui/atoms/Button"
 import { cn } from "@/util/cn"
+import { stakeStatus } from "@/lib/rounds"
 
 type Row = { netuid: number; unit: string; glyph: string; free: bigint; staked: bigint; inOrders: bigint; value: bigint | null; price: any }
 
@@ -65,6 +66,8 @@ export const PortfolioPage = () => {
 	if (!acct) return <p className="text-foreground/60 py-8">Loading balances…</p>
 	const c = calc!
 	const s = acct.staking
+	const sd = staking.data
+	const earning = s.bonded > 0n && sd?.era ? stakeStatus({ era: sd.era, now: Date.now(), nominatedIn: s.nominatedIn ?? null, hasChoice: s.nominations.length > 0, anyActive: s.nominations.some((x: string) => sd.validators?.find((v: any) => v.stash === x)?.active) }) : null
 	return (
 		<section className="py-4">
 			<PageHead title="Portfolio" sub={<AddressLine address={address} />} right={<Link to="/account/$address" params={{ address }} className="text-foreground/60 text-sm hover:underline">Public view →</Link>} />
@@ -108,6 +111,7 @@ export const PortfolioPage = () => {
 					<dl>
 						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Staked</dt><dd>{amount(s.bonded, { dp: 2, min: 2 })} SILT</dd></div>
 						<div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Nominating</dt><dd className="text-right">{s.nominations.length ? s.nominations.map((x: string, i: number) => <span key={x}>{i ? ", " : ""}<Link to="/validator/$stash" params={{ stash: x }} className="whitespace-nowrap underline decoration-foreground/30 underline-offset-2"><WithTip text={x}><span>{vName(x)}</span></WithTip></Link></span>) : "nobody"}</dd></div>
+						{earning ? <div className="border-foreground/5 flex justify-between gap-4 border-b py-2 text-sm"><dt className="text-foreground/60">Status</dt><dd className="text-right">{earning}</dd></div> : null}
 						<div className="flex justify-between gap-4 py-2 text-sm"><dt className="text-foreground/60">Last daily reward</dt><dd>{s.rewards?.length ? <span className="text-up">+{amount(s.rewards[0].reward)} SILT</span> : "—"}</dd></div>
 					</dl>
 				</Panel>

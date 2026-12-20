@@ -373,7 +373,7 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
       ...(unpaid ?? []).map(u => ({era: u.era, validator: u.validator, reward: null, stake: null, claimed: false, block: null}))] : null;
     return {address, stakeUnread: stakeInfo === null, nonce: bal.nonce, free: bal.free, reserved: ordersReserved, held: bal.reserved, frozen: bal.frozen,
       alpha: [...alpha.values()].filter(x => x.free || x.staked || x.inOrders), offers,
-      staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], payee: decodePayee(payee),
+      staking: {bonded: l?.active ?? 0n, unlocking: l?.unlocking ?? [], nominations: n?.targets ?? [], nominatedIn: n?.submittedIn ?? null, payee: decodePayee(payee),
         rewards: rewardRows, unpaidKnown: unpaid !== null}};
   }
 
