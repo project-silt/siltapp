@@ -100,11 +100,13 @@ function hash(value) {
 }
 
 export async function rpc(endpoint, method, ...params) {
-  const response = await fetch(endpoint, {
+  const send = () => fetch(endpoint, {
     method: "POST", headers: {"Content-Type": "application/json"}, credentials: "omit", redirect: "error",
     referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(8000),
     body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})
   });
+  // One retry, on a network error only (a dropped connection or a bad handshake), never on an HTTP error.
+  const response = await send().catch(() => send());
   check(response.ok, "RPC request failed (HTTP " + response.status + ").");
   const stream = response.body.getReader(), chunks = [];
   let length = 0;

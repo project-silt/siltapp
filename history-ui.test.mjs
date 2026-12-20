@@ -79,3 +79,16 @@ test("block status comes from depth, since the v1 chain has no finality", () => 
   assert.equal(chainStatus("finalized", 5, 6).text, "Recent · 1 block on top");
   assert.deepEqual(chainStatus("orphaned", 1, 226102), {text: "Replaced", kind: "orphaned"});
 });
+
+test("readHistory retries once on a network error, not on an HTTP error", async () => {
+  const hex = "0x" + "1".repeat(64);
+  let calls = 0;
+  const data = await readHistory("/status", hex, undefined, async () => { if (calls++ === 0) throw new TypeError("Failed to fetch"); return Response.json({genesis: hex, ok: true}); });
+  assert.equal(calls, 2); assert.equal(data.ok, true);
+  calls = 0;
+  await assert.rejects(readHistory("/status", hex, undefined, async () => { calls++; throw new TypeError("Failed to fetch"); }), /temporarily unreachable/);
+  assert.equal(calls, 2);
+  calls = 0;
+  await assert.rejects(readHistory("/status", hex, undefined, async () => { calls++; return Response.json({error: "nope"}, {status: 500}); }), /nope/);
+  assert.equal(calls, 1);
+});

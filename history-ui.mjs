@@ -63,11 +63,16 @@ export function indexCoverage(data, asOf = data.indexedHeight) {
 
 export async function readHistory(path, genesis, signal, read = fetch) {
   let response;
-  try {
-    response = await read(API + path, {mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal});
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new Error("History is temporarily unreachable. Try again shortly.");
+  // One retry, on a network error only (a dropped connection or a bad handshake), never on an HTTP error.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      response = await read(API + path, {mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal});
+      break;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (attempt === 0) continue;
+      throw new Error("History is temporarily unreachable. Try again shortly.");
+    }
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
