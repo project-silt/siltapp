@@ -14,6 +14,7 @@ import {readBlock, registryCache, explainBlock} from "../lib/block.mjs";
 import {findUnpaid} from "./unpaid.mjs";
 import {Scale, enc, hex, storageKey, twox64Concat, blake2_128Concat, identity, unhex} from "../lib/scale.mjs";
 import {decodeAccountInfo, decodeLedger} from "../lib/account-decode.mjs";
+import {earningsOf} from "../lib/hotkey-earnings.mjs";
 export {decodeAccountInfo, decodeLedger}; // they live in lib/ so the indexer image (which ships lib/ only) can read balances too
 import {spread, depthWithin} from "../lib/book.mjs";
 import {siltFor, cleanSubnetName, cleanValidatorName, subnetLetter, tickerOf, dropSharedTickers} from "../lib/units.mjs";
@@ -496,6 +497,31 @@ export async function createV2({endpoint, genesis = null, indexer = null, indexe
     // Whether the subnet's owner lets stake change hands (SubtensorModule.TransferToggle, a bool that defaults to on). Only an explicit 0x00 is off;
     // null when the read fails, so the page never says "off" for a failed read.
     stakeTransfersOn: async netuid => { try { const w = await get(storageKey("SubtensorModule", "TransferToggle", [identity, enc.u16(netuid)])); return w !== "0x00"; } catch { return null; } },
+    // A hotkey's registrations and what it earns on each subnet (the wallet's Subnet tools → Hotkeys, same maths: lib/hotkey-earnings.mjs).
+    // Reads only. null if the chain can't be read. The page adds the SILT value from each market's last price.
+    hotkeyEarnings: async hotkey => {
+      try {
+        const h = acc(hotkey), ns = await netuids(), S = "SubtensorModule";
+        const uids = await Promise.all(ns.map(n => get(storageKey(S, "Uids", [identity, enc.u16(n)], [blake2_128Concat, h]))));
+        const owner = await get(storageKey(S, "Owner", [blake2_128Concat, h]));
+        const regs = await Promise.all(ns.map((n, i) => [n, uids[i]]).filter(([, w]) => w).map(async ([n, w]) => {
+          const k = [identity, enc.u16(n)], vec = async (item, read) => { const v = await get(storageKey(S, item, k)); return v ? new Scale(v).vec(read, 65_536) : []; };
+          const [permits, incentives, dividends, emissions, tempo, staked] = await Promise.all([vec("ValidatorPermit", x => x.bool()), vec("Incentive", x => x.u16()), vec("Dividends", x => x.u16()), vec("Emission", x => x.u64()),
+            get(storageKey(S, "Tempo", k)), get(storageKey(S, "TotalHotkeyAlpha", [blake2_128Concat, h], [identity, enc.u16(n)]))]);
+          return {...earningsOf({netuid: n, uid: new Scale(w).u16(), permits, incentives, dividends, emissions, tempo: tempo ? new Scale(tempo).u16() : 0}), staked: staked ? new Scale(staked).u64() : 0n};
+        }));
+        return {hotkey, owner: owner ? new Scale(owner).account() : null, subnets: regs.sort((x, y) => x.netuid - y.netuid)};
+      } catch { return null; }
+    },
+    // The hotkeys an account owns (SubtensorModule.OwnedHotkeys), each with its registrations and earnings. null if it can't be read.
+    myHotkeys: async function (address) {
+      try {
+        const w = await get(storageKey("SubtensorModule", "OwnedHotkeys", [blake2_128Concat, acc(address)]));
+        const keys = w ? new Scale(w).vec(x => x.account(), 4096) : [];
+        const rows = await Promise.all(keys.map(k => this.hotkeyEarnings(k)));
+        return rows.some(r => r === null) ? null : rows;
+      } catch { return null; }
+    },
     accountRoles: async address => { const j = await fromIndexer("/v1/accounts?address=" + encodeURIComponent(address)); return j && j.row ? j.row.roles : null; },
     accounts: async (page = 1) => {
       const j = await fromIndexer("/v1/accounts?page=" + page);

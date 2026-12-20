@@ -91,3 +91,7 @@ declare module "@silt/lib/address.mjs" {
 declare module "@silt/pages/cost.mjs" {
 	export const costFacts: (sch: any, block: number) => { allowedAt: number; waitBlocks: number; waitMs: number; now: bigint; perBlock: bigint; perHour: bigint; toFloorMs: number; atFloor: boolean; nextAfterRegistration: bigint }
 }
+declare module "@silt/lib/hotkey-earnings.mjs" {
+	export const earningText: (e: { role: "validator" | "miner"; perDay: bigint }, shown: string, unit: string) => string
+	export const siltValue: (grains: bigint, price: { n: number | bigint; d: number | bigint } | null | undefined) => bigint | null
+}

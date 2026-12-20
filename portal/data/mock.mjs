@@ -8,6 +8,7 @@ import {midPrice, spread, depthWithin} from "../lib/book.mjs";
 
 import {mockDetail} from "./mock-detail.mjs";
 import {MOCK_MAIN, mockAccountsPage, mockAccountRoles} from "./mock-accounts.mjs";
+import {earningsOf} from "../lib/hotkey-earnings.mjs";
 const G = GRAIN;
 const BLOCK_MS = 3000;
 const ERA_MS = 24 * 3600 * 1000;
@@ -451,6 +452,16 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
   const mockTx = hash => { for (let k = 0; k < 2000 && k <= head.best; k++) { const b = mockBlock(head.best - k); const x = b.extrinsics.find(e => e.hash === hash); if (x) return {hash, block: b.height, idx: x.idx, signer: x.signer}; } return null; };
 
   const extra = mockDetail({G, head: () => head, markets, validators: VALIDATORS, get burn() { return burn; }, blockMs: BLOCK_MS});
+  // Hotkeys of the demo account: HK_A is a miner on STOCK and a validator on VEC, HK_B a miner on SCI that the last payout didn't pay.
+  const HK_A = addr("hk1u", 0), HK_B = addr("mine", 2), MOCK_HOTKEY_IDS = [HK_A, HK_B];
+  const vecs = (permit, incentive, dividends, emission) => ({permits: [false, permit], incentives: [0, incentive], dividends: [0, dividends], emissions: [0n, emission], tempo: 360});
+  const MOCK_HOTKEYS = {
+    [HK_A]: [{netuid: 1, uid: 1, ...vecs(false, 4100, 0, 3n * G), staked: 5_210n * G}, {netuid: 2, uid: 1, ...vecs(true, 0, 9000, 11n * G / 2n), staked: 40n * G}],
+    [HK_B]: [{netuid: 3, uid: 1, ...vecs(false, 10, 0, 0n), staked: 0n}],
+  };
+  const hotkeyView = hk => MOCK_HOTKEYS[hk]
+    ? {hotkey: hk, owner: MOCK_MAIN, subnets: MOCK_HOTKEYS[hk].map(({staked, ...v}) => ({...earningsOf(v), staked}))}
+    : {hotkey: hk, owner: null, subnets: []};
   return {
     kind: "mock", label: "Mock chain", genesis, heightOffset, indexer: true, feeCeiling: async () => FEE,
     blockMs: BLOCK_MS,
@@ -467,6 +478,9 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
     // Tests can make the first N reads fail (globalThis.__SILT_MOCK_FAIL_SUBNETS) to see a page retry without blanking.
     accounts: async page => mockAccountsPage(page),
     stakeTransfersOn: async netuid => !(globalThis.__SILT_MOCK_NO_TRANSFER ?? []).includes(netuid),
+    // Two hotkeys the demo account owns: one a miner on STOCK and a validator on VEC, one a miner on SCI. __SILT_MOCK_NO_HOTKEYS: none.
+    hotkeyEarnings: async hotkey => hotkeyView(hotkey),
+    myHotkeys: async () => (globalThis.__SILT_MOCK_NO_HOTKEYS ? [] : MOCK_HOTKEY_IDS.map(hotkeyView)),
     accountRoles: async address => mockAccountRoles(address),
     subnets: async () => (globalThis.__SILT_MOCK_FAIL_SUBNETS > 0 && (globalThis.__SILT_MOCK_FAIL_SUBNETS--, (() => { throw new Error("mock read failed"); })()), [...markets.values()].map(m => ({netuid: m.netuid, ticker: m.ticker, name: m.name, glyph: subnetLetter(m), about: m.about, identity: mockIdentity(m),
       owner: m.owner, registeredAt: m.registeredAt, emissionPerDay: 7200n * G, supply: m.supplyG, split: {miners: 41, validators: 41, owner: 18},
