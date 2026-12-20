@@ -5,8 +5,8 @@ It runs on the same machine as the Silt v2 mainnet node (boot1, RPC on 127.0.0.1
 
 ## What changes on the machine
 1. A new local image `siltapp-indexer:reviewed`, built on silt-observer from a `git archive` of the release commit (`ops/indexer.Dockerfile`; the Docker build context is the archive, `--network none`).
-2. One new compose project `silt-mainnet-indexer` (`ops/cloud/indexer.compose.yaml`): host network, read-only, all capabilities dropped, 512 MB, listens on `127.0.0.1:8798` only, reads the v2 node at `http://127.0.0.1:9945`. Its data is a new volume `silt-mainnet-indexer-data`. No existing container (boot1, the v1 node, `history`) is touched.
-3. One route in the siltapp.io site block of the Caddyfile, before `file_server`: `handle /market/* { reverse_proxy 127.0.0.1:8798 }`. No CSP change: the pages' policy already says `connect-src 'self' …` and `/market` is the same origin.
+2. One new compose project `silt-mainnet-indexer` (`ops/cloud/indexer.compose.yaml`): host network, read-only, all capabilities dropped, 512 MB, listens on `172.19.0.1:8798` only (the gateway of siltapp.io's Docker network: its Caddy is a container and cannot reach the host's 127.0.0.1; this address is not reachable from outside the machine), reads the v2 node at `http://127.0.0.1:9945`. Its data is a new volume `silt-mainnet-indexer-data`. No existing container (boot1, the v1 node, `history`) is touched.
+3. One route in the siltapp.io site block of the Caddyfile, before `file_server`: `handle /market/* { reverse_proxy 172.19.0.1:8798 }`. No CSP change: the pages' policy already says `connect-src 'self' …` and `/market` is the same origin.
 
 ## Order (nothing is public until step 6)
 0. (Done Dec 20: boot1 is NOT archive, `--state-pruning 4096`, head 8906. See the decision below.) Read-only check first: `docker inspect` of boot1 (its args). It must show `--state-pruning archive` and `--blocks-pruning archive`, because the indexer starts at block 1. If it is not archive, STOP and report: do not start the indexer from the finalized head instead without saying so. Also confirm `:9945` answers `chain_getBlockHash(0)` = `0xfc46…7ff2`.
