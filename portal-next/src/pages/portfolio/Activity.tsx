@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { ActionButton, BlockLink, Chip, DataTable, Empty, ErrorBox, PageHead, Panel, Skeleton, Tabs, When, WithTip } from "@/components/silt/ui"
 import { useRead } from "@/hooks/useSilt"
-import { amount, utc } from "@/lib/format"
+import { amount, localTime } from "@/lib/format"
 import { useSilt } from "@/silt/SiltProvider"
 
 const KINDS: Record<string, (k: string) => boolean> = {
@@ -52,7 +52,7 @@ export const ActivityPage = () => {
 						onRowClick={(r: any) => r.hash && nav({ to: "/tx/$hash", params: { hash: r.hash } })}
 						columns={[
 							{ key: "kind", label: "What", cell: (r: any) => <span>{r.hash ? <Link to="/tx/$hash" params={{ hash: r.hash }} className="font-bold hover:underline focus-visible:underline">{r.kind}</Link> : <b>{r.kind}</b>}<span className="text-foreground/60 block text-xs md:hidden">{whenMs(r) ? <When ms={whenMs(r)} /> : null}</span></span> },
-							{ key: "when", label: "When", hideOnPhone: true, cell: (r: any) => (whenMs(r) ? <WithTip text={utc(whenMs(r))}><span><When ms={whenMs(r)} /></span></WithTip> : "—") },
+							{ key: "when", label: "When", hideOnPhone: true, cell: (r: any) => (whenMs(r) ? <WithTip text={localTime(whenMs(r))}><span><When ms={whenMs(r)} /></span></WithTip> : "—") },
 							{ key: "summary", label: "Details", cell: (r: any) => <span className="text-foreground/70 whitespace-normal">{r.summary}</span> },
 							{ key: "change", label: "Change", num: true, cell: (r: any) => (r.change?.length ? <span className="inline-flex flex-col items-end">{r.change.map((c: any) => { const g = BigInt(c.amount), up = g > 0n; return <span key={c.asset} className={up ? "text-up" : "text-down"}>{up ? "+" : "−"}{amount(up ? g : -g, { dp: 4 })} {c.asset}</span> })}</span> : <span className="text-foreground/40">—</span>) },
 							{ key: "fee", label: "Fee (SILT)", num: true, hideOnPhone: true, cell: (r: any) => (r.fee === null || r.fee === undefined ? "—" : amount(r.fee, { dp: 4 })) },

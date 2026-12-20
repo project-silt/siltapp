@@ -2,7 +2,7 @@
 import { useSubnetLogo } from "@/lib/logo"
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, utc } from "@/lib/format"
+import { ago, amount, amountFull, formatDaily, HIGH_DAILY_TIP, isHighDaily, localTime } from "@/lib/format"
 import { shortAddr } from "@/silt/siltForm"
 import { useIsTestnet } from "@/lib/testnet"
 import { Live } from "@/components/silt/Live"
@@ -232,7 +232,7 @@ export const HashText = ({ value }: { value: string }) => (
 	</span>
 )
 export const When = ({ ms }: { ms: number | null | undefined }) => (
-	<WithTip text={ms ? utc(ms) : null}>
+	<WithTip text={ms ? localTime(ms) : null}>
 		<span className="text-foreground/60">{ago(ms)}</span>
 	</WithTip>
 )
