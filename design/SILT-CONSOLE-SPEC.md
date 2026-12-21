@@ -97,7 +97,13 @@ Compared with the from-scratch Developer section (about 3-4 weeks, only the read
 3. Wallet side starts only when Lee says yes (W3 waits). Testnet end to end with the real wallet.
 4. siltapp.io (or the separate origin) only with Lee's OK each time.
 
-## Open questions
+## Decisions (Lee, Dec 20)
+1. W7's mainnet rule accepted: any call on testnet; on mainnet Console shows everything but sends only the wallet's reviewed calls, added one at a time.
+2. The fork lives in a new public repo, `project-silt/console`.
+3. **Build host:** Docker Desktop is installed and running on this Mac (the shell sees `/usr/local/bin/docker`, server 29.7.2). Builds run in a container with no home-folder or `/Volumes` mounts (only the source and an output folder), network only for the download. No paid cloud builder. This replaces the "no Docker on the Mac" rule for this work; W7's canary check still runs before each build.
+4. The 2-3 day spike is approved once the container build is set. `console.siltapp.io` and its testnet equivalent are fine.
+
+## Open questions (before Lee's decisions above; items 1-4 are now answered)
 - **Lee:** (a) mainnet signing: accept W7's rule (reviewed allow-list on mainnet, generic review on testnet only), or ask W7 for a different route? (b) *(closed by W7: separate origin required)* (c) where does the fork live: a new public repo in the same GitHub org (needed for NOTICE and source credit; Apache-2.0 doesn't require publishing source, but it is simplest)? (d) go for the spike?
 - **W7:** hide-list review method (generated from metadata against a reviewed allow-file); separate origin; whether reading storage of hidden pallets is fine.
 - **W3:** which accounts the wallet exposes to a Console origin; the Console origin on the allow-list; the status events the adapter needs (in block, finalised, failed with the decoded error).
