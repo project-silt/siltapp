@@ -12,7 +12,7 @@
 			subscribeNetwork: () => () => {},
 			submit: async (req, onStatus) => { window.__mockCalls.push(["submit", req]); const s = { id: "1", status: "final" }; onStatus?.({ id: "1", status: "awaiting-approval" }); onStatus?.(s); return s },
 		}
-		if (!opts.old) silt.capabilities = async () => ({ network: "testnet", specVersion: 504, advanced: false, calls: [{ pallet: "Balances", method: "transfer_keep_alive" }] })
+		if (!opts.old) silt.capabilities = async () => ({ network: "testnet", specVersion: 504, advanced: false, calls: ["Balances.transfer_keep_alive", "Staking.bond"] })
 		return { accounts: { get: async () => accounts, subscribe: (cb) => { subs.push(cb); return () => {} } }, silt }
 	} } }
 })()

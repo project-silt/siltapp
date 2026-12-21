@@ -17,7 +17,14 @@ const find = async (ms = 1000): Promise<any | null> => {
 	const t0 = Date.now()
 	for (;;) { const w = (globalThis as any).injectedWeb3?.["silt-wallet"]; if (w) return w; if (Date.now() - t0 >= ms) return null; await new Promise((r) => setTimeout(r, 100)) }
 }
-const safeCaps = (c: any): Capabilities | null => (c && typeof c === "object" && Array.isArray(c.calls) ? { network: c.network ?? null, specVersion: Number(c.specVersion) || 0, advanced: c.advanced === true, calls: c.calls.filter((x: any) => x && typeof x.pallet === "string" && typeof x.method === "string").map((x: any) => ({ pallet: x.pallet, method: x.method })) } : null)
+// calls is string[] like "Staking.bond" (the wallet's real shape); {pallet, method} objects are accepted too. Both parts must be plain identifiers.
+const IDENT = /^[A-Za-z][A-Za-z0-9_]{0,63}$/
+const parseCall = (x: any): { pallet: string; method: string } | null => {
+	let pallet: unknown, method: unknown
+	if (typeof x === "string") { const i = x.indexOf("."); if (i < 0) return null; pallet = x.slice(0, i); method = x.slice(i + 1) } else if (x && typeof x === "object") { pallet = x.pallet; method = x.method } else return null
+	return typeof pallet === "string" && typeof method === "string" && IDENT.test(pallet) && IDENT.test(method) ? { pallet, method } : null
+}
+export const safeCaps = (c: any): Capabilities | null => (c && typeof c === "object" && Array.isArray(c.calls) ? { network: c.network ?? null, specVersion: Number(c.specVersion) || 0, advanced: c.advanced === true, calls: c.calls.map(parseCall).filter((x: any) => x !== null) } : null)
 
 export function useWallet() {
 	const [state, setState] = useState<WalletState>({ status: "checking" })

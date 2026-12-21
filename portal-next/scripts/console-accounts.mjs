@@ -16,6 +16,7 @@ await run({}, async (p) => {
 	await p.click("[data-connect]"); await p.waitForSelector("[data-account-row]")
 	ok(/^5/.test(await p.locator("[data-account-row] .t-val").innerText()), "shows a 5… Silt address")
 	await p.waitForFunction(() => !/…$/.test(document.querySelector("[data-balance]").textContent), null, { timeout: 30000 })
+	ok(await p.locator("[data-account-row]").count() === 1, "one account row")
 	console.log("  balance reads:", await p.locator("[data-balance]").innerText())
 	ok(await p.locator("[data-network-mismatch]").count() === 0, "network matches: no warning")
 	ok((await p.evaluate(() => __mockCalls.map((c) => c[0] + ":" + (c[1] ?? "")))).join() === "enable:Silt Console", "only enable() was called (no submit)")
