@@ -103,6 +103,7 @@ declare module "@silt/lib/rpc.mjs" {
 declare module "@silt/lib/meta.mjs" {
 	export const readRegistry: (hex: string) => any
 	export const decodeEvents: (reg: any, wire: string | null) => any[]
+	export const describeError: (reg: any, e: any) => string | null
 }
 declare module "@silt/lib/tree.mjs" {
 	export const TREE_LIMITS: { maxDepth: number; maxNodes: number; maxMs: number; maxInputBytes: number; maxShownItems: number; maxShownBytes: number }
@@ -119,4 +120,8 @@ declare module "@silt/lib/console-state.mjs" {
 	export const keyInputKind: (types: any, typeId: number) => { kind: string; label: string; bits?: number; len?: number }
 	export const storageKeyFor: (reg: any, pallet: string, item: string, inputs: string[]) => { key: string; complete: boolean }
 	export const decodeKey: (reg: any, pallet: string, item: string, fullKey: string) => any[]
+}
+declare module "@silt/lib/block.mjs" {
+	export const readBlock: (rpc: (m: string, p?: any[]) => Promise<any>, id: number | string, registryAt: (at: string) => Promise<any>) => Promise<any>
+	export const explainBlock: (b: any, describeError: (e: any) => string | null) => any
 }

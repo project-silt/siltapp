@@ -6,7 +6,7 @@ import { defineConfig } from "vite"
 // Served only from console.siltapp.io and console.testnet.siltapp.io.
 export default defineConfig({
 	base: "./",
-	publicDir: false,
+	publicDir: "console-public",
 	build: {
 		outDir: "dist-console",
 		emptyOutDir: true,

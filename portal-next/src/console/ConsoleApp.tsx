@@ -3,6 +3,8 @@ import { consoleNetwork } from "./network"
 import { useChain } from "./chain"
 import { ChainState } from "./ChainState"
 import { ConstantsTab, EventsTab } from "./MetaTabs"
+import { Explorer } from "./Explorer"
+import { NetworkTab } from "./NetworkTab"
 
 const TABS = [
 	{ id: "accounts", label: "Accounts" },
@@ -45,7 +47,9 @@ export function ConsoleApp() {
 				{chain.status === "ready" && tab === "chainstate" && <ChainState chain={chain.chain} />}
 				{chain.status === "ready" && tab === "constants" && <ConstantsTab chain={chain.chain} />}
 				{chain.status === "ready" && tab === "events" && <EventsTab chain={chain.chain} />}
-				{chain.status === "ready" && !["chainstate", "constants", "events"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
+				{chain.status === "ready" && tab === "explorer" && <Explorer chain={chain.chain} />}
+				{chain.status === "ready" && tab === "network" && <NetworkTab chain={chain.chain} />}
+				{chain.status === "ready" && !["chainstate", "constants", "events", "explorer", "network"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
 			</main>
 		</>
 	)
