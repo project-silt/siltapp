@@ -39,7 +39,7 @@ else {
 	await p.locator("[data-extrinsic]").nth(i).locator("summary").click()
 	ok(/Signer\s+5CkpHuYL2ja61aQESAhAnsyhVqvhnwMN65RsPP9fkFyYR6H7/.test((await p.locator("[data-extrinsic]").nth(i).innerText()).replace(/\n/g, " ")), "its signer shows as the 5… address, the same one the portal decoder gives")
 }
-const out = reqs.filter((u) => !/^(http:\/\/127\.0\.0\.1|ws|data:)/.test(u)); ok(out.length === 0, "no outside requests")
+const out = reqs.filter((u) => !/^(http:\/\/127\.0\.0\.1|ws|data:)/.test(u) && new URL(u).origin !== new URL(base).origin); ok(out.length === 0, "no outside requests")
 ok(csp.length === 0, "no CSP violations"); ok(errs.length === 0, "no page errors: " + errs.slice(0, 2).join(" | "))
 const ph = await b.newContext({ viewport: { width: 390, height: 800 } }); const q = await ph.newPage(); await q.goto(base + "#/explorer"); await q.waitForSelector("[data-block-row]", { timeout: 60000 })
 ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "phone: the page doesn't scroll sideways (the table scrolls inside its card)")

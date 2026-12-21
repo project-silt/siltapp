@@ -57,7 +57,7 @@ const open = async (vp = { width: 1280, height: 900 }) => {
 	ok((await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)), "phone: nothing scrolls sideways")
 	await ctx.close()
 }
-const sent = reqs.filter((u) => !/^(http:\/\/127\.0\.0\.1|ws|data:)/.test(u))
+const sent = reqs.filter((u) => !/^(http:\/\/127\.0\.0\.1|ws|data:)/.test(u) && new URL(u).origin !== new URL(base).origin)
 ok(sent.length === 0, "no request leaves except the page and the node: " + sent.slice(0, 3).join(" "))
 ok(csp.length === 0, "no CSP violations: " + csp.slice(0, 2).join(" | "))
 ok(errs.length === 0, "no page errors: " + errs.slice(0, 2).join(" | "))
