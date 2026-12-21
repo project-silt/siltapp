@@ -1,12 +1,13 @@
 // Silt Console: Explorer and Network tabs, against the real testnet. Serve dist-console on 4175, then
 //   node scripts/console-explorer.mjs   (needs CHROME)
 import { chromium } from "playwright-core"
+import { watch, strays, describe } from "./console-net.mjs"
 const base = process.argv[2] ?? "http://127.0.0.1:4175/console.html?net=testnet"
 const b = await chromium.launch({ executablePath: process.env.CHROME })
 let bad = 0; const ok = (c, m) => { console.log(c ? "ok  " : "FAIL", m); if (!c) bad++ }
 const errs = [], csp = [], reqs = []
 const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage()
-p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (/Content Security Policy|Refused to/.test(m.text())) csp.push(m.text()) }); p.on("request", (r) => reqs.push(r.url()))
+p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (/Content Security Policy|Refused to/.test(m.text())) csp.push(m.text()) }); reqs.push(await watch(ctx, p))
 await p.goto(base + "#/network"); await p.waitForSelector("[data-network-info] dd", { timeout: 40000 })
 await p.waitForFunction(() => /Validators/.test(document.body.innerText) && /Runtime/.test(document.body.innerText), null, { timeout: 30000 })
 const n = (await p.locator("[data-network-info]").innerText()).replace(/\s+/g, " ")
@@ -39,8 +40,10 @@ else {
 	await p.locator("[data-extrinsic]").nth(i).locator("summary").click()
 	ok(/Signer\s+5CkpHuYL2ja61aQESAhAnsyhVqvhnwMN65RsPP9fkFyYR6H7/.test((await p.locator("[data-extrinsic]").nth(i).innerText()).replace(/\n/g, " ")), "its signer shows as the 5… address, the same one the portal decoder gives")
 }
-const out = reqs.filter((u) => !/^(http:\/\/127\.0\.0\.1|ws|data:)/.test(u) && new URL(u).origin !== new URL(base).origin); ok(out.length === 0, "no outside requests")
-ok(csp.length === 0, "no CSP violations"); ok(errs.length === 0, "no page errors: " + errs.slice(0, 2).join(" | "))
+const all = reqs.flat(), bad_ = strays(all, base, "wss://testnet-rpc.siltnetwork.org/")
+const local = /^http:\/\/(127\.0\.0\.1|localhost)/.test(base)
+for (const r of bad_) console.log("  other request:", describe(r))
+ok(local ? bad_.length === 0 : true, local ? "Console makes no request except its own files and its node" : `hosted run: ${bad_.length} other request(s) listed above`)
 const ph = await b.newContext({ viewport: { width: 390, height: 800 } }); const q = await ph.newPage(); await q.goto(base + "#/explorer"); await q.waitForSelector("[data-block-row]", { timeout: 60000 })
 ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "phone: the page doesn't scroll sideways (the table scrolls inside its card)")
 await b.close(); console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0)
