@@ -34,7 +34,7 @@ export async function readBlock(rpc, id, registryAt) {
     const xhash = hex(blake2b256(unhex(x)));
     let d;
     try { d = decodeExtrinsic(reg, x); }
-    catch (e) { skipped.push({index: i, hash: xhash, error: e.message}); return {hash: xhash, signer: null, call: null}; }
+    catch (e) { skipped.push({index: i, hash: xhash, length: (x.length - 2) / 2, error: e.message}); return {hash: xhash, length: (x.length - 2) / 2, signer: null, call: null}; }
     if (d.call.pallet === "Timestamp" && d.call.method === "set") time = Number(d.call.args.now);
     return {hash: xhash, signer: d.signer, call: d.call};
   });
@@ -56,7 +56,7 @@ export function explainBlock(b, describeError) {
     const partial = !failed && itemFailed.length ? {failed: itemFailed.length, total: steps, error: describeError(itemFailed[0].data.error ?? itemFailed[0].data[0])} : null;
     const fee = evs.find(e => e.pallet === "TransactionPayment" && e.name === "TransactionFeePaid");
     const d = x.call ? describe(x.call, evs) : {kind: "Unreadable", summary: "This transaction couldn’t be decoded."};
-    return {idx, id: `${b.height}-${idx}`, hash: x.hash, signer: x.signer, pallet: x.call?.pallet ?? null, method: x.call?.method ?? null, args: x.call?.args ?? null,
+    return {idx, id: `${b.height}-${idx}`, hash: x.hash, length: x.length ?? null, signer: x.signer, pallet: x.call?.pallet ?? null, method: x.call?.method ?? null, args: x.call?.args ?? null,
       kind: d.kind, summary: d.summary, ok: !failed, partial, error: failed ? describeError(failed.data.dispatch_error ?? failed.data[0]) : null,
       fee: fee ? BigInt(fee.data.actual_fee) : null, events: evs.length};
   });

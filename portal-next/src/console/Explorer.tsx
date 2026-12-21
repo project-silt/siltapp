@@ -101,12 +101,16 @@ function BlockPage({ chain, id }: { chain: Chain; id: string }) {
 						<h3>Extrinsics</h3>
 						{b.extrinsics.map((x: any) => (
 							<details className="c-value" key={x.idx} data-extrinsic={x.idx}>
-								<summary><strong>{x.pallet ? `${showText(x.pallet)}.${showText(x.method)}` : "unreadable"}</strong> <span className={x.ok ? "c-dim" : "c-bad"}>{x.ok ? "success" : `failed: ${showText(x.error ?? "")}`}</span></summary>
-								<dl className="c-dl">
+								<summary><strong>{x.pallet ? `${showText(x.pallet)}.${showText(x.method)}` : "unreadable"}</strong> {x.pallet && <span className={x.ok ? "c-dim" : "c-bad"}>{x.ok ? "success" : `failed: ${showText(x.error ?? "")}`}</span>}</summary>
+								{!x.pallet ? <dl className="c-dl" data-unreadable>
+									<dt>Problem</dt><dd className="c-bad">Console can’t read this transaction. It shows no signer, call or arguments for it.</dd>
+									<dt>Hash</dt><dd className="t-val">{x.hash}</dd>
+									<dt>Length</dt><dd>{x.length === null ? "unknown" : `${Number(x.length).toLocaleString("en-US")} bytes`}</dd>
+								</dl> : <dl className="c-dl">
 									<dt>Signer</dt><dd className="t-val">{x.signer ?? "none (added by the node)"}</dd>
 									<dt>Hash</dt><dd className="t-val">{x.hash}</dd>
 									<dt>Arguments</dt><dd><pre className="c-raw">{x.args ? args(x.args) : "(none)"}</pre></dd>
-								</dl>
+								</dl>}
 							</details>
 						))}
 					</section>
