@@ -21,6 +21,7 @@ if [ -n "$DIRTY" ]; then echo "Uncommitted or untracked files in portal-next, po
 COMMIT="$(git rev-parse HEAD)"
 cd portal-next
 npx tsc --noEmit
+node scripts/console-hidelist.mjs
 npx vite build --config vite.console.config.ts >/dev/null
 node scripts/console-guard.mjs
 rm -rf "$OUT"; mkdir -p "$OUT/site"

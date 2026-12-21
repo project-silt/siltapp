@@ -1,0 +1,28 @@
+{
+  "about": "Calls Silt Console offers in Extrinsics. Reviewed by hand; checked against the live metadata of both networks at build time (scripts/console-hidelist.mjs). A pallet or call that is not classified here stops the build. Hiding is a convenience: Silt Wallet and the chain decide what can be sent.",
+  "pallets": {
+    "System": { "keep": ["remark", "remark_with_event"], "hide": "*" },
+    "Balances": { "keep": ["transfer_allow_death", "transfer_keep_alive", "transfer_all"], "hide": "*" },
+    "Staking": { "keep": ["bond", "bond_extra", "unbond", "withdraw_unbonded", "rebond", "validate", "nominate", "chill", "set_payee", "payout_stakers", "payout_stakers_by_page"], "hide": "*" },
+    "SubtensorModule": { "keep": ["stake_alpha", "unstake_alpha", "move_stake", "set_identity", "set_subnet_identity", "register_network", "register_network_with_identity", "burned_register"], "hide": "*" },
+    "OrderBook": { "keep": ["place_offer", "update_offer", "cancel_offer"], "hide": [] },
+    "Commitments": { "keep": ["set_commitment"], "hide": "*" },
+    "Session": { "keep": ["set_keys", "purge_keys"], "hide": [] },
+
+    "Timestamp": { "hide": "*" },
+    "Utility": { "hide": "*" },
+    "Sudo": { "hide": "*" },
+    "Multisig": { "hide": "*" },
+    "Proxy": { "hide": "*" },
+    "Preimage": { "hide": "*" },
+    "Scheduler": { "hide": "*" },
+    "AdminUtils": { "hide": "*" },
+    "SafeMode": { "hide": "*" },
+    "Drand": { "hide": "*" },
+    "Contracts": { "hide": "*" },
+    "MevShield": { "hide": "*" },
+    "HashedAccounts": { "hide": "*" },
+    "Seats": { "hide": "*" },
+    "VoterList": { "hide": "*" }
+  }
+}

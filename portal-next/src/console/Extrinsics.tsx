@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react"
 import { showText } from "@silt/lib/tree.mjs"
 import { shape, blank, blankVariant, blankCall, buildCall, listCalls, type CallInfo } from "@silt/lib/console-form.mjs"
+import { isShown } from "@silt/lib/console-hide.mjs"
+import hideList from "./hide-list.json"
 import type { Chain } from "./chain"
 import type { WalletApi, TxStatus } from "./wallet"
 
@@ -11,7 +13,9 @@ const hex = (b: Uint8Array) => "0x" + [...b].map((x) => x.toString(16).padStart(
 
 export function Extrinsics({ chain, wallet }: { chain: Chain; wallet: WalletApi }) {
 	const reg = chain.reg, s = wallet.state
-	const all = useMemo(() => listCalls(reg), [reg])
+	const every = useMemo(() => listCalls(reg), [reg])
+	// Calls not clearly kept in the reviewed hide-list are not offered (a convenience; Silt Wallet and the chain are the controls).
+	const all = useMemo(() => every.filter((c) => isShown(hideList, c.pallet, c.method)), [every])
 	const allowed = s.status === "connected" ? new Set(s.caps.calls.map((c) => c.pallet + "." + c.method)) : null
 	const calls = useMemo(() => (allowed ? all.filter((c) => allowed.has(c.pallet + "." + c.method)) : all), [all, s])
 	const pallets = useMemo(() => [...new Set(calls.map((c) => c.pallet))], [calls])
@@ -23,7 +27,7 @@ export function Extrinsics({ chain, wallet }: { chain: Chain; wallet: WalletApi 
 	return (
 		<section className="c-card" data-extrinsics>
 			<h2>Extrinsics</h2>
-			<p className="c-note">Build a call here, check it, then send it through Silt Wallet. Console signs nothing and holds no keys. {s.status === "connected" ? `Silt Wallet offers ${calls.length} call${calls.length === 1 ? "" : "s"} on ${chain.net.label.toLowerCase()}.` : "Connect Silt Wallet in Accounts to send. You can build and preview calls without it."}</p>
+			<p className="c-note">Build a call here, check it, then send it through Silt Wallet. Console signs nothing and holds no keys. {every.length - all.length} calls (root, steward, wrapper and account-swap calls, among others) are hidden here. {s.status === "connected" ? `Silt Wallet offers ${calls.length} call${calls.length === 1 ? "" : "s"} on ${chain.net.label.toLowerCase()}.` : "Connect Silt Wallet in Accounts to send. You can build and preview calls without it."}</p>
 			{s.status === "outdated" && <p className="c-bad" role="alert">Please update Silt Wallet. This version can’t be used with Silt Console.</p>}
 			{!call ? <p className="c-note" data-no-calls>{allowed ? "Silt Wallet doesn’t offer any call to this site on this network." : "No calls found."}</p> : <>
 				<div className="c-grid">

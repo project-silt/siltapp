@@ -16,7 +16,9 @@ const run = async (opts, fn) => {
 const pick = async (p, pallet, method) => { await p.selectOption("[data-x-pallet]", pallet); await p.selectOption("[data-x-call]", method) }
 // 1. No wallet: build and preview work, Send is off with a reason
 await run(null, async (p) => {
-	const n = await p.locator("[data-x-pallet] option").count(); ok(n > 10, `all runtime pallets are listed without a wallet (${n})`)
+	const ps = (await p.locator("[data-x-pallet] option").allInnerTexts()).join(); ok(ps === "System,Balances,SubtensorModule,Commitments,OrderBook,Staking,Session", "without a wallet only the kept pallets are listed: " + ps)
+	for (const [pal, hidden] of [["Staking", "force_unstake"], ["SubtensorModule", "swap_coldkey"], ["Balances", "force_transfer"]]) { await p.selectOption("[data-x-pallet]", pal); ok(!(await p.locator("[data-x-call] option").allInnerTexts()).includes(hidden), `${pal}.${hidden} is hidden`) }
+	ok(/calls .*are hidden here/.test(await p.locator("[data-extrinsics]").innerText()), "the page says some calls are hidden")
 	await pick(p, "Balances", "transfer_keep_alive")
 	ok(await p.locator("[data-x-problem]").count() === 1, "an empty form shows what to fix, no preview yet")
 	await p.fill("[data-x-field=dest]", ACCT); await p.fill("[data-x-field=value]", "1500000000")
@@ -84,7 +86,5 @@ await run(null, async (p) => {
 	ok(JSON.parse(await p.locator("[data-x-args]").innerText()).stake_to === ACCT, "switching an option on adds its field")
 	await pick(p, "Staking", "nominate"); await p.click("[data-x-add=targets]"); await p.fill("[data-x-field='targets 1']", ACCT); await p.waitForTimeout(200)
 	ok(JSON.parse(await p.locator("[data-x-args]").innerText()).targets[0] === ACCT, "a list: Add a row, fill it")
-	await pick(p, "Utility", "batch"); await p.click("[data-x-add=calls]")
-	ok(/call inside a call/.test(await p.locator("[data-x-unsupported]").first().innerText()), "a call inside a call is not offered")
 })
 await b.close(); console.log(bad ? bad + " FAILED" : "all ok"); process.exit(bad ? 1 : 0)

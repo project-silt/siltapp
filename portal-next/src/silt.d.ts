@@ -137,3 +137,7 @@ declare module "@silt/lib/console-form.mjs" {
 	export const blankCall: (reg: any, call: CallInfo) => any[]
 	export const buildCall: (reg: any, call: CallInfo, drafts: any[]) => { args: Record<string, any>; bytes: Uint8Array }
 }
+declare module "@silt/lib/console-hide.mjs" {
+	export const isShown: (file: any, pallet: string, method: string) => boolean
+	export const classify: (file: any, calls: { pallet: string; method: string }[]) => { ok: boolean; unclassified: string[]; overlaps: string[]; stale: string[]; shown: number; total: number }
+}
