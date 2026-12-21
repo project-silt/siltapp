@@ -118,6 +118,9 @@ Every call siltcli 2.0 can make is sendable from Console on mainnet too, because
 - **The "found 63" error was W3's test, not a chain extrinsic:** a stand-in signer passed 64 zero bytes as the signature, so polkadot.js read the first byte as the Ed25519 variant. It won't reproduce from blocks.
 - **With a real signature (testnet, signAsync only, nothing submitted):** polkadot.js reads the signature as 64 bytes (lossy, but the extrinsic round-trips byte-identical, so Explorer decodes signer and call correctly). Its signer path still refuses: "Unable to create Enum via index 77, in Ed25519, Sr25519, Ecdsa". So stock `api.tx...signAndSend` can't carry a Silt signature until the metadata changes; Console's adapter must bypass the api signer and send through `silt.submit`, as designed.
 
+## Console's wallet surface (agreed with W3, Dec 20)
+Console uses only `enable`, `accounts.get`, `accounts.subscribe`, `network.subscribe`, `capabilities` and `submit` with `onStatus`. It keeps no call list of its own: it offers exactly `capabilities().calls[]` for the connected network. Only wallet 4.5.0 and later lets `console.*` origins connect at all, and all of them have `capabilities()`, so a wallet without it is treated as "please update Silt Wallet" and Console offers nothing (no fallback to the 14 calls). Statuses are used as today: in-block is provisional, failed carries the decoded `ChainError`, and a failure is shown final only once finalised.
+
 ## Decisions (Lee, Dec 20)
 1. W7's mainnet rule accepted: any call on testnet; on mainnet Console shows everything but sends only the wallet's reviewed calls, added one at a time.
 2. The fork lives in a new public repo, `project-silt/console`.
