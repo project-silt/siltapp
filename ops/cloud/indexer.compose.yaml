@@ -1,0 +1,38 @@
+# The siltapp market indexer for siltapp.io (Accounts, price history, candles, activity), as its own compose project.
+# It is NOT part of the observer project (silt-public-observer): that project's node on :9944 is the first chain's (v1). This reads the Silt v2
+# mainnet node (boot1, RPC on 127.0.0.1:9945) over loopback and serves read-only JSON on 172.19.0.1:8798 (the siltapp.io Docker network gateway, so its Caddy container can reach it); siltapp.io's Caddy forwards /market to it
+# (ops/MAINNET-INDEXER.md). It needs the node to keep all state (--state-pruning archive), because it starts at block 1.
+#   SILT_INDEXER_IMAGE=<id of the local image built with ops/indexer.Dockerfile> docker compose -p silt-mainnet-indexer -f indexer.compose.yaml up -d
+name: silt-mainnet-indexer
+services:
+  indexer:
+    image: ${SILT_INDEXER_IMAGE:?local image ID built from this Siltapp checkout with ops/indexer.Dockerfile}
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 96
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m"]
+    environment:
+      SILTAPP_INDEX_RPC: http://127.0.0.1:9945   # the Silt v2 mainnet node (boot1), never :9944 (the v1 node)
+      SILTAPP_INDEX_HOST: 172.19.0.1   # the gateway of siltapp.io's Docker network (siltapp-web-production_default, 172.19.0.0/16): siltapp.io's Caddy runs in a container and cannot reach the host's 127.0.0.1. Not reachable from outside the machine.
+      SILTAPP_INDEX_PORT: "8798"
+      SILTAPP_INDEX_DB: /data/indexer.sqlite
+      SILTAPP_INDEX_PREFIX: /market
+      SILTAPP_INDEX_FROM: "1"
+      SILTAPP_INDEX_BEHIND: "3000"   # boot1 keeps only the last 4096 blocks of state (--state-pruning 4096): start 3000 blocks under the finalized head, log it, and serve it as `from` in /market/v1/status. Remove when this reads an archive node (then it starts at block 1).
+      SILTAPP_INDEX_GENESIS: "0xfc468354dc4680cb4ecac348c5dadda3c8c133d4972b614541efe25a02127ff2" # the indexer refuses to start if the node's block 0 differs (the v1 genesis is 0x3ba9…)
+    volumes:
+      - type: volume
+        source: indexer
+        target: /data
+    logging:
+      options: {max-size: 4m, max-file: "2"}
+volumes:
+  indexer:
+    name: silt-mainnet-indexer-data

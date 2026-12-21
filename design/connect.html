@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect Silt Wallet · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+  <style>.dialog{max-width:24rem;box-shadow:0 18px 40px -18px #0006}.toast{display:flex;gap:.6rem;align-items:start;padding:.7rem .9rem;font-size:.85rem}</style>
+</head>
+<body>
+<div class="legend-bar">Wireframe 8 · Connect Silt Wallet, accounts and transaction status. <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html">Trade</a><a href="stake.html">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <button class="connect">Connect Silt Wallet</button>
+</div></header>
+<main>
+  <div class="grid cols-3" style="align-items:start">
+    <section class="panel dialog">
+      <p class="small sub">A · Wallet found</p>
+      <h2 style="margin:.3rem 0 .6rem">Connect Silt Wallet</h2>
+      <p class="small">Silt Wallet will ask which accounts to share with siltapp.io. siltapp only sees addresses.</p>
+      <p class="notice" style="margin:.8rem 0">siltapp is an interface to the on-chain order book; your wallet signs every order. siltapp never holds keys or funds.</p>
+      <button class="btn-wide btn-main">Open Silt Wallet</button>
+      <p class="note">Calls <code>injectedWeb3["silt-wallet"].enable("siltapp")</code>. The wallet window does the rest (and asks for its password itself if locked).</p>
+    </section>
+    <section class="panel dialog">
+      <p class="small sub">B · No wallet found</p>
+      <h2 style="margin:.3rem 0 .6rem">Install Silt Wallet</h2>
+      <p class="small">Silt Wallet is a browser extension for Chrome and Firefox. It keeps your keys on your computer and signs Silt transactions.</p>
+      <div class="grid" style="margin-top:.8rem"><button>Chrome Web Store ↗</button><button>Firefox add-ons ↗</button><button>Signed download (GitHub) ↗</button></div>
+      <p class="small sub" style="margin-top:.7rem">Just looking? <u>View an address read-only</u></p>
+      <p class="note">Shown if no <code>silt-wallet</code> appears within ~1 s. Store links hidden until listings are live; the signed GitHub release is the launch-day fallback.</p>
+    </section>
+    <section class="panel dialog">
+      <p class="small sub">C · Connected (account menu)</p>
+      <div class="grid" style="margin-top:.6rem">
+        <div class="row between"><span><b>Main</b> <span class="chip">v2</span><br><span class="mono small sub">5Fh3pX…Wq9Lm</span></span><span class="chip ok">●</span></div>
+        <div class="row between"><span><b>Old miner</b> <span class="chip">v1 legacy</span><br><span class="mono small sub">5Cq81a…7DkPe</span></span><span></span></div>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%">
+        <span class="small">Copy address · View in Explorer · Disconnect</span>
+      </div>
+      <p class="note">Account list follows <code>accounts.subscribe</code>: revoking siltapp in the wallet logs out here at once. Only addresses are remembered (localStorage) for a silent reconnect.</p>
+    </section>
+    <section class="panel dialog">
+      <p class="small sub">D · Wrong network</p>
+      <h2 style="margin:.3rem 0 .6rem">Switch network in Silt Wallet</h2>
+      <p class="small">siltapp is showing <b>Silt v2 mainnet</b>. Your wallet is on <b>Silt testnet</b>. Change it in the wallet’s Network settings; nothing is sent until they match.</p>
+      <p class="note">From <code>silt.network()</code> genesis ≠ siltapp’s genesis. Buttons that sign are disabled with this reason.</p>
+    </section>
+    <section class="grid">
+      <p class="small sub">E · Status toasts (bottom right)</p>
+      <div class="panel toast"><span class="chip">1</span><div><b>Waiting for approval in Silt Wallet</b><br><span class="sub">Buy STOCK · 25 SILT</span></div></div>
+      <div class="panel toast"><span class="chip">2</span><div><b>Submitted</b><br><span class="sub mono">0x8c1e…77a2</span></div></div>
+      <div class="panel toast"><span class="chip ok">3</span><div><b>In block 412,881</b><br><span class="sub">Filled 486.21 STOCK · fee 0.0031 SILT</span></div></div>
+      <div class="panel toast"><span class="chip ok">✓</span><div><b>Final</b><br><span class="sub">Explorer ↗</span></div></div>
+      <div class="panel toast"><span class="chip warn">!</span><div><b>Failed: OrderBook.NoCrossingOffer</b><br><span class="sub">Nothing was taken from your balance except the fee.</span></div></div>
+    </section>
+    <section class="panel">
+      <p class="small sub">F · Errors in plain words</p>
+      <table class="small"><tbody>
+        <tr><td>Rejected</td><td style="text-align:left">You declined in Silt Wallet.</td></tr>
+        <tr><td>InsufficientFee</td><td style="text-align:left">Not enough SILT for the fee.</td></tr>
+        <tr><td>Locked</td><td style="text-align:left">Unlock Silt Wallet and try again.</td></tr>
+        <tr><td>Dropped</td><td style="text-align:left">The network didn’t include it. Nothing was spent.</td></tr>
+        <tr><td>ChainError</td><td style="text-align:left">The chain refused it: &lt;reason&gt;.</td></tr>
+      </tbody></table>
+      <p class="note">Codes as agreed with the wallet (WALLET-DAPP-API.md).</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

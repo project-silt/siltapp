@@ -1,0 +1,223 @@
+{
+	"about": "Return now on the Stake page. Amounts are grains (1 SILT = 1e9) as strings; commissions are fractions. Daily = yearly/365. Source: portal/lib/return-now.mjs, portal-next/src/lib/format.ts (formatDaily, amount). 'networkDaily' is the whole-network figure, the 'amount…' fields are for the typed amount.",
+	"cases": [
+		{
+			"name": "little staked, no commission",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "1000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0,
+					"backing": "1000000000000",
+					"active": true
+				}
+			],
+			"amount": null,
+			"picks": [],
+			"expect": {
+				"networkDaily": "≈ 720.00% a day",
+				"networkHighTip": true,
+				"amountPerDay": null,
+				"amountDaily": null,
+				"amountHighTip": null
+			}
+		},
+		{
+			"name": "100,000 staked, 5% commission, 500 SILT in",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "100000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0.05,
+					"backing": "100000000000000",
+					"active": true
+				}
+			],
+			"amount": "500000000000",
+			"picks": [
+				"a"
+			],
+			"expect": {
+				"networkDaily": "≈ 6.84% a day",
+				"networkHighTip": true,
+				"amountPerDay": "≈ 34.02 SILT a day now",
+				"amountDaily": "≈ 6.81% a day",
+				"amountHighTip": true
+			}
+		},
+		{
+			"name": "5,000,000 staked, 10% commission, 1,000 SILT in",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "5000000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0.1,
+					"backing": "5000000000000000",
+					"active": true
+				}
+			],
+			"amount": "1000000000000",
+			"picks": [
+				"a"
+			],
+			"expect": {
+				"networkDaily": "≈ 0.13% a day",
+				"networkHighTip": false,
+				"amountPerDay": "≈ 1.29 SILT a day now",
+				"amountDaily": "≈ 0.13% a day",
+				"amountHighTip": false
+			}
+		},
+		{
+			"name": "a billion staked: under 0.01% a day cuts off, never rounds up",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "1000000000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0,
+					"backing": "1000000000000000000",
+					"active": true
+				}
+			],
+			"amount": "100000000000",
+			"picks": [],
+			"expect": {
+				"networkDaily": "≈ 0.0007% a day",
+				"networkHighTip": false,
+				"amountPerDay": "≈ 0.0007 SILT a day now",
+				"amountDaily": "≈ 0.0007% a day",
+				"amountHighTip": false
+			}
+		},
+		{
+			"name": "tiny amount: SILT a day under 1 SILT shows 4 decimals",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "5000000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0,
+					"backing": "5000000000000000",
+					"active": true
+				}
+			],
+			"amount": "10000000000",
+			"picks": [
+				"a"
+			],
+			"expect": {
+				"networkDaily": "≈ 0.14% a day",
+				"networkHighTip": false,
+				"amountPerDay": "≈ 0.0143 SILT a day now",
+				"amountDaily": "≈ 0.14% a day",
+				"amountHighTip": false
+			}
+		},
+		{
+			"name": "two chosen validators: plain mean of their commissions (2% and 8% = 5%)",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "200000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0.02,
+					"backing": "190000000000000",
+					"active": true
+				},
+				{
+					"stash": "b",
+					"commission": 0.08,
+					"backing": "10000000000000",
+					"active": true
+				}
+			],
+			"amount": "1000000000000",
+			"picks": [
+				"a",
+				"b"
+			],
+			"expect": {
+				"networkDaily": "≈ 3.52% a day",
+				"networkHighTip": true,
+				"amountPerDay": "≈ 34.02 SILT a day now",
+				"amountDaily": "≈ 3.40% a day",
+				"amountHighTip": true
+			}
+		},
+		{
+			"name": "none chosen: stake-weighted average commission (190k at 2%, 10k at 8% = 2.3%)",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "200000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0.02,
+					"backing": "190000000000000",
+					"active": true
+				},
+				{
+					"stash": "b",
+					"commission": 0.08,
+					"backing": "10000000000000",
+					"active": true
+				}
+			],
+			"amount": "1000000000000",
+			"picks": [],
+			"expect": {
+				"networkDaily": "≈ 3.52% a day",
+				"networkHighTip": true,
+				"amountPerDay": "≈ 34.99 SILT a day now",
+				"amountDaily": "≈ 3.50% a day",
+				"amountHighTip": true
+			}
+		},
+		{
+			"name": "waiting validators are left out of the average",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "200000000000000",
+			"validators": [
+				{
+					"stash": "a",
+					"commission": 0.02,
+					"backing": "200000000000000",
+					"active": true
+				},
+				{
+					"stash": "w",
+					"commission": 0.5,
+					"backing": "50000000000000",
+					"active": false
+				}
+			],
+			"amount": "1000000000000",
+			"picks": [],
+			"expect": {
+				"networkDaily": "≈ 3.53% a day",
+				"networkHighTip": true,
+				"amountPerDay": "≈ 35.10 SILT a day now",
+				"amountDaily": "≈ 3.51% a day",
+				"amountHighTip": true
+			}
+		},
+		{
+			"name": "nothing staked yet: no network figure",
+			"rewardPerDay": "7200000000000",
+			"totalStaked": "0",
+			"validators": [],
+			"amount": "100000000000",
+			"picks": [],
+			"expect": {
+				"networkDaily": "—",
+				"networkHighTip": false,
+				"amountPerDay": "≈ 7,200.00 SILT a day now",
+				"amountDaily": "≈ 7,200.00% a day",
+				"amountHighTip": true
+			}
+		}
+	]
+}

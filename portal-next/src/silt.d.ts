@@ -1,0 +1,97 @@
+// Silt's chain and indexer code are plain ES modules shared with the current portal.
+declare module "@silt/*" {
+	const mod: any
+	export = mod
+}
+declare module "@silt/config.mjs" {
+	export const pickNetwork: (loc: Location) => any
+	export const mockWalletAllowed: (pick: any) => boolean
+	export const WALLET_INSTALL_URL: string
+	export const V1_EXPLORER_URL: string
+	export const TESTNET_FAUCET_URL: string
+	export const DOCS_URL: string
+	export const RUN_A_NODE_URL: string | null
+}
+declare module "@silt/wallet.mjs" {
+	export const createWallet: (opts: any) => any
+	export const explain: (e: any) => string
+}
+declare module "@silt/data/v2.mjs" {
+	export const createV2: (network: any) => any
+}
+declare module "@silt/data/mock.mjs" {
+	export const createMock: (opts?: any) => any
+}
+declare module "@silt/data/mock-wallet.mjs" {
+	export const installMockWallet: (win: any, source: any) => void
+}
+declare module "@silt/search.mjs" {
+	export const resolve: (input: string, ctx: any) => Promise<{ to: string | null; reason?: string }>
+}
+declare module "@silt/lib/units.mjs" {
+	export const parsePrice: (text: string, round?: string) => any
+	export const siltFor: (alpha: bigint, p: any, round?: string) => bigint
+	export const alphaFor: (silt: bigint, p: any, round?: string) => bigint
+	export const comparePrice: (a: any, b: any) => number
+	export const formatPrice: (p: any, sig?: number) => string
+	export const formatPercent: (x: number | null | undefined, ...r: any[]) => string
+	export const formatAmount: (g: bigint, o?: any) => string
+	export const shortAddress: (a: string) => string
+	export const formatCompact: (g: bigint | null | undefined) => string
+	export const formatPrice: (p: { n: number | bigint; d: number | bigint } | null | undefined, sig?: number) => string
+	export const priceValue: (p: { n: number | bigint; d: number | bigint }) => number
+	export const siltFor: (alpha: bigint, p: { n: number | bigint; d: number | bigint }, round?: string) => bigint
+}
+declare module "@silt/lib/book.mjs" {
+	export const groupingSteps: (p: any) => number[]
+	export const depthCurve: (book: any) => { bids: number[][]; asks: number[][] }
+	export const spread: (book: any) => number | null
+	export const quoteBuy: (book: any, o: { spend?: bigint | null; receive?: bigint | null }) => any
+	export const quoteSell: (book: any, o: { spend?: bigint | null; receive?: bigint | null }) => any
+	export const guardPrice: (q: any, bps: number, side: "buy" | "sell") => any
+	export const excludeOwn: (book: any, side: "buy" | "sell", own: any[]) => any
+	export const ownCrossed: (own: any[], side: "buy" | "sell", guard: any) => any[]
+	export const effectiveImpact: (q: any, last: any) => { impact: number | null; vsLast: number | null }
+	export const impactLevel: (i: number | null) => "low" | "medium" | "high"
+	export const groupLevels: (levels: any[], side: "bid" | "ask", step?: number) => { price: number; exact: any; alpha: bigint; silt: bigint; offers: number; cumAlpha: bigint; cumSilt: bigint }[]
+}
+declare module "@silt/lib/units.mjs" {
+	export const yearlyRate: (dailyReward: bigint, totalStaked: bigint, commission?: number) => number | null
+	export const formatRate: (x: number | null | undefined) => string
+	export const rateTooHigh: (x: number | null | undefined) => boolean
+	export const RATE_TOO_HIGH: string
+}
+declare module "@silt/lib/return-now.mjs" {
+	export const avgCommission: (validators: any[]) => number
+	export const networkYearly: (x: { rewardPerDay: bigint; totalStaked: bigint; validators: any[] }) => number | null
+	export const amountReturn: (x: { rewardPerDay: bigint; totalStaked: bigint; amount: bigint; validators: any[]; picks?: string[] }) => { perDay: bigint; pct: number; yearly: number } | null
+}
+declare module "@silt/lib/glossary.mjs" {
+	export const GLOSSARY: Record<string, string>
+	export const explain: (label: unknown) => string | null
+}
+declare module "@silt/ui.mjs" {
+	export const blockDate: (n: number, head: any, blockMs?: number) => string
+	export const feeFor: (ctx: any, call: any, redraw: () => void) => bigint | null
+	export const feeText: (f: bigint | null) => string
+	export const offerTemplate: (netuid: number, side: "buy" | "sell") => any
+	export const orderLeft: (ctx: any, o: any) => string
+	export const FEE_TITLE: string
+	export const summarizeEvents: (events: any[] | undefined, ctx?: any) => string
+}
+declare module "@silt/lib/units.mjs" {
+	export const parseAmount: (text: string) => bigint | null
+	export const GRAIN: bigint
+}
+declare module "@silt/lib/address.mjs" {
+	export const readAddress: (input: string) => { ok: true; account: string; silt?: string } | { ok: false; code: string; message: string }
+	export const TEXT: { unknownTitle: string; unknownBody: string; unknownTick: string }
+	export const pastedAs: (account: string) => string
+}
+declare module "@silt/pages/cost.mjs" {
+	export const costFacts: (sch: any, block: number) => { allowedAt: number; waitBlocks: number; waitMs: number; now: bigint; perBlock: bigint; perHour: bigint; toFloorMs: number; atFloor: boolean; nextAfterRegistration: bigint }
+}
+declare module "@silt/lib/hotkey-earnings.mjs" {
+	export const earningText: (e: { role: "validator" | "miner"; perDay: bigint }, shown: string, unit: string) => string
+	export const siltValue: (grains: bigint, price: { n: number | bigint; d: number | bigint } | null | undefined) => bigint | null
+}

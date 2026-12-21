@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phone · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+  <style>
+    .phones { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center }
+    .phone { display: flex; flex-direction: column; height: 40rem }
+    .phone .top { padding: .6rem .8rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--surface) }
+    .phone .body { flex: 1; overflow: hidden; padding: .7rem; display: grid; gap: .6rem; align-content: start }
+    .phone .tabbar { display: flex; border-top: 1px solid var(--line); background: var(--surface) }
+    .phone .tabbar span { flex: 1; text-align: center; font-size: .66rem; padding: .6rem 0 .9rem; color: var(--sub) }
+    .phone .tabbar .on { color: var(--accent); font-weight: 650 }
+  </style>
+</head>
+<body>
+<div class="legend-bar">Wireframe 9 · Phone layout. <a href="index.html">All wireframes</a></div>
+<main>
+  <div class="phones">
+    <div class="phone">
+      <div class="top"><b>Silt<span style="font-weight:400">app</span></b><span class="chip ok">5Fh3…q9Lm</span></div>
+      <div class="body">
+        <span class="tabs"><span class="on">Swap</span><span>Advanced</span></span>
+        <div class="input"><span class="big">25</span><span>SILT ▾</span></div>
+        <div style="text-align:center">⇅</div>
+        <div class="input"><span class="big">486.21</span><span>STOCK ▾</span></div>
+        <div class="small grid" style="gap:.2rem"><div class="row between"><span class="sub">Impact</span><span class="mono bid">0.43%</span></div><div class="row between"><span class="sub">Max price</span><span class="mono">0.05171</span></div></div>
+        <button class="btn-wide btn-buy">Buy 486.21 STOCK</button>
+        <p class="notice">Your wallet signs every order.</p>
+      </div>
+      <div class="tabbar"><span>Markets</span><span class="on">Trade</span><span>Stake</span><span>Portfolio</span><span>More</span></div>
+    </div>
+    <div class="phone">
+      <div class="top"><b>STOCK / SILT</b><span class="mono">0.05120</span></div>
+      <div class="body">
+        <span class="tabs"><span>Chart</span><span class="on">Book</span><span>Trades</span><span>Orders</span></span>
+        <table class="book"><tbody>
+          <tr class="a" style="--w:48%"><td class="ask">0.05160</td><td>702.4</td></tr>
+          <tr class="a" style="--w:15%"><td class="ask">0.05120</td><td>218.9</td></tr>
+          <tr><td colspan="2" class="spread">0.05120</td></tr>
+          <tr class="b" style="--w:30%"><td class="bid">0.05100</td><td>420.0</td></tr>
+          <tr class="b" style="--w:62%"><td class="bid">0.05080</td><td>880.1</td></tr>
+        </tbody></table>
+        <div class="row"><button class="btn-wide btn-buy">Buy</button><button class="btn-wide btn-sell">Sell</button></div>
+      </div>
+      <div class="tabbar"><span>Markets</span><span class="on">Trade</span><span>Stake</span><span>Portfolio</span><span>More</span></div>
+    </div>
+  </div>
+  <p class="note" style="max-width:46rem;margin:1rem auto">Phone: bottom tab bar (as siltapp has today). “More” holds Subnets, Activity and Explorer. Advanced trade becomes tabs: Chart · Book · Trades · Orders, with Buy/Sell buttons that open the order form as a sheet. Silt Wallet is a desktop extension at launch, so on a phone signing buttons say “Open on a computer with Silt Wallet”; reading works everywhere.</p>
+</main>
+</body>
+</html>

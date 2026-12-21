@@ -1,0 +1,55 @@
+Silt portal (portal-next)
+Copyright 2026 Silt contributors
+
+This directory is licensed under the GNU General Public License, version 3 or (at your option)
+any later version. The licence text is in LICENSE. The rest of the repository (indexer, site,
+chain code, docs) stays under the Apache License 2.0 (see the LICENSE at the repository root);
+Apache-2.0 code may be used inside this GPL-3.0 work.
+
+Third-party code, with the version we took
+
+1. Talisman Portal
+   https://github.com/TalismanSociety/talisman-web
+   Tag production-2026-11-02-050301, commit adbe6ae5, apps/portal (v2.2.13)
+   Licence: GPL-3.0-or-later. Copyright Talisman Society and contributors.
+   Used for: the app shell and navigation (Layout, SiteNav, SiteNavItem, SiteMobileNav,
+   SiteFooter, SiteLogo), the UI kit (src/ui, src/icons, src/App.Theme.tsx, src/index.css),
+   the Tailwind setup, and the portfolio and staking page layouts as they are ported.
+   Changed: Silt logo, name, pages and wallet; Talisman's Identicon (which used @talismn/orb)
+   is replaced by a plain gradient disc; Polkadot-specific staking, chains, NFTs, bridge and
+   privacy dialogs are not used.
+
+   Not used: Talisman's typefaces (Surt, AT Apoc Revelations). We found no licence that lets us
+   redistribute them, so they are not shipped. The portal uses Inter, SIL Open Font License 1.1
+   (https://github.com/rsms/inter, via @fontsource-variable/inter). Inter is no longer shipped:
+   Silt's Estuary identity uses the two typefaces below.
+
+   Fonts shipped in src/assets/fonts/, both SIL Open Font License 1.1 (licence texts alongside):
+   - Bricolage Grotesque (display), bricolage-grotesque-OFL.txt
+   - Figtree (text and tables), figtree-OFL.txt
+
+2. Taostats Bittensor Explorer (as published at github.com/sb732/bittensor-explorer-ui)
+   Commit 679b47d7fd45b5d3e3fc158297e5cac6316860ea
+   Licence: Apache-2.0 (LICENSE.txt in that repository). README: "Bittensor block explorer
+   built by Taostats". Copyright Taostats and contributors. We use this copy as published and
+   pinned at the commit above; the original Apache-2.0 headers stay in every file taken from it,
+   and changed files are marked as changed.
+   Used for: the explorer pages (home, block, extrinsic, event, account, subnets, subnet,
+   validators, validator, search) and components, as they are ported.
+
+3. StellarTerm
+   https://github.com/stellarterm/stellarterm
+   Commit a9014a014904075f4dd986daa48dd720c0e9eaa1
+   Licence: Apache-2.0 (LICENSE-2.0.txt; package.json "license": "Apache-2.0").
+   Used for: Swap and the Exchange (order book, depth chart, offers, trade history) as they
+   are ported.
+
+Where a file is taken from one of these projects it keeps its original header and is marked as
+changed. Silt's own chain reading, indexer client and wallet code (../portal, imported here as
+@silt) is Silt's, Apache-2.0.
+
+Changes to Talisman's code (GPL-3.0, kept under the same licence):
+- ui/atoms/Tooltip.tsx: opens on a tap (touch screens never fire hover), is placed against the term rather than the cursor, and reads its colours from src/palette.js.
+- ui/theme.tsx, App.Theme.tsx and the status indicators read their colours from src/palette.js, the one place the palette is defined.
+
+TradingView Lightweight Charts (Apache-2.0), vendored at ../vendor/lightweight-charts and loaded on the Advanced trading page for candles and lines. The page shows the attribution line.

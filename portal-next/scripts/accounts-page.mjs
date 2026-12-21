@@ -1,0 +1,112 @@
+// The Accounts page on the mock chain: rows, paging, phones, "indexer down", screenshots.
+//   pnpm build:test, serve dist-mock on 4174, then  node scripts/accounts-page.mjs http://127.0.0.1:4174/ [screenshot folder]   (needs CHROME)
+import { chromium } from "playwright-core"
+const base = process.argv[2] ?? "http://127.0.0.1:4174/"
+const SHOTS = process.argv[3]
+const b = await chromium.launch({ executablePath: process.env.CHROME })
+let bad = 0
+const ok = (c, m) => { console.log(c ? "ok  " : "FAIL", m); if (!c) bad++ }
+const errs = []
+const open = async (w, mode = "light", init) => {
+	const ctx = await b.newContext({ viewport: { width: w, height: 900 }, colorScheme: mode })
+	await ctx.addInitScript(([m, i]) => { localStorage.setItem("silt-theme", m); if (i) eval(i) }, [mode, init ?? ""])
+	const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); return p
+}
+const text = async (p) => (await p.locator("main").innerText()).replace(/\s+/g, " ")
+
+{ // desktop
+	const p = await open(1280)
+	await p.goto(base + "#/accounts"); await p.waitForTimeout(3500)
+	const t = await text(p)
+	ok(/Accounts\s+Every account that holds SILT, largest first/.test(t) || /Every account that holds SILT, largest first/.test(t), "the page has its title and line")
+	ok(/160/.test(t) && /Holding 1 SILT or more/.test(t) && /SILT issued/.test(t), "the top figures: accounts, holding 1 SILT or more, SILT issued")
+	ok(await p.locator("table tbody tr").count() === 50, "50 rows on the first page")
+	const totals = await p.locator("table tbody tr td:nth-child(3)").allInnerTexts()
+	const nums = totals.map((s) => Number(s.replace(/[^\d.]/g, "")))
+	ok(nums.every((n, i) => i === 0 || nums[i - 1] >= n), "largest total first")
+	ok((await p.locator("table tbody tr:first-child td:first-child").innerText()).trim() === "1", "rank starts at 1")
+	ok(/Updated 4 min ago · as of block #412,600/.test(t), "'Updated 4 min ago · as of block #412,600'")
+	const first = await p.locator("table tbody tr:first-child a[href*='/account/']").getAttribute("href")
+	ok(/#\/account\/5/.test(first ?? ""), "the address links to its account page (" + first + ")")
+	// roles are icons now, with the words in labels and tooltips
+	const labels = await p.locator("table tbody [role=img]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))
+	ok(["Chain validator", "Waiting to become a chain validator", "Owner of subnet 4", "Stewards (2-of-3)", "Validator on subnet 1", "Miner on subnet 2"].every((x) => labels.includes(x)), "icons carry their words as accessible labels (" + [...new Set(labels)].join(" | ") + ")")
+	ok(!/Subnet 4 owner|\bSteward\b/.test(t), "the old text labels are gone")
+	const legend = (await p.locator('[aria-label="What the icons mean"]').innerText()).replace(/\s+/g, " ")
+	ok(/chain validator.*subnet owner.*subnet validator.*subnet miner.*stewards/.test(legend), "the legend names the five roles in one line: " + legend)
+	const shapes = await p.locator('[aria-label="What the icons mean"] svg').evaluateAll((els) => els.map((e) => e.innerHTML))
+	ok(new Set(shapes).size === 5, "the five legend icons are five different shapes")
+	const rowThree = p.locator("table tbody tr").nth(2)
+	ok(await rowThree.locator("[role=img]").count() === 5 && !(await rowThree.getByRole("button", { name: /Show all/ }).count()), "an account with 5 roles shows all 5 icons, grouped by subnet, with no '+N'")
+	ok((await rowThree.locator("[data-roles]").innerText()).replace(/\s+/g, " ").trim() === "SN3 SN4 SN5", "grouped by subnet: " + (await rowThree.locator("[data-roles]").innerText()).replace(/\s+/g, " "))
+	ok(await rowThree.locator('[data-role-group="3"] [role=img]').count() === 2 && (await rowThree.locator('[data-role-group="3"]').getAttribute("aria-label")) === "Subnet 3: validator, miner", "subnet 3 holds its validator and miner icons")
+	const kids = await rowThree.locator("[data-roles] > *").evaluateAll((els) => els.map((e) => e.getAttribute("data-role-group") ?? "chain"))
+	ok(kids[0] === "chain", "chain-level roles come first")
+	const rowTen = p.locator("table tbody tr").nth(9)
+	ok(await rowTen.locator("[role=img]").count() === 4 && !(await rowTen.getByRole("button", { name: /Show all/ }).count()) && /SN12\s*SN17|SN12.*SN17/s.test(await rowTen.locator("[data-roles]").innerText()), "two subnets with owner and validator on each fit on a line: no '+N'")
+	const rowEight = p.locator("table tbody tr").nth(7)
+	ok(await rowEight.locator("[role=img]").count() === 6 && /\+3/.test(await rowEight.innerText()), "an account with 9 roles shows 6 icons and '+3'")
+	const rowsBelow = await p.locator("table tbody tr").nth(8).boundingBox()
+	await rowEight.getByRole("button", { name: /Show all 9 roles/ }).click(); await p.waitForTimeout(400)
+	const pop = p.locator("[data-roles-popover]")
+	ok(await pop.count() === 1, "'+3' opens a popover")
+	const txt = (await pop.innerText()).replace(/\s+/g, " ")
+	ok(/Subnet 12: owner, validator.*Subnet 17: owner, validator.*Subnet 20: owner, miner.*Subnet 21: owner.*Subnet 30: miner.*Subnet 31: miner/.test(txt), "the list is grouped: " + txt)
+	const pb = await pop.boundingBox(), top = await p.evaluate(() => { const e = document.querySelector("[data-roles-popover]"); const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(t) })
+	ok(top, "the popover is on top of the table rows below it (the point in its middle hits the popover)")
+	const bg = await pop.evaluate((e) => getComputedStyle(e).backgroundColor)
+	ok(!/rgba\(.*, 0\)|transparent/.test(bg) && !/rgba\((\d+, ){3}0?\.\d+\)/.test(bg), "its background is solid: " + bg)
+	ok(await pop.locator("svg path").count() >= 1, "it has a pointer to its icons")
+	if (SHOTS) await p.screenshot({ path: SHOTS + "/roles-popover-1280.png" })
+	await p.mouse.click(5, 300); await p.waitForTimeout(300)
+	ok(await p.locator("[data-roles-popover]").count() === 0, "a click outside closes it")
+	await rowEight.getByRole("button", { name: /Show all 9 roles/ }).click(); await p.waitForTimeout(300)
+	await p.keyboard.press("Escape"); await p.waitForTimeout(300)
+	ok(await p.locator("[data-roles-popover]").count() === 0, "Escape closes it")
+	ok(await rowEight.getByRole("button", { name: /Show all 9 roles/ }).evaluate((e) => document.activeElement === e), "focus returns to the '+3' button")
+	ok(await p.locator("table tbody tr").nth(5).locator("[role=img]").count() === 2, "an account with two roles shows both (no '+N')")
+	ok(await p.locator("table tbody tr").nth(3).locator("[role=img]").count() === 0, "an account with no roles shows none")
+	const addr3 = (await rowThree.locator("a[href*='/account/']").getAttribute("href")).split("/account/")[1]
+	ok(/Page 1 of 3/.test(t), "Page 1 of 3")
+	await p.getByRole("button", { name: /Next/ }).click(); await p.waitForTimeout(2500)
+	const t2 = await text(p)
+	ok(/Page 2 of 3/.test(t2) && (await p.locator("table tbody tr:first-child td:first-child").innerText()).trim() === "51", "Next goes to page 2, rank 51")
+	await p.reload(); await p.waitForTimeout(3500)
+	ok(/Page 2 of 3/.test(await text(p)), "the page number is in the address, so a reload keeps it")
+	await p.goto(base + "#/accounts?page=3"); await p.waitForTimeout(3500)
+	ok(await p.locator("table tbody tr").count() === 20 && await p.getByRole("button", { name: /Next/ }).isDisabled(), "the last page has 20 rows and Next is off")
+	await p.goto(base + "#/explorer"); await p.waitForTimeout(2500)
+	ok(await p.getByRole("link", { name: "Accounts" }).count() > 0, "the Explorer tabs link to Accounts, next to Network")
+	await p.goto(base + "#/account/" + addr3); await p.waitForTimeout(4000)
+	const head = await p.locator("main [role=img]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))
+	ok(head.includes("Chain validator") && head.includes("Owner of subnet 4") && head.includes("Miner on subnet 5"), "the Account page header shows the same icons (" + head.join(" | ") + ")")
+}
+{ // phone: Rank, Account, Total only
+	const p = await open(390)
+	await p.goto(base + "#/accounts"); await p.waitForTimeout(3500)
+	const vis = await p.locator("table thead th").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => e.innerText.trim()))
+	ok(vis.join("|") === "Rank|Account|Total", "on a phone only Rank, Account and Total show (" + vis.join("|") + ")")
+	ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "the phone page does not scroll sideways")
+	ok(await p.locator("table tbody tr").nth(2).locator("[role=img]").count() === 5, "phones show the icons in the Account cell")
+	await p.locator("table tbody tr").nth(7).getByRole("button", { name: /Show all 9 roles/ }).click(); await p.waitForTimeout(500)
+	const sheet = p.locator("[data-roles-sheet]")
+	ok(await sheet.count() === 1 && !(await p.locator("[data-roles-popover]").count()), "on a phone '+3' opens a bottom sheet")
+	const sb = await sheet.boundingBox(), vh = await p.evaluate(() => innerHeight)
+	ok(!!sb && Math.abs(sb.y + sb.height - vh) < 2 && sb.width >= 388, "the sheet sits at the bottom, full width")
+	ok(/Subnet 12: owner, validator/.test(await sheet.innerText()), "and it is grouped by subnet")
+	if (SHOTS) await p.screenshot({ path: SHOTS + "/roles-sheet-390.png" })
+	await p.getByRole("button", { name: "Close" }).click(); await p.waitForTimeout(300)
+	ok(!(await p.locator("[data-roles-sheet]").count()), "its Close button closes it")
+	await p.evaluate(() => { document.documentElement.scrollTop = 0 })
+}
+{ // the indexer is down
+	const p = await open(1280, "light", "globalThis.__SILT_MOCK_ACCOUNTS_DOWN = true")
+	await p.goto(base + "#/accounts"); await p.waitForTimeout(3500)
+	ok(/The accounts list appears when the indexer is running\./.test(await text(p)), "indexer down: a plain message")
+}
+if (SHOTS) for (const w of [390, 1280, 1440]) for (const mode of ["light", "dark"]) {
+	const p = await open(w, mode); await p.goto(base + "#/accounts"); await p.waitForTimeout(3500)
+	await p.screenshot({ path: `${SHOTS}/accounts-${w}-${mode}.png`, fullPage: false })
+}
+console.log("page errors:", errs.length, errs.slice(0, 2))
+await b.close(); process.exit(bad ? 1 : 0)

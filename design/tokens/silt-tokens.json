@@ -1,0 +1,262 @@
+{
+  "version": "1.0.0",
+  "decided": "2026-12-12, Lee: Estuary is the Silt identity",
+  "default": "estuary",
+  "themes": {
+    "estuary": {
+      "name": "Estuary",
+      "default": true,
+      "fonts": {
+        "display": "Bricolage Grotesque",
+        "body": "Figtree",
+        "mono": "ui-monospace, Menlo, monospace",
+        "licence": "SIL OFL 1.1"
+      },
+      "radius": {
+        "sm": 8,
+        "control": 10,
+        "card": 16,
+        "pill": 999
+      },
+      "shadow": {
+        "dark": "0 10px 30px rgba(8,5,35,.45)",
+        "light": "0 8px 24px rgba(70,45,140,.12)"
+      },
+      "heroGradient": [
+        "#5B3FD6",
+        "#D9548A",
+        "#FFA56B"
+      ],
+      "modes": {
+        "dark": {
+          "bg": "#151233",
+          "card": "#201C47",
+          "raised": "#2A255A",
+          "border": "#3D3775",
+          "borderControl": "#7873A1",
+          "fg": "#F6F2FF",
+          "muted": "#B9B1DC",
+          "disabled": "#7A778F",
+          "primary": "#FFB27A",
+          "onPrimary": "#2A1206",
+          "link": "#FFB27A",
+          "focus": "#FFB27A",
+          "up": "#6AFBEF",
+          "onUp": "#0E0C21",
+          "down": "#FB6A6A",
+          "onDown": "#0E0C21",
+          "warn": "#FFD66B",
+          "onWarn": "#0E0C21",
+          "tooltipBg": "#2A255A",
+          "tooltipFg": "#F6F2FF",
+          "series": {
+            "owner": "#FFD66B",
+            "validators": "#6FA8FF",
+            "miners": "#C79BFF",
+            "burn": "#FB6A6A",
+            "recycle": "#9A97AD"
+          }
+        },
+        "light": {
+          "bg": "#FAF7FF",
+          "card": "#FFFFFF",
+          "raised": "#F1EBFC",
+          "border": "#DCD2F0",
+          "borderControl": "#8C83A7",
+          "fg": "#1E1743",
+          "muted": "#574F7E",
+          "disabled": "#9792AA",
+          "primary": "#FFA56B",
+          "onPrimary": "#2A1206",
+          "link": "#99390A",
+          "focus": "#99390A",
+          "up": "#03776E",
+          "onUp": "#FFFFFF",
+          "down": "#D10505",
+          "onDown": "#FFFFFF",
+          "warn": "#825400",
+          "onWarn": "#FFFFFF",
+          "tooltipBg": "#1E1743",
+          "tooltipFg": "#FAF7FF",
+          "series": {
+            "owner": "#946200",
+            "validators": "#2B62C9",
+            "miners": "#7A3FC4",
+            "burn": "#D10505",
+            "recycle": "#6F6B80"
+          }
+        }
+      }
+    },
+    "opal": {
+      "name": "Opal",
+      "default": false,
+      "fonts": {
+        "display": "Fraunces",
+        "body": "Plus Jakarta Sans",
+        "mono": "ui-monospace, Menlo, monospace",
+        "licence": "SIL OFL 1.1"
+      },
+      "radius": {
+        "sm": 8,
+        "control": 13,
+        "card": 22,
+        "pill": 999
+      },
+      "shadow": {
+        "dark": "0 12px 36px rgba(40,20,110,.40)",
+        "light": "0 12px 32px rgba(91,61,245,.14)"
+      },
+      "heroGradient": [
+        "#FFB3C9",
+        "#B8A0FF",
+        "#8CE6DA"
+      ],
+      "modes": {
+        "dark": {
+          "bg": "#100E20",
+          "card": "#1A1734",
+          "raised": "#242046",
+          "border": "#37315F",
+          "borderControl": "#706B8F",
+          "fg": "#F5F3FF",
+          "muted": "#AFAAD4",
+          "disabled": "#777584",
+          "primary": "#AD9BFF",
+          "onPrimary": "#150D40",
+          "link": "#C0B2FF",
+          "focus": "#C0B2FF",
+          "up": "#1FF9E7",
+          "onUp": "#0A0915",
+          "down": "#FA5A75",
+          "onDown": "#0A0915",
+          "warn": "#FFCF70",
+          "onWarn": "#0A0915",
+          "tooltipBg": "#242046",
+          "tooltipFg": "#F5F3FF",
+          "series": {
+            "owner": "#FFD66B",
+            "validators": "#6FA8FF",
+            "miners": "#C79BFF",
+            "burn": "#FA5A75",
+            "recycle": "#9A97AD"
+          }
+        },
+        "light": {
+          "bg": "#F6F5FF",
+          "card": "#FFFFFF",
+          "raised": "#EEEBFF",
+          "border": "#DAD5F6",
+          "borderControl": "#8984AA",
+          "fg": "#191541",
+          "muted": "#555178",
+          "disabled": "#9390AA",
+          "primary": "#5537E8",
+          "onPrimary": "#FFFFFF",
+          "link": "#4527D4",
+          "focus": "#4527D4",
+          "up": "#155E65",
+          "onUp": "#FFFFFF",
+          "down": "#D10516",
+          "onDown": "#FFFFFF",
+          "warn": "#855300",
+          "onWarn": "#FFFFFF",
+          "tooltipBg": "#191541",
+          "tooltipFg": "#F6F5FF",
+          "series": {
+            "owner": "#946200",
+            "validators": "#2B62C9",
+            "miners": "#7A3FC4",
+            "burn": "#D10516",
+            "recycle": "#6F6B80"
+          }
+        }
+      }
+    },
+    "lagoon": {
+      "name": "Lagoon",
+      "default": false,
+      "fonts": {
+        "display": "Sora",
+        "body": "Instrument Sans",
+        "mono": "ui-monospace, Menlo, monospace",
+        "licence": "SIL OFL 1.1"
+      },
+      "radius": {
+        "sm": 8,
+        "control": 6,
+        "card": 10,
+        "pill": 999
+      },
+      "shadow": {
+        "dark": "0 6px 18px rgba(0,16,18,.45)",
+        "light": "0 4px 14px rgba(10,60,62,.12)"
+      },
+      "heroGradient": [
+        "#0B5E63",
+        "#1FA396",
+        "#FFD166"
+      ],
+      "modes": {
+        "dark": {
+          "bg": "#06282C",
+          "card": "#0B353A",
+          "raised": "#114247",
+          "border": "#215459",
+          "borderControl": "#688C8E",
+          "fg": "#F1FAF6",
+          "muted": "#A6C9C3",
+          "disabled": "#708787",
+          "primary": "#FFD166",
+          "onPrimary": "#2B1D00",
+          "link": "#FFD166",
+          "focus": "#FFD166",
+          "up": "#1FE7F9",
+          "onUp": "#041A1D",
+          "down": "#FC8479",
+          "onDown": "#041A1D",
+          "warn": "#F5AE55",
+          "onWarn": "#041A1D",
+          "tooltipBg": "#114247",
+          "tooltipFg": "#F1FAF6",
+          "series": {
+            "owner": "#FFD66B",
+            "validators": "#6FA8FF",
+            "miners": "#C79BFF",
+            "burn": "#FC8479",
+            "recycle": "#9A97AD"
+          }
+        },
+        "light": {
+          "bg": "#F3FAF7",
+          "card": "#FFFFFF",
+          "raised": "#E4F3ED",
+          "border": "#C3DED4",
+          "borderControl": "#6E8D89",
+          "fg": "#0A2E31",
+          "muted": "#436461",
+          "disabled": "#8A9E9E",
+          "primary": "#0C6E6D",
+          "onPrimary": "#FFFFFF",
+          "link": "#0A6261",
+          "focus": "#0A6261",
+          "up": "#036D65",
+          "onUp": "#FFFFFF",
+          "down": "#D11605",
+          "onDown": "#FFFFFF",
+          "warn": "#7F5200",
+          "onWarn": "#FFFFFF",
+          "tooltipBg": "#0A2E31",
+          "tooltipFg": "#F3FAF7",
+          "series": {
+            "owner": "#946200",
+            "validators": "#2B62C9",
+            "miners": "#7A3FC4",
+            "burn": "#D11605",
+            "recycle": "#6F6B80"
+          }
+        }
+      }
+    }
+  }
+}

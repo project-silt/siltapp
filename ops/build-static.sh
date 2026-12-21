@@ -1,6 +1,11 @@
 #!/bin/sh
 # Build from a clean checkout. Pass a fresh directory for a local preview.
 set -eu
+# RETIRED. This built the first Silt site (the old root page), which describes a design that is not
+# the launch design. Nothing may deploy it. ops/site/release.py and .do/deploy.template.yaml call it
+# and now fail here, before anything is created.
+echo "build-static: this old site is retired. Use ops/build-portal.sh, or siltapp-site for v1." >&2
+exit 1
 umask 022
 cd "$(dirname "$0")/.."
 output=${1:-siltapp-public}
@@ -12,7 +17,7 @@ cp theme.js style.css market.css silt.svg snapshot.json \
 cp vendor/address.mjs vendor/wallet-network.mjs vendor/LICENSE-noble \
   vendor/LICENSE-scure "$output/vendor/"
 cp evidence/stocktensor.json "$output/evidence/"
-cp chain/config.mjs chain/index.mjs chain/legacy.mjs chain/milestones.mjs chain/v2.mjs "$output/chain/"
+cp chain/config.mjs chain/index.mjs chain/legacy.mjs chain/milestones.mjs chain/v2.mjs chain/xxhash.mjs "$output/chain/"
 
 # Each host serves its own preview even to clients that never run JavaScript.
 write_entry() {

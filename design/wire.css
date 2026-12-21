@@ -1,0 +1,97 @@
+/* Wireframe styles for the siltapp v2 portal. Uses siltapp's own tokens (style.css). */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f5, #101614);
+  --surface: light-dark(#fefffd, #1a2520);
+  --canvas-top: light-dark(#eaf0e8, #17231f);
+  --second: light-dark(#f3f5f4, #202a26);
+  --line: light-dark(#cfd9d0, #36453d);
+  --quiet-line: light-dark(#e2e9e1, #2c3b33);
+  --text: light-dark(#17221e, #eef4ef);
+  --sub: light-dark(#52645d, #aebfb5);
+  --accent: light-dark(#006b59, #84ddbd);
+  --mint: light-dark(#e2f4ee, #223b31);
+  --rose: light-dark(#fbe7e8, #392830);
+  --bid: light-dark(#08765e, #78d9b2);
+  --ask: light-dark(#b23b51, #ff9eac);
+  --on-accent: light-dark(#fff, #10271f);
+  --note: light-dark(#fff6d8, #3a321c);
+  --note-text: light-dark(#6b4a12, #f1d9a3);
+  --sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 100%/1.4 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+}
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0; background: linear-gradient(var(--canvas-top), var(--bg) 30rem) }
+a { color: inherit; text-decoration: none }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: 1.55rem; letter-spacing: -.035em; font-weight: 640 }
+h2 { font-size: 1.08rem; letter-spacing: -.025em; font-weight: 620 }
+h3 { font-size: .9rem; font-weight: 600 }
+button, input, select { font: inherit; color: inherit }
+button { background: var(--second); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .8rem; cursor: pointer }
+.mono, td.num, .num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.sub { color: var(--sub) } .bid { color: var(--bid) } .ask { color: var(--ask) } .small { font-size: .8rem }
+
+/* Top bar */
+.bar { position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px) }
+.bar-inner { width: min(84rem, calc(100% - 2rem)); margin: auto; display: flex; align-items: center; gap: 1.2rem; height: 3.6rem }
+.brand { display: flex; align-items: center; font-size: 1.3rem; font-weight: 680; letter-spacing: -.04em }
+.brand img { width: 28px; height: 28px; margin-right: .5rem; border-radius: .35rem }
+.brand span { font-weight: 450 }
+nav.main { display: flex; gap: .2rem }
+nav.main a { padding: .45rem .7rem; border-radius: .4rem; color: var(--sub); font-size: .92rem; font-weight: 520 }
+nav.main a[aria-current] { color: var(--text); background: var(--mint) }
+.bar .net { margin-left: auto; font-size: .78rem; color: var(--sub); display: flex; align-items: center; gap: .4rem }
+.bar .net::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--bid) }
+.connect { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600 }
+.connected { display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: .82rem }
+
+/* Layout */
+main { width: min(84rem, calc(100% - 2rem)); margin: 1.2rem auto 4rem }
+.page-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: 1.1rem 1.25rem; min-width: 0 }
+.grid { display: grid; gap: 1rem }
+.cols-2 { grid-template-columns: 1fr 1fr } .cols-3 { grid-template-columns: repeat(3, 1fr) } .cols-4 { grid-template-columns: repeat(4, 1fr) }
+.row > button { flex: 1 1 0; min-width: 0 }
+.row { display: flex; gap: .6rem; align-items: center } .between { justify-content: space-between } .wrap { flex-wrap: wrap }
+.stat dt { font-size: .78rem; color: var(--sub) } .stat dd { margin: .2rem 0 0; font: 600 1.15rem var(--mono) }
+dl { margin: 0 }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: .45rem; padding: .15rem; background: var(--bg) }
+.tabs span { padding: .3rem .7rem; font-size: .85rem; color: var(--sub); border-radius: .35rem }
+.tabs .on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px #0001 }
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; padding: .12rem .45rem; border-radius: 1rem; border: 1px solid var(--line); color: var(--sub) }
+.chip.ok { color: var(--bid); border-color: currentColor } .chip.warn { color: var(--note-text); background: var(--note); border-color: transparent }
+.glyph { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: .4rem; background: var(--mint); color: var(--accent); font-weight: 700 }
+.input { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; background: var(--bg) }
+.input .big { font: 500 1.5rem var(--mono); flex: 1 }
+.btn-wide { width: 100%; padding: .8rem; font-weight: 650; border: 0 }
+.btn-buy { background: var(--bid); color: var(--on-accent) } .btn-sell { background: var(--ask); color: #fff } .btn-main { background: var(--accent); color: var(--on-accent) }
+.box { border: 1.5px dashed var(--line); border-radius: .6rem; display: grid; place-items: center; color: var(--sub); font-size: .85rem; text-align: center; padding: 1rem }
+.search { border: 1px solid var(--line); border-radius: .45rem; padding: .45rem .7rem; background: var(--bg); color: var(--sub); min-width: 15rem }
+.notice { font-size: .8rem; color: var(--sub); border-left: 3px solid var(--accent); padding: .3rem .7rem; background: var(--mint); border-radius: 0 .4rem .4rem 0 }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: .88rem }
+th { text-align: right; font-weight: 520; color: var(--sub); font-size: .78rem; padding: .35rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { text-align: right; padding: .5rem; border-bottom: 1px solid var(--quiet-line); white-space: nowrap }
+th:first-child, td:first-child { text-align: left }
+td.num { font-size: .86rem }
+.book td { padding: .2rem .5rem; border: 0; font: .8rem var(--mono) }
+.book tr.a, .book tr.b { background: linear-gradient(270deg, var(--fill) var(--w), transparent var(--w)) }
+.book .a { --fill: var(--rose) } .book .b { --fill: var(--mint) }
+.spread { text-align: center; padding: .4rem; font: 600 .95rem var(--mono); border-block: 1px solid var(--quiet-line) }
+
+/* Annotation notes (wireframe only) */
+.note { background: var(--note); color: var(--note-text); font-size: .78rem; line-height: 1.45; border-radius: .45rem; padding: .55rem .75rem; margin-top: .6rem }
+.note::before { content: "Note · "; font-weight: 700 }
+.n { display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--note-text); color: var(--note); font: 700 .68rem var(--sans); margin-right: .3rem; vertical-align: middle }
+.legend-bar { background: var(--note); color: var(--note-text); font-size: .8rem; padding: .45rem 1rem; text-align: center }
+.legend-bar a { text-decoration: underline }
+
+/* Phone frame for the mobile column */
+.phone { width: 22rem; border: 8px solid var(--text); border-radius: 1.8rem; overflow: hidden; background: var(--bg) }
+
+@media (max-width: 900px) { .cols-2, .cols-3, .cols-4 { grid-template-columns: 1fr } nav.main { display: none } }

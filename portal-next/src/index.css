@@ -1,0 +1,104 @@
+@import "./ui/assets/css/talismn.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+	:root {
+		--radius: 1.6rem; /* Estuary card radius (10px root): controls are 1rem, small 0.8rem */
+	}
+}
+
+@layer base {
+	* {
+		@apply border-border;
+	}
+	/* One shared hover for everything pressable (filters, stars, sort headings, chips): a little brighter. */
+	:where(button:not(:disabled), [role="button"], summary):hover {
+		filter: brightness(1.18);
+	}
+	html[data-mode="light"] :where(button:not(:disabled), [role="button"], summary):hover {
+		filter: brightness(0.94); /* brightening washes out on light: darken there */
+	}
+	/* A field with its own rounded box (amount fields): the ring goes round the box, not the square input inside it. */
+[data-field]:focus-within { outline: 2px solid theme("colors.link"); outline-offset: 2px; }
+[data-field] input:focus-visible { outline: none !important; }
+/* A visible keyboard focus ring on everything focusable (2 px, 2 px off), in the link colour. */
+	:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+		outline: 2px solid theme("colors.link") !important;
+		outline-offset: 2px !important;
+	}
+	html { background-color: rgb(var(--c-background)); }
+	body {
+		@apply text-foreground; background: transparent; /* the page colour is on html, so the fixed background art can sit between the two */
+	}
+}
+
+@layer utilities {
+	/* Hide scrollbar for Chrome, Safari and Opera */
+	.no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
+	/* Hide scrollbar for IE, Edge and Firefox */
+	.no-scrollbar {
+		-ms-overflow-style: none; /* IE and Edge */
+		scrollbar-width: none; /* Firefox */
+	}
+}
+
+/* Thin, quiet scrollbars wherever something can scroll sideways or down (tables, tab rows, panels). */
+.overflow-x-auto, .overflow-y-auto, .overflow-auto, .thin-scroll {
+	scrollbar-width: thin;
+	scrollbar-color: rgb(var(--c-foreground) / 0.3) transparent;
+}
+.overflow-x-auto::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar, .overflow-auto::-webkit-scrollbar, .thin-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+.overflow-x-auto::-webkit-scrollbar-track, .overflow-y-auto::-webkit-scrollbar-track, .overflow-auto::-webkit-scrollbar-track, .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+.overflow-x-auto::-webkit-scrollbar-thumb, .overflow-y-auto::-webkit-scrollbar-thumb, .overflow-auto::-webkit-scrollbar-thumb, .thin-scroll::-webkit-scrollbar-thumb { background: rgb(var(--c-foreground) / 0.3); border-radius: 999px; }
+.overflow-x-auto::-webkit-scrollbar-thumb:hover, .overflow-y-auto::-webkit-scrollbar-thumb:hover, .overflow-auto::-webkit-scrollbar-thumb:hover, .thin-scroll::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-foreground) / 0.55); }
+
+/* Light only: secondary text (foreground at 50-60%) measures just under 4.5:1, so it uses the muted colour instead. */
+html[data-mode="light"] .text-foreground\/60,
+html[data-mode="light"] .text-foreground\/50 {
+	color: rgb(var(--c-mutedForeground));
+}
+
+/* Light only: status chips use a lighter tint so their text reaches 4.5:1 (W8). */
+html[data-mode="light"] .bg-up\/15 { background-color: rgb(var(--c-up) / 0.08); }
+html[data-mode="light"] .bg-down\/15 { background-color: rgb(var(--c-down) / 0.08); }
+
+/* The banner art for the mode showing; the other is not drawn. */
+html[data-mode="light"] .banner-dark, html:not([data-mode="light"]) .banner-light { display: none; }
+
+/* Moving between pages: the header stays put and the content cross-fades (View Transitions; ~150–200 ms).
+   Same feel as siltnetwork.org. Off under reduced motion. */
+.site-header { view-transition-name: site-header; }
+::view-transition { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+	::view-transition-group(site-header) { animation-duration: 0s; }
+	html:not(.theme-fading)::view-transition-old(root) { animation: 150ms ease-out both silt-fade-out; }
+	html:not(.theme-fading)::view-transition-new(root) { animation: 200ms ease-out both silt-fade-in; }
+	/* Theme change: the previous look fades away over the fully painted new one (siltnetwork.org's approach). */
+	html.theme-fading::view-transition-group(root) { animation-duration: 420ms; }
+	html.theme-fading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+	html.theme-fading::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: 420ms cubic-bezier(0.42, 0, 0.24, 1) both silt-fade-out; }
+	/* While the theme fades the header is part of the picture, so it fades too. */
+	html.theme-fading .site-header { view-transition-name: none; }
+	@keyframes silt-fade-out { to { opacity: 0; } }
+	@keyframes silt-fade-in { from { opacity: 0; transform: translateY(6px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* The page art: low opacity so text stays easy to read on top of it (checked for contrast in both themes). */
+.page-art { opacity: 0.1; }
+html[data-mode="light"] .page-art { opacity: 0.14; }
+html[data-mode="light"] .art-dark, html:not([data-mode="light"]) .art-light { display: none; }
+@media (max-width: 640px) { .page-art { opacity: 0.07; } }
+
+/* Market ticker: a seamless loop (the track holds two copies and moves by exactly one), paused while pointed at or focused. */
+@media (prefers-reduced-motion: no-preference) {
+	.ticker-track { animation: ticker-scroll var(--ticker-time, 60s) linear infinite; }
+	.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
+	@keyframes ticker-scroll { to { transform: translateX(-50%); } }
+}

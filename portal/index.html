@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss: ws://127.0.0.1:* ws://localhost:* https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Trade subnet token against SILT on Silt’s on-chain order book, stake SILT and follow subnets. Your Silt Wallet signs every action.">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="alternate icon" href="icons/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="modulepreload" href="./app.mjs">
+  <link rel="modulepreload" href="./ui.mjs">
+  <link rel="modulepreload" href="./lib/units.mjs">
+  <link rel="stylesheet" href="./portal.css">
+  <script type="module" src="./app.mjs"></script>
+  <title>Siltapp</title>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="#markets" aria-label="Siltapp home"><img src="../silt.svg" width="28" height="28" alt="">Silt<span>app</span></a>
+      <nav class="main" aria-label="Main">
+        <a href="#markets" data-page="markets">Markets</a>
+        <a href="#trade" data-page="trade">Trade</a>
+        <a href="#stake" data-page="stake">Stake</a>
+        <a href="#validators" data-page="validators">Validators</a>
+        <a href="#subnets" data-page="subnets">Subnets</a>
+        <a href="#explorer" data-page="explorer">Explorer</a>
+        <a href="#portfolio" data-page="portfolio" class="ph-only">Portfolio</a>
+        <button type="button" class="more" id="more" aria-haspopup="true" aria-expanded="false" aria-controls="moresheet">More</button>
+      </nav>
+      <div class="more-sheet" id="moresheet" hidden>
+        <a href="#validators" data-page="validators">Validators</a>
+        <a href="#explorer" data-page="explorer">Explorer</a>
+        <a href="#activity" data-page="activity">Activity</a>
+        <a href="https://siltnetwork.org/docs/" data-page="docs">Docs</a>
+      </div>
+      <div class="hsearch" id="hsearch"></div>
+      <span class="net" id="network" aria-live="off"></span>
+      <a class="get-wallet" id="get-wallet" rel="noopener" target="_blank">Get the wallet</a>
+      <div class="wallet" id="wallet"></div>
+    </div>
+  </header>
+  <div id="banners"></div>
+  <main id="view" tabindex="-1"><p class="loading">Loading…</p></main>
+  <footer class="foot">
+    <p>Siltapp is an interface to Silt’s public on-chain order book and staking. It holds no keys or funds; Silt Wallet signs every action. Silt’s order book is modelled on Stellar’s.</p>
+    <p class="small">Charts: <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a> © TradingView, Inc. (Apache-2.0). <a href="#explorer">Explorer</a> · <a href="https://siltnetwork.org/docs/">Docs</a> · <a href="https://github.com/project-silt" rel="noopener" target="_blank">GitHub</a> · <a href="https://x.com/siltnetwork" rel="noopener" target="_blank">X</a> · <a href="https://siltnetwork.org/" rel="noopener" target="_blank">siltnetwork.org</a></p>
+  </footer>
+  <dialog id="connect" class="dialog" aria-label="Connect Silt Wallet"><div class="dialog-body"></div></dialog>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

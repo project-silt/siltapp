@@ -1,0 +1,424 @@
+/* siltapp v2 portal. Silt's colours, used with discipline (design/BENCHMARK-SPEC.md §3): mint for
+   actions only; up is teal and down is amber (readable with red-green colour blindness), always with
+   an arrow; flat panels; every number in one monospace face. */
+:root {
+  /* The landing page's and Silt Wallet 4.1's palette (Lee, Dec 11): one dark theme. Actions in the
+     logo yellow with dark text; highlights and the TESTNET badge in warm gold; up teal, down coral,
+     always with an arrow. */
+  color-scheme: dark;
+  --bg: #171D18;
+  --surface: #252E24;
+  --canvas-top: #171D18;
+  --second: #2E382C;
+  --line: #465041;
+  --quiet-line: #3A4436;
+  --text: #EFF2E4;
+  --sub: #C1CBBB;
+  --accent: #D9E6A4;
+  --gold: #EFD093;
+  --mint: #2E382C;
+  --bid: #5FD0BE;
+  --ask: #FF8A7A;
+  --up-fill: #2E483D; /* teal 16% over the panel colour; plain hex, the chart library needs it */
+  --rose: #483D32; /* coral 16% over the panel colour */
+  --on-accent: #192019;
+  --on-ask: #192019;
+  --warning-fill: #3A3424;
+  --warning-text: #EFD093;
+  --tip-bg: var(--second); --tip-fg: var(--text); --tip-line: var(--line); /* tooltips */
+  --shadow: none;
+  --sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font: 100%/1.4 var(--sans);
+  font-synthesis: none;
+  color: var(--text);
+  background: var(--bg);
+}
+*, *::before, *::after { box-sizing: border-box }
+[hidden] { display: none !important } /* the hidden attribute always wins over a display rule */
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg) }
+a { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline; text-underline-offset: .2rem }
+a.inline, .foot a { color: var(--accent); text-decoration: underline; text-underline-offset: .2rem }
+h1, h2, h3, p, dl, dd { margin: 0 }
+h1 { font-size: 1.55rem; letter-spacing: -.035em; font-weight: 640 }
+h2 { font-size: 1.08rem; letter-spacing: -.025em; font-weight: 620 }
+h3 { font-size: .9rem; font-weight: 600 }
+button, input, select { font: inherit; color: inherit }
+button, .button { background: var(--second); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .8rem; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; justify-content: center }
+button:hover:not(:disabled), .button:hover { border-color: var(--sub); text-decoration: none }
+button:disabled { cursor: default; opacity: .55 }
+button.primary, .button.primary, button.connect { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 620 }
+button.buy { background: var(--bid); color: var(--on-accent); border-color: transparent; font-weight: 650 }
+button.sell { background: var(--ask); color: var(--on-ask); border-color: transparent; font-weight: 650 }
+button.wide { width: 100%; padding: .8rem }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: .2rem }
+button.small, .small button { padding: .25rem .55rem; font-size: .84rem }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+input[type=text], input[type=search], input:not([type]), select { background: var(--bg); border: 1px solid var(--line); border-radius: .45rem; padding: .55rem .7rem; min-width: 0 }
+.skip { position: fixed; left: -100vw; top: .5rem; z-index: 9; background: var(--accent); color: var(--on-accent); padding: .7rem } .skip:focus { left: .5rem }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.mono, td.num, dd.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.sub { color: var(--sub) } .bid { color: var(--bid) } .ask { color: var(--ask) } .small { font-size: .84rem }
+.row { display: flex; gap: .6rem; align-items: center } .between { justify-content: space-between } .wrap { flex-wrap: wrap } .grow { flex: 1 }
+.grid { display: grid; gap: 1rem } .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) } .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: 1.1rem 1.25rem; min-width: 0; box-shadow: var(--shadow) }
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; padding: .1rem .45rem; border-radius: 1rem; border: 1px solid var(--line); color: var(--sub); white-space: nowrap; font-weight: 500 }
+.chip.ok { color: var(--bid); border-color: currentColor } .chip.bad { color: var(--ask); border-color: currentColor }
+.chip.warn { color: var(--warning-text); background: var(--warning-fill); border-color: transparent }
+.notice { font-size: .84rem; color: var(--sub); border-left: 3px solid var(--line); padding: .35rem .7rem; background: transparent; border-radius: 0 .4rem .4rem 0; margin-top: .8rem }
+.error { color: var(--warning-text); background: var(--warning-fill); border-radius: .5rem; padding: .7rem .9rem; font-size: .88rem }
+.empty, .loading { color: var(--sub); text-align: center !important; padding: 1.4rem !important; font-family: var(--sans) !important }
+
+/* Bar */
+.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px) }
+.bar-inner { width: min(90rem, calc(100% - 2rem)); margin: auto; display: flex; align-items: center; gap: 1rem; height: 3.6rem }
+.brand { display: flex; align-items: center; font-size: 1.3rem; font-weight: 680; letter-spacing: -.04em }
+.brand img { margin-right: .5rem; border-radius: .35rem } .brand span { font-weight: 450 } .brand:hover { text-decoration: none }
+nav.main { display: flex; gap: .15rem }
+nav.main a { padding: .45rem .65rem; border-radius: .4rem; color: var(--sub); font-size: .92rem; font-weight: 520 }
+nav.main a:hover { background: var(--second); color: var(--text); text-decoration: none }
+nav.main a[aria-current] { color: var(--gold); background: var(--second) }
+.net { margin-left: auto; font-size: .82rem; color: var(--sub); display: flex; align-items: center; gap: .4rem; white-space: nowrap }
+.dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--line); display: inline-block } .dot.live { background: var(--bid) }
+.wallet { position: relative }
+.wallet .account { font-size: .84rem; gap: .5rem }
+.menu { position: absolute; right: 0; top: calc(100% + .4rem); background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .4rem; min-width: 16rem; display: grid; gap: .15rem; box-shadow: 0 18px 40px -18px #0006 }
+.menu button, .menu a { background: none; border: 0; text-align: left; display: block; padding: .5rem .6rem; border-radius: .4rem; font-size: .86rem }
+.menu button:hover, .menu a:hover { background: var(--second); text-decoration: none }
+.menu [aria-checked=true] { background: var(--second) }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: .2rem 0 }
+#banners { width: min(90rem, calc(100% - 2rem)); margin: .6rem auto 0 }
+.banner { margin-bottom: .5rem; font-size: .86rem; padding: .6rem .9rem; border-radius: .5rem }
+.banner.warn { color: var(--warning-text); background: var(--warning-fill) }
+.banner:not(.warn) { background: var(--surface); border: 1px solid var(--line); color: var(--text) }
+.banner button { margin-left: .4rem; vertical-align: baseline }
+dialog ol.steps { padding-left: 1.2rem; display: block } dialog ol.steps li { margin: .35rem 0 }
+
+main { width: min(90rem, calc(100% - 2rem)); margin: 1.1rem auto 3rem; flex: 1; outline: none }
+main:focus, main:focus-visible { outline: none }
+.page-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap }
+.page-head p { margin-top: .25rem }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem }
+.stats:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+@media (max-width: 1100px) { .stats:has(> :nth-child(5)) { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) } }
+.rate-note { grid-column: 1 / -1; margin: -.4rem 0 0; max-width: 60rem }
+.stat dt { font-size: .84rem; color: var(--sub) } .stat dd { margin-top: .2rem; font: 600 1.15rem var(--mono); font-variant-numeric: tabular-nums }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: .45rem; padding: .15rem; background: var(--bg) }
+.tabs button { border: 0; background: transparent; color: var(--sub); padding: .3rem .7rem; font-size: .875rem }
+.tabs a.button { border: 0; background: transparent; color: var(--sub); padding: .3rem .7rem; font-size: .875rem }
+.tabs a.button.on, .tabs button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px #0002 }
+.tabs.sides button.on[data-side=buy] { background: var(--bid); color: var(--on-accent) } .tabs.sides button.on[data-side=sell] { background: var(--ask); color: var(--on-ask) }
+.tabs.sides { display: flex } .tabs.sides button { flex: 1; font-weight: 600 }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: .875rem }
+th { text-align: left; font-weight: 520; color: var(--sub); font-size: .82rem; padding: .4rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap }
+th.num, td.num { text-align: right }
+th .th { background: none; border: 0; padding: 0; color: inherit; font: inherit }
+td { padding: .5rem; border-bottom: 1px solid var(--quiet-line); white-space: nowrap }
+tbody tr.link { cursor: pointer } tbody tr.link:hover { background: var(--second) }
+.subnet { display: inline-flex; align-items: center; gap: .45rem }
+.glyph { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .2rem; border-radius: .4rem; background: var(--mint); color: var(--accent); font-weight: 700 }
+.fav { background: none; border: 0; padding: 0 .2rem; color: var(--sub); font-size: 1rem } .fav[aria-pressed=true] { color: var(--gold) }
+.scroll { overflow-x: auto }
+@keyframes flash-up { from { background: var(--up-fill) } } @keyframes flash-down { from { background: var(--rose) } }
+.flash-up { animation: flash-up 1.2s ease-out } .flash-down { animation: flash-down 1.2s ease-out }
+
+/* Swap */
+.swap-layout { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1rem; align-items: start }
+.field { display: grid; gap: .35rem; margin-top: .8rem }
+.field > span { font-size: .84rem; color: var(--sub) }
+.amount-box { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: .55rem; padding: .45rem .55rem .45rem .8rem; background: var(--bg) }
+.amount-box:focus-within { border-color: var(--accent) }
+.amount-box input { width: 0; border: 0; background: transparent; padding: .3rem 0; font: 500 1.45rem var(--mono); flex: 1; min-width: 0; outline: none }
+.amount-box select { font-weight: 620; max-width: 9.5rem; font-size: .92rem; padding: .4rem .5rem }
+.flip { display: flex; justify-content: center; margin: .45rem 0 -.2rem }
+.quote { display: grid; gap: .45rem; margin: 1rem 0; font-size: .875rem }
+.quote > div { display: flex; justify-content: space-between; gap: 1rem } .quote dd { font-family: var(--mono); text-align: right }
+.impact-low { color: var(--bid) } .impact-medium { color: var(--warning-text) } .impact-high { color: var(--ask) }
+.tolerance { display: flex; gap: .3rem; align-items: center; font-size: .84rem } .tolerance button { padding: .15rem .45rem; font-size: .82rem } .tolerance button[aria-pressed=true] { background: var(--mint); border-color: var(--accent) }
+.spark { width: 100%; height: 13rem; display: block; margin-top: .7rem } .spark .stroke { fill: none; stroke: var(--accent); stroke-width: 2 } .spark .area { fill: var(--mint); opacity: .7 }
+.steps { display: grid; gap: .5rem; margin-top: .6rem; font-size: .86rem }
+
+/* Advanced */
+.adv-head { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: center; margin-bottom: .75rem; padding: .7rem 1rem }
+.adv { display: grid; gap: .5rem; grid-template-columns: 18rem minmax(0, 1fr) 19rem; grid-template-areas: "book chart form" "trades orders balances" }
+.adv > .panel { padding: .8rem .9rem }
+.chart-box { min-height: 28rem; margin-top: .6rem; position: relative; flex: 1 }
+.adv > .panel[style*=chart], .adv .chart-panel { display: flex; flex-direction: column }
+.chart-box .empty { position: absolute; inset: 0; display: grid; place-items: center }
+.book table, .trades table { font-size: .84rem }
+.book td, .trades td { padding: .17rem .45rem; border: 0; font-family: var(--mono) }
+.book tr.level { cursor: pointer; background: linear-gradient(270deg, var(--fill) var(--w, 0%), transparent var(--w, 0%)) }
+.book tr.level:hover { outline: 1px solid var(--line) }
+.book tr.ask-row { --fill: var(--rose) } .book tr.bid-row { --fill: var(--up-fill) }
+.book tr.mine td:first-child::after { content: " •"; color: var(--accent) }
+.book .spread-row td { text-align: center; padding: .45rem; font-weight: 600; border-block: 1px solid var(--quiet-line) }
+.book .side { max-height: 15rem; overflow: hidden }
+.order-form { display: grid; gap: .55rem }
+.order-form .pct { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem } .order-form .pct button { padding: .3rem 0; font-size: .8rem }
+.order-form dl { display: grid; gap: .3rem; font-size: .86rem } .order-form dl > div { display: flex; justify-content: space-between } .order-form dd { font-family: var(--mono) }
+.depth svg { width: 100%; height: 100% } .depth .b { fill: var(--up-fill); stroke: var(--bid) } .depth .a { fill: var(--rose); stroke: var(--ask) }
+
+/* Stake */
+.stake-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start }
+
+/* Dialog, toasts, mock wallet */
+.dialog { border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--text); max-width: 26rem; padding: 1.3rem; box-shadow: 0 30px 60px -20px #0007 }
+.dialog::backdrop { background: #0005 }
+.dialog-body { display: grid; gap: .7rem } .dialog-body .row { justify-content: flex-end; margin-top: .4rem }
+.toasts { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: .5rem; z-index: 20; width: min(24rem, calc(100% - 2rem)) }
+.toast { display: flex; gap: .6rem; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .8rem; font-size: .85rem; box-shadow: 0 14px 30px -16px #0006 }
+.toast > div { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.toast-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--line); flex: none; font-size: .75rem }
+.toast.ok .toast-mark { color: var(--bid); border-color: currentColor } .toast.error .toast-mark { color: var(--warning-text); background: var(--warning-fill); border-color: transparent }
+.toast.wait .toast-mark { animation: pulse 1.2s infinite } @keyframes pulse { 50% { opacity: .35 } }
+.toast-x { border: 0; background: none; padding: 0 .2rem; color: var(--sub) }
+.mock-wallet { position: fixed; top: 4.4rem; right: 1rem; z-index: 30; width: 22rem; background: var(--surface); border: 2px dashed var(--warning-text); border-radius: .8rem; padding: 1rem; display: grid; gap: .55rem; box-shadow: 0 30px 60px -20px #0008; font-size: .88rem }
+.mock-wallet-title { font-weight: 700; color: var(--warning-text) } .mock-wallet-from, .mock-wallet-memo { color: var(--sub); font-size: .8rem } .mock-wallet-memo:empty { display: none }
+.mock-wallet-body { font-weight: 560 } .mock-wallet-actions { display: flex; justify-content: flex-end; gap: .5rem }
+
+.foot { width: min(90rem, calc(100% - 2rem)); margin: 0 auto 2rem; color: var(--sub); font-size: .82rem; display: grid; gap: .3rem; border-top: 1px solid var(--line); padding-top: 1rem }
+.not-live { max-width: 38rem; margin: 3rem auto; display: grid; gap: .8rem }
+
+@media (max-width: 1180px) {
+  .adv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chart chart" "book form" "trades balances" "orders orders" }
+}
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .swap-layout, .stake-layout, .cols-2 { grid-template-columns: minmax(0, 1fr) }
+  .adv { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chart" "book" "form" "balances" "trades" "orders" }
+  nav.main { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: .2rem .2rem calc(.3rem + env(safe-area-inset-bottom)) }
+  nav.main a { font-size: .72rem; padding: .55rem .3rem }
+  nav.main a[data-page=explorer], nav.main a[data-page=validators] { display: none } nav.main a.ph-only { display: inline-flex }
+  body { padding-bottom: 4rem }
+  .bar { backdrop-filter: none; background: var(--surface) } /* a filter would trap the fixed tab bar */
+  .amount-box select { max-width: 9.5rem; padding: .4rem .3rem; font-size: .86rem }
+  .amount-box input { min-width: 0 }
+  .wallet .account .small { display: none }
+  .net-text, .net-final { display: none } .net { gap: .35rem }
+  .bar-inner { gap: .6rem }
+}
+
+/* Explorer and search */
+.hsearch { flex: 0 1 15rem; min-width: 8rem }
+.hsearch form.search { display: flex; position: relative }
+.hsearch input { width: 100%; padding: .4rem .6rem; font-size: .82rem }
+.hsearch form button, .hsearch .search-msg:empty { display: none }
+.hsearch .search-msg { position: absolute; top: 2.4rem; left: 0; right: -6rem; background: var(--surface); border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .6rem; box-shadow: var(--shadow); z-index: 7 }
+form.search.big { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 1rem }
+form.search.big input { flex: 1 1 24rem; padding: .7rem .9rem; font-size: 1rem }
+form.search.big .search-msg { flex-basis: 100%; margin: 0 }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .5rem }
+.panel-head h2 { margin: 0 }
+dl.kvs { display: grid; gap: .1rem; margin: 0 }
+.kv { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--quiet-line); align-items: baseline }
+.kv:last-child { border-bottom: 0 }
+.kv dt { color: var(--sub); font-size: .86rem } .kv dd { margin: 0 }
+.break { overflow-wrap: anywhere; white-space: normal }
+pre.args { margin: .4rem 0 0; padding: .7rem .8rem; background: var(--second); border-radius: .4rem; font: .78rem/1.45 var(--mono); max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+button.copy { margin-left: .3rem; vertical-align: middle }
+.hsearch-icon { display: none; background: none; border: 1px solid transparent; color: var(--sub); padding: .4rem; border-radius: .4rem }
+.hsearch-icon:hover, .hsearch-icon[aria-expanded=true] { color: var(--text); background: var(--second) }
+@media (max-width: 1023px) {
+  .bar-inner { position: relative }
+  .hsearch { flex: 0 0 auto; min-width: 0 }
+  .hsearch-icon { display: inline-flex }
+  .hsearch form.search { display: none }
+  .hsearch.open form.search { display: flex; position: absolute; left: 1rem; right: 1rem; top: 50%; transform: translateY(-50%); z-index: 8; box-shadow: var(--shadow) }
+  .hsearch.open form.search input { padding: .6rem .8rem; font-size: .95rem; background: var(--surface) }
+  .hsearch.open .search-msg { top: 2.8rem; right: 0 }
+}
+.wallet { flex-shrink: 0 } button.connect, .wallet .account, .net { white-space: nowrap }
+@media (max-width: 760px) { .kv { grid-template-columns: minmax(0, 1fr); gap: .1rem } }
+tr.clickable { cursor: pointer } tr.clickable:hover td { background: var(--second) }
+@media (max-width: 1250px) and (min-width: 901px) {
+  nav.main a { padding: .4rem .42rem; font-size: .86rem } .bar-inner { gap: .6rem }
+  .net-final { display: none }
+}
+@media (max-width: 1060px) and (min-width: 901px) {
+  .net-text { display: none }
+}
+a.plain { color: inherit } a.plain:hover { text-decoration: none } a.plain:hover b { text-decoration: underline }
+table.book-mini td, table.book-mini th { padding: .28rem .5rem; font-family: var(--mono); font-size: .84rem }
+table.book-mini th { font-family: var(--sans) } table.book-mini tr.spread td { text-align: center; color: var(--sub); font-size: .74rem; background: var(--second) }
+.tip { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; cursor: help }
+[data-tip] { cursor: help } [data-tip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px }
+#tooltip-box { position: fixed; z-index: 60; max-width: min(20rem, calc(100vw - 12px)); padding: .5rem .7rem; border-radius: .5rem; border: 1px solid var(--tip-line); background: var(--tip-bg); color: var(--tip-fg); font: 400 .8rem/1.4 var(--sans); text-align: left; white-space: normal; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.35) }
+#tooltip-box[hidden] { display: none }
+p.result { margin: .6rem 0 0; padding: .5rem .7rem; border-radius: 8px; font-size: .86rem; line-height: 1.4 }
+p.result.ok { background: color-mix(in srgb, var(--bid) 12%, transparent) } p.result.err { background: color-mix(in srgb, var(--ask) 12%, transparent) }
+p.result.wait, p.result.sub { background: var(--second); color: var(--sub) }
+.movers { display: flex; flex-wrap: wrap; gap: .6rem; margin: .75rem 0 } .movers:empty { display: none }
+a.mover { display: grid; gap: .1rem; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; min-width: 11rem }
+a.mover:hover { border-color: var(--accent); text-decoration: none }
+svg.spark.mini { width: 110px; height: 30px; display: block; margin: 0 } svg.spark.mini .stroke { stroke-width: 1.6; vector-effect: non-scaling-stroke } svg.spark.mini .area { display: none }
+svg.spark.mini.up .stroke { stroke: var(--bid) } svg.spark.mini.down .stroke { stroke: var(--ask) }
+button.connect .short, nav.main .more, .more-sheet { display: none }
+.chip.netbadge { color: var(--warning-text); background: var(--warning-fill); border-color: transparent; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: .7rem }
+@media (max-width: 900px) {
+  button.connect .long { display: none } button.connect .short { display: inline }
+  button.connect { padding: .45rem .8rem }
+  nav.main .more { display: inline-flex; background: none; border: 0; color: var(--sub); font-size: .72rem; padding: .55rem .3rem; font-weight: 520; border-radius: .4rem }
+  nav.main .more[aria-current] { color: var(--text); background: var(--mint) }
+  .more-sheet:not([hidden]) { display: grid; position: fixed; right: .5rem; bottom: calc(3.6rem + env(safe-area-inset-bottom)); z-index: 7; background: var(--surface); border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 14px 30px -16px #0006; padding: .35rem; min-width: 11rem }
+  .more-sheet a { padding: .7rem .8rem; border-radius: .4rem; font-size: .95rem } .more-sheet a[aria-current] { background: var(--mint) }
+}
+@media (max-width: 640px) {
+  table.cards thead { display: none }
+  table.cards, table.cards tbody { display: block }
+  table.cards tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: .8rem; padding: .7rem .1rem; border-bottom: 1px solid var(--quiet-line) }
+  table.cards td { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .15rem 0; border: 0; white-space: normal; text-align: right; min-width: 0 }
+  table.cards td::before { content: attr(data-label); color: var(--sub); font: 400 .78rem var(--sans); text-align: left; white-space: nowrap }
+  table.cards td[data-label=""]::before { content: none }
+  table.cards td.ph-title { grid-column: 1 / -1; justify-content: flex-start; text-align: left; padding-bottom: .35rem; font-size: .95rem }
+  table.cards td.ph-title::before { content: none }
+  table.cards td.ph-hide { display: none }
+  table.cards td.empty { grid-column: 1 / -1; justify-content: center }
+  table.cards tr:has(td.empty) { display: block }
+}
+.stat-note { margin: .25rem 0 0; font-size: .82rem; color: var(--sub) }
+@media (max-width: 640px) { .stat dd { font-size: 1rem; overflow-wrap: normal; word-break: keep-all } .stat { padding: .8rem .9rem } }
+@media (max-width: 640px) { a.mover { min-width: 0; flex: 1 1 9rem } }
+.skeleton { display: inline-block; width: 6rem; border-radius: .3rem; background: linear-gradient(90deg, var(--second), var(--quiet-line), var(--second)); background-size: 200% 100%; animation: shimmer 1.2s infinite linear }
+@keyframes shimmer { to { background-position: -200% 0 } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none } }
+@media (max-width: 640px) {
+  .bar-inner { gap: .45rem } .hsearch-icon { padding: .3rem }
+  .wallet { flex-shrink: 1; min-width: 0 } .wallet .account { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+}
+.tolerance .tip { white-space: nowrap } @media (max-width: 420px) { .tolerance { flex-wrap: wrap; justify-content: flex-end } }
+/* Market page (Advanced): full screen on desktop, like an exchange; no page scroll. */
+body.full main { width: calc(100% - 1rem); margin: .5rem auto }
+body.full .foot { display: none }
+.adv-page .adv-head { margin-bottom: .5rem }
+.big-price { font-size: 1.75rem; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums }
+dl.bal { display: grid; gap: .35rem; margin: .5rem 0 0; font-size: .875rem } dl.bal > div { display: flex; justify-content: space-between } dl.bal dd { margin: 0; font-family: var(--mono) }
+@media (min-width: 1181px) and (min-height: 680px) {
+  body.full { height: 100dvh; min-height: 0; overflow: hidden }
+  body.full main { flex: 1; min-height: 0; margin: .5rem auto }
+  .adv-page { height: 100%; display: flex; flex-direction: column; min-height: 0 }
+  .adv { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) minmax(0, 13rem) }
+  .adv > .panel { overflow: auto; min-height: 0 }
+  .adv > .chart-panel { overflow: hidden }
+  .adv .chart-box { min-height: 0 }
+}
+/* Swap: one centred card */
+.swap-page { max-width: 30rem; margin: 1.5rem auto 0; display: grid; gap: .75rem }
+.swap-top { display: flex; justify-content: center }
+.swap-card { padding: 1.4rem 1.5rem 1.5rem }
+.swap-head { margin-bottom: .6rem }
+button.gear { background: none; border: 0; color: var(--sub); padding: .3rem; border-radius: .4rem } button.gear:hover, button.gear[aria-expanded=true] { color: var(--text); background: var(--second) }
+.gear-pop:not([hidden]) { justify-content: flex-end; margin: -.2rem 0 .6rem; flex-wrap: wrap }
+button.quote-line { display: flex; width: 100%; justify-content: center; flex-wrap: wrap; gap: .15rem; background: none; border: 0; color: var(--sub); font-size: .84rem; margin: .7rem 0 .2rem; padding: .35rem }
+button.quote-line:hover { color: var(--text) }
+.swap-card .quote { margin: .4rem 0 .6rem }
+.swap-card button.wide { margin-top: .6rem; padding: .85rem; font-size: 1rem }
+.swap-learn { text-align: center; font-size: .86rem; color: var(--sub) } .swap-learn summary { cursor: pointer } .swap-learn p { text-align: left; margin-top: .5rem }
+
+/* ---- Spec step 3: global styling ---- */
+.panel { box-shadow: none }
+/* Links inside tables and data lists are plain text, underlined on hover. */
+td a, td a.inline, .kv a.inline, dl.quote a.inline, .book a { color: inherit; text-decoration: none }
+td a:hover, .kv a.inline:hover, dl.quote a.inline:hover { text-decoration: underline }
+/* Chips and badges are neutral; up/down text keeps its colour, never a mint fill. */
+.chip.ok { color: var(--text); border-color: var(--line) } .chip.ok::before { content: "●"; color: var(--bid); font-size: .6rem }
+.tabs button.on, .tabs button[aria-selected=true], .tabs a.button.on { background: var(--surface); color: var(--text) }
+.glyph { background: var(--second) !important; color: var(--text) !important }
+p.result.ok { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--bid) }
+p.result.err { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ask) }
+.tolerance button[aria-pressed=true] { background: var(--surface); border-color: var(--text) }
+/* Every number: one monospace face, tabular digits. */
+.mono, td.num, dd.num, .stat dd, .chg, .big-price, .book td, .trades td, dl.bal dd, .kv dd.mono, .net-text, input[inputmode=decimal] { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0 }
+.chg { white-space: nowrap }
+/* Panel titles and column heads: small, medium weight, muted. */
+th { font-weight: 500 } .panel h3 { color: var(--sub); font-weight: 500; font-size: .86rem }
+/* Header: the solid TESTNET badge; the wallet button is the one strong accent. */
+.chip.netbadge { background: var(--gold); color: var(--on-accent); border: 0; font-weight: 700; letter-spacing: .08em; font-size: .7rem; padding: .2rem .55rem; border-radius: .3rem }
+nav.main a.ph-only { display: none }
+.hsearch { flex: 1 1 14rem; max-width: 20rem }
+.hsearch kbd { position: absolute; right: .45rem; top: 50%; transform: translateY(-50%); font: .72rem var(--mono); color: var(--sub); border: 1px solid var(--line); border-radius: .25rem; padding: 0 .3rem; pointer-events: none }
+.wallet button.account[aria-current] { border-color: var(--text) }
+.hsearch input:focus + kbd, .hsearch input:not(:placeholder-shown) + kbd { display: none }
+.hsearch input { padding-right: 1.8rem }
+/* Markets: filter bar + table, Top gainers / Top losers beside it (StellarX's structure) */
+.totals { margin-top: .3rem; font-size: .9rem }
+.markets-layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: .75rem; align-items: start }
+.movers-side { display: grid; gap: .75rem }
+.mover-list table td { padding: .4rem .3rem; font-size: .86rem }
+.filter-bar { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .4rem }
+.filter-bar input { min-width: 14rem }
+div.two { display: grid; gap: .1rem; line-height: 1.25 } td.num div.two { justify-items: end }
+@media (max-width: 1100px) { .markets-layout { grid-template-columns: minmax(0, 1fr) } .movers-side { grid-template-columns: 1fr 1fr } }
+@media (max-width: 640px) { .movers-side { grid-template-columns: minmax(0, 1fr) } table.cards td div.two { justify-items: end } }
+/* Tables: pager, skeleton rows, copyable ids */
+.pager { display: flex; align-items: center; gap: .6rem; padding: .6rem .2rem 0; flex-wrap: wrap }
+.pager select { padding: .2rem .4rem }
+tr.skel td { padding: .75rem .5rem }
+span.id { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap }
+button.copy-icon { background: none; border: 0; padding: 0 .15rem; color: var(--sub); font-size: .8rem; line-height: 1; opacity: .55 }
+button.copy-icon:hover, button.copy-icon:focus-visible { opacity: 1; color: var(--text) }
+/* Stake: selection bar sticks to the bottom of the screen while you pick validators */
+.select-bar { margin-top: .7rem; gap: .8rem }
+.select-bar.on { position: sticky; bottom: .6rem; z-index: 3; background: var(--surface); border: 1px solid var(--text); border-radius: .6rem; padding: .55rem .8rem }
+@media (max-width: 900px) { .select-bar.on { bottom: calc(4.2rem + env(safe-area-inset-bottom)) } }
+p.totals { font-size: .95rem; margin: .2rem 0 .3rem; color: var(--sub) } p.totals b, p.totals .mono { color: var(--text) }
+@media (max-width: 1360px) and (min-width: 641px) { .nw-hide { display: none } }
+@media (max-width: 1520px) and (min-width: 641px) { .nw2-hide { display: none } } /* the first to go on a crowded table */
+/* Advanced on phones: tabs, one panel at a time */
+.adv-tabs { display: none }
+@media (max-width: 900px) {
+  .adv-tabs { display: block; margin-bottom: .5rem } .adv-tabs .tabs { display: flex } .adv-tabs .tabs button { flex: 1 }
+  .adv > .panel { display: none }
+  .adv[data-tab=chart] > .chart-panel, .adv[data-tab=book] > .book, .adv[data-tab=trades] > .trades,
+  .adv[data-tab=order] > .form-panel, .adv[data-tab=order] > .balances, .adv[data-tab=order] > .orders { display: block }
+  .adv[data-tab=chart] > .chart-panel { display: flex } .adv .chart-box { min-height: 20rem }
+  .adv-head { gap: .6rem 1rem } .adv-head dl.stat:nth-of-type(n+3) { display: none }
+}
+/* Palette: highlights in gold */
+nav.main .more[aria-current], .more-sheet a[aria-current] { color: var(--gold) !important; background: var(--second) !important }
+.big-price { color: var(--text) }
+.select-bar.on { border-color: var(--gold) }
+.tolerance button[aria-pressed=true], .wallet button.account[aria-current] { border-color: var(--gold) }
+@media (max-width: 640px) {
+  table.cards td { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .05rem; text-align: left; padding: .3rem 0 }
+  table.cards td::before { font-size: .74rem }
+  table.cards td div.two, td.num div.two { justify-items: start }
+  table.cards td.ph-title { flex-direction: row; align-items: center }
+}
+@media (max-width: 440px) { .brand span { display: none } .bar-inner { gap: .4rem } }
+@media (max-width: 440px) {
+  .bar-inner { width: calc(100% - 1rem) }
+  .chip.netbadge { padding: .15rem .35rem; letter-spacing: .04em; font-size: .62rem }
+  button.connect { padding: .4rem .6rem }
+  .wallet { flex-shrink: 0 }
+}
+/* Silt addresses (ADDRESS-WORDING.md) */
+.addr-note { margin: .3rem 0 0; min-height: 1.2em }
+.addr-note .bad { color: var(--ask) }
+.addr-note .ok-mark { color: var(--bid); font-weight: 600 }
+dialog.addr-stop { max-width: 28rem; padding: 1.2rem 1.3rem }
+dialog.addr-stop h2 { margin: 0 0 .6rem; font-size: 1.1rem }
+dialog.addr-stop label.tick { display: flex; gap: .5rem; align-items: flex-start; margin: .9rem 0; cursor: pointer }
+dialog.addr-stop label.tick input { margin-top: .2rem }
+dialog.addr-stop .row.end { display: flex; justify-content: flex-end; gap: .6rem }
+/* Subnet tabs, emission split, cost box */
+.sn-tabs .tabs { flex-wrap: wrap }
+.split-bar { display: flex; height: 1.1rem; border-radius: .3rem; overflow: hidden; background: var(--second) }
+.split-bar span { display: block; height: 100% }
+ul.split-key { list-style: none; margin: .7rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem }
+ul.split-key li { display: flex; align-items: center; gap: .4rem }
+ul.split-key i { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block }
+.cost-box p.totals { margin: 0 0 .8rem }
+/* Network charts */
+.netchart-wrap { display: grid; grid-template-columns: auto 1fr; grid-template-rows: 11rem auto; gap: 0 .5rem; margin-top: .6rem }
+.netchart-y { display: flex; flex-direction: column; justify-content: space-between; font: 0.75rem var(--mono, monospace); color: var(--sub); text-align: right }
+.netchart-x { grid-column: 2; display: flex; justify-content: space-between; font: 0.75rem var(--mono, monospace); color: var(--sub); margin-top: .3rem }
+svg.netchart { width: 100%; height: 100%; display: block }
+svg.netchart .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke }
+svg.netchart .area { fill: var(--up-fill); opacity: .55 }
+svg.netchart .bar { fill: var(--accent) }
+
+.get-wallet { font-size: .85rem; white-space: nowrap; color: var(--sub); text-decoration: underline; text-underline-offset: .2em; padding: .5rem .4rem } .get-wallet:hover { color: var(--text) }
+@media (max-width: 520px) { .get-wallet { display: none } } /* phones: the wallet button and the More sheet carry it */

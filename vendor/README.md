@@ -9,3 +9,7 @@ npm install --ignore-scripts --save-exact @scure/base@2.2.0 @noble/hashes@2.2.0 
 ```
 
 The site ships the resulting local module. Opening an account does not contact a package registry.
+
+## Lightweight Charts (portal candles)
+
+`lightweight-charts/lightweight-charts.standalone.production.mjs` is TradingView Lightweight Charts™ 4.2.3, unmodified, from the npm package `lightweight-charts@4.2.3` (`dist/`). License: Apache-2.0 (`lightweight-charts/LICENSE`). SHA-256 `5e5922fbe6cf35ee72252965277b8f5089595c196b3e6c23781a6c5350a9e768`. The portal loads it only on the advanced trade view, from siltapp's own origin, and shows the required attribution with a link to https://www.tradingview.com/. To check it: `npm pack lightweight-charts@4.2.3`, unpack, and compare the hash.

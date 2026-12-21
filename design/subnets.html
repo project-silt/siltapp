@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subnets · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+</head>
+<body>
+<div class="legend-bar">Wireframe 5 · Subnets: list, subnet page and register. <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html">Trade</a><a href="stake.html">Stake</a><a href="subnets.html" aria-current="page">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <span class="connected"><span class="chip ok">●</span>5Fh3…q9Lm · 412.6 SILT</span>
+</div></header>
+<main>
+  <div class="page-head">
+    <div><h1>Subnets</h1><p class="sub">Every subnet is permanent. Registration burns SILT: it starts at 1, doubles with each registration and decays back toward 1.</p></div>
+    <div class="row"><span class="search">Search ticker, name or SN…</span><button class="connect">Register a subnet</button></div>
+  </div>
+  <div class="panel">
+    <table><thead><tr><th>Subnet</th><th>Owner</th><th>Alpha price</th><th>Alpha emission / day</th><th>Alpha supply</th><th>Registered</th><th></th></tr></thead><tbody>
+      <tr><td><span class="row"><span class="glyph">α</span><b>STOCK</b><span class="sub small">SN1 · Stocktensor</span></span></td><td class="mono small">5Ckv…3eRa</td><td class="num">0.05120</td><td class="num">7,200</td><td class="num">620,000</td><td class="sub">block 400,120</td><td><button>Open</button></td></tr>
+      <tr><td><span class="row"><span class="glyph">β</span><b>VEC</b><span class="sub small">SN2 · Vectors</span></span></td><td class="mono small">5HpG…9xYc</td><td class="num">0.01844</td><td class="num">7,200</td><td class="num">1,000,000</td><td class="sub">block 400,402</td><td><button>Open</button></td></tr>
+      <tr><td><span class="row"><span class="glyph">δ</span><b>SN4</b><span class="sub small">no ticker</span></span></td><td class="mono small">5Fzq…71Kd</td><td class="num">0.00410</td><td class="num">7,200</td><td class="num">250,000</td><td class="sub">block 409,880</td><td><button>Open</button></td></tr>
+    </tbody></table>
+  </div>
+
+  <h2 style="margin:1.6rem 0 .6rem">Subnet page</h2>
+  <div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start">
+    <section class="panel">
+      <div class="row" style="gap:.8rem"><span class="glyph" style="width:3rem;height:3rem;font-size:1.4rem">α</span><div><h1>STOCK <span class="sub" style="font-weight:400">SN1</span></h1><p class="sub">Stocktensor · forecasts graded against the market</p></div><button style="margin-left:auto" class="connect">Trade STOCK</button></div>
+      <div class="grid cols-4" style="margin-top:1rem">
+        <div class="stat"><dl><dt>Alpha price</dt><dd>0.05120</dd></dl></div>
+        <div class="stat"><dl><dt>Market cap</dt><dd>31,744</dd></dl></div>
+        <div class="stat"><dl><dt>Emission / day</dt><dd>7,200 α</dd></dl></div>
+        <div class="stat"><dl><dt>Split</dt><dd>41 / 41 / 18</dd></dl></div>
+      </div>
+      <div class="box" style="height:9rem;margin-top:1rem">Alpha price, 30 days</div>
+      <h3 style="margin-top:1rem">Ticker history</h3>
+      <p class="small sub">STOCK since block 400,120 (set at registration).</p>
+      <p class="note">Split = miners / validators / owner. Owner, identity, links and ticker history from chain storage; price and chart from the book and indexer. Explorer links for the owner account.</p>
+    </section>
+    <section class="panel">
+      <h2>Register a subnet</h2>
+      <dl class="grid" style="margin:.8rem 0;font-size:.88rem">
+        <div class="row between"><dt>Burn now</dt><dd class="mono"><b>4.00 SILT</b></dd></div>
+        <div class="row between"><dt>Decays to 1 SILT in</dt><dd>≈ 2 days if nobody registers</dd></div>
+        <div class="row between"><dt>Next subnet</dt><dd>SN6 · glyph ζ</dd></div>
+      </dl>
+      <p class="small sub">Owner hotkey</p><div class="input"><span class="mono small">5Fh3…q9Lm (this account) ▾</span></div>
+      <p class="small sub" style="margin-top:.6rem">Ticker (optional, 2–8 letters or digits)</p><div class="input"><span class="mono">ORBIT</span><span class="chip ok" style="margin-left:auto">available</span></div>
+      <button class="btn-wide btn-main" style="margin-top:.8rem">Burn 4.00 SILT and register</button>
+      <p class="note">One <code>SubtensorModule.register_network {hotkey}</code>; the wallet shows the burn. The ticker is a separate call that isn’t in wallet API v1 yet, so siltapp checks availability and siltcli sets it; it can join the wallet API later (SILT is reserved; a released ticker stays locked ~30 days). Burned SILT is gone: nothing is refunded. Cut list item 4: siltcli can do this if the form slips.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

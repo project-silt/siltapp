@@ -74,4 +74,4 @@ DigitalOcean documents that App Platform does not support adding DNSSEC-enabled 
 
 The template uses a public Git URL. To enable automatic deployments on pushes to `main`, connect the GitHub repository in the app's source settings. The public Git source also supports deploying the latest commit from the dashboard. App Platform publishes a free static allowance and separate outbound transfer charges. [Source settings](https://docs.digitalocean.com/products/app-platform/how-to/manage-source-repo/) · [Pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/)
 
-Both hosting options run `sh ops/build-static.sh` to select the same browser files, licenses and public Stocktensor recording. To inspect a local build, pass a fresh output directory to that command.
+**Retired:** `ops/build-static.sh` (the old root site) now exits with an error, so these hosting options no longer build. Use `ops/build-portal.sh` for the portal, or `siltapp-site` for v1.

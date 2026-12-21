@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activity · siltapp wireframe</title>
+  <link rel="icon" href="../silt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="wire.css">
+</head>
+<body>
+<div class="legend-bar">Wireframe 7 · Activity. <a href="index.html">All wireframes</a></div>
+<header class="bar"><div class="bar-inner">
+  <a class="brand" href="index.html"><img src="../silt.svg" alt="">Silt<span>app</span></a>
+  <nav class="main"><a href="markets.html">Markets</a><a href="trade.html">Trade</a><a href="stake.html">Stake</a><a href="subnets.html">Subnets</a><a href="portfolio.html">Portfolio</a><a href="activity.html" aria-current="page">Activity</a><a href="../#explorer">Explorer</a></nav>
+  <span class="net">Silt v2 · block 412,880</span>
+  <span class="connected"><span class="chip ok">●</span>5Fh3…q9Lm · 412.6 SILT</span>
+</div></header>
+<main>
+  <div class="page-head">
+    <div><h1>Activity</h1><p class="sub">Transactions signed by this account, newest first.</p></div>
+    <span class="tabs"><span class="on">All</span><span>Trades</span><span>Orders</span><span>Staking</span><span>Subnets</span></span>
+  </div>
+  <section class="panel">
+    <table><thead><tr><th>What</th><th>Details</th><th>Fee</th><th>Block</th><th>Status</th><th></th></tr></thead><tbody>
+      <tr><td><b>Swap</b></td><td>Bought 486.21 STOCK for 25.00 SILT (avg 0.05142)</td><td class="num">0.0031</td><td class="num">412,881</td><td><span class="chip">in block · finalizing</span></td><td><a class="small sub" href="#">0x8c1e…77a2 ↗</a></td></tr>
+      <tr><td><b>Limit buy</b></td><td>600 STOCK at 0.05000 · resting, 0% filled</td><td class="num">0.0031</td><td class="num">412,602</td><td><span class="chip ok">final</span></td><td><a class="small sub" href="#">0x31aa…0be4 ↗</a></td></tr>
+      <tr><td><b>Stake</b></td><td>Bonded 100 SILT · nominated Silt-One</td><td class="num">0.0029</td><td class="num">410,014</td><td><span class="chip ok">final</span></td><td><a class="small sub" href="#">0x9f02…c1d0 ↗</a></td></tr>
+      <tr><td><b>Cancel order</b></td><td>VEC sell #1182 · refunded 100 VEC + 0.01 SILT deposit</td><td class="num">0.0018</td><td class="num">409,552</td><td><span class="chip ok">final</span></td><td><a class="small sub" href="#">0x55c3…a91e ↗</a></td></tr>
+      <tr><td><b>Swap</b></td><td>Not filled: best ask moved above your max price</td><td class="num">0.0031</td><td class="num">409,101</td><td><span class="chip warn">failed · refunded</span></td><td><a class="small sub" href="#">0x2b8d…4410 ↗</a></td></tr>
+    </tbody></table>
+    <p class="note">Rows come from the indexer (by signer). Transactions just signed in this browser appear at once from the wallet’s status and are matched to the indexer later. Status: submitted → in block → final; “in block · finalizing” changes to “final” live when the finalized head passes the block. Hash links open the Explorer’s extrinsic page.</p>
+  </section>
+</main>
+</body>
+</html>

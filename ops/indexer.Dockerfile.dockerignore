@@ -1,0 +1,9 @@
+**
+!indexer/
+!indexer/*.mjs
+indexer/*.test.mjs
+!portal/lib/
+!portal/lib/*.mjs
+portal/lib/*.test.mjs
+!vendor/address.mjs
+!chain/xxhash.mjs
