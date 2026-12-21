@@ -66,6 +66,9 @@ test("invisible and direction-changing characters become visible escapes (CON-L1
   assert.equal(showText("abc\u202Edef"), "abc\\u{202E}def");
   assert.equal(showText("a\u200Bb\u0000c"), "a\\u{200B}b\\u{0000}c");
   assert.equal(showText("plain text, ümlauts and 日本語 stay"), "plain text, ümlauts and 日本語 stay");
+  assert.equal(showText("a\u{E0041}b"), "a\\u{E0041}b");
+  assert.equal(showText("x\u{E0100}y"), "x\\u{E0100}y");
+  assert.equal(showText("emoji 😀 stays"), "emoji 😀 stays");
   const t = [{path: [], params: [], def: {kind: "primitive", prim: "str"}}];
   const enc = new TextEncoder().encode("pay\u202Etxt.exe"); const b = new Uint8Array(1 + enc.length); b[0] = enc.length << 2; b.set(enc, 1);
   assert.equal(decodeTree(t, 0, hexOf(b)).node.v, "pay\\u{202E}txt.exe");

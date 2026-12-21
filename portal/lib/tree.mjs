@@ -12,7 +12,7 @@ export class TreeLimit extends Error {}
 
 // Text from the chain can hold invisible or direction-changing characters (for example U+202E), which could make
 // a name look like something else. They are shown as visible escapes: \u{202E}.
-const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb]/g;
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 export const showText = text => String(text).replace(HIDDEN, c => `\\u{${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}}`);
 const BALANCE_NAME = /balance|currency|amount|stake$/i;
 const isU8 = (types, id) => types[id]?.def.kind === "primitive" && types[id].def.prim === "u8";
