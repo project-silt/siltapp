@@ -76,7 +76,7 @@ silt.capabilities(): Promise<{ network: "mainnet" | "testnet" | "other", advance
 silt.submit({ …, advanced?: true })   // unknown field ignored by v1 wallets
 // new error codes: AdvancedNotAllowed
 ```
-`advanced` is only ever sent on the testnet and only when `capabilities().advanced` is true. A v1 wallet has neither the method nor the flag, so the page behaves as for a wallet that signs only the 15 calls.
+`capabilities()` reveals no account (W7): it answers only for a connected site and says nothing about the person's accounts, only the network, the flag and the call list. `advanced` is only ever sent on the testnet and only when `capabilities().advanced` is true. A v1 wallet has neither the method nor the flag, so the page behaves as for a wallet that signs only the 15 calls.
 
 Size (W3): one wallet release, about a week with tests, then W7's review; no manifest or permission change. polkadot.js Apps itself can't be used: the chain's metadata declares only Ed25519, Sr25519 and Ecdsa signatures, so it rejects the 5,367-byte ML-DSA signature; `silt.submit` is the practical route.
 
