@@ -10,7 +10,12 @@ const files = []; const walk = (d) => { for (const f of readdirSync(d, { withFil
 const text = files.filter((f) => /\.(js|html|css)$/.test(f)).map((f) => [f, readFileSync(f, "utf8")])
 ok(text.length > 0, `${files.length} files in dist-console`)
 ok(!text.some(([, t]) => /author_[a-zA-Z]/.test(t)), "no author_* method anywhere in the bundle (C-4)")
-ok(!text.some(([, t]) => /signAndSend|signAsync|signPayload|signRaw|injectedWeb3|keyring/.test(t)), "no polkadot.js-style signing path in the bundle")
+ok(!text.some(([, t]) => /signAndSend|signAsync|signPayload|signRaw|keyring/.test(t)), "no polkadot.js-style signing path in the bundle")
+// The wallet is reachable from exactly one source file (W7: any change to this list needs W7's review).
+const src = []; const walkSrc = (d) => { for (const f of readdirSync(d, { withFileTypes: true })) f.isDirectory() ? walkSrc(path.join(d, f.name)) : src.push(path.join(d, f.name)) }; walkSrc(path.resolve(import.meta.dirname, "../src/console"))
+const touching = src.filter((f) => /\.(ts|tsx|js|mjs)$/.test(f) && !/\.test\./.test(f) && /injectedWeb3/.test(readFileSync(f, "utf8"))).map((f) => path.relative(path.resolve(import.meta.dirname, ".."), f))
+ok(touching.length === 1 && touching[0] === "src/console/wallet.ts", "injectedWeb3 appears in exactly one source file, src/console/wallet.ts: " + touching.join(", "))
+ok(!src.some((f) => /\.(ts|tsx)$/.test(f) && /\.silt\.submit|silt\??\.submit/.test(readFileSync(f, "utf8")) && !f.endsWith("wallet.ts")), "silt.submit is called only from wallet.ts")
 ok(!text.some(([, t]) => /__SILT_MOCK|mock-wallet|createMockWallet|MockWallet/i.test(t)), "no mock wallet or mock chain code in the deployable bundle")
 const html = readFileSync(path.join(dir, "console.html"), "utf8")
 const csp = html.match(/Content-Security-Policy"\s+content="([^"]+)"/)?.[1] ?? ""

@@ -5,6 +5,8 @@ import { ChainState } from "./ChainState"
 import { ConstantsTab, EventsTab } from "./MetaTabs"
 import { Explorer } from "./Explorer"
 import { NetworkTab } from "./NetworkTab"
+import { Accounts } from "./Accounts"
+import { useWallet } from "./wallet"
 
 const TABS = [
 	{ id: "accounts", label: "Accounts" },
@@ -22,6 +24,7 @@ const tabFromHash = (): TabId => { const id = location.hash.replace(/^#\/?/, "")
 export function ConsoleApp() {
 	const net = useMemo(() => consoleNetwork(location), [])
 	const chain = useChain(net)
+	const wallet = useWallet()
 	const [tab, setTab] = useState<TabId>(tabFromHash)
 	useEffect(() => { const f = () => setTab(tabFromHash()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f) }, [])
 	useEffect(() => { document.title = `${TABS.find((t) => t.id === tab)?.label ?? "Console"} · Silt Console` }, [tab])
@@ -48,8 +51,9 @@ export function ConsoleApp() {
 				{chain.status === "ready" && tab === "constants" && <ConstantsTab chain={chain.chain} />}
 				{chain.status === "ready" && tab === "events" && <EventsTab chain={chain.chain} />}
 				{chain.status === "ready" && tab === "explorer" && <Explorer chain={chain.chain} />}
+				{chain.status === "ready" && tab === "accounts" && <Accounts chain={chain.chain} wallet={wallet} />}
 				{chain.status === "ready" && tab === "network" && <NetworkTab chain={chain.chain} />}
-				{chain.status === "ready" && !["chainstate", "constants", "events", "explorer", "network"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
+				{chain.status === "ready" && !["chainstate", "constants", "events", "explorer", "network", "accounts"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
 			</main>
 		</>
 	)
