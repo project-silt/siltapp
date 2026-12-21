@@ -3,9 +3,21 @@
 # Builds dist-console from the committed tree (refuses a dirty portal-next/portal), runs the guard, and writes
 # OUT_DIR/site/ (the files to serve), OUT_DIR/site/SHA256SUMS and OUT_DIR/site/version.txt (the commit).
 set -eu
-OUT="$1"; ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="${1:-}"; ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+[ -n "$OUT" ] || { echo "usage: assemble.sh OUT_DIR   (ASSEMBLE_CHECK_ONLY=1 runs only the safety checks)" >&2; exit 2; }
+# W7 CON-L3: never delete something that is not a package folder of ours. Compare absolute paths; nothing is created or deleted before these checks pass.
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
+OUT="${OUT%/}"
+case "$OUT" in
+  ""|"$HOME"|"$ROOT") echo "Refusing OUT=${OUT:-/}: it is /, your home or the repo." >&2; exit 2 ;;
+esac
+case "$ROOT/" in "$OUT"/*) echo "Refusing OUT=$OUT: it contains the repo." >&2; exit 2 ;; esac
+case "$HOME/" in "$OUT"/*) echo "Refusing OUT=$OUT: it contains your home." >&2; exit 2 ;; esac
 cd "$ROOT"
-if [ -n "$(git status --porcelain -- portal-next portal vendor chain | grep -v '^??' || true)" ]; then echo "Uncommitted changes in portal-next, portal, vendor or chain: commit first." >&2; exit 1; fi
+# Tracked changes AND untracked files (other than .DS_Store) in what the build imports: commit or remove them first.
+DIRTY="$(git status --porcelain --untracked-files=all -- portal-next portal vendor chain | grep -v '\.DS_Store$' || true)"
+if [ -n "$DIRTY" ]; then echo "Uncommitted or untracked files in portal-next, portal, vendor or chain; commit or remove them first:" >&2; echo "$DIRTY" | head -10 >&2; exit 1; fi
+[ "${ASSEMBLE_CHECK_ONLY:-}" = 1 ] && { echo "checks passed for OUT=$OUT"; exit 0; }
 COMMIT="$(git rev-parse HEAD)"
 cd portal-next
 npx tsc --noEmit
