@@ -39,7 +39,10 @@ A decoded value is a tree (structs, enums, lists, tuples), collapsed past two le
 - Every field shows its docs and its type name. A field can't be sent empty.
 - **Preview** (before the wallet): the call as `Pallet.method` with every argument decoded back from the encoded bytes, the encoded call in hex with Copy, and the fee the chain quotes for it (the portal already asks `TransactionPaymentCallApi_query_call_info`).
 - **Send with Silt Wallet** → the wallet's own review screen (see below). The result panel shows the status steps, the extrinsic hash and block, the fee, and the call's events decoded by the same registry, and links to the Block and Transaction pages.
-- Not offered, whatever the wallet might allow: calls that send funds to another account (`Balances.transfer*`, `SubtensorModule.transfer_alpha`, `transfer_stake`), `Sudo`, `Utility` batches, `Proxy`, `Multisig`, `AdminUtils`, runtime upgrades (`System.set_code*`). The page greys them with the reason. This is a convenience: the wallet enforces the same list.
+- **What can be sent depends on the network (W7, DEV-1):**
+  - **Testnet:** any call the wallet's reviewed metadata knows, except the permanent refusals below.
+  - **Mainnet:** only the calls on the wallet's own allow-list (today the 15 in the wallet API's table, and any the wallet adds after W7 reviews each one). The call picker lists every call from the metadata so people can read about them, but calls off the allow-list are greyed with "Not sent from a website on mainnet", and the page also offers the preview and the hex for them. The page learns the allow-list from the wallet (`silt.capabilities()`, see below) and falls back to the 15-call table when the wallet is older.
+  - **Never, on any network:** a call with an argument that is itself a call (`RuntimeCall`, e.g. `Utility`, `Scheduler`, `Sudo`, `Proxy`, `Multisig`), opaque call bytes, or an encrypted payload (`MevShield`); `System.set_code*`. The page greys these with the reason. This is a convenience: the wallet enforces it.
 
 ## 3. Constants, events and errors (read-only, from metadata)
 - **Constants**: pallet → constant, decoded with its type, docs shown ("Existential deposit", "Max nominators"…), amounts read as SILT as in "Showing values".
@@ -52,25 +55,36 @@ A decoded value is a tree (structs, enums, lists, tuples), collapsed past two le
 - The metadata is read once per runtime version and kept for the visit; it is read again when the head's spec version changes.
 - Mainnet: read tools work as on testnet. For Extrinsics see "Mainnet and testnet" below.
 
-## How Silt Wallet would sign an arbitrary call
-Today the wallet's dApp API (design/WALLET-DAPP-API.md v1) takes `silt.submit({address, genesisHash, call: {pallet, method, args}})`, but only for the 15 calls in its table. Anything else returns `UnsupportedCall` before any prompt, and `injected.signer` (polkadot.js `signPayload`) is deliberately absent, because a polkadot.js signature can't carry the 5,367-byte ML-DSA-65 envelope. So the page must not build or sign anything: the wallet has to compose the call from the chain metadata itself (it already does this for the table) and show its own decoding. What W3 would add, as a small, opt-in change:
+## How Silt Wallet would sign these calls (revised after W7's review, DEV-1)
+Today the wallet's dApp API (design/WALLET-DAPP-API.md v1) takes `silt.submit({address, genesisHash, call: {pallet, method, args}})` only for the 15 calls in its table; anything else returns `UnsupportedCall` before any prompt, and there is no polkadot.js signer (`signPayload`), because a polkadot.js signature can't carry the 5,367-byte ML-DSA-65 envelope. The page never builds or signs anything: the wallet composes the call from its own reviewed metadata and shows its own decoding.
 
-1. **A per-site switch in the wallet.** In the wallet's Connected sites page, each site gets "Allow developer calls" (default **off**). It can only be turned on inside the wallet, with a warning, never from the page, and it only applies to the origins already on the allow-list (siltapp.io, testnet.siltapp.io, localhost for development).
-2. **A new request, not a loosened old one:** `silt.submit({address, genesisHash, call, memo, advanced: true})`. With `advanced` absent the wallet behaves exactly as today. With `advanced: true` and the switch off it fails with a new code `AdvancedNotAllowed`, before any prompt. With the switch on:
-   - the wallet **composes the call from its own copy of the runtime metadata** from `{pallet, method, args}` (the same JSON shapes as today: amounts as decimal strings of grains, accounts as SS58, one-key objects for enum variants) and fails with `BadArgs` naming the field if it doesn't encode;
-   - it **still refuses** everything it refuses now (`Sudo`, `Utility` batches, `Proxy`, `Multisig`, `AdminUtils`, `Balances.transfer*`, `transfer_alpha`, `transfer_stake`, any call that sends funds away) and adds `System.set_code*` and nested calls. These fail with `UnsupportedCall` even with the switch on;
-   - the review screen shows the wallet's own decoding of the bytes it will sign, argument by argument, from the metadata, with a red **Advanced call: Silt Wallet doesn't explain this one in plain words** banner, the fee and balance as now, and **Approve is enabled only after the person ticks "I know what this call does"**. The page's memo is shown below, marked "from <origin>", as today;
-   - **the existing guards run generically:** every account-typed argument goes through the unseen-address check, and a destination-type argument (a payee, a `dest`, a `stake_to`) gets the rewards-destination warning; calls already in the table keep their special reviews and are not affected by `advanced`;
-   - one prompt at a time per origin, and the same status steps and events as today.
-3. **Not a general signer.** No `signPayload`/`signRaw`, no signing of bytes the wallet did not compose and decode.
+**Why a deny list is not enough.** A list of "dangerous calls" can't be enforced mechanically on this runtime. Calls that move funds or control without being a plain transfer include: SubtensorModule coldkey swap and hotkey swap, HashedAccounts key rotation or registration, Contracts call/instantiate with value, MevShield (an opaque inner call), Scheduler and Preimage (deferred nested calls), AlphaAssets transfers, OrderBook place/update at any price, Staking bond/set_payee/validate (payee, commission), SafeMode deposits, `lock_stake`, Seats `set_validator_key`. Steward upgrades can add pallets before day 90, so any deny list goes stale. The threat is a compromised siltapp.io, and a person ticking a box is not a control against it. So the design is an allow-list on mainnet, and the generic path only where nothing real is at stake:
 
-Fallback if W3 would rather not ship this: the Extrinsics tab shows the same preview and the encoded call hex, with a note "Silt Wallet doesn't send this kind of call from a site yet", and a Copy button, so a developer can use the wallet's own screens or tools. The three read-only tabs don't depend on any of this.
+- **(a) The generic "advanced" path works only on the testnet.** The wallet checks **its own network's genesis hash** (not the page's claim, and not the origin). On any other genesis, including mainnet and any unknown chain, an `advanced` request fails with a new code `AdvancedNotAllowed` before any prompt.
+- **(b) On mainnet the wallet signs only calls on an allow-list it owns,** each with its own review screen. Today that is the 15-call table. A call is added to it only by a wallet change that W7 reviews call by call (the Developer section itself adds none). The page asks `silt.capabilities()` and shows the answer.
+- **(c) On every network the wallet refuses** any call with a `RuntimeCall`, opaque call-bytes or encrypted-payload argument (found by the call's types in the wallet's metadata, not by name).
+- **(d) On every network the wallet refuses unknown pallets and calls:** anything not in the wallet's own reviewed metadata for the connected chain's spec version.
+- The **per-site switch** "Allow developer calls" (default off, turned on only inside the wallet, never from the page) stays as an extra layer on testnet, and so do the red banner and the tick before Approve. They are not what protects mainnet.
+- On the testnet generic path, the wallet shows its decoding of every argument with the banner, runs the unseen-address check on every account-typed argument and the destination warning on payee/destination arguments, and keeps the permanent refusals (`Sudo`, `Utility` batches, `Proxy`, `Multisig`, `AdminUtils`, all transfers, `System.set_code*`).
+- **No general signer.** No `signPayload` or `signRaw`, and no signing of bytes the wallet did not compose and decode.
+
+New wallet API surface (v1.1, for W3 to agree):
+```ts
+silt.capabilities(): Promise<{ network: "mainnet" | "testnet" | "other", advanced: boolean, calls: string[] /* "Pallet.method" the wallet signs from a site here */ }>
+silt.submit({ …, advanced?: true })   // unknown field ignored by v1 wallets
+// new error codes: AdvancedNotAllowed
+```
+`advanced` is only ever sent on the testnet and only when `capabilities().advanced` is true. A v1 wallet has neither the method nor the flag, so the page behaves as for a wallet that signs only the 15 calls.
+
+Fallback if W3 would rather not ship even the testnet path: the Extrinsics tab shows the preview and the hex everywhere, and sends only the calls the wallet already signs. The three read-only tabs depend on none of this.
 
 ## Mainnet and testnet
-Recommended: ship the read-only tabs first on both networks. Ship Extrinsics after the wallet change, **enabled by default on testnet; on mainnet it works the same but the tab opens with a one-line notice** ("This is the real network; calls here use real SILT for fees") and the wallet's switch (default off) is the real gate. *(Lee to confirm both networks from the start, or testnet first.)*
+- **Read-only tabs** (state, constants, events and errors): the same on both, from the start (W7 accepted them as specified).
+- **Extrinsics, mainnet:** the 15 reviewed calls, through the wallet's own reviews (nothing new that a person couldn't already do from Trade, Stake and the other pages), with the picker showing everything else read-only. A one-line notice on the tab: "This is the real network; calls here use real SILT for fees."
+- **Extrinsics, testnet:** any call the wallet's metadata knows, behind the wallet's switch and the Advanced banner.
 
 ## Safety notes (for W7)
-- The page never builds a signed transaction, and holds no keys. All bytes the wallet signs are composed and decoded by the wallet.
+- The page never builds a signed transaction, and holds no keys. All bytes the wallet signs are composed and decoded by the wallet, and what a compromised page can make the wallet sign on mainnet is limited to the wallet's own allow-list, each reviewed.
 - The preview's encoded call is the page's own encoding and is informational (the fee query). The wallet's decoding is the one the person is asked to approve.
 - Reads only ask the node methods it already allows, one at a time, with page and size limits, so the tab can't be used to hammer the node. Every read has a timeout.
 - Field values are never rendered as HTML. Text from the chain (docs, names, byte strings) is shown as text.
@@ -85,6 +99,6 @@ Recommended: ship the read-only tabs first on both networks. Ship Extrinsics aft
 4. siltapp.io after Lee's OK, each step W7 reviewed first.
 
 ## Open questions
-- **Lee:** footer-and-drawer link, or a header item? Extrinsics on mainnet from the start, or testnet first?
-- **W3:** is the per-site "Allow developer calls" switch and `advanced: true` acceptable, and what is its deny list for the generic path?
-- **W7:** is the generic guard set (account-typed arguments and destination arguments) enough, or must the generic path refuse calls that touch a staking or rewards destination entirely?
+- **Lee:** footer-and-drawer link, or a header item? Mainnet Extrinsics now means the 15 reviewed calls only (W7's rule); testnet gets any call. Is that what you want from the first release?
+- **W3:** can the wallet check its own genesis for the generic path, expose `capabilities()`, and refuse by call types (no `RuntimeCall`, opaque bytes or encrypted payloads) and by "not in my reviewed metadata"? Size?
+- **W7:** is "allow-list on mainnet, generic only on the testnet genesis" what you require? Anything to add to the call-type refusals?
