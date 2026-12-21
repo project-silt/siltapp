@@ -1,0 +1,29 @@
+# Silt Console, mainnet: console.siltapp.io (draft for W7 and W6; nothing is deployed).
+# Goes into the siltapp.io Caddyfile on silt-observer (/srv/siltapp/production/Caddyfile, container siltapp-web-production-website-1), after Lee OKs the host change; a separate static root (a new release dir), never the portal files.
+# `common` already sets HSTS and X-Content-Type-Options nosniff and strips Server: not repeated here.
+console.siltapp.io {
+	import common
+
+	# Read-only static site: GET and HEAD only.
+	@notread not method GET HEAD
+	respond @notread 405
+
+	header {
+		# The page's own rules, as a real header (a <meta> CSP can't carry frame-ancestors). The page talks to its own node only.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://rpc.siltnetwork.org; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+	}
+
+	# Hashed build files never change under the same name; the page itself is always re-checked.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@page path / /console.html
+	header @page Cache-Control "no-cache"
+
+	root * /srv/console
+	rewrite / /console.html
+	file_server
+}
