@@ -225,6 +225,9 @@ export function decodeExtrinsic({types, call, extrinsic}, wire) {
   const s = new Scale(wire);
   s.len(MAX_BLOCK_BYTES);
   const v = s.u8(), signed = (v & 0x80) !== 0;
+  // Only the formats seen on the chains are read: bare v4 (0x04), bare v5 (0x05) and signed v4 (0x84). Anything else, such as a
+  // general v5 extrinsic (0x45), is refused whole: no partial signer, call or arguments.
+  if (v !== 0x04 && v !== 0x05 && v !== 0x84) throw new Error(`Can’t read this transaction: its format (0x${v.toString(16).padStart(2, "0")}) isn’t one Silt tools read.`);
   let signer = null;
   if (signed) {
     if (!extrinsic?.address) throw new Error("Unknown extrinsic format.");
