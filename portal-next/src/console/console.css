@@ -1,0 +1,44 @@
+/* Silt Console: the look and layout of a chain explorer-and-developer tool (our own CSS). No inline styles: the page's CSP forbids them. */
+:root { --bg:#f5f3f1; --card:#fff; --fg:#4e4e4e; --dim:#8b8b8b; --line:#e4e0dc; --accent:#99390a; --accent-fill:#ffb27a; --on-accent:#2a1206; --bad:#b3261e; --code:#f2efec; --head:#fff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#212224; --card:#2d2e30; --fg:#e8e6e3; --dim:#a09d99; --line:#3d3e40; --accent:#ffb27a; --accent-fill:#ffb27a; --on-accent:#2a1206; --bad:#ff8a80; --code:#252628; --head:#2d2e30; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+.c-header { background:var(--head); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+.c-header-in { max-width:1200px; margin:0 auto; padding:0 16px; display:flex; align-items:center; gap:20px; min-height:56px; flex-wrap:wrap; }
+.c-brand { font-weight:700; font-size:18px; color:var(--fg); text-decoration:none; }
+.c-tabs { display:flex; gap:2px; flex:1; overflow-x:auto; }
+.c-tab { padding:17px 12px 15px; color:var(--dim); text-decoration:none; border-bottom:3px solid transparent; white-space:nowrap; font-size:15px; }
+.c-tab:hover { color:var(--fg); }
+.c-tab.on { color:var(--fg); border-bottom-color:var(--accent-fill); font-weight:600; }
+.c-right { display:flex; align-items:center; gap:10px; margin-left:auto; }
+.c-net { border:1px solid var(--line); border-radius:999px; padding:3px 12px; color:var(--fg); text-decoration:none; font-size:13px; }
+.c-head { color:var(--dim); font-size:13px; font-variant-numeric:tabular-nums; }
+.c-page { max-width:1200px; margin:0 auto; padding:20px 16px 60px; }
+.c-card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:16px 18px; margin-bottom:14px; }
+.c-card h2, .c-card h3 { margin:0 0 8px; font-weight:600; }
+.c-card h2 { font-size:20px; } .c-card h3 { font-size:16px; overflow-wrap:anywhere; }
+.c-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.c-x { border:0; background:none; color:var(--dim); font-size:22px; line-height:1; cursor:pointer; }
+.c-note { color:var(--dim); margin:4px 0 12px; } .c-dim { color:var(--dim); } .c-bad { color:var(--bad); }
+.c-docs { margin:6px 0 12px; font-size:14px; }
+.c-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px; }
+label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); }
+select, input { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:4px; padding:8px 10px; min-width:0; }
+select:focus, input:focus, button:focus-visible, a:focus-visible { outline:2px solid var(--accent-fill); outline-offset:1px; }
+.c-actions { display:flex; gap:10px; margin-top:4px; flex-wrap:wrap; } .c-actions.small { margin-top:6px; }
+.c-btn { background:var(--accent-fill); color:var(--on-accent); border:0; border-radius:4px; padding:8px 18px; font:inherit; font-weight:600; cursor:pointer; }
+.c-btn.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
+.c-link { background:none; border:0; color:var(--accent); font:inherit; font-size:13px; cursor:pointer; padding:0; text-decoration:underline; }
+.c-value { border-top:1px solid var(--line); padding:10px 0; } .c-value:first-of-type { border-top:0; }
+.c-keyline { margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap; }
+.c-raw { background:var(--code); border-radius:4px; padding:8px 10px; overflow-x:auto; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.c-tree { font-size:14px; }
+.t-row { display:flex; gap:8px; flex-wrap:wrap; align-items:baseline; padding:1px 0; }
+.t-group > summary { cursor:pointer; list-style-position:inside; }
+.t-kids { margin-left:18px; border-left:1px solid var(--line); padding-left:10px; }
+.t-name { color:var(--dim); } .t-name::after { content:":"; }
+.t-type { color:var(--dim); font-size:12px; } .t-dim { color:var(--dim); }
+.t-val { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; overflow-wrap:anywhere; }
+.t-variant { color:var(--accent); } .t-reading { color:var(--dim); }
+@media (max-width: 640px) { .c-tab { padding:12px 10px 10px; } .c-header-in { gap:8px; } }

@@ -41,29 +41,31 @@ export function readRegistry(metadataHex) {
   const event = types.findIndex(t => t?.path.at(-1) === "RuntimeEvent" && t.def.kind === "variant");
   const record = types.findIndex(t => t?.path.join("::") === "frame_system::EventRecord");
   // Pallets (skipped, but needed to reach the extrinsic format that follows them).
-  let extrinsic = null; const errors = {}, storage = {}, constants = {};
+  let extrinsic = null; const errors = {}, storage = {}, constants = {}, constantInfo = {}, pallets = [];
   if (version === 14) {
     s.vec(r => {
       const name = r.text();
       // Storage layout: per item its key hashers, key type and value type (hashers: 0 Blake2_128,
       // 1 Blake2_256, 2 Blake2_128Concat, 3 Twox128, 4 Twox256, 5 Twox64Concat, 6 Identity).
-      r.option(x => { x.text(); storage[name] = {}; x.vec(e => { const item = e.text(), optional = e.u8() === 0;
+      let prefix = name;
+      r.option(x => { prefix = x.text(); storage[name] = {}; x.vec(e => { const item = e.text(), optional = e.u8() === 0;
         let entry;
         if (e.u8() === 0) entry = {hashers: [], key: null, value: Number(e.compact())};
         else { const hashers = e.vec(y => y.u8()), key = Number(e.compact()); entry = {hashers, key, value: Number(e.compact())}; }
         // An unset item reads as its default (a "ValueQuery"), or as nothing (an "OptionQuery").
-        storage[name][item] = {...entry, optional, def: e.bytes()}; e.vec(y => y.text()); }); });
-      r.option(x => x.compact()); r.option(x => x.compact());
-      constants[name] = {}; r.vec(x => { const cn = x.text(); x.compact(); constants[name][cn] = x.bytes(); x.vec(y => y.text()); });
+        const def = e.bytes(); storage[name][item] = {...entry, optional, def, docs: e.vec(y => y.text())}; }); });
+      const calls = r.option(x => Number(x.compact())), events = r.option(x => Number(x.compact()));
+      constants[name] = {}; constantInfo[name] = {}; r.vec(x => { const cn = x.text(), type = Number(x.compact()); constants[name][cn] = x.bytes(); constantInfo[name][cn] = {type, docs: x.vec(y => y.text())}; });
       const err = r.option(x => Number(x.compact())), index = r.u8();
       if (err !== null) errors[index] = {pallet: name, type: err};
+      pallets.push({name, index, prefix, hasStorage: !!storage[name], calls, events, errors: err});
     }, 1 << 10);
     const ty = Number(s.compact()), xv = s.u8();
     const extensions = s.vec(r => ({identifier: r.text(), type: Number(r.compact()), additional: Number(r.compact())}));
     const param = name => types[ty].params.find(p => p.name === name)?.type ?? null;
     extrinsic = {version: xv, address: param("Address"), signature: param("Signature"), extra: param("Extra"), extensions};
   }
-  return {types, call, event, record, extrinsic, errors, storage, constants};
+  return {types, call, event, record, extrinsic, errors, storage, constants, constantInfo, pallets};
 }
 
 const le = (v, n) => { let x = BigInt.asUintN(n * 8, BigInt(v)); const out = new Uint8Array(n); for (let k = 0; k < n; k++) { out[k] = Number(x & 0xffn); x >>= 8n; } return out; };

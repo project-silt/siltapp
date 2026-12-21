@@ -5,6 +5,7 @@ declare module "@silt/*" {
 }
 declare module "@silt/config.mjs" {
 	export const pickNetwork: (loc: Location) => any
+	export const NETWORKS: Record<string, any>
 	export const mockWalletAllowed: (pick: any) => boolean
 	export const WALLET_INSTALL_URL: string
 	export const V1_EXPLORER_URL: string
@@ -94,4 +95,26 @@ declare module "@silt/pages/cost.mjs" {
 declare module "@silt/lib/hotkey-earnings.mjs" {
 	export const earningText: (e: { role: "validator" | "miner"; perDay: bigint }, shown: string, unit: string) => string
 	export const siltValue: (grains: bigint, price: { n: number | bigint; d: number | bigint } | null | undefined) => bigint | null
+}
+
+declare module "@silt/lib/rpc.mjs" {
+	export class Rpc { constructor(url: string, opts?: any); call(method: string, params?: any[]): Promise<any>; close(): void }
+}
+declare module "@silt/lib/meta.mjs" {
+	export const readRegistry: (hex: string) => any
+}
+declare module "@silt/lib/tree.mjs" {
+	export const TREE_LIMITS: { maxDepth: number; maxNodes: number; maxMs: number; maxInputBytes: number; maxShownItems: number; maxShownBytes: number }
+	export class TreeLimit extends Error {}
+	export const decodeTree: (types: any, id: number, input: any, limits?: any, now?: () => number) => { node: any; bytesUsed: number; bytesLeft: number }
+	export const nodeText: (node: any) => string
+}
+declare module "@silt/lib/console-state.mjs" {
+	export const PAGE: number
+	export const HASHER_NAMES: string[]
+	export const listable: (hashers: number[]) => boolean
+	export const keyTypes: (reg: any, entry: any) => number[]
+	export const keyInputKind: (types: any, typeId: number) => { kind: string; label: string; bits?: number; len?: number }
+	export const storageKeyFor: (reg: any, pallet: string, item: string, inputs: string[]) => { key: string; complete: boolean }
+	export const decodeKey: (reg: any, pallet: string, item: string, fullKey: string) => any[]
 }
