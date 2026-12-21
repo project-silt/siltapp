@@ -45,5 +45,5 @@ test("at run time only kept calls are shown; unknown pallets and calls are hidde
 test("the dangerous families are hidden", () => {
   for (const [p, m] of [["Sudo", "sudo"], ["System", "set_code"], ["System", "kill_storage"], ["Balances", "force_transfer"], ["Balances", "burn"], ["Utility", "dispatch_as"], ["Proxy", "proxy"], ["Multisig", "as_multi"],
     ["SubtensorModule", "swap_coldkey"], ["SubtensorModule", "transfer_stake"], ["SubtensorModule", "transfer_alpha"], ["SubtensorModule", "burn_alpha"], ["SubtensorModule", "set_children"], ["SubtensorModule", "release_hotkey_ownership"],
-    ["MevShield", "submit_encrypted"], ["AdminUtils", "sudo_set_default_take"], ["Staking", "force_new_era"], ["Staking", "set_staking_configs"]]) assert.equal(isShown(file, p, m), false, `${p}.${m}`);
+    ["MevShield", "submit_encrypted"], ["AdminUtils", "sudo_set_default_take"], ["Staking", "force_new_era"], ["Staking", "set_staking_configs"], ["Session", "set_keys"], ["Session", "purge_keys"]]) assert.equal(isShown(file, p, m), false, `${p}.${m}`);
 });

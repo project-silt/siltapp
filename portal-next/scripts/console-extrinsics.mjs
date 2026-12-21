@@ -16,7 +16,7 @@ const run = async (opts, fn) => {
 const pick = async (p, pallet, method) => { await p.selectOption("[data-x-pallet]", pallet); await p.selectOption("[data-x-call]", method) }
 // 1. No wallet: build and preview work, Send is off with a reason
 await run(null, async (p) => {
-	const ps = (await p.locator("[data-x-pallet] option").allInnerTexts()).join(); ok(ps === "System,Balances,SubtensorModule,Commitments,OrderBook,Staking,Session", "without a wallet only the kept pallets are listed: " + ps)
+	const ps = (await p.locator("[data-x-pallet] option").allInnerTexts()).join(); ok(ps === "System,Balances,SubtensorModule,Commitments,OrderBook,Staking", "without a wallet only the kept pallets are listed: " + ps)
 	for (const [pal, hidden] of [["Staking", "force_unstake"], ["SubtensorModule", "swap_coldkey"], ["Balances", "force_transfer"]]) { await p.selectOption("[data-x-pallet]", pal); ok(!(await p.locator("[data-x-call] option").allInnerTexts()).includes(hidden), `${pal}.${hidden} is hidden`) }
 	ok(/calls .*are hidden here/.test(await p.locator("[data-extrinsics]").innerText()), "the page says some calls are hidden")
 	await pick(p, "Balances", "transfer_keep_alive")
