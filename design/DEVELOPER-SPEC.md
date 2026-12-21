@@ -70,13 +70,20 @@ Today the wallet's dApp API (design/WALLET-DAPP-API.md v1) takes `silt.submit({a
 - On the testnet generic path the wallet shows its decoding of every argument with the banner and runs the unseen-address check on every account-typed argument. Its review screen shows raw integers with a caveat (a bare `u64` could be SILT grains or alpha) and converts to SILT or alpha only where the type name says so (`TaoCurrency`, `AlphaCurrency`); long `Vec` arguments are collapsed behind "show all" so Approve isn't buried; any argument the decoder can't name is refused.
 - **No general signer.** No `signPayload` or `signRaw`, and no signing of bytes the wallet did not compose and decode.
 
-New wallet API surface (v1.1, for W3 to agree):
+New wallet API surface (v1.1, agreed with W3 on these terms):
 ```ts
-silt.capabilities(): Promise<{ network: "mainnet" | "testnet" | "other", advanced: boolean, calls: string[] /* "Pallet.method" the wallet signs from a site here */ }>
+silt.capabilities(): Promise<{
+  network: "mainnet" | "testnet" | "other",
+  specVersion: number,
+  advanced: boolean,       // true only if Subnet developer mode AND this site's switch are on AND the wallet is on the testnet genesis; always false on mainnet
+  calls: string[]          // exactly what the wallet signs from this site on this spec version, as "Pallet.method"
+}>
 silt.submit({ …, advanced?: true })   // unknown field ignored by v1 wallets
-// new error codes: AdvancedNotAllowed
+// new error code: AdvancedNotAllowed (plain text only; it never says how to turn the setting on)
 ```
-`capabilities()` reveals no account (W7): it answers only for a connected site and says nothing about the person's accounts, only the network, the flag and the call list. `advanced` is only ever sent on the testnet and only when `capabilities().advanced` is true. A v1 wallet has neither the method nor the flag, so the page behaves as for a wallet that signs only the 15 calls.
+- Available **only after `enable()`**, like `accounts.get`; before that it fails with the usual `Unauthorized`. It reveals no account, and nothing about other sites or settings.
+- The **mainnet allow-list is per call** (`Pallet.method`), pinned to the reviewed spec version, not per pallet. The by-pallet list with its exceptions applies only to the testnet generic path. Also kept out of the testnet generic path, each only with its own review: AlphaAssets transfers, `OrderBook.place_offer` and `update_offer`, `SubtensorModule.lock_stake`, `Seats.set_validator_key`.
+- `advanced` is only ever sent on the testnet and only when `capabilities().advanced` is true. A v1 wallet has neither the method nor the flag, so the page behaves as for a wallet that signs only the 15 calls.
 
 Size (W3): one wallet release, about a week with tests, then W7's review; no manifest or permission change. polkadot.js Apps itself can't be used: the chain's metadata declares only Ed25519, Sr25519 and Ecdsa signatures, so it rejects the 5,367-byte ML-DSA signature; `silt.submit` is the practical route.
 
