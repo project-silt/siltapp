@@ -18,6 +18,8 @@ These decide whether "1:1" is possible. A spike is a throwaway local build again
 4. **Public RPC limits.** Our nodes run `--rpc-methods safe`. Upstream's Developer > RPC calls and some Network pages use unsafe methods; those return errors. Plan: leave them (they say "not available on this node"), and hide the RPC calls tab. To be confirmed in the spike.
 5. **Hosting under `/console/`.** Upstream builds at the site root; we must confirm the build works with a path prefix and hash or query routing (it uses `#/` paths already, which is the usual fix), with a strict Content-Security-Policy that has no `unsafe-eval` if the bundle allows it (the WASM crypto needs `wasm-unsafe-eval`; to confirm).
 
+**W3 confirmed point 1 on the testnet metadata (Dec 20):** it lists the signature enum as Ed25519/Sr25519/Ecdsa only (extrinsic versions 4 and 5), and polkadot.js fails on a Silt-signed extrinsic ("Expected input with 64 bytes... found 63"). So Explorer's block and extrinsic views break on signed Silt transactions until either the chain's metadata declares the ML-DSA variant (a runtime decision for Lee and the fork session) or Console patches its type registry. W3's probe scripts are in `/private/tmp/claude-501/s/485540573857/scratchpad/pjs` for the spike.
+
 If 1 or 2 fails, we stop and tell Lee before spending more: the fallback is the reduced from-scratch Developer section in `DEVELOPER-SPEC.md`.
 
 ## 3. The Silt patch set (kept as small and separate as we can)
@@ -37,6 +39,12 @@ What is already agreed (see `DEVELOPER-SPEC.md`): `silt.capabilities()` (after `
 - **Mainnet**: Console can *build, preview and read* any call, but the wallet signs only its allow-list (today 15 calls). Console greys the rest ("this wallet doesn't send this call from a website on mainnet") and offers the call's hex.
 - **To open mainnet further**, the route W7 accepts is to add calls to the wallet's allow-list one at a time, each with a dedicated review screen that W7 checks. That is the way for Console to grow on mainnet.
 Console does not change this: it is a front end, and the page is untrusted by the wallet either way.
+
+**From W3 (Dec 20, read from wallet 4.4.4):**
+- **Accounts:** after `enable()` a site sees only the accounts the person ticked for that origin (changeable in Connected sites; none ticked means it sees nothing and can't submit). Only the wallet's own ML-DSA accounts qualify, as `{address, name, kind: "v2"|"legacy"}`; watch-only entries are never shared.
+- **Origin:** `siltapp.io/console/` needs no wallet change (it shares the origin and the ticked accounts with the portal). A new origin (`console.siltapp.io`, and `console.testnet.siltapp.io` for testnet) needs two lines in the wallet's `ALLOWED_ORIGINS` and `ALLOWED_MATCHES`, and Chrome shows a permission change on update, so it goes through store review. W3 agrees with the separate origin so Console permissions stay separate.
+- **Status events:** `onStatus` already gives awaiting-approval, submitted, in-block, final (or failed, rejected, dropped), each with id, txHash, blockHash, blockNumber, fee and decoded events. On failure the error is `{code: "ChainError", message}` with the chain's decoded explanation. A failure is final only once finalised, since a reorg can change an in-block result. The adapter must treat in-block as provisional.
+- **Proxies:** the wallet signs no Proxy calls today. `Proxy.proxy` and `proxy_announced` wrap a call and stay refused everywhere (DEV-1). If Lee wants proxies, `add_proxy`, `remove_proxy` and `create_pure` each need their own review screen that names the proxy type and warns when it can move funds; W7 rules which types are fund-moving on Silt's runtime.
 
 ## 5. Hide-list draft (for W7 to review; to be generated from live metadata, not typed)
 Principle: hide by default anything not listed as "kept". Applied identically on both networks. Hiding is a convenience; the wallet and chain are the controls. Names below come from W3's and W7's lists and Lee's note; **I have not yet checked them against the live metadata**, so the real list is produced by a script that diffs the metadata's pallets and calls against an allow-file we review, and fails the build on any pallet or call that is in neither file (so a runtime upgrade can't add a visible pallet silently).
