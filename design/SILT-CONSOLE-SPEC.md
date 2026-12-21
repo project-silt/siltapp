@@ -1,5 +1,40 @@
 # Silt Console: spec (draft for Lee and W7; no code yet)
 
+> ## CHANGE OF APPROACH (Lee, Dec 20): we build Console ourselves, no fork
+> **This section overrides the sections below wherever they conflict.** Do not fork polkadot.js Apps. Build Silt Console inside the Siltapp codebase (`portal-next`, with its own entry and build output), served at `console.siltapp.io` and `console.testnet.siltapp.io` (separate origins, as W7 requires). Copy polkadot.js Apps' look and layout as closely as we can: the same tabs (**Accounts, Network, Chain state, Extrinsics, Constants, Events, Explorer**), the same dropdown-and-form style, the same colours (our own CSS and components; no code copied from upstream). Use Siltapp's existing decoders (`portal/lib/meta.mjs`, `scale.mjs`) and the shared Rust core (`bittensor_core_wasm`, the `BUILD.md`-pinned build) for Silt's transactions. Everything signs through Silt Wallet. Unchanged: the hide-list (generated from metadata, reviewed allow-file, fail-closed), W7's three mainnet tiers, the wallet surface (`enable`, `accounts.*`, `network.subscribe`, `capabilities`, `submit` with `onStatus`), no in-browser accounts, build guard that no other send path exists, strict CSP, W7's CONSOLE-2 removals (no `?rpc=`, no JavaScript tab, no sign/verify, no unsigned submit; these simply aren't built).
+> **The fork spike is cancelled.** Its one useful result stays on record: stock polkadot.js decoded 9,185 of 9,185 testnet extrinsics to the same signer and call as our decoder (SPIKE-NOTES.md), and its own send path can't carry a Silt signature.
+> **Why:** polkadot.js Apps is built for hundreds of chains (parachains, governance, contracts, Ethereum accounts, bridges) and pulls in thousands of third-party packages. We would take on building, securing, patching and upgrading all of it for a small slice. Building the slice we need means far less code, a small dependency set, and no upstream upkeep. Sections 1, 2, 3 (as a patch set) and 6 below describe the fork and are superseded; sections 4, 5, 7 and the decisions still apply.
+>
+> ### New estimate (one builder; Dec 20)
+> **Building (about 5-6 weeks of work, in two shippable phases):**
+> | Piece | Days |
+> |---|---|
+> | Console shell: own entry and build output, polkadot.js-style layout, tabs, colours, light and dark, network switch, wording rules | 3-4 |
+> | Registry work: pallet calls, events, docs and constants kept in the metadata reader; the pinned Rust core loaded as reference decoder | 3-4 |
+> | Chain state (pallet, item, keys paged 50 at a time, decoded value tree, at-block) | 4-5 |
+> | Constants, Events and errors | 2-3 |
+> | Explorer (blocks, extrinsics decoded with signer and call, reusing portal explorer parts) | 2-3 |
+> | Network (chain info, validators and rounds, reusing portal readers) | 2 |
+> | **Phase A, read-only tabs: about 16-21 days (3-4 weeks)** | |
+> | Accounts (Silt Wallet accounts only, balances, the plain notice) | 2-3 |
+> | Extrinsics (form from metadata, preview, hex, fee, hide-list, `capabilities()`-driven call list, `silt.submit` adapter with statuses, against a mock wallet) | 6-8 |
+> | Hide-list generator, allow-file and build guard | 3 |
+> | Hosting: Caddy site blocks, CSP, release assembly for the two new origins | 2-3 |
+> | Checks (Playwright on mock and testnet, screenshots) and fixes across both phases | 4-5 |
+> | **Phase B, accounts and sending: about 17-22 days (3.5-4.5 weeks)** | |
+> Phases overlap with reviews, so the build is about **5-6 weeks of working time**, with Phase A usable from about week 3-4. That is a little less than the fork's 4-6 weeks plus up to 8 if decoding needed a deep patch, but the real savings are no upstream upkeep (2-4 days a quarter), no thousands-of-package supply chain or lockfile review, a far smaller security surface for W7, and no signer or Explorer patches. Storage is also small (the fork's dependencies alone were about 900 MB).
+> **Waiting (not my time, runs alongside):**
+> | Wait | Time |
+> |---|---|
+> | W7 review per phase (and per slice) | about 1-2 days each, overlapping the next slice |
+> | W6 deploys to testnet, Lee looks, Lee's OK per slice | 1-3 days per slice |
+> | DNS and TLS for `console.siltapp.io` and `console.testnet.siltapp.io` (Lee adds the records; Caddy issues certificates) | about 1 day once Lee does it |
+> | The Mac's one heavy-build slot (my builds are light; the shared lock only matters for the optional wasm build) | little |
+> | Wallet 4.5.0 (Tier 1: 14 pinned plus 15 new calls, Console origins, `capabilities()`): W3's build about 3-4 weeks, W7 review of each call, then Chrome Web Store review (days to a week) | about 4-6 weeks |
+> | Wallet 4.6.0 (Tier 2 framework and kinds, single-level wrappers; the generic testnet path if Lee puts it there) | about 5-6 further weeks |
+> **What this means:** Phase A (read-only, no wallet) can be live on testnet in about 3-4 weeks and on mainnet soon after Lee's OK. Phase B's send path can be built and tested with the mock wallet within the same 5-6 weeks, but a real send on mainnet waits for wallet 4.5.0 (about 4-6 weeks from W3's start, store review included) and grows with 4.6.0. So Console is useful for reading and exploring from week 3-4, and for sending a reviewed set of calls once 4.5.0 is out.
+
+
 Status: **draft, Dec 20. Nothing here is built.** This replaces the earlier from-scratch plan in `DEVELOPER-SPEC.md` (kept for its wallet-side terms, which still hold).
 
 Silt Console is our own build of polkadot.js Apps (Apache-2.0), with all its tabs and its look, served at `siltapp.io/console/` (testnet: `testnet.siltapp.io/console/`), on one network at a time with the network switch. Accounts come only from Silt Wallet, and every signature goes through it.
