@@ -8,6 +8,18 @@ export const MAX_DEPTH = 8;
 const BITS = {u8: 8, u16: 16, u32: 32, u64: 64, u128: 128, u256: 256, i8: 8, i16: 16, i32: 32, i64: 64, i128: 128, i256: 256};
 const isU8 = (types, id) => types[id]?.def.kind === "primitive" && types[id].def.prim === "u8";
 const last = t => t.path.at(-1);
+const UNITS = {TaoBalance: "silt", AlphaBalance: "alpha"};
+/** Walk through compacts and one-field wrappers: the innermost primitive and the unit named on the way (from the type, never from a field name). */
+function innerInt(types, id) {
+  let unit, t = types[id];
+  for (let n = 0; n < 6 && t; n++) {
+    unit = UNITS[last(t)] ?? unit;
+    if (t.def.kind === "compact") t = types[t.def.type];
+    else if (t.def.kind === "composite" && t.def.fields.length === 1) t = types[t.def.fields[0].type];
+    else break;
+  }
+  return t?.def.kind === "primitive" && BITS[t.def.prim] ? {prim: t.def.prim, unit} : null;
+}
 
 /** What kind of input a type needs. */
 export function shape(types, id, rootCall) {
@@ -19,14 +31,14 @@ export function shape(types, id, rootCall) {
       if (d.prim === "bool") return {k: "bool"};
       if (d.prim === "str") return {k: "text"};
       if (d.prim === "char") return {k: "unsupported", why: "Not used in calls."};
-      return {k: "int", prim: d.prim};
-    case "compact": { let inner = types[d.type]; for (let n = 0; n < 4 && inner?.def.kind === "composite" && inner.def.fields.length === 1; n++) inner = types[inner.def.fields[0].type]; return inner?.def.kind === "primitive" ? {k: "int", prim: "compact"} : {k: "unsupported", why: "Unusual number type."}; }
+      return {k: "int", prim: d.prim, bits: BITS[d.prim]};
+    case "compact": { const i = innerInt(types, id); return i && i.prim.startsWith("u") ? {k: "int", prim: "compact", bits: BITS[i.prim], unit: i.unit} : {k: "unsupported", why: "Unusual number type."}; }
     case "array": return isU8(types, d.type) ? (d.len === 32 && last(t) === "AccountId32" ? {k: "account"} : {k: "bytes", len: d.len}) : {k: "list", item: d.type, len: d.len};
     case "sequence": return isU8(types, d.type) ? {k: "bytes"} : {k: "list", item: d.type};
     case "tuple": return {k: "tuple", items: d.types};
     case "composite":
       if (last(t) === "AccountId32") return {k: "account"};
-      if (d.fields.length === 1 && !d.fields[0].name) return {k: "wrap", inner: d.fields[0].type};
+      if (d.fields.length === 1 && !d.fields[0].name) return {k: "wrap", inner: d.fields[0].type, unit: innerInt(types, id)?.unit};
       return {k: "struct", fields: d.fields.map((f, i) => ({name: f.name ?? String(i), type: f.type, typeName: f.typeName, docs: f.docs}))};
     case "variant": {
       if (t.path.length === 1 && t.path[0] === "Option") return {k: "option", inner: d.variants.find(v => v.name === "Some").fields[0].type};
@@ -69,7 +81,7 @@ export function finish(types, id, draft, rootCall, path = "value", depth = 0) {
     case "text": return String(draft);
     case "int": {
       const text = String(draft).trim(); if (text === "") throw at("enter a number");
-      const signed = s.prim.startsWith("i"), bits = s.prim === "compact" ? 128 : BITS[s.prim];
+      const signed = s.prim.startsWith("i"), bits = s.bits;
       if (!(signed ? /^-?\d+$/.test(text) : /^\d+$/.test(text))) throw at("enter a whole number" + (signed ? "" : " (no sign, no decimals)"));
       const v = BigInt(text), lo = signed ? -(1n << BigInt(bits - 1)) : 0n, hi = signed ? (1n << BigInt(bits - 1)) - 1n : (1n << BigInt(bits)) - 1n;
       if (v < lo || v > hi) throw at(`must be between ${lo} and ${hi}`);

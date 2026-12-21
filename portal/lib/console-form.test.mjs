@@ -55,3 +55,23 @@ test("bytes need hex, or text which is turned into hex", () => {
   const sh = shape(reg.types, id, reg.call);
   if (sh.len === undefined) assert.equal(finish(reg.types, id, {mode: "text", text: "hi"}, reg.call), "0x6869");
 });
+
+// W7 CON-X2: a compact keeps its inner width, so a Compact<u32> of 2^32 is refused (the encoder would wrap it silently).
+test("compact numbers are range-checked with their inner width", () => {
+  const types = [{path: [], def: {kind: "primitive", prim: "u32"}}, {path: [], def: {kind: "compact", type: 0}}, {path: [], def: {kind: "primitive", prim: "u16"}}, {path: [], def: {kind: "compact", type: 2}}, {path: [], def: {kind: "primitive", prim: "u128"}}, {path: [], def: {kind: "compact", type: 4}}];
+  assert.equal(finish(types, 1, "4294967295", -1), "4294967295");
+  assert.throws(() => finish(types, 1, "4294967296", -1), /between/);
+  assert.throws(() => finish(types, 3, "65536", -1), /between/);
+  assert.equal(finish(types, 3, "65535", -1), "65535");
+  assert.equal(finish(types, 5, (2n ** 128n - 1n).toString(), -1), (2n ** 128n - 1n).toString());
+  assert.throws(() => finish(types, 5, (2n ** 128n).toString(), -1), /between/);
+});
+// W7 CON-X1: only SILT types get a SILT reading; alpha types are marked alpha; plain numbers have no unit.
+test("the unit of an amount comes from its type, not its name", () => {
+  const unit = (p, m, f) => { const c = find(p, m), x = c.fields.find(y => y.name === f); assert.ok(x, `${p}.${m}.${f}`); return shape(reg.types, x.type, reg.call).unit; };
+  assert.equal(unit("Balances", "transfer_allow_death", "value"), "silt");
+  assert.equal(unit("Balances", "force_unreserve", "amount"), "silt");
+  assert.equal(unit("SubtensorModule", "move_stake", "alpha_amount"), "alpha");
+  assert.equal(unit("SubtensorModule", "sudo_set_voting_power_ema_alpha", "alpha"), undefined);
+  assert.equal(unit("MevShield", "set_max_pending_extrinsics_number", "value"), undefined);
+});

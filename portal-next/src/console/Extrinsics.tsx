@@ -7,7 +7,6 @@ import type { Chain } from "./chain"
 import type { WalletApi, TxStatus } from "./wallet"
 
 const grainsToSilt = (v: string) => { const a = BigInt(v), w = a / 1_000_000_000n, f = (a % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, ""); return w.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (f ? "." + f : "") + " SILT" }
-const AMOUNT = /balance|currency|amount|value|stake$|max_additional/i
 const hex = (b: Uint8Array) => "0x" + [...b].map((x) => x.toString(16).padStart(2, "0")).join("")
 
 export function Extrinsics({ chain, wallet }: { chain: Chain; wallet: WalletApi }) {
@@ -47,8 +46,8 @@ function CallForm({ chain, call, wallet }: { chain: Chain; call: CallInfo; walle
 	try { built = buildCall(reg, call, drafts) } catch (e: any) { problem = String(e?.message ?? "Check the form.") }
 	const accounts = s.status === "connected" ? s.accounts : []
 	const from = accounts.find((a) => a.address === account)?.address ?? accounts[0]?.address
-	const sameNet = s.status !== "connected" || !s.network?.genesisHash || s.network.genesisHash.toLowerCase() === chain.net.genesis.toLowerCase()
-	const why = s.status !== "connected" ? "Connect Silt Wallet in the Accounts tab to send." : !from ? "Silt Wallet isn’t sharing an account with this site." : !sameNet ? "Silt Wallet is on a different network from this page." : problem ? "Fix the form first." : ""
+	const knownNet = s.status === "connected" && !!s.network?.genesisHash, sameNet = knownNet && s.network!.genesisHash!.toLowerCase() === chain.net.genesis.toLowerCase()
+	const why = s.status !== "connected" ? "Connect Silt Wallet in the Accounts tab to send." : !from ? "Silt Wallet isn’t sharing an account with this site." : !knownNet ? "Silt Wallet didn’t say which network it is on." : !sameNet ? "Silt Wallet is on a different network from this page." : problem ? "Fix the form first." : ""
 	async function send() {
 		if (!built || !from || why) return
 		setBusy(true); setLog([])
@@ -94,19 +93,19 @@ function Status({ log }: { log: TxStatus[] }) {
 }
 
 // One input for one type. `draft` is what the form holds; changing it hands back a new draft.
-function Field({ chain, id, name, typeName, docs, draft, onChange, depth }: { chain: Chain; id: number; name: string; typeName?: string; docs?: string; draft: any; onChange: (d: any) => void; depth: number }) {
+function Field({ chain, id, name, typeName, docs, draft, onChange, depth, unit }: { chain: Chain; id: number; name: string; typeName?: string; docs?: string; draft: any; onChange: (d: any) => void; depth: number; unit?: string }) {
 	const reg = chain.reg, sh = shape(reg.types, id, reg.call), label = showText(name.replace(/_/g, " "))
 	const doc = docs ? <span className="c-dim"> {showText(docs.slice(0, 240))}</span> : null
 	if (draft && typeof draft === "object" && "unsupported" in draft) return <p className="c-note" data-x-unsupported>{label}: {showText(String(draft.unsupported))}</p>
 	switch (sh.k) {
-		case "wrap": return <Field chain={chain} id={sh.inner} name={name} typeName={typeName} docs={docs} draft={draft} onChange={onChange} depth={depth + 1} />
+		case "wrap": return <Field chain={chain} id={sh.inner} name={name} typeName={typeName} docs={docs} draft={draft} onChange={onChange} depth={depth + 1} unit={sh.unit ?? unit} />
 		case "bool": return <label className="c-check"><span><input type="checkbox" data-x-field={name} checked={draft === true} onChange={(e) => onChange(e.target.checked)} /> {label}</span>{doc}</label>
 		case "text": return <label><span>{label}{doc}</span><input data-x-field={name} value={draft} onChange={(e) => onChange(e.target.value)} /></label>
 		case "account": return <label><span>{label} (Silt address){doc}</span><input data-x-field={name} value={draft} spellCheck={false} autoComplete="off" onChange={(e) => onChange(e.target.value)} /></label>
 		case "int": {
-			const text = String(draft).trim(), wide = sh.prim === "compact" || /^[ui](64|128|256)$/.test(sh.prim)
-			const reading = wide && /^\d+$/.test(text) && AMOUNT.test(`${name} ${typeName ?? ""}`) ? grainsToSilt(text) : ""
-			return <label><span>{label} <span className="c-dim">({sh.prim === "compact" ? "number" : sh.prim})</span>{doc}</span><input data-x-field={name} inputMode="numeric" value={draft} onChange={(e) => onChange(e.target.value)} />{reading && <span className="c-dim" data-x-reading>= {reading}</span>}</label>
+			// A SILT reading only for a SILT-typed amount; an alpha amount is labelled alpha and gets no SILT reading.
+			const u = sh.unit ?? unit, text = String(draft).trim(), reading = u === "silt" && /^\d+$/.test(text) ? grainsToSilt(text) : ""
+			return <label><span>{label} <span className="c-dim">({u === "alpha" ? "alpha amount, in grains" : u === "silt" ? "SILT amount, in grains" : sh.prim === "compact" ? "number" : sh.prim})</span>{doc}</span><input data-x-field={name} inputMode="numeric" value={draft} onChange={(e) => onChange(e.target.value)} />{reading && <span className="c-dim" data-x-reading>= {reading}</span>}</label>
 		}
 		case "bytes": return <label><span>{label}{sh.len ? ` (${sh.len} bytes)` : ""}{doc}</span><span className="c-row"><select aria-label={label + " format"} value={draft.mode} onChange={(e) => onChange({ ...draft, mode: e.target.value })}><option value="hex">Hex</option><option value="text" disabled={!!sh.len}>Text</option></select><input data-x-field={name} spellCheck={false} placeholder={draft.mode === "hex" ? "0x…" : ""} value={draft.text} onChange={(e) => onChange({ ...draft, text: e.target.value })} /></span></label>
 		case "option": return (

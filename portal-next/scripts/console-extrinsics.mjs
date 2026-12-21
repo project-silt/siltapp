@@ -58,6 +58,21 @@ await run({ genesis: "0x" + "11".repeat(32) }, async (p) => {
 	await pick(p, "Balances", "transfer_keep_alive"); await p.fill("[data-x-field=dest]", ACCT); await p.fill("[data-x-field=value]", "1")
 	ok(await p.locator("[data-x-send]").isDisabled() && /different network/.test(await p.locator("[data-x-why]").innerText()), "wrong network: Send is off with the reason")
 })
+// 3b. W7 CON-X3: a wallet that reports no genesisHash: Send is off
+await run({ noGenesis: true }, async (p) => {
+	await p.goto(base + "#/accounts"); await p.click("[data-connect]"); await p.waitForSelector("[data-network-mismatch]"); await p.goto(base + "#/extrinsics"); await p.waitForSelector("[data-x-pallet]")
+	await pick(p, "Balances", "transfer_keep_alive"); await p.fill("[data-x-field=dest]", ACCT); await p.fill("[data-x-field=value]", "1")
+	ok(await p.locator("[data-x-send]").isDisabled() && /didn.t say which network/.test(await p.locator("[data-x-why]").innerText()), "a wallet with no genesisHash: Send is off with the reason")
+})
+// 3c. W7 CON-X1: SILT reading only for SILT types; alpha amounts are labelled alpha
+await run({ calls: ["SubtensorModule.move_stake", "Balances.transfer_keep_alive"] }, async (p) => {
+	await p.goto(base + "#/accounts"); await p.click("[data-connect]"); await p.waitForSelector("[data-account-row]"); await p.goto(base + "#/extrinsics"); await p.waitForSelector("[data-x-pallet]")
+	await pick(p, "SubtensorModule", "move_stake"); await p.fill("[data-x-field=alpha_amount]", "2000000000")
+	ok(await p.locator("[data-x-reading]").count() === 0, "an alpha amount gets no SILT reading")
+	ok(/alpha amount/.test(await p.locator("label:has([data-x-field=alpha_amount])").innerText()), "the alpha amount is labelled alpha")
+	await pick(p, "Balances", "transfer_keep_alive"); await p.fill("[data-x-field=value]", "2000000000")
+	ok(/= 2 SILT/.test(await p.locator("[data-x-reading]").innerText()), "a SILT amount still reads in SILT")
+})
 // 4. Richer forms from the real metadata: enum, option, list, struct, a call inside a call
 await run(null, async (p) => {
 	await pick(p, "OrderBook", "place_offer")

@@ -31,10 +31,11 @@ export function Accounts({ chain, wallet }: { chain: Chain; wallet: WalletApi })
 }
 
 function Connected({ chain, wallet, accounts, network }: { chain: Chain; wallet: WalletApi; accounts: WalletAccount[]; network: { genesisHash?: string; name?: string } | null }) {
-	const same = !network?.genesisHash || network.genesisHash.toLowerCase() === chain.net.genesis.toLowerCase()
+	const known = !!network?.genesisHash, same = known && network!.genesisHash!.toLowerCase() === chain.net.genesis.toLowerCase()
 	return (
 		<>
-			{!same && <p className="c-bad" role="alert" data-network-mismatch>Silt Wallet is on a different network ({showText(network?.name ?? "unknown")}) from this page ({chain.net.label}). Switch it in the wallet’s Network settings.</p>}
+			{!known && <p className="c-bad" role="alert" data-network-mismatch>Silt Wallet didn’t say which network it is on, so Console won’t send anything. Update Silt Wallet.</p>}
+			{known && !same && <p className="c-bad" role="alert" data-network-mismatch>Silt Wallet is on a different network ({showText(network?.name ?? "unknown")}) from this page ({chain.net.label}). Switch it in the wallet’s Network settings.</p>}
 			{!accounts.length && <p className="c-note">Silt Wallet isn’t sharing any account with this site. Share one in the wallet’s Connected sites page.</p>}
 			<table className="c-table"><thead><tr><th>Name</th><th>Silt address</th><th>Free balance</th></tr></thead><tbody>
 				{accounts.map((a) => <Row key={a.address} chain={chain} a={a} />)}
