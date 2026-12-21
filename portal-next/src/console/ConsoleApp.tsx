@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { consoleNetwork } from "./network"
 import { useChain } from "./chain"
 import { ChainState } from "./ChainState"
+import { ConstantsTab, EventsTab } from "./MetaTabs"
 
 const TABS = [
 	{ id: "accounts", label: "Accounts" },
@@ -42,7 +43,9 @@ export function ConsoleApp() {
 				{chain.status === "connecting" && <p className="c-note" role="status">Connecting to {net.label.toLowerCase()}…</p>}
 				{chain.status === "error" && <p className="c-note c-bad" role="alert">{chain.message}</p>}
 				{chain.status === "ready" && tab === "chainstate" && <ChainState chain={chain.chain} />}
-				{chain.status === "ready" && tab !== "chainstate" && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
+				{chain.status === "ready" && tab === "constants" && <ConstantsTab chain={chain.chain} />}
+				{chain.status === "ready" && tab === "events" && <EventsTab chain={chain.chain} />}
+				{chain.status === "ready" && !["chainstate", "constants", "events"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
 			</main>
 		</>
 	)

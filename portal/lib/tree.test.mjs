@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {readRegistry} from "./meta.mjs";
-import {decodeTree, TreeLimit, TREE_LIMITS, nodeText} from "./tree.mjs";
+import {decodeTree, TreeLimit, TREE_LIMITS, nodeText, showText} from "./tree.mjs";
 import {Scale} from "./scale.mjs";
 
 const metaFile = new URL("./fixtures/testnet-metadata-spec504.hex", import.meta.url);
@@ -61,4 +61,12 @@ test("a balance inside a newtype wrapper gets its SILT reading", { skip: !reg },
   const hexs = "0x" + Array.from(e.def, b => b.toString(16).padStart(2, "0")).join("");
   const base = decodeTree(reg.types, e.value, hexs).node.fields[4].node.fields[0].node;
   assert.equal(base.silt, "0 SILT");
+});
+test("invisible and direction-changing characters become visible escapes (CON-L1)", () => {
+  assert.equal(showText("abc\u202Edef"), "abc\\u{202E}def");
+  assert.equal(showText("a\u200Bb\u0000c"), "a\\u{200B}b\\u{0000}c");
+  assert.equal(showText("plain text, ümlauts and 日本語 stay"), "plain text, ümlauts and 日本語 stay");
+  const t = [{path: [], params: [], def: {kind: "primitive", prim: "str"}}];
+  const enc = new TextEncoder().encode("pay\u202Etxt.exe"); const b = new Uint8Array(1 + enc.length); b[0] = enc.length << 2; b.set(enc, 1);
+  assert.equal(decodeTree(t, 0, hexOf(b)).node.v, "pay\\u{202E}txt.exe");
 });

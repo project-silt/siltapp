@@ -9,6 +9,11 @@ const SIZE = {u8: 1, u16: 2, u32: 4, u64: 8, u128: 16, u256: 32, i8: 1, i16: 2, 
 export const TREE_LIMITS = Object.freeze({maxDepth: 16, maxNodes: 20000, maxMs: 400, maxInputBytes: 256 * 1024, maxShownItems: 200, maxShownBytes: 4096});
 
 export class TreeLimit extends Error {}
+
+// Text from the chain can hold invisible or direction-changing characters (for example U+202E), which could make
+// a name look like something else. They are shown as visible escapes: \u{202E}.
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb]/g;
+export const showText = text => String(text).replace(HIDDEN, c => `\\u{${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}}`);
 const BALANCE_NAME = /balance|currency|amount|stake$/i;
 const isU8 = (types, id) => types[id]?.def.kind === "primitive" && types[id].def.prim === "u8";
 const isAccountType = t => t.path.at(-1) === "AccountId32";
@@ -37,8 +42,8 @@ export function decodeTree(types, id, input, limits = TREE_LIMITS, now = () => p
     switch (d.kind) {
       case "primitive": {
         if (d.prim === "bool") return {k: "bool", v: s.bool(), type: "bool"};
-        if (d.prim === "str") return {k: "text", v: s.text(), type: "str"};
-        if (d.prim === "char") return {k: "text", v: String.fromCodePoint(Number(s.uint(4))), type: "char"};
+        if (d.prim === "str") return {k: "text", v: showText(s.text()), type: "str"};
+        if (d.prim === "char") return {k: "text", v: showText(String.fromCodePoint(Number(s.uint(4)))), type: "char"};
         const n = SIZE[d.prim], raw = s.uint(n), v = d.prim.startsWith("i") ? BigInt.asIntN(n * 8, raw) : raw;
         return numNode(v, d.prim, hint);
       }
@@ -56,14 +61,14 @@ export function decodeTree(types, id, input, limits = TREE_LIMITS, now = () => p
         if (isAccountType(t)) return {k: "account", v: receivingAddress(hex(s.take(32))), type: label};
         if (!d.fields.length) return {k: "struct", type: label, fields: []};
         if (d.fields.length === 1 && !d.fields[0].name) return walk(d.fields[0].type, depth + 1, [hint, label, d.fields[0].typeName].filter(Boolean).join(" "));
-        return {k: "struct", type: label, fields: d.fields.map((f, i) => ({name: f.name ?? String(i), node: walk(f.type, depth + 1, f.typeName)}))};
+        return {k: "struct", type: label, fields: d.fields.map((f, i) => ({name: showText(f.name ?? String(i)), node: walk(f.type, depth + 1, f.typeName)}))};
       }
       case "variant": {
         const i = s.u8(), vr = d.variants.find(x => x.index === i);
         if (!vr) throw new Error(`Unknown variant ${i} of ${label}.`);
         const isOption = t.path.length === 1 && t.path[0] === "Option";
-        return {k: "enum", type: label, variant: vr.name, option: isOption, docs: vr.docs?.join(" ").trim() || undefined,
-          fields: vr.fields.map((f, j) => ({name: f.name ?? String(j), node: walk(f.type, depth + 1, f.typeName)}))};
+        return {k: "enum", type: label, variant: showText(vr.name), option: isOption, docs: showText(vr.docs?.join(" ").trim() ?? "") || undefined,
+          fields: vr.fields.map((f, j) => ({name: showText(f.name ?? String(j)), node: walk(f.type, depth + 1, f.typeName)}))};
       }
       default: return {k: "unknown", type: label, note: `Can't show type kind ${d.kind}.`};
     }

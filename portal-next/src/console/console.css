@@ -42,3 +42,5 @@ select:focus, input:focus, button:focus-visible, a:focus-visible { outline:2px s
 .t-val { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; overflow-wrap:anywhere; }
 .t-variant { color:var(--accent); } .t-reading { color:var(--dim); }
 @media (max-width: 640px) { .c-tab { padding:12px 10px 10px; } .c-header-in { gap:8px; } }
+.c-narrow { max-width:360px; }
+.c-card h3 .c-dim { font-weight:400; font-size:13px; }

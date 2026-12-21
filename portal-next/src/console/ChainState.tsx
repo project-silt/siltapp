@@ -1,6 +1,6 @@
 // Chain state: pick a pallet, a storage item and its keys; read-only, no wallet needed.
 import { useMemo, useState } from "react"
-import { decodeTree, TREE_LIMITS, TreeLimit } from "@silt/lib/tree.mjs"
+import { decodeTree, TREE_LIMITS, TreeLimit, showText } from "@silt/lib/tree.mjs"
 import { storageKeyFor, decodeKey, keyTypes, keyInputKind, listable, PAGE, HASHER_NAMES } from "@silt/lib/console-state.mjs"
 import { nodeText } from "@silt/lib/tree.mjs"
 import type { Chain, Registry } from "./chain"
@@ -12,7 +12,7 @@ type Result = { reg: Registry; at: string; rows: Row[]; next: string | null; key
 
 let nextId = 1
 const palletsWithStorage = (reg: Registry) => reg.pallets.filter((p: any) => p.hasStorage && Object.keys(reg.storage[p.name] ?? {}).length).map((p: any) => p.name as string)
-const firstLine = (docs?: string[]) => (docs ?? []).join(" ").replace(/\s+/g, " ").trim()
+const firstLine = (docs?: string[]) => showText((docs ?? []).join(" ").replace(/\s+/g, " ").trim())
 
 async function resolveAt(chain: Chain, at: string): Promise<string> {
 	const v = at.trim()
@@ -81,8 +81,8 @@ export function ChainState({ chain }: { chain: Chain }) {
 				<h2>Chain state</h2>
 				<p className="c-note">Read any storage item the runtime has. Reads need no wallet. Names are shown exactly as the chain spells them.</p>
 				<div className="c-grid">
-					<label>Pallet<select data-pallet value={pallet} onChange={(e) => pickPallet(e.target.value)}>{pallets.map((p: string) => <option key={p}>{p}</option>)}</select></label>
-					<label>Storage item<select data-item value={item} onChange={(e) => pickItem(e.target.value)}>{items.map((i) => <option key={i}>{i}</option>)}</select></label>
+					<label>Pallet<select data-pallet value={pallet} onChange={(e) => pickPallet(e.target.value)}>{pallets.map((p: string) => <option key={p} value={p}>{showText(p)}</option>)}</select></label>
+					<label>Storage item<select data-item value={item} onChange={(e) => pickItem(e.target.value)}>{items.map((i) => <option key={i} value={i}>{showText(i)}</option>)}</select></label>
 				</div>
 				{entry && <p className="c-docs" data-item-docs>{firstLine(entry.docs) || "No description."} <span className="c-dim">{kt.length ? `Keys: ${entry.hashers.map((h: number, i: number) => `${keyInputKind(reg.types, kt[i]!).label} (${HASHER_NAMES[h]})`).join(", ")}.` : "No keys."} Value: {reg.types[entry.value]?.path.at(-1) ?? reg.types[entry.value]?.def.kind}{entry.optional ? ", may be unset" : ""}.</span></p>}
 				{kt.length > 0 && (
@@ -105,7 +105,7 @@ export function ChainState({ chain }: { chain: Chain }) {
 			{queries.map(({ q, res }) => (
 				<section className="c-card" key={q.id} data-state-query={q.id}>
 					<div className="c-card-head">
-						<h3>{q.pallet}.{q.item}{q.mode === "one" && q.keys.length ? `(${q.keys.join(", ")})` : q.mode === "list" ? " entries" : ""}</h3>
+						<h3>{showText(q.pallet)}.{showText(q.item)}{q.mode === "one" && q.keys.length ? `(${showText(q.keys.join(", "))})` : q.mode === "list" ? " entries" : ""}</h3>
 						<button className="c-x" aria-label="Remove this query" onClick={() => setQueries((x) => x.filter((e) => e.q.id !== q.id))}>×</button>
 					</div>
 					{!res && <p className="c-note" role="status">Reading…</p>}

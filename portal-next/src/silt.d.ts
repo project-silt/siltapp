@@ -102,12 +102,14 @@ declare module "@silt/lib/rpc.mjs" {
 }
 declare module "@silt/lib/meta.mjs" {
 	export const readRegistry: (hex: string) => any
+	export const decodeEvents: (reg: any, wire: string | null) => any[]
 }
 declare module "@silt/lib/tree.mjs" {
 	export const TREE_LIMITS: { maxDepth: number; maxNodes: number; maxMs: number; maxInputBytes: number; maxShownItems: number; maxShownBytes: number }
 	export class TreeLimit extends Error {}
 	export const decodeTree: (types: any, id: number, input: any, limits?: any, now?: () => number) => { node: any; bytesUsed: number; bytesLeft: number }
 	export const nodeText: (node: any) => string
+	export const showText: (text: string) => string
 }
 declare module "@silt/lib/console-state.mjs" {
 	export const PAGE: number
