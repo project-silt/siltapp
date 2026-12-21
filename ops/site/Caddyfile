@@ -8,6 +8,16 @@
 	}
 }
 
+# SITE-HDR-2 (W7 LOW, Dec 21): HSTS on every response (no includeSubDomains), no Server header, also on
+# error responses Caddy makes itself (404). Immediate sets survive errors; -Server is deferred, hence handle_errors.
+(security_headers) {
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	handle_errors {
+		header -Server
+	}
+}
+
 (siltapp_static) {
 	root * /srv/current
 	encode gzip
@@ -15,27 +25,36 @@
 		Cache-Control "no-cache"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {args[0]}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 	}
+	@v1 path /v1 /v1/*
+	@notv1 not path /v1 /v1/*
+	header @notv1 Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {args[0]}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+	header @v1 Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src {args[1]}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 	file_server
 }
 
 siltapp.io {
+	import security_headers
 	redir /localnet.html https://localnet.siltapp.io/ temporary
 	@recordings path /snapshot.json /evidence/*
 	redir @recordings https://localnet.siltapp.io{uri} temporary
-	import siltapp_static "'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org"
+	handle /market/* {
+		reverse_proxy 172.19.0.1:8798
+	}
+	import siltapp_static "'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org" "'self' https://rpc.siltnetwork.org wss://rpc.siltnetwork.org https://v1-rpc.siltnetwork.org"
 }
 
 localnet.siltapp.io {
+	import security_headers
 	@entry {
 		path / /index.html
 		file /localnet.html
 	}
 	rewrite @entry /localnet.html
-	import siltapp_static "'self'"
+	import siltapp_static "'self'" "'self'"
 }
 
 www.siltapp.io {
+	import security_headers
 	redir https://siltapp.io{uri} permanent
 }
