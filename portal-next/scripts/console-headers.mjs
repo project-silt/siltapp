@@ -15,8 +15,13 @@ ok(!/unsafe-inline|unsafe-eval/.test(csp.replace("wasm-unsafe-eval", "")), "no u
 ok(h("x-frame-options").toUpperCase() === "DENY", "X-Frame-Options DENY")
 ok(h("x-content-type-options").toLowerCase() === "nosniff", "X-Content-Type-Options nosniff")
 ok(h("referrer-policy") === "no-referrer", "Referrer-Policy no-referrer")
-ok(/max-age=\d{7,}/.test(h("strict-transport-security")), "HSTS: " + h("strict-transport-security"))
+ok(/max-age=\d{7,}/.test(h("strict-transport-security")), "HSTS is set (max-age of at least a year is expected): " + h("strict-transport-security"))
 ok(!h("server"), "no Server header")
+const nope = await fetch(new URL("/nope", url), { redirect: "manual" })
+ok(nope.status === 404, "an unknown path is a 404 (got " + nope.status + ")")
+ok((nope.headers.get("content-security-policy") ?? "") === csp && csp !== "", "the 404 carries the same CSP")
+ok((nope.headers.get("x-frame-options") ?? "").toUpperCase() === "DENY", "the 404 carries X-Frame-Options DENY")
+ok(/max-age=\d{7,}/.test(nope.headers.get("strict-transport-security") ?? ""), "the 404 carries HSTS")
 const post = await fetch(url, { method: "POST", redirect: "manual" }); ok(post.status === 405, "POST is refused (405), got " + post.status)
 const html = await r.text(); const asset = html.match(/src="\.\/(assets\/[^"]+\.js)"/)?.[1]
 if (asset) { const a = await fetch(new URL(asset, url)); ok(a.status === 200 && /javascript/.test(a.headers.get("content-type") ?? ""), "script served as JavaScript: " + a.headers.get("content-type")); ok(/immutable/.test(a.headers.get("cache-control") ?? ""), "hashed asset is cached long") }
