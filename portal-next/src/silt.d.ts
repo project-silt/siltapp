@@ -125,3 +125,15 @@ declare module "@silt/lib/block.mjs" {
 	export const readBlock: (rpc: (m: string, p?: any[]) => Promise<any>, id: number | string, registryAt: (at: string) => Promise<any>) => Promise<any>
 	export const explainBlock: (b: any, describeError: (e: any) => string | null) => any
 }
+
+declare module "@silt/lib/console-form.mjs" {
+	export const MAX_DEPTH: number
+	export type CallInfo = { pallet: string; method: string; docs: string; fields: { name: string; type: number; typeName?: string; docs: string }[] }
+	export const shape: (types: any, id: number, rootCall: number) => any
+	export const blank: (types: any, id: number, rootCall: number, depth?: number) => any
+	export const blankVariant: (types: any, id: number, rootCall: number, variant: number, depth?: number) => any
+	export const finish: (types: any, id: number, draft: any, rootCall: number, path?: string, depth?: number) => any
+	export const listCalls: (reg: any) => CallInfo[]
+	export const blankCall: (reg: any, call: CallInfo) => any[]
+	export const buildCall: (reg: any, call: CallInfo, drafts: any[]) => { args: Record<string, any>; bytes: Uint8Array }
+}

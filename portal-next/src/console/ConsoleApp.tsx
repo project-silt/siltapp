@@ -6,6 +6,7 @@ import { ConstantsTab, EventsTab } from "./MetaTabs"
 import { Explorer } from "./Explorer"
 import { NetworkTab } from "./NetworkTab"
 import { Accounts } from "./Accounts"
+import { Extrinsics } from "./Extrinsics"
 import { useWallet } from "./wallet"
 
 const TABS = [
@@ -52,8 +53,9 @@ export function ConsoleApp() {
 				{chain.status === "ready" && tab === "events" && <EventsTab chain={chain.chain} />}
 				{chain.status === "ready" && tab === "explorer" && <Explorer chain={chain.chain} />}
 				{chain.status === "ready" && tab === "accounts" && <Accounts chain={chain.chain} wallet={wallet} />}
+				{chain.status === "ready" && tab === "extrinsics" && <Extrinsics chain={chain.chain} wallet={wallet} />}
 				{chain.status === "ready" && tab === "network" && <NetworkTab chain={chain.chain} />}
-				{chain.status === "ready" && !["chainstate", "constants", "events", "explorer", "network", "accounts"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
+				{chain.status === "ready" && !["chainstate", "constants", "events", "explorer", "network", "accounts", "extrinsics"].includes(tab) && <Soon label={TABS.find((t) => t.id === tab)!.label} />}
 			</main>
 		</>
 	)

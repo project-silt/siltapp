@@ -10,7 +10,7 @@
 		const silt = {
 			network: async () => ({ genesisHash: opts.genesis ?? "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534", name: "Silt Testnet", endpoint: "x", specVersion: 504 }),
 			subscribeNetwork: () => () => {},
-			submit: async (req, onStatus) => { window.__mockCalls.push(["submit", req]); const s = { id: "1", status: "final" }; onStatus?.({ id: "1", status: "awaiting-approval" }); onStatus?.(s); return s },
+			submit: async (req, onStatus) => { window.__mockCalls.push(["submit", req]); onStatus?.({ id: "1", status: "awaiting-approval" }); const s = opts.submitStatus ? { id: "1", status: opts.submitStatus, error: opts.error } : { id: "1", status: "final", txHash: "0x" + "ab".repeat(32), blockNumber: 123, fee: "1500000" }; onStatus?.(s); return s },
 		}
 		if (!opts.old) silt.capabilities = async () => ({ network: "testnet", specVersion: 504, advanced: false, calls: ["Balances.transfer_keep_alive", "Staking.bond"] })
 		return { accounts: { get: async () => accounts, subscribe: (cb) => { subs.push(cb); return () => {} } }, silt }
