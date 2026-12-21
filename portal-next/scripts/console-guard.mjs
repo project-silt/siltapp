@@ -11,6 +11,7 @@ const text = files.filter((f) => /\.(js|html|css)$/.test(f)).map((f) => [f, read
 ok(text.length > 0, `${files.length} files in dist-console`)
 ok(!text.some(([, t]) => /author_[a-zA-Z]/.test(t)), "no author_* method anywhere in the bundle (C-4)")
 ok(!text.some(([, t]) => /signAndSend|signAsync|signPayload|signRaw|injectedWeb3|keyring/.test(t)), "no polkadot.js-style signing path in the bundle")
+ok(!text.some(([, t]) => /__SILT_MOCK|mock-wallet|createMockWallet|MockWallet/i.test(t)), "no mock wallet or mock chain code in the deployable bundle")
 const html = readFileSync(path.join(dir, "console.html"), "utf8")
 const csp = html.match(/Content-Security-Policy"\s+content="([^"]+)"/)?.[1] ?? ""
 const dir_ = (n) => csp.split(";").map((x) => x.trim()).find((x) => x.startsWith(n + " ")) ?? ""
