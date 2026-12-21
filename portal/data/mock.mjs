@@ -278,7 +278,7 @@ export function createMock({seed = 7, now = Date.now(), autoTick = true, startBl
       alpha: [...a.alpha.entries()].filter(([, v]) => v.free || v.staked).map(([netuid, v]) => ({netuid, free: v.free, staked: v.staked, stakes: v.staked ? [{hotkey: addr("hk" + netuid + "u", 0), amount: v.staked}] : [],
         inOrders: ownOffers(address).filter(o => o.netuid === netuid && o.side === "Sell").reduce((s, o) => s + o.amount, 0n)})),
       offers: ownOffers(address),
-      staking: {bonded: a.staking.bonded, nominations: [...a.staking.nominations], nominatedIn: a.staking.nominatedIn ?? null, payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))}};
+      staking: {bonded: a.staking.bonded, unlocking: (globalThis.__SILT_MOCK_UNLOCKING ?? []).map(u => ({value: BigInt(u.value) * G, era: u.era})), nominations: [...a.staking.nominations], nominatedIn: a.staking.nominatedIn ?? null, payee: a.staking.payee, rewards: a.staking.rewards.map(x => ({...x}))}};
   }
 
   // ---- Calls (used by the mock wallet) -------------------------------------------------------

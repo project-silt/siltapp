@@ -1,5 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { AccountStaking } from "@/components/silt/AccountStaking"
 import { HistoryFrom } from "@/components/silt/HistoryFrom"
 import { RoleIcons } from "@/components/silt/Roles"
 import { Ago, AddressLine, Amt, Chip, DataTable, ErrorBox, PageHead, Panel, Stat, Tabs, TxLink } from "@/components/silt/ui"
@@ -43,7 +44,7 @@ export const AccountPage = () => {
 }
 
 const AccountView = ({ address }: { address: string }) => {
-	const { source, head, markets } = useSilt()
+	const { source, head, markets, error: netError } = useSilt()
 	const off = useHeightOffset()
 	const [acct, setAcct] = useState<any | null>(null)
 	const [picked, setPicked] = useState<"alpha" | "activity" | "orders" | null>(null)
@@ -55,8 +56,9 @@ const AccountView = ({ address }: { address: string }) => {
 	}, [source, address])
 	const act = useRead<any[]>(source?.activity ? () => source.activity(address) : null, [source, address])
 
-	if (!acct && source) return <p className="text-foreground/60 py-8">Loading account…</p>
-	if (!acct) return <ErrorBox>This network isn’t available.</ErrorBox>
+	// "Not available" only once the network has said so; until it is connected the page says it is loading.
+	if (!acct && netError) return <ErrorBox>This network isn’t available.</ErrorBox>
+	if (!acct) return <p className="text-foreground/60 py-8">Loading account…</p>
 	const staked = acct.staking?.bonded ?? 0n
 	const alphaValue = acct.alpha.reduce((s: bigint, a: any) => {
 		const m = markets.find((x: any) => x.netuid === a.netuid)
@@ -80,6 +82,7 @@ const AccountView = ({ address }: { address: string }) => {
 				<Stat label="Reserved" tip="SILT the chain holds for you while orders are open: the money set aside for your buy orders plus a 0.01 SILT deposit on each order. It comes back when an order fills or is cancelled." value={<Amt g={acct.reserved} unit="SILT" />} />
 				<Stat label="Transactions sent" value={int(acct.nonce)} />
 			</dl>
+			<AccountStaking address={address} staking={acct.staking} />
 			<Panel
 				className="mt-4"
 				right={<Tabs label="Show" value={tab} onChange={setTab} options={[["alpha", `Subnet balances (${acct.alpha.length})`], ["activity", "Activity"], ["orders", `Open orders (${acct.offers.length})`]]} />}
