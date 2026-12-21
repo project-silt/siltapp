@@ -5,6 +5,13 @@
 > **The fork spike is cancelled.** Its one useful result stays on record: stock polkadot.js decoded 9,185 of 9,185 testnet extrinsics to the same signer and call as our decoder (SPIKE-NOTES.md), and its own send path can't carry a Silt signature.
 > **Why:** polkadot.js Apps is built for hundreds of chains (parachains, governance, contracts, Ethereum accounts, bridges) and pulls in thousands of third-party packages. We would take on building, securing, patching and upgrading all of it for a small slice. Building the slice we need means far less code, a small dependency set, and no upstream upkeep. Sections 1, 2, 3 (as a patch set) and 6 below describe the fork and are superseded; sections 4, 5, 7 and the decisions still apply.
 >
+> ### W7's conditions (ba9e504 accepted, Dec 20)
+> - **C-1:** Console has its own entry and build output, served only from the console origins, sharing no chunk with siltapp.io. Vendor the core wasm (no new npm package), byte-identical to the wallet's `BUILD.md` pin, and list it in SHA256SUMS.
+> - **C-2:** CSP per console origin: `default-src 'self'`; `script-src 'self' 'wasm-unsafe-eval'`; `connect-src` only that site's own RPC endpoint; no `unsafe-inline` or eval; `frame-ancestors 'none'`. No endpoint URL parameter or stored endpoint.
+> - **C-3:** decoding chain data in Chain state, Events and Explorer needs size caps, a recursion depth limit, the paging specced, a time budget per decode, text-only rendering, and tests that fuzz the value-tree decoder with malformed SCALE.
+> - **C-4:** safe RPC only. The page never submits on its own: a build guard checks that the Console bundle contains no `author_submit*` calls.
+> - **C-5:** copying the look and layout is fine. No polkadot.js name, logo or icons, and no copied code or assets (if code is ever copied, the Apache-2.0 NOTICE applies).
+>
 > ### New estimate (one builder; Dec 20)
 > **Building (about 5-6 weeks of work, in two shippable phases):**
 > | Piece | Days |
@@ -30,14 +37,14 @@
 > | W6 deploys to testnet, Lee looks, Lee's OK per slice | 1-3 days per slice |
 > | DNS and TLS for `console.siltapp.io` and `console.testnet.siltapp.io` (Lee adds the records; Caddy issues certificates) | about 1 day once Lee does it |
 > | The Mac's one heavy-build slot (my builds are light; the shared lock only matters for the optional wasm build) | little |
-> | Wallet 4.5.0 (Tier 1: 14 pinned plus 15 new calls, Console origins, `capabilities()`): W3's build about 3-4 weeks, W7 review of each call, then Chrome Web Store review (days to a week) | about 4-6 weeks |
+> | Wallet 4.5.0 (Tier 1: 14 pinned plus 20 new calls, Console origins, `capabilities()`): W3's build about 3-4 weeks, W7 review of each call, then Chrome Web Store review (days to a week) | about 4-6 weeks |
 > | Wallet 4.6.0 (Tier 2 framework and kinds, single-level wrappers; the generic testnet path if Lee puts it there) | about 5-6 further weeks |
 > **What this means:** Phase A (read-only, no wallet) can be live on testnet in about 3-4 weeks and on mainnet soon after Lee's OK. Phase B's send path can be built and tested with the mock wallet within the same 5-6 weeks, but a real send on mainnet waits for wallet 4.5.0 (about 4-6 weeks from W3's start, store review included) and grows with 4.6.0. So Console is useful for reading and exploring from week 3-4, and for sending a reviewed set of calls once 4.5.0 is out.
 
 
 Status: **draft, Dec 20. Nothing here is built.** This replaces the earlier from-scratch plan in `DEVELOPER-SPEC.md` (kept for its wallet-side terms, which still hold).
 
-Silt Console is our own build of polkadot.js Apps (Apache-2.0), with all its tabs and its look, served at `siltapp.io/console/` (testnet: `testnet.siltapp.io/console/`), on one network at a time with the network switch. Accounts come only from Silt Wallet, and every signature goes through it.
+Silt Console is our own build, in the look and layout of polkadot.js Apps (copied look only, no code or assets), with its tabs, served at `console.siltapp.io` (testnet: `console.testnet.siltapp.io`), on one network at a time with the network switch. Accounts come only from Silt Wallet, and every signature goes through it.
 
 ## 1. What we host
 - A fork of `polkadot-js/apps`, pinned to one upstream release tag, built to static files and served by the same Caddy as the portal. No server code, no new container.
@@ -69,9 +76,9 @@ All our changes live in one overlay package and a short, fixed list of patched u
 ## 4. Wallet side (agreed in principle with W3 and W7 for the *portal* design; **re-agree for Console**)
 What is already agreed (see `DEVELOPER-SPEC.md`): `silt.capabilities()` (after `enable()`, `{network, specVersion, advanced, calls[]}`), `silt.submit({advanced: true})`, error `AdvancedNotAllowed`, the wallet composes and decodes calls from its own metadata, refuses by type any `RuntimeCall`, opaque bytes or encrypted payload, refuses unknown calls, and runs the unseen-address and rewards-destination guards (and fund-moving proxy types, which Lee adds) on the decoded call.
 
-**This conflicts with Lee's direction and needs his decision.** W7 ruled (DEV-1, HIGH) that a "decoded advanced-call review plus a person's tick" can't protect mainnet against a compromised siltapp.io, and that the generic path is allowed **only on the testnet genesis**, with mainnet signing only an allow-list of calls the wallet owns, each reviewed. Lee's note asks for the decoded review "for calls without a dedicated screen" on both networks. As the spec stands:
+**Settled by Lee (Dec 20): the three tiers below are the mainnet rule.** W7 had ruled (DEV-1, HIGH) that a "decoded advanced-call review plus a person's tick" can't protect mainnet against a compromised siltapp.io; the tiers are the agreed answer. As the spec stands:
 - **Testnet**: any call the wallet's metadata knows, minus the wallet's deny list, behind the wallet's two switches (Subnet developer mode, then the per-site switch).
-- **Mainnet**: Console can *build, preview and read* any call, but the wallet signs only its allow-list (today 15 calls). Console greys the rest ("this wallet doesn't send this call from a website on mainnet") and offers the call's hex.
+- **Mainnet**: Console can *build, preview and read* any call, but the wallet signs only its allow-list (the tiers below; the wallet's list grows per call, Tier 1 first). Console greys the rest ("this wallet doesn't send this call from a website on mainnet") and offers the call's hex.
 - **To open mainnet further**, the route W7 accepts is to add calls to the wallet's allow-list one at a time, each with a dedicated review screen that W7 checks. That is the way for Console to grow on mainnet.
 Console does not change this: it is a front end, and the page is untrusted by the wallet either way.
 
@@ -105,7 +112,7 @@ Principle: hide by default anything not listed as "kept". Applied identically on
 
 ## 7. Security (for W7)
 - The page holds **no keys** and can sign nothing itself: keyring signing is removed and checked at build time. Everything signed is composed, decoded and approved inside Silt Wallet, on its allow-list (mainnet) or its testnet generic path (two switches).
-- Console runs on the siltapp.io origin, so a Console bug is a siltapp.io bug. Mitigation: a strict CSP for `/console/` (no remote scripts, fonts, images or frames; `connect-src` to our two RPC endpoints; no `unsafe-inline` or `unsafe-eval` if the bundle allows; `wasm-unsafe-eval` only if the crypto needs it). Alternative to weigh: a separate origin (`console.siltapp.io`). That isolates it from the portal and is on the wallet's allow-list only if W3 adds it. Lee asked for `siltapp.io/console/`; I recommend the separate origin and want W7's view.
+- Console runs on its own origins (`console.siltapp.io` and `console.testnet.siltapp.io`), required by W7, so a Console bug never runs on siltapp.io, where the portal and auto-buy talk to the wallet. The wallet's origin allow-list gets the two lines (wallet 4.5.0). Strict CSP per Console origin (W7 C-2): `default-src 'self'`; `script-src 'self' 'wasm-unsafe-eval'`; `connect-src` only that site's own RPC endpoint; no `unsafe-inline` or `eval`; `frame-ancestors 'none'`.
 - The wallet's origin allow-list must include the Console origin; the wallet still refuses sensitive calls on any origin.
 - Anything from the chain (docs, names, byte strings) is text, never HTML (upstream already does this; the spike checks).
 - Third-party code is a supply-chain risk: pinned tag, lockfile, vendored build inputs, signed-off diff, SHA256SUMS of the output, W7 verification from outside as for other releases.
