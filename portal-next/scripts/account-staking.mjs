@@ -22,7 +22,7 @@ const panel = async (p) => (await p.locator("[data-account-staking]").innerText(
 	const t = await panel(p)
 	ok(/Staking/.test(t) && /Staked behind/.test(t), "the panel shows on a public account page: " + t.slice(0, 160))
 	ok(/Rewards go toⓘ? Added to the stake/.test(t), "Rewards go to: Added to the stake")
-	ok(/Status (Earning since round \d+|Starts earning in round \d+ \(about [^)]+\))/.test(t), "Earning since round N / Starts earning in round N (about time)")
+	ok(/Statusⓘ? (Earning since round \d+|Starts earning in round \d+ \(about [^)]+\))/.test(t), "Earning since round N / Starts earning in round N (about time)")
 	const href = await p.locator("[data-account-staking] a[href*='/validator/']").first().getAttribute("href")
 	ok(!!href, "the validator is a link: " + href)
 	ok(!(await p.evaluate(() => window.__seen)).length, "never shows 'This network isn’t available' while loading")
